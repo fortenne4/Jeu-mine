@@ -141,8 +141,15 @@ local function majTouche()
 		touche.Text = "◀"
 	elseif dernier == Enum.UserInputType.Touch then
 		touche.Text = "Appui"
+		-- téléphone : à droite, au-dessus des boutons Saut / Courir (le bas à gauche est la zone du joystick)
+		puce.AnchorPoint = Vector2.new(1, 1)
+		puce.Position = UDim2.new(1, -34, 1, -110)
 	else
 		touche.Text = "C"
+	end
+	if dernier ~= Enum.UserInputType.Touch then
+		puce.AnchorPoint = Vector2.new(0, 1)
+		puce.Position = POS_DESSOUS
 	end
 end
 UserInputService.LastInputTypeChanged:Connect(majTouche)

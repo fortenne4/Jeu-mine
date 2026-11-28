@@ -114,6 +114,10 @@ local function majTouche()
 	else
 		touche.Text = "Ctrl"
 	end
+	-- téléphone : à droite, au-dessus des boutons Saut / Courir (le bas à gauche est la zone du joystick)
+	local tactile = dernier == Enum.UserInputType.Touch
+	puce.AnchorPoint = if tactile then Vector2.new(1, 1) else Vector2.new(0, 1)
+	puce.Position = if tactile then UDim2.new(1, -34, 1, -158) else UDim2.new(0, 14, 1, -58)
 end
 UserInputService.LastInputTypeChanged:Connect(majTouche)
 majTouche()

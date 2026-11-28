@@ -424,6 +424,24 @@ Heures de jeu jusqu'à la pioche Légende (modèle à recaler avec des mesures e
 Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut +37 % à 1 h/jour) ; payer fait gagner environ
 30 % de temps sans rien rendre impossible pour les autres. Reste à mesurer les vrais gains par heure en jouant à 4.
 
+### Guide de découverte, rail du HUD et style nain
+
+- **Guide de découverte** (`Partage/Guide.lua`, `Guide.server.lua`, `Guide.client.lua`) : petites scènes façon cinématique
+  (bandes noires, portrait 3D d'un nain du village, texte qui s'écrit, « Continuer » d'un clic, d'un toucher ou Espace / E)
+  jouées **une seule fois**, à la découverte : arrivée (Margot), 1er minerai et sac plein (Gaspard), nouvelle pioche et outil
+  usé (Liesel), 1er niveau de carnet (Margot), 1re grotte (Brom), pioche Légende (Margot). Les scènes vues sont sauvegardées
+  (`profil.guide`, attribut `GuideVu`) : relancer le jeu ne rejoue rien. Pendant une scène (attribut local `GuideActif`), la
+  fenêtre du cadeau du jour attend ; une scène attend aussi qu'aucune autre fenêtre ne soit ouverte.
+- **Rail du HUD** (`RailHUD.lua`) : carnet, boutique, cadeau du jour, vente à distance et pastille de boost sont rangés au même
+  endroit. Ordinateur : colonne de plaques de bois cerclées de fer sous le sac. Téléphone : rangée de médaillons (icône + texte
+  court) à droite du sac, loin du joystick.
+- **Téléphone** : les fenêtres du style nain prennent presque tout l'écran ; « Viser le boss » et « Caméra verrouillée »
+  (`VerrouBoss.client.lua`, `VerrouCamera.client.lua`) passent à droite au-dessus des boutons Saut / Courir au lieu du bas
+  à gauche (zone du joystick). Vérifié avec le Device Simulator de Studio (iPhone XR).
+- **Style nain** (`StyleNain.lua`) : cadre de bois cerclé de fer, équerres et rivets, plaque de titre gravée à l'or (police
+  Fantasy), intérieur de pierre chaude, boutons « lingots », cartes rivetées. Utilisé par le carnet, la boutique Robux, la
+  renaissance, le cadeau du jour et le panneau « Seconde chance ». `StyleNain.majuscules` gère les accents.
+
 Nouveaux minerais de la mine privée : Soufre **2**, Quartz **3**, Argent **7**, Obsidienne **10**, Givrite **12**, Émeraude **18**,
 Rubis **20**, Lunarite **28**, Magmaïte **32**, Diamant **45**, Orichalque **55**, Néantite **65**. Ils vont au sac, se vendent
 chez Gaspard et **se forgent chez Brom** (`Forge.ORDRE_FORGE`, force dans `Forge.FORGEABLES_PROFONDS`) : voir « Casques et épées
