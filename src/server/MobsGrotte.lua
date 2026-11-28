@@ -6,18 +6,18 @@
 -- ("Idle"/"Walk"/"Attack"/"Hurt"/"Death"/"Roar"), Boss, Coup (compteur d'attaques), Allure, Hauteur,
 -- et à chaque coup d'épée reçu : CoupDirection (Vector3 unitaire horizontal joueur → mob), DernierCoup
 -- (os.clock()) et Auteur (UserId du joueur), posés avant PV ; le serveur applique aussi un léger recul (knockback, arrêté par les murs).
--- Mobs par groupes de 2-3 ; un groupe garde chaque gisement (grotte.gisements) : alerte à GARDE_ALERTE,
--- jamais plus loin que GARDE_LAISSE, retour au gisement après la poursuite.
+-- Mobs par groupes de 2-3 : la poursuite suit le joueur sans laisse liée au point d'apparition.
+-- Après perte de cible, l'errance reste centrée sur le dernier emplacement du mob.
 --
 --	local h = MobsGrotte.peupler(grotte, niveau, joueurs) -- grotte = {modele, pointsMobs, gisements?, salleBoss?, apparitions}
 --	h.surMort = function(mobId, estBoss, tueur) end      -- optionnel (récompense, fin de grotte...)
 --	h.surBlessure = function(m, degats, joueur) end      -- optionnel (dégâts réellement retirés, ex. boss du village)
---	h.boss = mob du boss (table interne) ; def.vue / def.abandon / def.rayon / def.preparation : détection, poursuite,
---	rayon de contact et délai avant l'impact propres au mob (défauts : VUE, ABANDON, taille du modèle, PREPARATION)
+--	h.boss = mob du boss (table interne) ; def.vue / def.rayon / def.preparation : détection,
+--	rayon de contact et délai avant l'impact propres au mob (défauts : VUE, taille du modèle, PREPARATION)
 --	m.invulnerable = true : les coups d'épée l'ignorent (intro / changement de phase du boss du village)
 --	m.gele = true : l'IA et le recul sont suspendus, le mob suit m.pos / m.yaw (cinématique : Roi déchu, TroneLave)
 --	MobsGrotte.creer(h, def, point, boss?) : un mob précis (boss d'événement, ex. le Roi déchu du trône de magma)
---	def.tenace : ne lâche jamais sa cible (ni distance ni perte de vue) ; def.vitesseCible (ex. 0.9) : poursuite à
+--	def.vitesseCible (ex. 0.9) : poursuite à
 --	cette fraction de la vitesse de la cible (marche ou course mesurée), Etat « Run » quand elle court ;
 --	def.toucher(joueur, humanoid, degats) : remplace hum:TakeDamage à l'impact (dégâts de feu + brûlure…)
 --	MobsGrotte.retirerJoueur(h, joueur) / MobsGrotte.ajouterJoueur(h, joueur)
@@ -38,8 +38,8 @@ local MobsGrotte = {}
 
 local PAS = 0.1 -- logique à 10 Hz
 local VUE = 45 -- détection d'un joueur visible
-local ABANDON = 60 -- la poursuite s'arrête au-delà
-local PERTE_VUE = 3 -- s sans voir la cible avant d'abandonner
+local DISTANCE_PERTE_AGGRO = 100 -- studs entre le mob et le joueur, indépendamment du spawn
+MobsGrotte.DISTANCE_PERTE_AGGRO = DISTANCE_PERTE_AGGRO -- également utilisée par le ciblage du boss du village
 local PREPARATION = 0.35 -- délai avant l'impact (esquive possible)
 local RECUP_ATTAQUE = 0.4
 local DUREE_HURT = 0.35
@@ -50,8 +50,6 @@ local RECUL = 3.4 -- knockback d'un coup d'épée (studs), réduit pour les gran
 local RECUL_DUREE = 0.18
 local RECUL_RECHARGE = 0.5
 local POSTURE = 1.2 -- délai mini entre deux « Hurt » (le mob n'est plus étourdi en boucle)
-local GARDE_ALERTE = 28 -- un garde ne prend pour cible qu'un joueur à moins de ça de son gisement
-local GARDE_LAISSE = 40 -- … et ne s'en éloigne jamais plus ; il y revient après la poursuite
 local VIRAGE = 10 -- rad/s
 local VOL = 3 -- hauteur de vol de la chauve-souris
 local ERRANCE = 8
@@ -308,12 +306,14 @@ local function vitessePoursuite(m, hrp: BasePart, dt: number): (number, boolean)
 end
 
 local function chercherCible(h, m)
-	local meilleur, dMin, hrpMin, humMin = nil, m.def.vue or VUE, nil, nil
+	-- Ne pas reprendre immédiatement une cible au-delà de la distance de perte,
+	-- même pour les définitions de boss dont la portée de vision est très grande.
+	local meilleur, dMin, hrpMin, humMin = nil, math.min(m.def.vue or VUE, DISTANCE_PERTE_AGGRO), nil, nil
 	for joueur in h.joueurs do
 		local hrp, hum = racineJoueur(joueur)
 		if hrp then
 			local d = (hrp.Position - m.pos).Magnitude
-			if d < dMin and (not m.garde or aplatir(hrp.Position - m.garde).Magnitude < GARDE_ALERTE) and voit(h, m, hrp.Position) then
+			if d < dMin and voit(h, m, hrp.Position) then
 				meilleur, dMin, hrpMin, humMin = joueur, d, hrp, hum
 			end
 		end
@@ -340,17 +340,16 @@ local function majMob(h, m, dt: number, maintenant: number)
 			m.cible = nil
 		else
 			hrp = racineJoueur(m.cible)
-			if not hrp or (not m.def.tenace and (hrp.Position - m.pos).Magnitude > (m.def.abandon or ABANDON))
-				or (m.garde and aplatir(hrp.Position - m.garde).Magnitude > GARDE_LAISSE) then
+			if not hrp or (hrp.Position - m.pos).Magnitude > DISTANCE_PERTE_AGGRO then
 				m.cible, hrp = nil, nil
 			elseif voit(h, m, hrp.Position) then
 				m.vuA = maintenant
-			elseif not m.def.tenace and maintenant - m.vuA > PERTE_VUE then
-				m.cible, hrp = nil, nil
 			end
 		end
-		if not m.cible and m.garde then -- poursuite finie : le garde retourne à son gisement
-			m.errance, m.finErrance = m.origine, maintenant + 20
+		if not m.cible then
+			-- Le nouveau centre d'errance est la position de perte, jamais le spawn.
+			m.origine, m.errance = m.pos, nil
+			m.prochaineErrance = maintenant + rng:NextNumber(3, 6)
 		end
 	end
 	if not m.cible then
@@ -391,17 +390,12 @@ local function majMob(h, m, dt: number, maintenant: number)
 			local vitesse, court = m.def.vitesse, false
 			if m.def.vitesseCible then vitesse, court = vitessePoursuite(m, hrp, dt) end
 			local avance = math.min(vitesse * dt, math.max(0, d - m.def.portee * 0.7))
-			if m.garde and aplatir(m.pos + dir * avance - m.garde).Magnitude > GARDE_LAISSE then
-				-- au bout de la laisse : le garde abandonne et rentre (jamais figé à attendre)
-				m.cible = nil
-				m.errance, m.finErrance = m.origine, maintenant + 20
-				etat(m, "Idle")
-			elseif deplacer(h, m, dir, avance) then
+			if deplacer(h, m, dir, avance) then
 				if court then etat(m, "Run") else marcher(m, 1) end
 			else etat(m, "Idle") end
 		end
 	else
-		-- repos : petite errance autour du point d'apparition
+		-- Repos : petite errance autour de la dernière position de perte d'aggro.
 		if m.errance then
 			local vers = aplatir(m.errance - m.pos)
 			local d = vers.Magnitude
@@ -783,7 +777,10 @@ function MobsGrotte.retirerJoueur(h, joueur: Player)
 	if not h then return end
 	h.joueurs[joueur] = nil
 	for _, m in h.mobs do
-		if m.cible == joueur then m.cible = nil end
+		if m.cible == joueur then
+			m.cible, m.origine, m.errance = nil, m.pos, nil
+			m.prochaineErrance = os.clock() + rng:NextNumber(3, 6)
+		end
 	end
 end
 

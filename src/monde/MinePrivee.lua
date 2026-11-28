@@ -26,7 +26,8 @@ MinePrivee.TAILLE_BLOC = 2
 MinePrivee.ZONE_COUP = Vector3.new(4.5, 5.5, 3) -- zone d'un coup : largeur × hauteur × profondeur (≈ le joueur)
 
 local T = MinePrivee.TAILLE_BLOC
-local LARGEUR = 32                        -- intérieur de la galerie (X)
+local FACTEUR_LARGEUR_TUNNELS = 1.5       -- réduction de largeur, sans changer hauteur ni longueur
+local LARGEUR = 32 / FACTEUR_LARGEUR_TUNNELS -- intérieur de la galerie (X)
 local LARGEUR_MASSIF = 160                -- intérieur du massif (X)
 local HAUTEUR = 12                        -- hauteur de la galerie
 local Z_ARRIERE = 8                       -- paroi derrière le point d'apparition
@@ -43,7 +44,7 @@ local Z_FOND = Z_AVANT - LONGUEUR_MASSIF
 local LONGUEUR_PENTE = 32                 -- longueur horizontale de la descente ouverte
 local DENIVELE_PENTE = 16 * math.tan(math.rad(35))
 local PENTE = DENIVELE_PENTE / LONGUEUR_PENTE
-local LARGEUR_PENTE = LARGEUR + 16        -- 48 : la roche minable entoure la descente
+local LARGEUR_PENTE = 48 / FACTEUR_LARGEUR_TUNNELS -- descente ouverte, même réduction que la galerie
 local Z_RETOUR = 1.5                      -- cercle de sortie (anneau r 5.5)
 local Z_APPARITION = -7
 

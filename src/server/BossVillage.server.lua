@@ -907,18 +907,23 @@ local function speciale(c, maintenant: number)
 	c.prochaine = maintenant + duree + cadence.pause
 end
 
--- Ciblage : le boss change régulièrement de victime, au hasard parmi les mineurs proches de lui ;
--- si sa cible s'éloigne, il passe à un mineur proche (ou au plus proche s'il n'y en a aucun).
+-- Conserver la cible tant qu'elle reste à portée ; ne pas reprendre un joueur trop éloigné.
 local function majCible(c, maintenant: number)
 	local m = c.boss
 	if c.intro or not m or m.mort or m.prep then return end
+	if m.cible and c.joueurs[m.cible] and c.arrives[m.cible] then
+		local _, racine = vivant(m.cible)
+		if racine and (racine.Position - m.pos).Magnitude <= MobsGrotte.DISTANCE_PERTE_AGGRO then return end
+	end
 	local proches, plusProche, dMin = {}, nil, math.huge
 	for j in c.joueurs do
 		local _, racine = vivant(j)
 		if racine and c.arrives[j] then
 			local d = plat(racine.Position - m.pos).Magnitude
-			if d <= Config.CIBLE_PROCHE then table.insert(proches, j) end
-			if d < dMin then plusProche, dMin = j, d end
+			if (racine.Position - m.pos).Magnitude <= MobsGrotte.DISTANCE_PERTE_AGGRO then
+				if d <= Config.CIBLE_PROCHE then table.insert(proches, j) end
+				if d < dMin then plusProche, dMin = j, d end
+			end
 		end
 	end
 	if not plusProche then return end

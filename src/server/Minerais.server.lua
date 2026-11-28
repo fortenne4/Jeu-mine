@@ -18,6 +18,11 @@ local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
+-- Chance de récupérer le minerai lorsqu'un nœud est cassé dans une grotte profonde.
+-- Les mines privées et les minerais du village gardent leur récompense garantie.
+local CHANCE_DROP_MINERAI_GROTTE = 0.5
+local tirageDropGrotte = Random.new()
+
 local CONFIG = {
 	REAPPARITION = 20,                    -- secondes avant qu'un minerai repousse
 	TAG_MINERAI = "Minerai",
@@ -330,6 +335,11 @@ task.spawn(function()
 		local def = nom and MINERAIS[nom]
 		if not joueur or not def then return end
 		if not joueur:GetAttribute("DonneesChargees") then return end -- sinon le chargement écraserait ce gain
+		local dossierGrottes = workspace:FindFirstChild("Grottes")
+		local dansGrotte = dossierGrottes and bloc:IsDescendantOf(dossierGrottes)
+		-- Découvrir le minerai reste lié au minage, même quand le tirage ne donne rien.
+		Donnees.decouvrirMinerai(joueur, nom)
+		if dansGrotte and tirageDropGrotte:NextNumber() >= CHANCE_DROP_MINERAI_GROTTE then return end
 		if CONFIG.GAIN_DIRECT then
 			local stats = joueur:FindFirstChild("leaderstats")
 			local v = stats and stats:FindFirstChild(CONFIG.MONNAIE)
@@ -340,7 +350,6 @@ task.spawn(function()
 		-- au sac : à vendre chez Gaspard ou à forger chez Brom (+ bonus d'éclat parfait, voir PiocheBraise)
 		local bonus = math.clamp(math.floor(bloc:GetAttribute("BonusSerie") or 0), 0, 3)
 		Donnees.ajouterMinerai(joueur, nom, 1 + bonus)
-		Donnees.decouvrirMinerai(joueur, nom) -- 1re fois : plus de silhouette noire dans le menu des grottes
 	end)
 end)
 

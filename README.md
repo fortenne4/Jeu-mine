@@ -389,7 +389,7 @@ Plastrons et jambières acceptent aussi ces minerais (alliages libres, force 2,5
 Forgés avec **un seul** de ces minerais, ils prennent leur modèle 3D assorti au casque et à l'épée (`ArmuresVoxels/Plastron<Minerai>`,
 `Jambieres<Minerai>`, générés par `blender/armes/armures_minerais.py`, aperçus `previews/armes/sets_minerais/`) ; même valeur que l'alliage libre.
 
-Les pioches Givre et Volcan sont accrochées au-dessus des épées extérieures du râtelier de la forge. Elles reprennent les modèles et les couleurs du catalogue. Leur position et leur échelle sont réglables en tête de `src/server/PiochesMurales.server.lua`.
+Les épées murales utilisent les modèles du catalogue en fer, orichalque et givrite (`EpeesMuralesForge.server.lua`). Les pioches Givre et Volcan sont accrochées au-dessus des épées extérieures du râtelier de la forge. Elles reprennent les modèles et les couleurs du catalogue. Leur position et leur échelle sont réglables en tête de `src/server/PiochesMurales.server.lua`.
 Les pioches sont fixées à l'intérieur des bords du mur. Le dallage rejoint le seuil au niveau de la rue et la toiture à deux pans ménage un passage pour la cheminée.
 La rue à l'est de la forge comporte quatre tonneaux éclairés, et le baquet de trempe a été remplacé par un seau en bois avec une surface d'eau animée.
 
@@ -478,10 +478,10 @@ Le centre de l'anneau reste dégagé. Les planches du parvis se rejoignent au ni
 La mine privée est construite côté serveur pour ce joueur seul (au premier passage), sur une grille d'emplacements
 loin de la carte et en hauteur (`D.MINES_PRIVEES_*` dans `Disposition.lua`, x ≥ 1400, y = 700, écart 400 en X et 2000
 en Z). Elle est détruite quand le joueur prend la Sortie ou quitte le jeu (moins de pièces répliquées). La galerie
-étayée de 32 × 56 studs (torches, rail et petit wagonnet, caisses, pioche plantée, toiles) est creusée dans un
+étayée d'environ 21,33 × 56 studs (torches, rail et petit wagonnet, caisses, pioche plantée, toiles) est creusée dans un
 **massif de roche** de 80 × 348 × 836 blocs de 2 studs. Le massif mesure 160 studs de large, 696 de haut et 1672 de long.
 Le fond se trouve à 676 studs, soit **338 m**, sous la galerie. La descente ouverte au bout de la galerie mesure
-48 studs de large et 32 horizontalement, avec un dénivelé d'environ 11 studs. Le massif entoure la galerie et la descente avec au moins 3 blocs de roche
+32 studs de large et 32 horizontalement, avec un dénivelé d'environ 11 studs. Le massif entoure la galerie et la descente avec au moins 3 blocs de roche
 minable sur les côtés, au-dessus et derrière la galerie (`MARGE`), dans la couleur de la couche (terre battue en haut).
 Grille virtuelle côté serveur : le massif est plein par défaut, seules les cases creusées sont mémorisées, et seuls les
 blocs exposés à l'air existent en Parts (tag `BlocMine`, attributs `Colonne`, `Ligne` = 1 en bas, `Couche` = 1 à l'avant,
@@ -609,7 +609,7 @@ les mobs n'entrent jamais dans le refuge (`Grottes.ZONE_REFUGE`, 25 studs). La c
 dernier et vérifiée (sinon la grotte est regénérée avec une autre graine).
 **Taille** : bloc de roche 360 × 190 × 360 studs (1,5 × l'ancien) ; salles de 21 à 30 studs de rayon, galeries
 de ~24 à 33 studs de large, chaîne départ → boss de ~240 studs ; marches, pentes et corniches gardent leurs hauteurs.
-**Minerais en gisements (« zones de chaleur »)** : 1 nœud = 1 minerai ; `nombreMinerais` nœuds par grotte
+**Minerais en gisements (« zones de chaleur »)** : chaque nœud cassé a 50 % de chance de donner son minerai (réglage `CHANCE_DROP_MINERAI_GROTTE` dans `Minerais.server.lua`) ; `nombreMinerais` nœuds par grotte
 (−50 m 12–14, −100 m 12–13, −200 m 11–13, −350 m 11–13, −500 m 11–13, −700 à −1200 m 11–13), regroupés en **3–4 gisements de 2 à 5 nœuds**
 dans une même salle / alcôve (affleurant dans les murs ou le sol), jamais dans la zone sûre. Chaque gisement a un
 type dominant différent (70 % des nœuds) ; les 30 % restants sont tirés au poids. Un minerai `dominant = false`
@@ -630,8 +630,9 @@ ne domine jamais un gisement : il reste rare.
 changer de version ; ancien profil → déduit du sac et des objets forgés). Mis à vrai par le serveur à chaque minerai
 cassé (`Minerais.server.lua`, événement `MineraiCasse`), répliqué par l'attribut joueur `MineraisDecouverts`
 (« Charbon,Bronze »). Le menu se met à jour en direct.
-**Mobs par groupes de 2–3** : chaque gisement est **gardé** par un groupe (alerte si un joueur s'approche à 28 studs
-du gisement, poursuite limitée à 40 studs, puis retour). Les autres mobs errent aussi en groupes. Coup d'épée :
+**Mobs par groupes de 2–3** : chaque gisement est **gardé** par un groupe. Après détection, les mobs poursuivent
+leur cible sans limite liée au point d'apparition. Ils perdent l'aggro à 100 studs du joueur et errent autour de leur
+position actuelle. Les autres mobs errent aussi en groupes. Coup d'épée :
 le serveur pose `CoupDirection` puis `DernierCoup` sur le mob (avant `PV`) et le repousse de ~3 studs en 0,18 s
 (moins pour les gros mobs, à peine pour le boss, arrêté par les murs).
 
