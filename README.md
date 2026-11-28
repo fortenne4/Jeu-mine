@@ -373,7 +373,21 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   attente) ; le cadeau du jour et la pastille de boost passent dessous (le chat Roblox couvrait le haut à gauche), fenêtre avec les 30 paliers défilants, « Tout récupérer »,
   avis et célébration au passage de niveau. Échap ferme.
 - Tests Studio : `game.ServerStorage.CarnetAPI:Invoke("xp", game.Players.TonNom, 500)`, aussi `"premium"` et `"reset"`.
-- Suite : renaissance après la Légende (3c), puis Robux (4).
+
+### Refonte de l'économie (phase 3c : renaissance)
+
+- **Renaître** (`Partage/Renaissance.lua`, `Renaissance.server.lua`, `Renaissance.client.lua`) : invite « Renaître » (E) au
+  pied de la statue du roi des mineurs (avenue de la gare). Il faut posséder la **pioche Légende**. Fenêtre « Tu perds / Tu
+  gardes / Tu gagnes », bouton à confirmer par un second clic.
+- **Perdu** : pièces, pioches (retour au Bois), minerais du sac, agrandissements du sac, améliorations des pioches.
+  **Gardé** : équipement forgé et épées, quêtes et rang de la Guilde, carnet de saison, carnet de pêche, fragments, arène.
+- **Gagné** : **+10 % sur les ventes chez Gaspard par renaissance, à vie** (10 renaissances au plus, +100 %), cumulé au bonus
+  de la Guilde puis multiplié par le boost de vente ; rang affiché dans la colonne « Renaissance » du classement et titre
+  « Renaissance I … X ». Attributs joueur `BonusRenaissance` (%) et `Renaissances`. Données : `profil.renaissances`.
+- Le comptoir de Gaspard (`Marchand.client.lua`) affiche maintenant les prix avec tous les bonus (Guilde, renaissance, vente ×2).
+- Tests Studio : `game.ServerStorage.RenaissanceAPI:Invoke("legende", joueur)` (donne la pioche Légende), `"statue"`
+  (téléporte à la statue), `"reset"`.
+- Suite : Robux (phase 4), puis calibrage en jouant (phase 5).
 
 Nouveaux minerais de la mine privée : Soufre **2**, Quartz **3**, Argent **7**, Obsidienne **10**, Givrite **12**, Émeraude **18**,
 Rubis **20**, Lunarite **28**, Magmaïte **32**, Diamant **45**, Orichalque **55**, Néantite **65**. Ils vont au sac, se vendent

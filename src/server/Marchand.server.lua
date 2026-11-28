@@ -88,6 +88,7 @@ local function encaisser(joueur: Player, p: Donnees.Profil, pieces: IntValue, id
 	end
 	-- Bonus de rang de la Guilde des Mineurs (attribut posé par Quetes.server.lua, en %), arrondi à l'inférieur
 	local bonus = math.clamp(tonumber(joueur:GetAttribute("BonusGuilde")) or 0, 0, 100)
+		+ math.clamp(tonumber(joueur:GetAttribute("BonusRenaissance")) or 0, 0, 1000) -- renaissances (Renaissance.server.lua)
 	local gain = math.floor(prix * n * (1 + bonus / 100) * Boosts.mult(joueur, "vente"))
 	pieces.Value += gain
 	return gain
