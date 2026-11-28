@@ -525,6 +525,11 @@ local function majGrotte(h, dt: number, maintenant: number)
 	end
 end
 
+-- Signal « mob vaincu » (tueur, id du mob, boss ?) : carnet saisonnier (CarnetJeu.server.lua)
+local mobVaincu = Instance.new("BindableEvent")
+mobVaincu.Name = "MobVaincu"
+mobVaincu.Parent = ServerStorage
+
 local function mourir(h, m, tueur: Player?)
 	m.mort = true
 	m.prep = nil
@@ -533,6 +538,9 @@ local function mourir(h, m, tueur: Player?)
 	etat(m, "Death")
 	if h.surMort then
 		task.spawn(h.surMort, m.def.id, m.boss, tueur)
+	end
+	if tueur then
+		mobVaincu:Fire(tueur, m.def.id, m.boss == true)
 	end
 end
 

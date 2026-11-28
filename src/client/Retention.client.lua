@@ -49,7 +49,7 @@ local fenetre = creer("Frame", {Name = "Fenetre", AnchorPoint = Vector2.new(0.5,
 texte({Text = "RÉCOMPENSE DU JOUR", TextColor3 = T.Or, TextSize = 34, Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.13), ZIndex = 3, Parent = fenetre})
 local sousTitre = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 18, Position = UDim2.fromScale(0.05, 0.17), Size = UDim2.fromScale(0.9, 0.08),
 	ZIndex = 3, Parent = fenetre})
-local fermer = creer("TextButton", {Text = "✕", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(1, 0),
+local fermer = creer("TextButton", {Text = "X", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.fromScale(0.985, 0.03), Size = UDim2.fromScale(0.06, 0.12), SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	BackgroundColor3 = T.Rouge, ZIndex = 4, Parent = fenetre}, {coin(0.3), trait(Color3.new(0, 0, 0), 2, 0.3)})
 local rangee = creer("Frame", {Position = UDim2.fromScale(0.04, 0.3), Size = UDim2.fromScale(0.92, 0.42), BackgroundTransparency = 1, ZIndex = 3, Parent = fenetre},
@@ -76,10 +76,10 @@ local bouton = creer("TextButton", {Text = "RÉCUPÉRER", Font = Enum.Font.Gotha
 
 -- ================= Bouton « Cadeau du jour » et pastille de boost =================
 local cadeau = creer("TextButton", {Name = "Cadeau", Text = "🎁 Cadeau du jour", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = Color3.fromRGB(40, 24, 8),
-	AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 16, 0, 196), Size = UDim2.fromOffset(170, 36), BackgroundColor3 = T.Or, Visible = false,
+	AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 16, 0.55, 164), Size = UDim2.fromOffset(170, 36), BackgroundColor3 = T.Or, Visible = false,
 	Parent = gui}, {coin(0.35), trait(T.OrFonce, 2), creer("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6)})})
 TweenService:Create(cadeau, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Rotation = 3}):Play()
-local pastille = texte({Name = "Boost", Text = "", TextSize = 16, TextColor3 = Color3.fromRGB(30, 18, 6), Position = UDim2.new(0, 16, 0, 238), Size = UDim2.fromOffset(170, 28),
+local pastille = texte({Name = "Boost", Text = "", TextSize = 16, TextColor3 = Color3.fromRGB(30, 18, 6), Position = UDim2.new(0, 16, 0.55, 206), Size = UDim2.fromOffset(170, 28),
 	Visible = false, Parent = gui})
 pastille.BackgroundTransparency = 0
 pastille.BackgroundColor3 = Color3.fromRGB(140, 220, 255)

@@ -13,6 +13,8 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local Peche = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Peche"))
 local CarteNaine = require(script.Parent:WaitForChild("CarteNaine"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local Carnet = require(script.Parent:WaitForChild("Carnet")) -- XP du carnet saisonnier
+local CarnetSaison = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CarnetSaison"))
 
 local CHANCE_COFFRET = {berge = 0.03, ilot = 0.06} -- « caverne » (coin pêche public) : jamais de fragment
 local RECHARGE = 2 -- s entre deux parties
@@ -122,6 +124,7 @@ remote.OnServerEvent:Connect(function(joueur: Player, genre, d)
 	local pieces = if partie.libre then PIECES_LIBRE else p.pieces
 	CarteNaine.crediter(joueur, pieces)
 	local n = Donnees.ajouterPoisson(joueur, p.id)
+	Carnet.gagner(joueur, CarnetSaison.XP.poisson)
 	remote:FireClient(joueur, "Prise", {id = p.id, pieces = pieces, nouveau = n == 1, n = n})
 	if rng:NextNumber() < (CHANCE_COFFRET[partie.genre] or 0) then
 		task.delay(2.5, CarteNaine.donnerFragment, joueur, "peche")

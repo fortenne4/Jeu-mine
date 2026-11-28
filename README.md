@@ -352,7 +352,28 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   pendant 10 / 30 min. Données : `profil.quotidien`.
 - **Boosts** (`Boosts.lua`) : boosts temporaires sauvegardés (`profil.boosts`, le temps continue hors ligne) ; « vente » ×2 chez
   Gaspard (`Marchand.server.lua`). Pastille « VENTE ×2 · 9:41 » à l'écran. Servira aussi aux produits Robux.
-- Suite : carnet saisonnier (3b), renaissance après la Légende (3c), puis Robux.
+
+### Refonte de l'économie (phase 3b : carnet saisonnier)
+
+- **Saisons de 28 jours** (`Partage/CarnetSaison.lua`) : la saison 1 « Les Veines d'Ambre » a commencé le lundi 23 novembre 2026
+  à 0 h UTC, les suivantes s'enchaînent seules (5 noms qui tournent). Nouvelle saison = carnet remis à zéro, et les récompenses
+  non récupérées sont perdues : le compte à rebours pousse à revenir.
+- **XP de carnet** à chaque action : minerai cassé 1 (Charbon) à 7 (Néantite) selon son prix, mob 4, boss 60, contrat de la
+  Guilde 40, quête d'histoire ou du Pic Doré 80, objet forgé 25, pioche achetée 30, expédition 20 (+1 par 10 m), poisson 8,
+  cadeau du jour 50. **30 niveaux** : 100 XP pour le 1er (≈ 10 min), +25 par niveau, 13 875 XP au total (≈ 23 h de jeu sur la saison).
+- **Deux voies de récompenses** par niveau : **libre** (gratuite) et **dorée** (achat Robux en phase 4, verrouillée 🔒 en
+  attendant, déjà visible pour donner envie). Genres : pièces (minutes de gains au palier de la meilleure pioche, comme le
+  cadeau du jour), minerais pour la **prochaine pioche à acheter** (20 à 60 % de ce qu'elle demande), vente ×2 de 10 à 45 min,
+  remise à neuf de tous les outils. Grands paliers 10, 20, 30. La voie libre rapporte ≈ 5 h de gains de pièces sur la saison.
+- Serveur : `Carnet.lua` (logique, `Carnet.gagner(joueur, xp)`) et `CarnetJeu.server.lua` (sources d'XP, remote
+  `CarnetAction`). Nouveaux signaux : `ServerStorage.MobVaincu` (posé par `MobsGrotte.lua`), genre « quete » sur
+  `QueteEvenement` (posé par `Quetes.server.lua` au rendu). `UsureOutils.reparerTout`, `Pioches.gainsMinutes` (partagé avec le
+  cadeau du jour). Données : `profil.carnet = {saison, xp, libre, dore, premium}`.
+- Client (`Carnet.client.lua`) : bouton « CARNET · NIV n » sous le bouton du sac (barre d'XP, pastille rouge des récompenses en
+  attente) ; le cadeau du jour et la pastille de boost passent dessous (le chat Roblox couvrait le haut à gauche), fenêtre avec les 30 paliers défilants, « Tout récupérer »,
+  avis et célébration au passage de niveau. Échap ferme.
+- Tests Studio : `game.ServerStorage.CarnetAPI:Invoke("xp", game.Players.TonNom, 500)`, aussi `"premium"` et `"reset"`.
+- Suite : renaissance après la Légende (3c), puis Robux (4).
 
 Nouveaux minerais de la mine privée : Soufre **2**, Quartz **3**, Argent **7**, Obsidienne **10**, Givrite **12**, Émeraude **18**,
 Rubis **20**, Lunarite **28**, Magmaïte **32**, Diamant **45**, Orichalque **55**, Néantite **65**. Ils vont au sac, se vendent

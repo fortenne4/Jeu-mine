@@ -192,6 +192,18 @@ function UsureOutils.reparer(joueur: Player, genre: string): (boolean, string)
 	return true, o.nom .. " réparée !"
 end
 
+-- Remet à neuf toutes les pioches et épées du joueur, sans frais (récompense du carnet saisonnier)
+function UsureOutils.reparerTout(joueur: Player): boolean
+	local p = Donnees.profil(joueur)
+	if not p then return false end
+	for _, e in p.outils do
+		e.u = 1
+	end
+	UsureOutils.publier(joueur)
+	Donnees.notifier(joueur)
+	return true
+end
+
 function UsureOutils.ameliorer(joueur: Player, genre: string): (boolean, string)
 	local p = Donnees.profil(joueur)
 	if not p then return false, "Patiente un instant…" end
