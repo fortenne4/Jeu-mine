@@ -2,28 +2,29 @@
 -- Prix de vente des minerais chez Gaspard (ReplicatedStorage › Partage › PrixMinerais).
 -- Source unique : Marchand.server.lua (fait foi), Minerais.server.lua (ancien gain direct) et l'affichage client.
 -- Refonte de l'économie (coffre : « Refonte economie », simulateur outils/SimulationEconomie.ps1) :
--- écart Charbon → Néantite ramené de ×250 à ×65. Les minerais profonds valent surtout comme matériaux
+-- écart Charbon → Néantite ramené de ×250 à ×22 ; rééquilibrage du début (28/11) : les minerais des premières couches
+-- rapportent 2,5 à 3 fois plus pour que les premières améliorations arrivent toutes les 2 à 4 minutes. Les minerais profonds valent surtout comme matériaux
 -- (pioches de Liesel, forge de Brom), plus comme argent facile.
 
 local PrixMinerais = {}
 
 PrixMinerais.PRIX = {
-	Charbon = 1,
-	Bronze = 3,
-	Fer = 6,
-	Gold = 15,
+	Charbon = 3,
+	Bronze = 5,
+	Fer = 9,
+	Gold = 18,
 	-- Minerais de la mine privée
-	Soufre = 2,
-	Quartz = 3,
-	Argent = 7,
-	Obsidienne = 10,
-	Givrite = 12,
-	Emeraude = 18,
-	Rubis = 20,
-	Lunarite = 28,
-	Magmaite = 32,
-	Diamant = 45,
-	Orichalque = 55,
+	Soufre = 5,
+	Quartz = 8,
+	Argent = 14,
+	Obsidienne = 18,
+	Givrite = 20,
+	Emeraude = 26,
+	Rubis = 28,
+	Lunarite = 34,
+	Magmaite = 38,
+	Diamant = 48,
+	Orichalque = 56,
 	Neantite = 65,
 } :: {[string]: number}
 

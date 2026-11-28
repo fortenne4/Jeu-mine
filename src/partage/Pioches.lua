@@ -41,31 +41,31 @@ Pioches.LISTE = {
 		metal = Color3.fromRGB(130, 88, 47), manche = Color3.fromRGB(110, 72, 38),
 	},
 	{
-		id = "Pierre", nom = "Pioche de Silex", rarete = "Commun", prix = 80, puissance = 1.4, recharge = 0.58, -- 1re victoire en ~5 min (les 2 premières quêtes la paient)
+		id = "Pierre", nom = "Pioche de Silex", rarete = "Commun", prix = 40, puissance = 1.4, recharge = 0.58, -- 1re victoire en ~2 min (rééquilibrage du début)
 		description = "Deux lames de silex taillé, serrées dans une mâchoire de bois par des lanières de cuir.",
 		lueur = Color3.fromRGB(176, 170, 160), lueur2 = Color3.fromRGB(107, 68, 35),
 		metal = Color3.fromRGB(91, 88, 86), manche = Color3.fromRGB(192, 154, 102),
 	},
 	{
-		id = "Cuivre", nom = "Pioche de Cuivre", rarete = "Peu commun", prix = 450, puissance = 1.6, recharge = 0.57, materiaux = {Quartz = 12},
+		id = "Cuivre", nom = "Pioche de Cuivre", rarete = "Peu commun", prix = 220, puissance = 1.6, recharge = 0.57, materiaux = {Quartz = 6},
 		description = "Coulée d'une seule pièce. Ses rivets brillent encore, le vert-de-gris gagne les creux.",
 		lueur = Color3.fromRGB(255, 138, 58), lueur2 = Color3.fromRGB(75, 161, 137),
 		metal = Color3.fromRGB(189, 101, 50), manche = Color3.fromRGB(173, 134, 86),
 	},
 	{
-		id = "Fer", nom = "Pioche de Fer", rarete = "Peu commun", prix = 1800, puissance = 1.8, recharge = 0.56, materiaux = {Argent = 15},
+		id = "Fer", nom = "Pioche de Fer", rarete = "Peu commun", prix = 800, puissance = 1.8, recharge = 0.56, materiaux = {Argent = 8},
 		description = "Forgée au marteau : un pic, une herminette, et des tranchants d'acier trempé.",
 		lueur = Color3.fromRGB(159, 196, 255), lueur2 = Color3.fromRGB(221, 227, 234),
 		metal = Color3.fromRGB(50, 53, 60), manche = Color3.fromRGB(53, 36, 26),
 	},
 	{
-		id = "Quartz", nom = "Pioche de Quartz", rarete = "Rare", prix = 3500, puissance = 2.1, recharge = 0.54, materiaux = {Quartz = 30, Obsidienne = 8},
+		id = "Quartz", nom = "Pioche de Quartz", rarete = "Rare", prix = 2500, puissance = 2.1, recharge = 0.54, materiaux = {Quartz = 25, Obsidienne = 6},
 		description = "Le quartz rose d'un premier filon, serti dans l'acier. Une améthyste veille au centre.",
 		lueur = Color3.fromRGB(255, 95, 176), lueur2 = Color3.fromRGB(138, 62, 224),
 		metal = Color3.fromRGB(152, 162, 177), manche = Color3.fromRGB(53, 36, 26),
 	},
 	{
-		id = "Givre", nom = "Pioche de Givre", rarete = "Peu commun", prix = 8000, puissance = 2.4, recharge = 0.53, materiaux = {Obsidienne = 15, Givrite = 12},
+		id = "Givre", nom = "Pioche de Givre", rarete = "Peu commun", prix = 7000, puissance = 2.4, recharge = 0.53, materiaux = {Obsidienne = 15, Givrite = 12},
 		description = "Forgée dans la glace des sommets. Le minerai gèle et se fend deux fois plus vite.",
 		lueur = Color3.fromRGB(140, 215, 255), lueur2 = Color3.fromRGB(60, 140, 255),
 		metal = Color3.fromRGB(176, 214, 236), manche = Color3.fromRGB(70, 84, 104),
@@ -126,7 +126,7 @@ end
 
 -- Pièces gagnées par heure de minage selon le rang de la pioche (Bois … Légende), d'après outils/SimulationEconomie.ps1.
 -- Sert à doser les récompenses qui doivent rester utiles du début à la fin (cadeau du jour, carnet saisonnier).
-Pioches.GAINS_HEURE = {700, 1200, 2100, 3300, 3300, 3500, 4600, 5500, 5800, 5800, 6300}
+Pioches.GAINS_HEURE = {1900, 3000, 4200, 5000, 5100, 5300, 6000, 6600, 6800, 6800, 7200}
 
 -- Rang (1 = Bois) de la meilleure pioche possédée ; `equipee` compte aussi
 function Pioches.meilleurRang(possedees: {[string]: boolean}, equipee: string?): number

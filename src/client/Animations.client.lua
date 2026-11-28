@@ -79,13 +79,35 @@ for _, modele in CollectionService:GetTagged("PNJ") do
 	ajouterPnj(modele)
 end
 
+-- Optimisation : lanternes à 12 images/s et seulement près de la caméra ; objets et PNJ figés au-delà de DISTANCE_ANIM.
+local DISTANCE_ANIM = 120
+local DISTANCE_LANTERNE = 140
+local cumulLanternes = 0
+local cumulAnim = 0
+local function loin(position: Vector3, portee: number): boolean
+	local camera = workspace.CurrentCamera
+	return camera ~= nil and (camera.CFrame.Position - position).Magnitude > portee
+end
 RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock()
-	for lumiere, phase in lanternes do
-		lumiere.Brightness = 2.2 + 0.32 * math.noise((t + phase) * 1.8) + 0.12 * math.noise((t + phase) * 4)
+	cumulLanternes += dt
+	if cumulLanternes >= 1 / 12 then
+		cumulLanternes = 0
+		for lumiere, phase in lanternes do
+			local parent = lumiere.Parent
+			if parent and parent:IsA("BasePart") and loin(parent.Position, DISTANCE_LANTERNE) then continue end
+			lumiere.Brightness = 2.2 + 0.32 * math.noise((t + phase) * 1.8) + 0.12 * math.noise((t + phase) * 4)
+		end
 	end
 
+	-- objets flottants et PNJ : 30 images/s (temps cumulé pour garder des mouvements fluides)
+	cumulAnim += dt
+	if cumulAnim < 1 / 30 then return end
+	dt = cumulAnim
+	cumulAnim = 0
+
 	for modele, info in actifs do
+		if loin(info.origine.Position, DISTANCE_ANIM) then continue end
 		if CollectionService:HasTag(modele, "Rotatif") then
 			local vitesse = modele:GetAttribute("Vitesse") or 0.5
 			modele:PivotTo(info.origine * CFrame.Angles(t * vitesse, 0, 0))
@@ -102,6 +124,9 @@ RunService.RenderStepped:Connect(function(dt)
 	for modele, p in pnjs do
 		if not modele.Parent then
 			pnjs[modele] = nil
+			continue
+		end
+		if loin(if p.cou then p.racine.Position else p.origineBuste.Position, DISTANCE_ANIM) then
 			continue
 		end
 		if p.cou then

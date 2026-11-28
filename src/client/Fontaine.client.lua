@@ -82,24 +82,45 @@ CollectionService:GetInstanceAddedSignal("FontaineAnimee"):Connect(ajouter)
 CollectionService:GetInstanceRemovedSignal("FontaineAnimee"):Connect(retirer)
 for _, modele in CollectionService:GetTagged("FontaineAnimee") do ajouter(modele) end
 
-RunService.RenderStepped:Connect(function()
+-- Optimisation : rien n'est calculé au-delà de DISTANCE_FONTAINE (caméra), 30 images/s au plus, positions envoyées en
+-- un seul appel (BulkMoveTo) ; la taille des rides ne change qu'une image sur deux.
+local DISTANCE_FONTAINE = 110
+local PAS = 1 / 30
+local cumul, impaire = 0, false
+local partsBulk, cfsBulk = {}, {}
+RunService.RenderStepped:Connect(function(dt)
+	cumul += dt
+	if cumul < PAS then return end
+	cumul = 0
+	impaire = not impaire
 	local t = os.clock()
 	local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+	local camera = workspace.CurrentCamera
+	local n = 0
 	for modele, info in fontaines do
 		if not modele.Parent or not info.eau.Parent then retirer(modele); continue end
+		if camera and (camera.CFrame.Position - info.eau.Position).Magnitude > DISTANCE_FONTAINE then continue end
 		for _, g in info.gouttes do
 			local phase = (t * g.vitesse + g.phase) % 1
-			g.part.Position = g.chute.Position + Vector3.new(g.decalage, (0.5 - phase * phase) * g.chute.Size.Y, g.decalage)
+			n += 1
+			partsBulk[n] = g.part
+			cfsBulk[n] = CFrame.new(g.chute.Position + Vector3.new(g.decalage, (0.5 - phase * phase) * g.chute.Size.Y, g.decalage))
 		end
-		for n, cercle in info.rides do
-			local phase = (t / 3 + (n - 1) / 3) % 1
+		local centre = info.eau.Position
+		for k, cercle in info.rides do
+			local phase = (t / 3 + (k - 1) / 3) % 1
 			local rayon = 1 + phase * 3.6
-			for i, p in cercle do
-				local angle = (i - 1) * math.pi * 2 / #cercle
-				local centre = info.eau.Position
-				p.Size = Vector3.new(0.065, 0.025, math.max(0.15, 2 * math.pi * rayon / #cercle * 0.72))
-				p.CFrame = CFrame.new(centre.X + math.cos(angle) * rayon, centre.Y + 0.15, centre.Z + math.sin(angle) * rayon) * CFrame.Angles(0, -angle, 0)
-				p.Transparency = 0.55 + 0.43 * phase
+			local taille = Vector3.new(0.065, 0.025, math.max(0.15, 2 * math.pi * rayon / #cercle * 0.72))
+			local transparence = 0.55 + 0.43 * phase
+			for j, p in cercle do
+				local angle = (j - 1) * math.pi * 2 / #cercle
+				if impaire then
+					p.Size = taille
+					p.Transparency = transparence
+				end
+				n += 1
+				partsBulk[n] = p
+				cfsBulk[n] = CFrame.new(centre.X + math.cos(angle) * rayon, centre.Y + 0.15, centre.Z + math.sin(angle) * rayon) * CFrame.Angles(0, -angle, 0)
 			end
 		end
 		local dedans = false
@@ -113,5 +134,12 @@ RunService.RenderStepped:Connect(function()
 			info.son:Play()
 		end
 		info.dedans = dedans
+	end
+	for k = n + 1, #partsBulk do
+		partsBulk[k] = nil
+		cfsBulk[k] = nil
+	end
+	if n > 0 then
+		workspace:BulkMoveTo(partsBulk, cfsBulk, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end)

@@ -86,7 +86,12 @@ for _, g in groupes do
 end
 
 local t0 = os.clock()
-RunService.RenderStepped:Connect(function()
+local cumulOiseaux = 0
+RunService.RenderStepped:Connect(function(dt)
+	-- optimisation : 30 images/s suffisent pour des oiseaux lointains
+	cumulOiseaux += dt
+	if cumulOiseaux < 1 / 30 then return end
+	cumulOiseaux = 0
 	local cam = workspace.CurrentCamera
 	local t = os.clock() - t0
 	local n = 0
