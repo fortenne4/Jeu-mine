@@ -64,6 +64,8 @@ export type Profil = {
 	poissons: {[string]: number}, -- carnet de pêche : prises par poisson (Partage.Peche)
 	arene: number, -- meilleure vague atteinte dans l'arène du temple (0 = jamais)
 	inconnus: {minerais: {[any]: any}, objets: {any}, equipement: {[any]: any}},
+	boosts: {[string]: number}, -- boosts actifs : genre (« vente ») → fin (os.time) ; Boosts.lua
+	quotidien: {dernier: number, serie: number}, -- récompense quotidienne : dernier jour réclamé (jours UTC) et série en cours
 	outils: {[string]: {u: number, n: number}}, -- usure (u : 1 = neuf … 0 = cassé) et niveau d'amélioration (n : 0 à 5)
 	-- de chaque pioche (« Pioche:<id> ») et épée forgée (« Epee:<id objet> ») ; UsureOutils.lua
 	sacNiveau: number, -- capacité du sac (Partage.SacMineur) ; champ absent d'un ancien profil = niveau 1
@@ -85,7 +87,7 @@ local enAttente: {[Player]: {thread}} = {}
 
 local function profilVide(): Profil
 	return {version = VERSION, pieces = 0, pioches = {[Pioches.DEPART] = true}, equipee = Pioches.DEPART,
-		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
+		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
 end
 
 -- MIGRATIONS[v] transforme une sauvegarde de la version v en v + 1
@@ -163,6 +165,17 @@ local function lire(brut: any): Profil
 	p.pieces = math.max(0, math.floor(tonumber(brut.pieces) or 0))
 	p.archive = if type(brut.archive) == "table" then brut.archive else nil
 	p.sacNiveau = math.clamp(math.floor(tonumber(brut.sacNiveau) or 1), 1, #SacMineur.NIVEAUX)
+	if type(brut.boosts) == "table" then
+		for genre, fin in brut.boosts do
+			if type(genre) == "string" and #genre <= 16 and type(fin) == "number" and fin > os.time() then
+				p.boosts[genre] = math.floor(fin)
+			end
+		end
+	end
+	if type(brut.quotidien) == "table" then
+		p.quotidien = {dernier = math.max(0, math.floor(tonumber(brut.quotidien.dernier) or 0)),
+			serie = math.clamp(math.floor(tonumber(brut.quotidien.serie) or 0), 0, 7)}
+	end
 	if type(brut.outils) == "table" then
 		local n = 0
 		for cle, e in brut.outils do
@@ -283,7 +296,7 @@ local function serialiser(p: Profil, verrou: any): any
 	end
 	return {version = VERSION, pieces = p.pieces, pioches = pioches, equipee = p.equipee,
 		minerais = table.clone(p.minerais), objets = table.clone(p.objets), prochainId = p.prochainId,
-		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils),
+		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien),
 		inconnus = if next(p.inconnus.minerais) or #p.inconnus.objets > 0 or next(p.inconnus.equipement) then p.inconnus else nil}
 end
 

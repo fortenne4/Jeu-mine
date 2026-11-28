@@ -9,7 +9,7 @@ local SacMineur = {}
 
 -- places = capacité totale (tous minerais confondus) ; prix = pièces pour passer à ce niveau depuis le précédent
 SacMineur.NIVEAUX = {
-	{places = 40, prix = 0},
+	{places = 50, prix = 0},
 	{places = 60, prix = 500},
 	{places = 90, prix = 2500},
 	{places = 130, prix = 8000},

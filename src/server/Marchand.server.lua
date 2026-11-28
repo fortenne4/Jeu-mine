@@ -17,6 +17,7 @@ local Partage = ReplicatedStorage:WaitForChild("Partage")
 local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
 local Forge = require(Partage:WaitForChild("Forge"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local Boosts = require(script.Parent:WaitForChild("Boosts")) -- boost « vente » ×2 (récompense quotidienne, Robux)
 
 local CONFIG = {
 	SERVICE = "Vente", -- attribut « Service » du PNJ Gaspard (Village.lua)
@@ -87,7 +88,7 @@ local function encaisser(joueur: Player, p: Donnees.Profil, pieces: IntValue, id
 	end
 	-- Bonus de rang de la Guilde des Mineurs (attribut posé par Quetes.server.lua, en %), arrondi à l'inférieur
 	local bonus = math.clamp(tonumber(joueur:GetAttribute("BonusGuilde")) or 0, 0, 100)
-	local gain = math.floor(prix * n * (1 + bonus / 100))
+	local gain = math.floor(prix * n * (1 + bonus / 100) * Boosts.mult(joueur, "vente"))
 	pieces.Value += gain
 	return gain
 end

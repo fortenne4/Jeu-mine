@@ -263,7 +263,10 @@ do
 		end
 	end
 	for _, n in Grottes.NIVEAUX do
-		renforcer(n)
+		-- −50 m (Galeries humides) reste la grotte d'apprentissage : mobs d'origine, jouable avec l'épée de base
+		if n.id ~= 1 then
+			renforcer(n)
+		end
 	end
 end
 

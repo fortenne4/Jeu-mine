@@ -41,13 +41,13 @@ Pioches.LISTE = {
 		metal = Color3.fromRGB(130, 88, 47), manche = Color3.fromRGB(110, 72, 38),
 	},
 	{
-		id = "Pierre", nom = "Pioche de Silex", rarete = "Commun", prix = 150, puissance = 1.4, recharge = 0.58,
+		id = "Pierre", nom = "Pioche de Silex", rarete = "Commun", prix = 80, puissance = 1.4, recharge = 0.58, -- 1re victoire en ~5 min (les 2 premières quêtes la paient)
 		description = "Deux lames de silex taillé, serrées dans une mâchoire de bois par des lanières de cuir.",
 		lueur = Color3.fromRGB(176, 170, 160), lueur2 = Color3.fromRGB(107, 68, 35),
 		metal = Color3.fromRGB(91, 88, 86), manche = Color3.fromRGB(192, 154, 102),
 	},
 	{
-		id = "Cuivre", nom = "Pioche de Cuivre", rarete = "Peu commun", prix = 600, puissance = 1.6, recharge = 0.57, materiaux = {Quartz = 12},
+		id = "Cuivre", nom = "Pioche de Cuivre", rarete = "Peu commun", prix = 450, puissance = 1.6, recharge = 0.57, materiaux = {Quartz = 12},
 		description = "Coulée d'une seule pièce. Ses rivets brillent encore, le vert-de-gris gagne les creux.",
 		lueur = Color3.fromRGB(255, 138, 58), lueur2 = Color3.fromRGB(75, 161, 137),
 		metal = Color3.fromRGB(189, 101, 50), manche = Color3.fromRGB(173, 134, 86),

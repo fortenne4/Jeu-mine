@@ -340,7 +340,19 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   joueur ; plaque « Pioche 87 % +2 · Épée 64 % » au-dessus de la barre d'outils (`OutilsEtat.client.lua`).
 - Branchements : `PiocheBraise.server.lua` (dégâts × attribut joueur `MultPioche`, usure à chaque coup), `Epee.server.lua`
   (dégâts de l'épée × multiplicateur, usure à chaque coup). Données : `profil.outils` (`Donnees.lua`).
-- Suite : rétention (récompense quotidienne, carnet saisonnier, renaissance) puis Robux.
+
+### Refonte de l'économie (phase 3a : plaisir et retour quotidien)
+
+- **Début de partie plus rapide** : Pioche de Silex 150 → **80** (les 2 premières quêtes de la Guilde la paient, ≈ 5 min),
+  Cuivre 600 → **450**, sac de départ **50** places. La grotte −50 m garde ses mobs d'origine (grotte d'apprentissage) :
+  le renfort ×1,6 PV / ×1,4 dégâts commence à −100 m.
+- **Récompense quotidienne** (`Quotidien.server.lua` + `Retention.client.lua`) : série de 7 jours (un jour manqué = retour au
+  jour 1), fenêtre à la connexion avec calendrier, bouton « Cadeau du jour » tant qu'elle n'est pas prise. Montant = 8 / 12 / 16 /
+  20 / 25 / 30 / 45 min de gains du palier de la meilleure pioche possédée (utile du début à la fin) ; jours 3 et 7 : vente ×2
+  pendant 10 / 30 min. Données : `profil.quotidien`.
+- **Boosts** (`Boosts.lua`) : boosts temporaires sauvegardés (`profil.boosts`, le temps continue hors ligne) ; « vente » ×2 chez
+  Gaspard (`Marchand.server.lua`). Pastille « VENTE ×2 · 9:41 » à l'écran. Servira aussi aux produits Robux.
+- Suite : carnet saisonnier (3b), renaissance après la Légende (3c), puis Robux.
 
 Nouveaux minerais de la mine privée : Soufre **2**, Quartz **3**, Argent **7**, Obsidienne **10**, Givrite **12**, Émeraude **18**,
 Rubis **20**, Lunarite **28**, Magmaïte **32**, Diamant **45**, Orichalque **55**, Néantite **65**. Ils vont au sac, se vendent
