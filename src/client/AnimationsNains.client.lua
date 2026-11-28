@@ -355,9 +355,18 @@ RunService.RenderStepped:Connect(function(dt)
 			continue
 		end
 		info.fige = nil
-		if camera and (camera.CFrame.Position - info.pivots.cou).Magnitude > DISTANCE_ANIMATION then
+		local distance = if camera then (camera.CFrame.Position - info.pivots.cou).Magnitude else 0
+		if distance > DISTANCE_ANIMATION then
 			continue
 		end
+		-- optimisation : au-delà de 35 studs, un nain n'est reposé que toutes les 3 images (temps cumulé)
+		info.cumul = (info.cumul or 0) + dt
+		info.compte = ((info.compte or 0) + 1) % 3
+		if distance > 35 and info.compte ~= 0 then
+			continue
+		end
+		dt = info.cumul
+		info.cumul = 0
 		avancerAction(info, dt)
 		-- respiration (~15 par minute) et regard vers le joueur proche, atténué pendant les actions
 		local souffle = math.sin(horloge * 1.6 + info.phase) * 0.035

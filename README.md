@@ -424,6 +424,24 @@ Heures de jeu jusqu'à la pioche Légende (modèle à recaler avec des mesures e
 Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut +37 % à 1 h/jour) ; payer fait gagner environ
 30 % de temps sans rien rendre impossible pour les autres. Reste à mesurer les vrais gains par heure en jouant à 4.
 
+### Rééquilibrage du début et optimisation (après la session à 4)
+
+- **Constat** : 10 minutes de jeu sans rien pouvoir acheter. Avec la pioche en bois, un minerai de la 1re couche valait
+  ≈ 1,5 pièce : la Pioche de Silex (80) demandait plus d'un sac plein.
+- **Début plus rapide, fin inchangée** : minerais des premières couches ×2,5 à ×3 (Charbon 3, Soufre 5, Quartz 8, Argent 14,
+  Obsidienne 18, Givrite 20 … Néantite 65 inchangée) ; pioches Silex **40**, Cuivre **220** (+6 Quartz), Fer **800** (+8 Argent),
+  Quartz **2 500** (+25 Quartz, +6 Obsidienne), Givre **7 000**, la suite inchangée ; sac 70 places pour **120**, 100 pour 700,
+  140 pour 3 500… ; améliorations de la pioche en bois 15 / 40 / 90 / 200 / 400 ; réparations Silex 15, Cuivre 40, Fer 90.
+  Simulateur : Silex ≈ 1 min, Cuivre +4 min, Fer +11 min, Quartz +25 min, puis de plus en plus long (Légende ≈ 100 h).
+  `Pioches.GAINS_HEURE` recalé (cadeau du jour et carnet suivent).
+- **Minage sans lag** (`PiocheBraise.server.lua` / `.client.lua`) : chaque coup créait côté serveur 10 pièces physiques, une
+  onde, des particules, une lumière, des sons et une surbrillance (Highlight) par minerai, répliqués à tous. Le serveur
+  n'envoie plus qu'un petit message aux joueurs à moins de 160 studs ; chaque client fabrique l'effet chez lui (40 éclats au plus
+  en même temps, une seule surbrillance réutilisée).
+- **Spawn plus fluide** (mesuré avec « Activité du script ») : `Fontaine` 6 % → 1,8 % (rien au-delà de 110 studs, 30 im/s,
+  BulkMoveTo), `AnimationsNains` 5,8 % → 2,7 % (nains à plus de 35 studs mis à jour 1 image sur 3), `Animations` 4,7 % → 1,6 %
+  (PNJ et objets à 30 im/s, figés au-delà de 120 studs, lanternes à 12 im/s), `Oiseaux` 1,6 % → 0,7 % (30 im/s).
+
 ### Guide de découverte, rail du HUD et style nain
 
 - **Guide de découverte** (`Partage/Guide.lua`, `Guide.server.lua`, `Guide.client.lua`) : petites scènes façon cinématique

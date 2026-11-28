@@ -41,15 +41,15 @@ $versions = @{
     )
   }
   Refonte = @{
-    prix = @{ Charbon = 1; Soufre = 2; Quartz = 3; Argent = 7; Obsidienne = 10; Givrite = 12; Emeraude = 18; Rubis = 20; Lunarite = 28; Magmaite = 32; Diamant = 45; Orichalque = 55; Neantite = 65 }
+    prix = @{ Charbon = 3; Soufre = 5; Quartz = 8; Argent = 14; Obsidienne = 18; Givrite = 20; Emeraude = 26; Rubis = 28; Lunarite = 34; Magmaite = 38; Diamant = 48; Orichalque = 56; Neantite = 65 }
     pv   = @{ Charbon = 2; Soufre = 3; Quartz = 4; Argent = 6; Obsidienne = 9; Givrite = 10; Emeraude = 14; Rubis = 15; Lunarite = 22; Magmaite = 24; Diamant = 34; Orichalque = 38; Neantite = 45 }
     pioches = @(
       @{ id = 'Bois'; prix = 0; p = 1; r = 0.6; c = 1; mat = @{} },
-      @{ id = 'Pierre'; prix = 150; p = 1.4; r = 0.58; c = 2; mat = @{} },
-      @{ id = 'Cuivre'; prix = 600; p = 1.6; r = 0.57; c = 3; mat = @{ Quartz = 12 } },
-      @{ id = 'Fer'; prix = 1800; p = 1.8; r = 0.56; c = 4; mat = @{ Argent = 15 } },
-      @{ id = 'Quartz'; prix = 3500; p = 2.1; r = 0.54; c = 4; mat = @{ Quartz = 30; Obsidienne = 8 } },
-      @{ id = 'Givre'; prix = 8000; p = 2.4; r = 0.53; c = 5; mat = @{ Obsidienne = 15; Givrite = 12 } },
+      @{ id = 'Pierre'; prix = 40; p = 1.4; r = 0.58; c = 2; mat = @{} },
+      @{ id = 'Cuivre'; prix = 220; p = 1.6; r = 0.57; c = 3; mat = @{ Quartz = 6 } },
+      @{ id = 'Fer'; prix = 800; p = 1.8; r = 0.56; c = 4; mat = @{ Argent = 8 } },
+      @{ id = 'Quartz'; prix = 2500; p = 2.1; r = 0.54; c = 4; mat = @{ Quartz = 25; Obsidienne = 6 } },
+      @{ id = 'Givre'; prix = 7000; p = 2.4; r = 0.53; c = 5; mat = @{ Obsidienne = 15; Givrite = 12 } },
       @{ id = 'Volcan'; prix = 20000; p = 3.2; r = 0.5; c = 6; mat = @{ Givrite = 25; Rubis = 10 } },
       @{ id = 'Celeste'; prix = 50000; p = 4.5; r = 0.46; c = 7; mat = @{ Emeraude = 15; Lunarite = 10 } },
       @{ id = 'Demon'; prix = 80000; p = 6; r = 0.42; c = 8; mat = @{ Magmaite = 20; Diamant = 6 } },

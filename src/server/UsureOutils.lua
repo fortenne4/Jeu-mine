@@ -26,13 +26,13 @@ UsureOutils.SEUIL_ALERTE = 0.2 -- avis « bientôt cassée » (attribut « Alert
 
 -- Réparation d'une pioche (pièces) : ≈ 6 % de ce qu'elle rapporte pendant sa durée de vie
 local REPARATION_PIOCHE = {
-	Pierre = 70, Cuivre = 120, Fer = 200, Quartz = 300, Givre = 320, Volcan = 380,
+	Pierre = 15, Cuivre = 40, Fer = 90, Quartz = 200, Givre = 300, Volcan = 380,
 	Celeste = 420, Demon = 420, Neant = 380, Legende = 340,
 } :: {[string]: number}
 -- Amélioration : part du prix de la pioche (niveau 1 à 5) ; épée : multiple de ses dégâts
 local FACTEUR_PIOCHE = {0.15, 0.3, 0.5, 0.8, 1.2}
 local FACTEUR_EPEE = {12, 25, 50, 90, 150}
-local PRIX_BOIS = {50, 100, 200, 400, 800}
+local PRIX_BOIS = {15, 40, 90, 200, 400} -- premières améliorations quasi immédiates
 
 type Outil = {genre: string, cle: string, nom: string, pioche: any?, objet: any?}
 
