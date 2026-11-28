@@ -106,13 +106,16 @@ remote.OnClientEvent:Connect(function(genre, d)
 		grandTitre("VAGUE " .. tostring(d.n), if d.n == d.total then "La dernière !" else "", if d.n == d.total then ROUGE else VIOLET)
 		UI.jouer("metal", 0.6 + (d.n or 1) * 0.05)
 	elseif genre == "VagueFinie" then
-		toast("Vague " .. tostring(d.n) .. " vaincue" .. (if (d.pieces or 0) > 0 then " : +" .. d.pieces .. " pièces" else " (déjà payée)"), true)
+		toast("Vague " .. tostring(d.n) .. " vaincue" .. (if (d.pieces or 0) > 0 then " : +" .. d.pieces .. " pièces" else " (pas de pièces : ta recharge de 10 min court encore)"), true)
 		UI.jouer("succes")
 	elseif genre == "Victoire" then
 		grandTitre("VICTOIRE !", "Les 8 vagues sont vaincues" .. (if (d.bonus or 0) > 0 then " · +" .. d.bonus .. " pièces" else ""), OR, 4)
 		UI.celebrer(gui, OR, "CHAMPION !")
 	elseif genre == "Defaite" then
 		grandTitre("L'ARÈNE SE TAIT", "Vagues vaincues : " .. tostring(d.vague or 0), ROUGE, 3.5)
+	elseif genre == "Attente" then
+		local sec = tonumber(d.secondes) or 0
+		toast(string.format("Le gong se tait encore pour toi : reviens dans %d min %02d s.", sec // 60, sec % 60), false)
 	elseif genre == "Record" then
 		task.delay(1.5, function()
 			toast("Nouveau record de l'arène : vague " .. tostring(d.vague), true)

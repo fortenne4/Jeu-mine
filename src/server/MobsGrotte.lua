@@ -8,6 +8,8 @@
 -- (os.clock()) et Auteur (UserId du joueur), posés avant PV ; le serveur applique aussi un léger recul (knockback, arrêté par les murs).
 -- Mobs par groupes de 2-3 : la poursuite suit le joueur sans laisse liée au point d'apparition.
 -- Après perte de cible, l'errance reste centrée sur le dernier emplacement du mob.
+-- Chemin (PathfindingService) : si le joueur est plus haut / plus bas, hors de vue ou si le mob bute, il suit un
+-- vrai chemin (contourne et prend la montée) au lieu de foncer au pied de la pente ; recalculé toutes les 1,2 s.
 --
 --	local h = MobsGrotte.peupler(grotte, niveau, joueurs) -- grotte = {modele, pointsMobs, gisements?, salleBoss?, apparitions}
 --	h.surMort = function(mobId, estBoss, tueur) end      -- optionnel (récompense, fin de grotte...)
@@ -26,6 +28,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local PathfindingService = game:GetService("PathfindingService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
@@ -141,6 +144,57 @@ local function deplacer(h, m, dir: Vector3, dist: number, droit: boolean?): bool
 		end
 	end
 	return false
+end
+
+-- ===== Chemins (calculés à part, jamais dans la boucle Heartbeat) =====
+local CHEMIN_RECALCUL = 1.2 -- s entre deux calculs pour un même mob
+local CHEMIN_MAX_SIMULTANES = 6 -- calculs en cours au plus, tous mobs confondus
+local CHEMIN_BLOQUE = 1 -- s : après un pas raté, le mob suit le chemin un moment
+local cheminsEnCours = 0
+
+local function demanderChemin(m, but: Vector3, maintenant: number)
+	if m.cheminDemande or cheminsEnCours >= CHEMIN_MAX_SIMULTANES then return end
+	if m.cheminT and maintenant - m.cheminT < CHEMIN_RECALCUL then return end
+	m.cheminDemande, m.cheminT = true, maintenant
+	cheminsEnCours += 1
+	task.spawn(function()
+		m.path = m.path or PathfindingService:CreatePath({
+			AgentRadius = math.clamp(m.rayon or 2, 1.5, 4),
+			AgentHeight = math.clamp(m.hauteur or 4, 2, 10),
+			AgentCanJump = false,
+			AgentCanClimb = false,
+			WaypointSpacing = 3,
+		})
+		local ok = pcall(function()
+			m.path:ComputeAsync(m.pos + Vector3.new(0, 1.5, 0), but)
+		end)
+		cheminsEnCours -= 1
+		m.cheminDemande = false
+		if m.mort then return end
+		if ok and m.path.Status == Enum.PathStatus.Success then
+			local points = {}
+			for _, w in m.path:GetWaypoints() do
+				table.insert(points, w.Position)
+			end
+			m.chemin, m.cheminI = points, 2
+		else
+			m.chemin = nil -- pas de chemin : approche directe
+		end
+	end)
+end
+
+-- Prochain point du chemin (aplati) et sa distance ; nil si pas de chemin utilisable
+local function pointChemin(m): (Vector3?, number)
+	local points = m.chemin
+	if not points then return nil, 0 end
+	while m.cheminI <= #points and aplatir(points[m.cheminI] - m.pos).Magnitude < 1.5 do
+		m.cheminI += 1
+	end
+	local p = points[m.cheminI]
+	if not p then return nil, 0 end
+	local v = aplatir(p - m.pos)
+	if v.Magnitude < 0.01 then return nil, 0 end
+	return v.Unit, v.Magnitude
 end
 
 local function voit(h, m, cible: Vector3): boolean
@@ -348,7 +402,7 @@ local function majMob(h, m, dt: number, maintenant: number)
 		end
 		if not m.cible then
 			-- Le nouveau centre d'errance est la position de perte, jamais le spawn.
-			m.origine, m.errance = m.pos, nil
+			m.origine, m.errance, m.chemin = m.pos, nil, nil
 			m.prochaineErrance = maintenant + rng:NextNumber(3, 6)
 		end
 	end
@@ -390,9 +444,26 @@ local function majMob(h, m, dt: number, maintenant: number)
 			local vitesse, court = m.def.vitesse, false
 			if m.def.vitesseCible then vitesse, court = vitessePoursuite(m, hrp, dt) end
 			local avance = math.min(vitesse * dt, math.max(0, d - m.def.portee * 0.7))
-			if deplacer(h, m, dir, avance) then
+			-- joueur plus haut ou plus bas (pieds ≈ racine − 3), hors de vue, ou mob qui bute : on suit un vrai chemin
+			local ecart = hrp.Position.Y - 3 - m.pos.Y
+			local besoinChemin = math.abs(ecart) > 2.5 or maintenant - (m.vuA or 0) > 0.3
+				or maintenant - (m.bloqueA or -10) < CHEMIN_BLOQUE
+			local pas = dir
+			if besoinChemin then
+				demanderChemin(m, hrp.Position, maintenant)
+				local p, dp = pointChemin(m)
+				if p then
+					pas = p
+					avance = math.min(vitesse * dt, dp)
+					m.yawCible = yawVers(p)
+				end
+			end
+			if deplacer(h, m, pas, avance) then
 				if court then etat(m, "Run") else marcher(m, 1) end
-			else etat(m, "Idle") end
+			else
+				if avance > 0.01 then m.bloqueA = maintenant end
+				etat(m, "Idle")
+			end
 		end
 	else
 		-- Repos : petite errance autour de la dernière position de perte d'aggro.

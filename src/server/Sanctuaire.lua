@@ -137,7 +137,7 @@ function Sanctuaire.preparer(exp)
 	end)
 end
 
--- Ouverture du coffre : une fois par joueur
+-- Ouverture du coffre : une seule fois par joueur, pour toujours (sauvegardé : Donnees.faits.coffreSanctuaire)
 ProximityPromptService.PromptTriggered:Connect(function(invite: ProximityPrompt, joueur: Player)
 	if not invite:GetAttribute("CoffreSanctuaire") then
 		return
@@ -158,6 +158,11 @@ ProximityPromptService.PromptTriggered:Connect(function(invite: ProximityPrompt,
 		return
 	end
 	coffre:SetAttribute("OuvertPar", ouverts .. joueur.UserId .. ",")
+	if Donnees.fait(joueur, "coffreSanctuaire") then
+		CarteNaine.remote:FireClient(joueur, "CoffreVide", {})
+		return
+	end
+	Donnees.marquerFait(joueur, "coffreSanctuaire")
 	CarteNaine.crediter(joueur, RECOMPENSE.pieces)
 	Donnees.ajouterMinerai(joueur, RECOMPENSE.minerai, RECOMPENSE.nombre, true)
 	CarteNaine.remote:FireClient(joueur, "Coffre", {pieces = RECOMPENSE.pieces, minerai = RECOMPENSE.minerai, nombre = RECOMPENSE.nombre})

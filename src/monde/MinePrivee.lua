@@ -23,7 +23,7 @@ local M, C = O.M, O.C
 local MinePrivee = {}
 
 MinePrivee.TAILLE_BLOC = 2
-MinePrivee.ZONE_COUP = Vector3.new(4.5, 5.5, 3) -- zone d'un coup : largeur × hauteur × profondeur (≈ le joueur)
+MinePrivee.ZONE_COUP = Vector3.new(4.5, 5.5, 3) -- ancienne zone d'un coup (plus utilisée : trous alignés sur la grille, voir creuser)
 
 local T = MinePrivee.TAILLE_BLOC
 local FACTEUR_LARGEUR_TUNNELS = 1.5       -- réduction de largeur, sans changer hauteur ni longueur
@@ -474,9 +474,10 @@ function MinePrivee.avertir(joueur, genre: string, valeur: any)
 end
 game:GetService("Players").PlayerRemoving:Connect(function(joueur) derniersAvis[joueur] = nil end)
 
--- Coup de pioche du joueur dans SA mine (serveur autoritaire). Zone ≈ taille du joueur
--- (ZONE_COUP : largeur × hauteur × profondeur), orientée selon son regard ; essaie devant,
--- puis devant-bas (boîte inclinée en descente), puis sous ses pieds.
+-- Coup de pioche du joueur dans SA mine (serveur autoritaire). Trous alignés sur la grille, assez grands pour passer :
+--   * devant : 2 blocs de large × 3 de haut (6 blocs), à hauteur des pieds quand on vise devant soi ;
+--   * vers le bas (on vise ses pieds) : 2 × 2 blocs, sur 1 bloc de profondeur, 2 avec une pioche de palier ≥ 4 (Fer).
+-- Ordre d'essai : la zone visée, puis 1 ou 2 blocs devant, puis sous les pieds.
 -- Renvoie le premier bloc retiré (sorti du jeu : l'appelant le détruit après les éclats), ou nil puis le bloc qui
 -- résiste et true s'il est hors de portée de la pioche (écart de palier ≥ 2). Roche dure (écart 1) : elle cède
 -- au bout de CouchesMine.COUPS_DUR coups qui n'ont rien retiré d'autre.
@@ -487,7 +488,6 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 	if math.abs(l.X) > LARGEUR_MASSIF / 2 + 4 or l.Y < Y_BAS - 6 or l.Y > Y_HAUT + 6 or l.Z > Z_AVANT + 6 or l.Z < Z_FOND - 6 then return nil end
 	local regard = mine.base:VectorToObjectSpace(racine.CFrame.LookVector) * Vector3.new(1, 0, 1)
 	regard = if regard.Magnitude > 1e-3 then regard.Unit else Vector3.new(0, 0, -1)
-	local Z = MinePrivee.ZONE_COUP
 	local palier = CouchesMine.palierPioche(joueur:GetAttribute("Pioche"))
 	local boites = {}
 	-- Viseur (distance déjà validée) : le serveur refait le rayon tête → point dans SA mine ; on ne garde
@@ -502,20 +502,69 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 		local dansMassif = touche and (touche.Parent == mine.massif or (touche.Parent and touche.Parent.Parent == mine.massif))
 		vise = if dansMassif then hit.Position else nil
 	end
+	-- case de la grille qui contient un point local, et la case voisine du côté où se trouve le point
+	local function cellule(x: number, y: number, z: number): (number, number, number)
+		return math.floor((x + LARGEUR_MASSIF / 2) / T) + 1, math.floor((y - Y_BAS) / T) + 1, math.floor((Z_AVANT - z) / T) + 1
+	end
+	local function voisine(c: number, coord: number): number
+		local f = coord / T - math.floor(coord / T)
+		return if f >= 0.5 then c + 1 else c - 1
+	end
+	local ip, jp, kp = cellule(l.X, l.Y - 2.5, l.Z) -- jp : première rangée d'air au niveau des pieds
+	local iv = voisine(ip, l.X + LARGEUR_MASSIF / 2)
+	local kv = voisine(kp, Z_AVANT - l.Z)
+	-- boîte qui couvre exactement les cases (i0..i1, j0..j1, k0..k1)
+	local function fenetre(i0, i1, j0, j1, k0, k1)
+		local c0, c1 = centreCase(math.min(i0, i1), math.min(j0, j1), math.min(k0, k1)), centreCase(math.max(i0, i1), math.max(j0, j1), math.max(k0, k1))
+		local taille = Vector3.new((math.abs(i1 - i0) + 1) * T, (math.abs(j1 - j0) + 1) * T, (math.abs(k1 - k0) + 1) * T) - Vector3.one * 0.2
+		table.insert(boites, {CFrame.new((c0 + c1) / 2), taille})
+	end
+	-- deux cases côte à côte : celle visée (ou celle du joueur) et sa voisine vers le joueur
+	local function paire(c: number, cj: number, cv: number, coordJoueur: number, centre: number): (number, number)
+		if c == cj or c == cv then return cj, cv end
+		return c, if coordJoueur > centre then c + 1 else c - 1
+	end
+	local profondeur = if palier >= 4 then 2 else 1
+	-- axe principal du regard (le trou devant est droit, jamais en biais)
+	local function axe(d: Vector3): (string, number)
+		if math.abs(d.X) > math.abs(d.Z) then return "X", if d.X > 0 then 1 else -1 end
+		return "Z", if d.Z > 0 then -1 else 1 -- k grandit vers -Z
+	end
+	local function devant(nom: string, sens: number, tranche: number, j0: number, ci: number?, ck: number?)
+		if nom == "Z" then
+			local a0, a1 = paire(ci or ip, ip, iv, l.X, if ci then centreCase(ci, 1, 1).X else l.X)
+			fenetre(a0, a1, j0, j0 + 2, tranche, tranche)
+		else
+			local a0, a1 = paire(ck or kp, kp, kv, -l.Z, if ck then -centreCase(1, 1, ck).Z else -l.Z)
+			fenetre(tranche, tranche, j0, j0 + 2, a0, a1)
+		end
+	end
+	local function dessous(haut: number, ci: number?, ck: number?)
+		local i0, i1 = paire(ci or ip, ip, iv, l.X, if ci then centreCase(ci, 1, 1).X else l.X)
+		local k0, k1 = paire(ck or kp, kp, kv, -l.Z, if ck then -centreCase(1, 1, ck).Z else -l.Z)
+		fenetre(i0, i1, haut - profondeur + 1, haut, k0, k1)
+	end
 	if vise and origine then
 		local a, b = mine.base:PointToObjectSpace(origine), mine.base:PointToObjectSpace(vise)
 		local dir = b - a
 		if dir.Magnitude > 0.1 then
 			dir = dir.Unit
-			local haut = if math.abs(dir.Y) > 0.95 then regard else Vector3.yAxis
-			local centre = b + dir * (Z.Z / 2 - 0.5) -- la zone mord dans la roche derrière le point visé
-			table.insert(boites, {CFrame.lookAt(centre, centre + dir, haut), Z})
+			local p = b + dir * 0.3 -- juste à l'intérieur du bloc touché
+			local hi, hj, hk = cellule(p.X, p.Y, p.Z)
+			if dir.Y < -0.7 then
+				dessous(math.min(hj, jp - 1), hi, hk)
+			else
+				local nom, sens = axe(dir)
+				local j0 = if hj >= jp - 1 and hj <= jp + 3 then jp else hj - 1
+				devant(nom, sens, if nom == "X" then hi else hk, j0, hi, hk)
+			end
 		end
 	end
-	local face = CFrame.lookAt(l, l + regard) -- -Z = regard, Y = haut
-	table.insert(boites, {face * CFrame.new(0, -0.3, -(Z.Z / 2 + 0.6)), Z})
-	table.insert(boites, {face * CFrame.new(0, -2.6, -(Z.Z / 2 + 0.4)) * CFrame.Angles(math.rad(-35), 0, 0), Z})
-	table.insert(boites, {face * CFrame.new(0, -3 - Z.Z / 2, 0), Vector3.new(Z.X, Z.Z, Z.X)})
+	local nom, sens = axe(regard)
+	for pas = 1, 2 do
+		devant(nom, sens, if nom == "X" then ip + sens * pas else kp + sens * pas, jp)
+	end
+	dessous(jp - 1)
 	local trace = {}
 	local function passe(dur: boolean)
 		for _, boite in boites do

@@ -70,6 +70,7 @@ export type Profil = {
 	-- saison, XP gagnée, derniers niveaux récupérés sur la voie libre et la voie dorée, voie dorée achetée
 	renaissances: number, -- renaissances faites (Renaissance.server.lua) : +10 % de ventes chacune
 	guide: {[string]: boolean}, -- scènes du guide de découverte déjà vues (Guide.server.lua) : jamais rejouées
+	faits: {[string]: number}, -- moments marquants (clé → os.time) : coffre du sanctuaire ouvert, dernière arène (ArenaTemple.lua)
 	recus: {string}, -- derniers achats Robux traités (PurchaseId, Robux.server.lua) : jamais deux fois le même
 	outils: {[string]: {u: number, n: number}}, -- usure (u : 1 = neuf … 0 = cassé) et niveau d'amélioration (n : 0 à 5)
 	-- de chaque pioche (« Pioche:<id> ») et épée forgée (« Epee:<id objet> ») ; UsureOutils.lua
@@ -92,7 +93,7 @@ local enAttente: {[Player]: {thread}} = {}
 
 local function profilVide(): Profil
 	return {version = VERSION, pieces = 0, pioches = {[Pioches.DEPART] = true}, equipee = Pioches.DEPART,
-		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, carnet = {saison = 0, xp = 0, libre = 0, dore = 0, premium = false}, renaissances = 0, recus = {}, guide = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
+		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, carnet = {saison = 0, xp = 0, libre = 0, dore = 0, premium = false}, renaissances = 0, recus = {}, guide = {}, faits = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
 end
 
 -- MIGRATIONS[v] transforme une sauvegarde de la version v en v + 1
@@ -182,6 +183,13 @@ local function lire(brut: any): Profil
 			serie = math.clamp(math.floor(tonumber(brut.quotidien.serie) or 0), 0, 7)}
 	end
 	p.renaissances = math.clamp(math.floor(tonumber(brut.renaissances) or 0), 0, 100)
+	if type(brut.faits) == "table" then
+		for cle, t in brut.faits do
+			if type(cle) == "string" and #cle <= 24 and type(t) == "number" then
+				p.faits[cle] = math.floor(t)
+			end
+		end
+	end
 	if type(brut.guide) == "table" then
 		for cle, vu in brut.guide do
 			if type(cle) == "string" and #cle <= 24 and vu == true then
@@ -321,7 +329,7 @@ local function serialiser(p: Profil, verrou: any): any
 	end
 	return {version = VERSION, pieces = p.pieces, pioches = pioches, equipee = p.equipee,
 		minerais = table.clone(p.minerais), objets = table.clone(p.objets), prochainId = p.prochainId,
-		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien), carnet = table.clone(p.carnet), renaissances = p.renaissances, recus = table.clone(p.recus), guide = table.clone(p.guide),
+		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien), carnet = table.clone(p.carnet), renaissances = p.renaissances, recus = table.clone(p.recus), guide = table.clone(p.guide), faits = table.clone(p.faits),
 		inconnus = if next(p.inconnus.minerais) or #p.inconnus.objets > 0 or next(p.inconnus.equipement) then p.inconnus else nil}
 end
 
@@ -609,6 +617,20 @@ function Donnees.ajouterPoisson(joueur: Player, id: string): number
 	publierPeche(joueur, p)
 	Donnees.notifier(joueur)
 	return p.poissons[id]
+end
+
+-- Moments marquants sauvegardés (coffre unique, recharge de l'arène) : os.time du moment, nil si jamais
+function Donnees.fait(joueur: Player, cle: string): number?
+	local p = Donnees.profil(joueur)
+	return p and p.faits[cle]
+end
+
+function Donnees.marquerFait(joueur: Player, cle: string)
+	local p = Donnees.profil(joueur)
+	if p and #cle <= 24 then
+		p.faits[cle] = os.time()
+		Donnees.notifier(joueur)
+	end
 end
 
 -- Vague atteinte dans l'arène (ArenaTemple.lua). Vrai si c'est un nouveau record.

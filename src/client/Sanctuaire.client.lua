@@ -354,6 +354,8 @@ remote.OnClientEvent:Connect(function(genre, d)
 	if genre == "Coffre" and type(d) == "table" then
 		PopupCoffre.afficher({titre = "Coffre du sanctuaire", theme = "Sanctuaire", recompenses = {
 			{genre = "pieces", n = tonumber(d.pieces) or 0}, {genre = "minerai", id = tostring(d.minerai), n = tonumber(d.nombre) or 0}}})
+	elseif genre == "CoffreVide" then
+		toast("Le coffre est vide : tu l'as déjà pillé lors d'une expédition précédente.", false)
 	end
 end)
 

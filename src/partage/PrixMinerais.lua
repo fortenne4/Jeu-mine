@@ -2,30 +2,42 @@
 -- Prix de vente des minerais chez Gaspard (ReplicatedStorage › Partage › PrixMinerais).
 -- Source unique : Marchand.server.lua (fait foi), Minerais.server.lua (ancien gain direct) et l'affichage client.
 -- Refonte de l'économie (coffre : « Refonte economie », simulateur outils/SimulationEconomie.ps1) :
--- écart Charbon → Néantite ramené de ×250 à ×22 ; rééquilibrage du début (28/11) : les minerais des premières couches
--- rapportent 2,5 à 3 fois plus pour que les premières améliorations arrivent toutes les 2 à 4 minutes. Les minerais profonds valent surtout comme matériaux
--- (pioches de Liesel, forge de Brom), plus comme argent facile.
+-- les prix suivent des paliers de rareté (voir RARETE) ; les pioches de Liesel ne demandent plus que des pièces,
+-- leurs prix sont recalculés avec le simulateur pour garder le même rythme (début rapide, fin de plus en plus longue).
 
 local PrixMinerais = {}
 
+-- Paliers de rareté (28/11) : plus un minerai est rare, plus il vaut cher. Fourchettes de prix :
+-- Commun 4-5 · Peu commun 10-12 · Rare 25-35 · Épique 50-65 · Légendaire 100-120 · Mythique 180-220 · Divin 320.
+PrixMinerais.RARETE = {
+	Charbon = "Commun", Soufre = "Commun",
+	Bronze = "Peu commun", Quartz = "Peu commun",
+	Fer = "Rare", Argent = "Rare", Obsidienne = "Rare",
+	Givrite = "Épique", Emeraude = "Épique", Rubis = "Épique",
+	Gold = "Légendaire", Lunarite = "Légendaire", Magmaite = "Légendaire",
+	Diamant = "Mythique", Orichalque = "Mythique",
+	Neantite = "Divin",
+} :: {[string]: string}
+
 PrixMinerais.PRIX = {
-	Charbon = 3,
-	Bronze = 5,
-	Fer = 9,
-	Gold = 18,
+	-- Mine publique
+	Charbon = 4,
+	Bronze = 10,
+	Fer = 25,
+	Gold = 100,
 	-- Minerais de la mine privée
 	Soufre = 5,
-	Quartz = 8,
-	Argent = 14,
-	Obsidienne = 18,
-	Givrite = 20,
-	Emeraude = 26,
-	Rubis = 28,
-	Lunarite = 34,
-	Magmaite = 38,
-	Diamant = 48,
-	Orichalque = 56,
-	Neantite = 65,
+	Quartz = 12,
+	Argent = 28,
+	Obsidienne = 35,
+	Givrite = 50,
+	Emeraude = 60,
+	Rubis = 65,
+	Lunarite = 110,
+	Magmaite = 120,
+	Diamant = 180,
+	Orichalque = 220,
+	Neantite = 320,
 } :: {[string]: number}
 
 -- Prix unitaire d'un minerai (nil si inconnu)

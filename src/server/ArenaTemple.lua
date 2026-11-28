@@ -1,9 +1,9 @@
 -- Arène du temple (grotte −50 m) · MODULE SERVEUR (ServerScriptService › Jeu › ArenaTemple)
 -- Une fois le coffre du sanctuaire ouvert, le gong du temple (invite « Frapper le gong », posé par GrotteLueurs)
 -- s'éveille. Le frapper lance l'arène : 8 vagues de plus en plus dures de mobs du palier (crabes, golems
--- champignons, spectres nains, chauves-souris), qui gardent le temple. Chaque vague vaincue rapporte des pièces
--- (une seule fois par vague et par expédition : refaire l'arène ne paie que les vagues jamais atteintes) ;
--- les 8 vagues = bonus et un fragment de la carte naine. Si plus aucun joueur vivant n'est dans le temple,
+-- champignons, spectres nains, chauves-souris), qui gardent le temple. Chaque vague vaincue rapporte des pièces ;
+-- les 8 vagues = bonus et un fragment de la carte naine. Après une arène, le gong reste muet 10 minutes pour ce joueur
+-- (RECHARGE_JOUEUR, sauvegardé dans Donnees.faits.arene) : on ne peut pas enchaîner les vagues pour farmer. Si plus aucun joueur vivant n'est dans le temple,
 -- l'arène s'arrête. La meilleure vague atteinte est sauvegardée (Donnees.recordArene, attribut « RecordArene »).
 -- Affichage : RemoteEvent « AreneTemple » (ArenaTemple.client.lua) ; attributs du modèle de la grotte
 -- « AreneVague », « AreneRestants » (0 = pas d'arène en cours).
@@ -23,6 +23,7 @@ local VAGUES = 8
 local PAUSE = 6 -- s entre deux vagues
 local RAYON = 50 -- un joueur à plus de ça du temple n'est plus dans l'arène
 local RECHARGE = 20 -- s avant de pouvoir refrapper le gong
+local RECHARGE_JOUEUR = 600 -- s entre deux arènes pour un même joueur (pièces et vagues)
 local PIECES_VAGUE = 10 -- × numéro de la vague
 local BONUS_VICTOIRE = 100
 
@@ -154,6 +155,12 @@ local function pointsAutour(exp, temple: Vector3, n: number): {Vector3}
 	return t
 end
 
+-- secondes avant que ce joueur puisse refaire l'arène (0 = tout de suite)
+local function attente(joueur: Player): number
+	local t = Donnees.fait(joueur, "arene")
+	return if t then math.max(0, t + RECHARGE_JOUEUR - os.time()) else 0
+end
+
 local function lancer(exp, modele: Model, temple: Vector3)
 	local h = exp.mobs
 	if not (h and h.actif) or modele:GetAttribute("AreneVague") then
@@ -161,6 +168,15 @@ local function lancer(exp, modele: Model, temple: Vector3)
 	end
 	invitesGong(modele, false)
 	runeGong(modele, true)
+	-- les joueurs présents au coup de gong lancent leur recharge de 10 minutes
+	-- (ceux encore en recharge combattent sans être payés, et leur recharge n'est pas relancée)
+	local participants = {}
+	for _, j in dansArene(exp, temple) do
+		if attente(j) <= 0 then
+			table.insert(participants, j)
+			Donnees.marquerFait(j, "arene")
+		end
+	end
 	modele:SetAttribute("AreneVague", 0)
 	annoncer(exp, "Debut", {total = VAGUES})
 	task.wait(3)
@@ -242,16 +258,17 @@ local function lancer(exp, modele: Model, temple: Vector3)
 			break
 		end
 		atteinte = k
-		-- récompense : seulement les vagues jamais payées pendant cette expédition
-		local payee = (exp.arenePayee or 0) >= k
-		local pieces = if payee then 0 else PIECES_VAGUE * k
-		exp.arenePayee = math.max(exp.arenePayee or 0, k)
-		for _, j in dansArene(exp, temple) do
-			if pieces > 0 then
-				CarteNaine.crediter(j, pieces)
+		-- récompense : les joueurs qui ont lancé l'arène et sont encore dans le temple
+		local presents = dansArene(exp, temple)
+		for _, j in exp.joueurs do
+			if j.Parent then
+				local paye = table.find(participants, j) ~= nil and table.find(presents, j) ~= nil
+				if paye then
+					CarteNaine.crediter(j, PIECES_VAGUE * k)
+				end
+				remote:FireClient(j, "VagueFinie", {n = k, total = VAGUES, pieces = if paye then PIECES_VAGUE * k else 0})
 			end
 		end
-		annoncer(exp, "VagueFinie", {n = k, total = VAGUES, pieces = pieces})
 		if k == VAGUES then
 			issue = "victoire"
 			break
@@ -274,12 +291,14 @@ local function lancer(exp, modele: Model, temple: Vector3)
 		if issue == "victoire" then
 			exp.areneVictoire = true
 			for _, j in dansArene(exp, temple) do
-				if premiere then
+				if table.find(participants, j) then
 					CarteNaine.crediter(j, BONUS_VICTOIRE)
+				end
+				if premiere then
 					task.delay(2, CarteNaine.donnerFragment, j, "arene")
 				end
 			end
-			annoncer(exp, "Victoire", {vague = atteinte, bonus = if premiere then BONUS_VICTOIRE else 0})
+			annoncer(exp, "Victoire", {vague = atteinte, bonus = BONUS_VICTOIRE})
 		else
 			annoncer(exp, "Defaite", {vague = atteinte})
 		end
@@ -307,6 +326,11 @@ ProximityPromptService.PromptTriggered:Connect(function(invite: ProximityPrompt,
 	end
 	local r = vivant(joueur)
 	if not r or (r.Position - invite.Parent.Position).Magnitude > invite.MaxActivationDistance + 4 then
+		return
+	end
+	local reste = attente(joueur)
+	if reste > 0 then
+		remote:FireClient(joueur, "Attente", {secondes = reste})
 		return
 	end
 	task.spawn(lancer, exp, modele, temple)

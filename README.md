@@ -328,6 +328,24 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
 - **Mort en grotte** : perte de 50 % des minerais gagnés pendant l'expédition (`PART_PERDUE_MORT` dans
   `Grottes.server.lua`, comparaison avec le sac au départ), rachetable par la « Seconde chance » (phase 4).
 
+### Retours de jeu du 28/11 (économie, grotte 1, creusage, mobs)
+
+- **Pioches en pièces seulement** : plus de minerais demandés (champ `materiaux` retiré de `Pioches.lua`), ni pour
+  l'achat ni pour les améliorations. Prix recalculés avec le simulateur : Silex 50, Cuivre 310, Fer 1 500, Quartz 5 400,
+  Givre 15 200, Volcan 48 000, Céleste 125 000, Démon 261 000, Néant 661 000, Légende 1 322 000 (même rythme qu'avant :
+  Silex ≈ 1 min, Légende ≈ 100 h). Sac : 150 / 1 200 / 8 000 / 30 000 / 120 000 / 400 000.
+- **Minerais par paliers de rareté** (`PrixMinerais.RARETE`) : Commun 4-5 (Charbon, Soufre), Peu commun 10-12 (Bronze,
+  Quartz), Rare 25-35 (Fer, Argent, Obsidienne), Épique 50-65 (Givrite, Émeraude, Rubis), Légendaire 100-120 (Gold,
+  Lunarite, Magmaïte), Mythique 180-220 (Diamant, Orichalque), Divin 320 (Néantite). XP de carnet par minerai : 1 + prix / 40.
+- **Grotte 1** : le coffre du sanctuaire ne s'ouvre qu'une fois par joueur, pour toujours (`Donnees.faits.coffreSanctuaire`) ;
+  l'arène du temple est rejouable et payée toutes les 10 minutes par joueur (`RECHARGE_JOUEUR`, `Donnees.faits.arene`) ;
+  un joueur encore en recharge peut combattre mais n'est pas payé. Nouveau champ de sauvegarde `faits` (clé → os.time).
+- **Creusage de la mine privée** (`MinePrivee.creuser`) : trous alignés sur la grille de blocs, 2 de large × 3 de haut devant
+  (à hauteur des pieds quand on vise devant soi), 2 × 2 vers le bas (on vise ses pieds) sur 1 bloc de profondeur, 2 avec une
+  pioche de palier ≥ 4 (Fer).
+- **Mobs des grottes** (`MobsGrotte.lua`) : quand le joueur est plus haut ou plus bas, hors de vue, ou que le mob bute, il suit
+  un chemin calculé par `PathfindingService` (contourne et prend la montée) ; recalcul toutes les 1,2 s, 6 calculs en même temps au plus.
+
 ### Refonte de l'économie (phase 2b)
 
 - **Usure** (`src/server/UsureOutils.lua`) : pioches (sauf celle du Bûcheron) et épées forgées s'usent : 6 000 coups de pioche

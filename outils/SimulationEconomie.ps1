@@ -41,20 +41,20 @@ $versions = @{
     )
   }
   Refonte = @{
-    prix = @{ Charbon = 3; Soufre = 5; Quartz = 8; Argent = 14; Obsidienne = 18; Givrite = 20; Emeraude = 26; Rubis = 28; Lunarite = 34; Magmaite = 38; Diamant = 48; Orichalque = 56; Neantite = 65 }
+    prix = @{ Charbon = 4; Soufre = 5; Quartz = 12; Argent = 28; Obsidienne = 35; Givrite = 50; Emeraude = 60; Rubis = 65; Lunarite = 110; Magmaite = 120; Diamant = 180; Orichalque = 220; Neantite = 320 }
     pv   = @{ Charbon = 2; Soufre = 3; Quartz = 4; Argent = 6; Obsidienne = 9; Givrite = 10; Emeraude = 14; Rubis = 15; Lunarite = 22; Magmaite = 24; Diamant = 34; Orichalque = 38; Neantite = 45 }
     pioches = @(
       @{ id = 'Bois'; prix = 0; p = 1; r = 0.6; c = 1; mat = @{} },
-      @{ id = 'Pierre'; prix = 40; p = 1.4; r = 0.58; c = 2; mat = @{} },
-      @{ id = 'Cuivre'; prix = 220; p = 1.6; r = 0.57; c = 3; mat = @{ Quartz = 6 } },
-      @{ id = 'Fer'; prix = 800; p = 1.8; r = 0.56; c = 4; mat = @{ Argent = 8 } },
-      @{ id = 'Quartz'; prix = 2500; p = 2.1; r = 0.54; c = 4; mat = @{ Quartz = 25; Obsidienne = 6 } },
-      @{ id = 'Givre'; prix = 7000; p = 2.4; r = 0.53; c = 5; mat = @{ Obsidienne = 15; Givrite = 12 } },
-      @{ id = 'Volcan'; prix = 20000; p = 3.2; r = 0.5; c = 6; mat = @{ Givrite = 25; Rubis = 10 } },
-      @{ id = 'Celeste'; prix = 50000; p = 4.5; r = 0.46; c = 7; mat = @{ Emeraude = 15; Lunarite = 10 } },
-      @{ id = 'Demon'; prix = 80000; p = 6; r = 0.42; c = 8; mat = @{ Magmaite = 20; Diamant = 6 } },
-      @{ id = 'Neant'; prix = 160000; p = 8; r = 0.38; c = 8; mat = @{ Diamant = 15; Orichalque = 10 } },
-      @{ id = 'Legende'; prix = 320000; p = 12; r = 0.32; c = 8; mat = @{ Orichalque = 15; Neantite = 12 } }
+      @{ id = 'Pierre'; prix = 50; p = 1.4; r = 0.58; c = 2; mat = @{} },
+      @{ id = 'Cuivre'; prix = 310; p = 1.6; r = 0.57; c = 3; mat = @{} },
+      @{ id = 'Fer'; prix = 1500; p = 1.8; r = 0.56; c = 4; mat = @{} },
+      @{ id = 'Quartz'; prix = 5400; p = 2.1; r = 0.54; c = 4; mat = @{} },
+      @{ id = 'Givre'; prix = 15200; p = 2.4; r = 0.53; c = 5; mat = @{} },
+      @{ id = 'Volcan'; prix = 48000; p = 3.2; r = 0.5; c = 6; mat = @{} },
+      @{ id = 'Celeste'; prix = 125000; p = 4.5; r = 0.46; c = 7; mat = @{} },
+      @{ id = 'Demon'; prix = 261000; p = 6; r = 0.42; c = 8; mat = @{} },
+      @{ id = 'Neant'; prix = 661000; p = 8; r = 0.38; c = 8; mat = @{} },
+      @{ id = 'Legende'; prix = 1322000; p = 12; r = 0.32; c = 8; mat = @{} }
     )
   }
 }
