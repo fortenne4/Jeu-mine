@@ -64,6 +64,8 @@ export type Profil = {
 	poissons: {[string]: number}, -- carnet de pêche : prises par poisson (Partage.Peche)
 	arene: number, -- meilleure vague atteinte dans l'arène du temple (0 = jamais)
 	inconnus: {minerais: {[any]: any}, objets: {any}, equipement: {[any]: any}},
+	outils: {[string]: {u: number, n: number}}, -- usure (u : 1 = neuf … 0 = cassé) et niveau d'amélioration (n : 0 à 5)
+	-- de chaque pioche (« Pioche:<id> ») et épée forgée (« Epee:<id objet> ») ; UsureOutils.lua
 	sacNiveau: number, -- capacité du sac (Partage.SacMineur) ; champ absent d'un ancien profil = niveau 1
 	archive: any?, -- progression d'avant la refonte de l'économie (migration v4 → v5), jamais lue par le jeu
 }
@@ -83,7 +85,7 @@ local enAttente: {[Player]: {thread}} = {}
 
 local function profilVide(): Profil
 	return {version = VERSION, pieces = 0, pioches = {[Pioches.DEPART] = true}, equipee = Pioches.DEPART,
-		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, inconnus = {minerais = {}, objets = {}, equipement = {}}}
+		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
 end
 
 -- MIGRATIONS[v] transforme une sauvegarde de la version v en v + 1
@@ -161,6 +163,15 @@ local function lire(brut: any): Profil
 	p.pieces = math.max(0, math.floor(tonumber(brut.pieces) or 0))
 	p.archive = if type(brut.archive) == "table" then brut.archive else nil
 	p.sacNiveau = math.clamp(math.floor(tonumber(brut.sacNiveau) or 1), 1, #SacMineur.NIVEAUX)
+	if type(brut.outils) == "table" then
+		local n = 0
+		for cle, e in brut.outils do
+			if type(cle) == "string" and #cle <= 48 and type(e) == "table" and n < 250 then
+				p.outils[cle] = {u = math.clamp(tonumber(e.u) or 1, 0, 1), n = math.clamp(math.floor(tonumber(e.n) or 0), 0, 5)}
+				n += 1
+			end
+		end
+	end
 	if type(brut.pioches) == "table" then
 		for id, possede in brut.pioches do
 			if possede == true and Pioches.get(id) then
@@ -272,7 +283,7 @@ local function serialiser(p: Profil, verrou: any): any
 	end
 	return {version = VERSION, pieces = p.pieces, pioches = pioches, equipee = p.equipee,
 		minerais = table.clone(p.minerais), objets = table.clone(p.objets), prochainId = p.prochainId,
-		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau,
+		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils),
 		inconnus = if next(p.inconnus.minerais) or #p.inconnus.objets > 0 or next(p.inconnus.equipement) then p.inconnus else nil}
 end
 

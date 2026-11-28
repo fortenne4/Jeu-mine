@@ -32,6 +32,7 @@ local PiochesModeles = require(script.Parent:WaitForChild("PiochesModeles"))
 local MinePrivee = require(ServerStorage:WaitForChild("Monde"):WaitForChild("MinePrivee"))
 -- Sac du joueur : les minerais extraits de la mine privée y vont (vendus ensuite au marchand)
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local UsureOutils = require(script.Parent:WaitForChild("UsureOutils")) -- usure et améliorations (refonte de l'économie)
 
 local CONFIG = {
 	DEGATS_COUP = 12, -- dégâts directs du coup (PNJ hostiles)
@@ -517,6 +518,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				sonIci(bloc.Position, SONS.PIERRE, 0.62)
 				eclats(bloc, COULEUR)
 				bloc:Destroy()
+				UsureOutils.user(joueur, "Pioche")
 				return
 			end
 			if resiste then
@@ -544,7 +546,9 @@ local function creerPioche(def: Pioches.Pioche): Tool
 
 		impact(point or (racine.Position + racine.CFrame.LookVector * 3), 1, COULEUR)
 		if minerai then
-			local degats = CONFIG.DEGATS_MINERAI * def.puissance
+			-- MultPioche : niveau d'amélioration et usure (UsureOutils) ; une pioche cassée frappe moitié moins fort
+			local degats = CONFIG.DEGATS_MINERAI * def.puissance * (if joueur then (joueur:GetAttribute("MultPioche") or 1) else 1)
+			if joueur then UsureOutils.user(joueur, "Pioche") end
 			local pvMax = minerai:GetAttribute("PVMax") or minerai:GetAttribute("PV") or 3
 			local pvAvant = minerai:GetAttribute("PV") or pvMax
 			-- Palier du minerai (attribut serveur, mine privée) : 1 au-dessus = dégâts × FACTEUR_DUR ; 2 et + = rien

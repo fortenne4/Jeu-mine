@@ -12,6 +12,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local UsureOutils = require(script.Parent:WaitForChild("UsureOutils")) -- usure et améliorations (refonte de l'économie)
 local Parade = require(script.Parent:WaitForChild("Parade")) -- crée le RemoteEvent ParadeEpee (garde au clic droit)
 
 local NOM_OUTIL = "Épée"
@@ -150,7 +151,10 @@ local function choix(joueur: Player): (string, number, string, string)
 	if p and id then
 		for _, o in p.objets do
 			if o.id == id and o.type == "Epee" then
-				return o.modele, o.valeur, o.nom, o.id
+				-- dégâts × niveau d'amélioration et usure (UsureOutils) ; « +n » ajouté au nom
+				local niveau = (p.outils["Epee:" .. o.id] or {n = 0}).n
+				local nom = if niveau > 0 then string.format("%s +%d", o.nom, niveau) else o.nom
+				return o.modele, math.floor(o.valeur * UsureOutils.multiplicateur(p, "Epee") + 0.5), nom, o.id
 			end
 		end
 	end
@@ -230,6 +234,7 @@ remote.OnServerEvent:Connect(function(joueur: Player, coup: any)
 	end
 	if coup > 0 then
 		hook:Fire(joueur, coup, outil)
+		UsureOutils.user(joueur, "Epee")
 	end
 end)
 
