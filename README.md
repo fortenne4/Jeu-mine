@@ -323,10 +323,10 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   (attribut `SacPlein`, avis « Sac plein ! ») ; les récompenses (coffres, boss, tests Studio) passent avec `horsLimite`.
   On agrandit chez Gaspard : 2e invite « Agrandir le sac » (touche F, `SacAmelioration.server.lua` ; texte et avis :
   `SacCapacite.client.lua`). Le bouton du sac affiche « SAC 37/40 » (rouge quand il est plein). Niveau sauvegardé (`sacNiveau`).
-- **Ticket d'expédition** (`Grottes.TICKETS`) : −50 m gratuit, puis 100 / 300 / 800 / 2 000 / 4 000 / 7 000 / 12 000 pièces,
-  vérifié pour tout le groupe au choix du niveau et payé par chacun au départ ; affiché sur la carte du niveau.
+- **Entrée des grottes gratuite** : le ticket d'expédition payant a été retiré (jugé pénible par l'équipe : péage avant de
+  jouer, frein au jeu en groupe).
 - **Mort en grotte** : perte de 50 % des minerais gagnés pendant l'expédition (`PART_PERDUE_MORT` dans
-  `Grottes.server.lua`, comparaison avec le sac au départ) et du ticket.
+  `Grottes.server.lua`, comparaison avec le sac au départ), rachetable par la « Seconde chance » (phase 4).
 
 ### Refonte de l'économie (phase 2b)
 

@@ -681,10 +681,7 @@ local function creerLigne(niveau: any, i: number): Ligne
 	local etiquetteNiveau = texte({Text = "NIVEAU " .. niveau.id, Font = Enum.Font.GothamBlack, TextColor3 = accent:Lerp(BLANC, 0.3),
 		TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(24, 5), Size = UDim2.fromOffset(124, 32), ZIndex = 6, Parent = carte}, 26)
 	creer("UIStroke", {Thickness = 2, Color = ENCRE, Transparency = 0.1, Parent = etiquetteNiveau})
-	-- profondeur + ticket d'expédition (Grottes.ticket, payé au départ par chaque joueur)
-	local ticket = Grottes.ticket(niveau)
 	local texteProfondeur = string.format("−%d m", niveau.profondeur)
-		.. (if ticket > 0 then string.format(" · %s ◉", UI.milliers(ticket)) else " · gratuit")
 	local profondeur = texte({Text = texteProfondeur, Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin,
 		TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(25, 37), Size = UDim2.fromOffset(118, 20), ZIndex = 6, Parent = carte}, 17)
 	creer("UIStroke", {Thickness = 1.5, Color = ENCRE, Transparency = 0.1, Parent = profondeur})
