@@ -112,6 +112,21 @@ local recuperer = creer("TextButton", {Text = "TOUT RÉCUPÉRER", Font = Enum.Fo
 	creer("UIPadding", {PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0)})})
 local noteDoree = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = OR_PALE, Size = UDim2.fromScale(0.62, 1),
 	TextXAlignment = Enum.TextXAlignment.Left, Parent = bas})
+-- achat de la voie dorée (produit Robux « CarnetDore », BoutiqueRobux / Robux.server.lua)
+local acheterDore = creer("TextButton", {Text = "DÉBLOQUER LA VOIE DORÉE", Font = Enum.Font.GothamBlack, TextScaled = true,
+	TextColor3 = Color3.fromRGB(40, 24, 8), Size = UDim2.fromScale(0.42, 1), BackgroundColor3 = T.Or, AutoButtonColor = true, Visible = false,
+	Parent = bas}, {coin(0.3), trait(T.OrFonce, 3), creer("UITextSizeConstraint", {MaxTextSize = 22}),
+	creer("UIPadding", {PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.2, 0), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)})})
+acheterDore.Activated:Connect(function()
+	local rf = ReplicatedStorage:FindFirstChild("RobuxAction")
+	if not (rf and rf:IsA("RemoteFunction")) then return end
+	local ok, r = pcall(function()
+		return rf:InvokeServer({action = "acheter", cle = "CarnetDore"})
+	end)
+	if ok and type(r) == "table" and not r.ok and r.message then
+		toast(r.message, false)
+	end
+end)
 
 -- cartes des paliers
 type Carte = {cadre: Frame, fond: Color3, trait: UIStroke, icone: TextLabel, texte: TextLabel, sceau: TextLabel}
@@ -194,8 +209,8 @@ function majFenetre()
 	end
 	recuperer.Text = if attente > 0 then string.format("TOUT RÉCUPÉRER (%d)", attente) else "RIEN À RÉCUPÉRER"
 	recuperer.BackgroundColor3 = if attente > 0 then T.Vert else T.Inactif
-	noteDoree.Text = if etat.premium then "Voie dorée active : chaque niveau te donne deux récompenses."
-		else "Voie dorée : deux fois plus de récompenses à chaque niveau. Bientôt disponible."
+	noteDoree.Text = if etat.premium then "Voie dorée active : chaque niveau te donne deux récompenses." else ""
+	acheterDore.Visible = not etat.premium
 	etiquetteDoree.TextTransparency = if etat.premium then 0 else 0.35
 end
 

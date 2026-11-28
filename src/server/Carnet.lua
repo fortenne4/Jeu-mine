@@ -113,6 +113,9 @@ end
 function Carnet.gagner(joueur: Player, xp: number)
 	local c = carnet(joueur)
 	if not c or not joueur:GetAttribute("DonneesChargees") or xp <= 0 then return end
+	if joueur:GetAttribute("PassVIP") == true then
+		xp *= 1.25 -- passe Robux « Mineur VIP »
+	end
 	local avant = CarnetSaison.niveau(c.xp)
 	c.xp = math.min(c.xp + math.floor(xp), CarnetSaison.xpTotal())
 	local apres = CarnetSaison.niveau(c.xp)

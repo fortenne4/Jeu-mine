@@ -106,3 +106,57 @@ foreach ($nom in @('Ancienne', 'Refonte')) {
     Write-Output ("{0,-9} {1,10} {2,12:N0} {3,10:N2} {4,10:N1}" -f $cible.id, $cible.prix, $r.piecesH, $heures, $cumul)
   }
 }
+
+# ===== Phase 5 : progression avec le cadeau du jour, le carnet, la renaissance et les offres Robux =====
+# Les recompenses en pieces sont des "minutes de gains au palier de la pioche" : on les compte comme un multiplicateur
+# du revenu de minage. Les minerais demandes par les pioches ne changent pas (le carnet en donne un peu : ignore ici).
+$CADEAU_MIN_SEMAINE = 8 + 12 + 16 + 20 + 25 + 30 + 45     # Quotidien.server.lua
+$CARNET_LIBRE_MIN = 295                                  # CarnetSaison.LIBRE (pieces)
+$CARNET_DORE_MIN = 640                                   # CarnetSaison.DORE (pieces)
+$CARNET_HEURES = 23                                      # XP totale du carnet ~ 23 h de jeu
+
+function Get-DureeLegende($v, $mult) {
+  $cumul = 0
+  for ($i = 1; $i -lt $v.pioches.Count; $i++) {
+    $avant = $v.pioches[$i - 1]; $cible = $v.pioches[$i]
+    $r = Get-Rendement $v $couches[$avant.c - 1] $avant
+    $heures = $cible.prix / ($r.piecesH * $mult)
+    foreach ($id in $cible.mat.Keys) {
+      $meilleur = 0
+      foreach ($c in $couches) {
+        if ($c.n -le $avant.c -and $c.m.ContainsKey($id)) {
+          $rr = Get-Rendement $v $c $avant
+          $parH = $rr.mineraisH * $c.m[$id] / $rr.somme
+          if ($parH -gt $meilleur) { $meilleur = $parH }
+        }
+      }
+      if ($meilleur -gt 0) { $heures = [math]::Max($heures, $cible.mat[$id] / $meilleur) } else { $heures += 99 }
+    }
+    $cumul += $heures
+  }
+  return $cumul
+}
+
+function Get-Multiplicateur($heuresJour, $bonusVente, $dore) {
+  $minSemaine = $heuresJour * 7 * 60
+  $heuresSaison = $heuresJour * 28
+  $carnet = $CARNET_LIBRE_MIN + $(if ($dore) { $CARNET_DORE_MIN } else { 0 })
+  $partCarnet = [math]::Min(1, $heuresSaison / $CARNET_HEURES)   # part du carnet terminee dans la saison
+  return (1 + $bonusVente) + $CADEAU_MIN_SEMAINE / $minSemaine + $carnet * $partCarnet / ($heuresSaison * 60)
+}
+
+Write-Output ""
+Write-Output "===== Phase 5 : heures de jeu jusqu'a la Legende (refonte) ====="
+Write-Output ("{0,-44} {1,8} {2,10} {3,10}" -f 'Profil', 'Mult.', 'Heures', 'Jours')
+$profils = @(
+  @{ nom = 'Gratuit, 1 h/jour'; h = 1; vente = 0; dore = $false },
+  @{ nom = 'Gratuit, 3 h/jour'; h = 3; vente = 0; dore = $false },
+  @{ nom = 'Gratuit, 1 h/jour, Renaissance I'; h = 1; vente = 0.1; dore = $false },
+  @{ nom = 'VIP + voie doree, 1 h/jour'; h = 1; vente = 0.2; dore = $true },
+  @{ nom = 'VIP + voie doree + vente x2 1 h/semaine, 1 h/j'; h = 1; vente = 0.2 + 1 / 7; dore = $true }
+)
+foreach ($pr in $profils) {
+  $m = Get-Multiplicateur $pr.h $pr.vente $pr.dore
+  $h = Get-DureeLegende $versions['Refonte'] $m
+  Write-Output ("{0,-44} {1,8:N2} {2,10:N1} {3,10:N0}" -f $pr.nom, $m, $h, ($h / $pr.h))
+}

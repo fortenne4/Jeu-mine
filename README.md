@@ -387,7 +387,42 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
 - Le comptoir de Gaspard (`Marchand.client.lua`) affiche maintenant les prix avec tous les bonus (Guilde, renaissance, vente ×2).
 - Tests Studio : `game.ServerStorage.RenaissanceAPI:Invoke("legende", joueur)` (donne la pioche Légende), `"statue"`
   (téléporte à la statue), `"reset"`.
-- Suite : Robux (phase 4), puis calibrage en jouant (phase 5).
+
+### Refonte de l'économie (phase 4 : Robux)
+
+- **Catalogue** (`Partage/OffresRobux.lua`) : chaque offre a un `id` (0 = pas encore créé : affichée, mais « Bientôt
+  disponible ») et un `prix` prévu en Robux. **À faire par le propriétaire du jeu** : créer les passes et produits sur le Creator
+  Hub aux prix indiqués, puis recopier leurs identifiants dans ce fichier.
+- **Passes, à vie** (attribut joueur `Pass<cle>`) : **Mineur VIP** 399 (+20 % de ventes, +25 % d'XP de carnet), **Grand sac** 249
+  (sac ×1,5, `Donnees.capaciteSac`), **Vente à distance** 299 (bouton « VENDRE LE SAC » à côté du sac), **Outils renforcés** 199
+  (usure ÷2, `UsureOutils.user`).
+- **Produits** : Vente ×2 30 min (49) et 2 h (149) ; Bourse / Coffre / Trésor de pièces (79 / 249 / 699 = 30 min / 2 h / 7 h de
+  gains au palier de la meilleure pioche) ; **Voie dorée du carnet** (499, pour la saison ; bouton « DÉBLOQUER LA VOIE DORÉE »
+  dans le carnet) ; **Seconde chance** (39) : après une mort en grotte, un panneau propose pendant 30 s de racheter les minerais
+  perdus (`ServerStorage.ButinPerdu`, posé par `Grottes.server.lua`).
+- **Sécurité des achats** (`Robux.server.lua`) : `ProcessReceipt` note le `PurchaseId` dans `profil.recus` avant de confirmer et
+  force la sauvegarde (`Donnees.sauvegarderMaintenant`) : un achat n'est jamais donné deux fois ni perdu. Passes vérifiés à la
+  connexion (`UserOwnsGamePassAsync`) et après un achat.
+- Client (`BoutiqueRobux.client.lua`) : bouton « BOUTIQUE » à côté du carnet, fenêtre « Avantages à vie » / « Offres ».
+- Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("pass", joueur, "VIP")`, `:Invoke("produit", joueur, "PiecesM")`,
+  `:Invoke("butin", joueur)` (simule une mort en grotte).
+- Suite : calibrage en jouant à 4 (phase 5), puis création des identifiants Robux.
+
+### Refonte de l'économie (phase 5 : calibrage, première passe théorique)
+
+`outils/SimulationEconomie.ps1` compte maintenant le cadeau du jour, le carnet (voies libre et dorée), la renaissance et le VIP.
+Heures de jeu jusqu'à la pioche Légende (modèle à recaler avec des mesures en jeu) :
+
+| Profil | Heures | Jours |
+|---|---|---|
+| Gratuit, 1 h/jour | 72 | 72 |
+| Gratuit, 3 h/jour | 94 | 31 |
+| Gratuit, 1 h/jour, Renaissance I | 68 | 68 |
+| VIP + voie dorée, 1 h/jour | 52 | 52 |
+| VIP + voie dorée + vente ×2 1 h/semaine, 1 h/jour | 49 | 49 |
+
+Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut +37 % à 1 h/jour) ; payer fait gagner environ
+30 % de temps sans rien rendre impossible pour les autres. Reste à mesurer les vrais gains par heure en jouant à 4.
 
 Nouveaux minerais de la mine privée : Soufre **2**, Quartz **3**, Argent **7**, Obsidienne **10**, Givrite **12**, Émeraude **18**,
 Rubis **20**, Lunarite **28**, Magmaïte **32**, Diamant **45**, Orichalque **55**, Néantite **65**. Ils vont au sac, se vendent

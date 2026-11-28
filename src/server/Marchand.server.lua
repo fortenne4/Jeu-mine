@@ -89,6 +89,7 @@ local function encaisser(joueur: Player, p: Donnees.Profil, pieces: IntValue, id
 	-- Bonus de rang de la Guilde des Mineurs (attribut posé par Quetes.server.lua, en %), arrondi à l'inférieur
 	local bonus = math.clamp(tonumber(joueur:GetAttribute("BonusGuilde")) or 0, 0, 100)
 		+ math.clamp(tonumber(joueur:GetAttribute("BonusRenaissance")) or 0, 0, 1000) -- renaissances (Renaissance.server.lua)
+		+ (if joueur:GetAttribute("PassVIP") == true then 20 else 0) -- passe Robux « Mineur VIP »
 	local gain = math.floor(prix * n * (1 + bonus / 100) * Boosts.mult(joueur, "vente"))
 	pieces.Value += gain
 	return gain
@@ -109,7 +110,9 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 	if type(demande) ~= "table" or type(demande.action) ~= "string" then
 		return reponse(p, false, "Requête invalide")
 	end
-	if not procheDeGaspard(joueur) then
+	-- passe Robux « Vente à distance » : « Tout vendre » marche de partout (bouton du HUD, BoutiqueRobux.client.lua)
+	local aDistance = demande.action == "toutVendre" and demande.distance == true and joueur:GetAttribute("PassVenteDistance") == true
+	if not aDistance and not procheDeGaspard(joueur) then
 		return reponse(p, false, "Approche-toi du comptoir de Gaspard")
 	end
 	local pieces = compteur(joueur)

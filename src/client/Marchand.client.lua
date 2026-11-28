@@ -223,12 +223,15 @@ end
 local function bonusRenaissance(): number
 	return math.clamp(tonumber(joueur:GetAttribute("BonusRenaissance")) or 0, 0, 1000)
 end
+local function bonusVIP(): number -- passe Robux « Mineur VIP »
+	return if joueur:GetAttribute("PassVIP") == true then 20 else 0
+end
 local function boostVente(): number
 	local m, fin = joueur:GetAttribute("BoostVente"), joueur:GetAttribute("BoostVenteFin")
 	return if type(m) == "number" and type(fin) == "number" and fin > os.time() then m else 1
 end
 local function avecBonus(base: number): number
-	return math.floor(base * (1 + (bonusGuilde() + bonusRenaissance()) / 100) * boostVente())
+	return math.floor(base * (1 + (bonusGuilde() + bonusRenaissance() + bonusVIP()) / 100) * boostVente())
 end
 local function stock(id: string): number
 	local q = etat.minerais[id]
@@ -295,6 +298,7 @@ local function rafraichirFiche()
 	local morceaux = {}
 	if b > 0 then table.insert(morceaux, string.format("+%d %% GUILDE", b)) end
 	if r > 0 then table.insert(morceaux, string.format("+%d %% RENAISSANCE", r)) end
+	if bonusVIP() > 0 then table.insert(morceaux, string.format("+%d %% VIP", bonusVIP())) end
 	if x > 1 then table.insert(morceaux, string.format("VENTE ×%d", x)) end
 	libelleTotal.Text = if #morceaux > 0 then "TU REÇOIS · " .. table.concat(morceaux, " · ") else "TU REÇOIS"
 	libelleTotal.TextColor3 = if #morceaux > 0 then Color3.fromRGB(196, 120, 255) else T.Gris
@@ -696,7 +700,7 @@ task.spawn(function()
 end)
 
 -- Le rang de la Guilde change (quête rendue) : prix et totaux affichés suivent le nouveau bonus
-for _, nom in {"BonusGuilde", "BonusRenaissance", "BoostVente"} do
+for _, nom in {"BonusGuilde", "BonusRenaissance", "BoostVente", "PassVIP"} do
 	joueur:GetAttributeChangedSignal(nom):Connect(function()
 		if F.estOuverte() then
 			rafraichir()

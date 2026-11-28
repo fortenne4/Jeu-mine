@@ -447,14 +447,20 @@ local function perteALaMort(joueur: Player, exp)
 	local depart = exp.sacDepart and exp.sacDepart[joueur]
 	local p = Donnees.profil(joueur)
 	if not depart or not p then return end
-	local perdus = 0
+	local perdus, retires = 0, {}
 	for id, q in table.clone(p.minerais) do
 		local gain = q - (depart[id] or 0)
 		local n = math.floor(gain * PART_PERDUE_MORT)
 		if n > 0 then
 			Donnees.ajouterMinerai(joueur, id, -n)
 			perdus += n
+			retires[id] = n
 		end
+	end
+	-- « Seconde chance » (Robux.server.lua) : le joueur peut racheter ce butin quelques secondes
+	local butin = ServerStorage:FindFirstChild("ButinPerdu")
+	if perdus > 0 and butin and butin:IsA("BindableEvent") then
+		butin:Fire(joueur, retires, perdus)
 	end
 	local ticket = Grottes.ticket(exp.niveau)
 	local texte = if perdus > 0 then string.format("Tu es tombé dans la grotte : %d minerais perdus", perdus) else "Tu es tombé dans la grotte"

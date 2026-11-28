@@ -69,6 +69,7 @@ export type Profil = {
 	carnet: {saison: number, xp: number, libre: number, dore: number, premium: boolean}, -- carnet saisonnier (Carnet.lua) :
 	-- saison, XP gagnée, derniers niveaux récupérés sur la voie libre et la voie dorée, voie dorée achetée
 	renaissances: number, -- renaissances faites (Renaissance.server.lua) : +10 % de ventes chacune
+	recus: {string}, -- derniers achats Robux traités (PurchaseId, Robux.server.lua) : jamais deux fois le même
 	outils: {[string]: {u: number, n: number}}, -- usure (u : 1 = neuf … 0 = cassé) et niveau d'amélioration (n : 0 à 5)
 	-- de chaque pioche (« Pioche:<id> ») et épée forgée (« Epee:<id objet> ») ; UsureOutils.lua
 	sacNiveau: number, -- capacité du sac (Partage.SacMineur) ; champ absent d'un ancien profil = niveau 1
@@ -90,7 +91,7 @@ local enAttente: {[Player]: {thread}} = {}
 
 local function profilVide(): Profil
 	return {version = VERSION, pieces = 0, pioches = {[Pioches.DEPART] = true}, equipee = Pioches.DEPART,
-		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, carnet = {saison = 0, xp = 0, libre = 0, dore = 0, premium = false}, renaissances = 0, inconnus = {minerais = {}, objets = {}, equipement = {}}}
+		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, carnet = {saison = 0, xp = 0, libre = 0, dore = 0, premium = false}, renaissances = 0, recus = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
 end
 
 -- MIGRATIONS[v] transforme une sauvegarde de la version v en v + 1
@@ -180,6 +181,13 @@ local function lire(brut: any): Profil
 			serie = math.clamp(math.floor(tonumber(brut.quotidien.serie) or 0), 0, 7)}
 	end
 	p.renaissances = math.clamp(math.floor(tonumber(brut.renaissances) or 0), 0, 100)
+	if type(brut.recus) == "table" then
+		for _, r in brut.recus do
+			if type(r) == "string" and #r <= 64 and #p.recus < 100 then
+				table.insert(p.recus, r)
+			end
+		end
+	end
 	if type(brut.carnet) == "table" then
 		local c = brut.carnet
 		p.carnet = {saison = math.max(0, math.floor(tonumber(c.saison) or 0)), xp = math.clamp(math.floor(tonumber(c.xp) or 0), 0, 1e6),
@@ -305,7 +313,7 @@ local function serialiser(p: Profil, verrou: any): any
 	end
 	return {version = VERSION, pieces = p.pieces, pioches = pioches, equipee = p.equipee,
 		minerais = table.clone(p.minerais), objets = table.clone(p.objets), prochainId = p.prochainId,
-		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien), carnet = table.clone(p.carnet), renaissances = p.renaissances,
+		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien), carnet = table.clone(p.carnet), renaissances = p.renaissances, recus = table.clone(p.recus),
 		inconnus = if next(p.inconnus.minerais) or #p.inconnus.objets > 0 or next(p.inconnus.equipement) then p.inconnus else nil}
 end
 
@@ -486,13 +494,19 @@ end
 
 -- Ajoute (ou retire si n < 0) des minerais au sac du joueur ; renvoie false si le profil n'est pas prêt
 -- Capacité du sac (Partage.SacMineur) → attributs joueur « SacTotal », « SacCapacite », « SacNiveau »
+-- Capacité réelle du sac : niveau acheté, ×1,5 avec le passe « Grand sac » (attribut « PassGrandSac », Robux.server.lua)
+function Donnees.capaciteSac(joueur: Player, p: Profil): number
+	local c = SacMineur.capacite(p.sacNiveau)
+	return if joueur:GetAttribute("PassGrandSac") == true then math.floor(c * 1.5) else c
+end
+
 function Donnees.publierSac(joueur: Player)
 	local p = Donnees.profil(joueur)
 	if not p then
 		return
 	end
 	joueur:SetAttribute("SacTotal", SacMineur.total(p.minerais))
-	joueur:SetAttribute("SacCapacite", SacMineur.capacite(p.sacNiveau))
+	joueur:SetAttribute("SacCapacite", Donnees.capaciteSac(joueur, p))
 	joueur:SetAttribute("SacNiveau", p.sacNiveau)
 end
 
@@ -508,7 +522,7 @@ function Donnees.ajouterMinerai(joueur: Player, id: string, n: number, horsLimit
 		return false
 	end
 	if n > 0 and not horsLimite then
-		local place = SacMineur.capacite(p.sacNiveau) - SacMineur.total(p.minerais)
+		local place = Donnees.capaciteSac(joueur, p) - SacMineur.total(p.minerais)
 		if place <= 0 then
 			joueur:SetAttribute("SacPlein", os.clock())
 			return false
@@ -599,6 +613,11 @@ function Donnees.recordArene(joueur: Player, vague: number): boolean
 	publierPeche(joueur, p)
 	Donnees.notifier(joueur)
 	return true
+end
+
+-- Sauvegarde tout de suite (achat Robux) ; vrai si c'est écrit, ou s'il n'y a rien à écrire (partie de test Studio)
+function Donnees.sauvegarderMaintenant(joueur: Player): boolean
+	return sauvegarder(joueur, false)
 end
 
 -- Vrai si la session de ce joueur écrit dans le DataStore (faux en partie de test Studio)

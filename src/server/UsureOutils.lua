@@ -147,7 +147,8 @@ function UsureOutils.user(joueur: Player, genre: string): boolean
 	local e = etat(p, o.cle)
 	if e.u <= 0 then return false end
 	local avant = e.u
-	e.u = math.max(0, e.u - 1 / UsureOutils.COUPS[genre])
+	local facteur = if joueur:GetAttribute("PassOutilsRenforces") == true then 0.5 else 1 -- passe Robux « Outils renforcés »
+	e.u = math.max(0, e.u - facteur / UsureOutils.COUPS[genre])
 	local pct, pctAvant = math.floor(e.u * 100), math.floor(avant * 100)
 	if pct ~= pctAvant then
 		joueur:SetAttribute("Usure" .. genre, math.floor(e.u * 100 + 0.5))
