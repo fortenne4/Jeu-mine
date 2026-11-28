@@ -1,16 +1,17 @@
 -- Carnet saisonnier · SCRIPT CLIENT (refonte de l'économie, phase 3b)
 -- Serveur : Carnet.lua et CarnetJeu.server.lua (remote « CarnetAction », événement « CarnetMaj », attributs « Carnet… »).
--- * bouton « Carnet » en haut à gauche : niveau, barre d'XP, pastille rouge des récompenses à récupérer ;
+-- * bouton « Carnet » dans le rail du HUD (RailHUD) : niveau, barre d'XP, pastille rouge des récompenses à récupérer ;
+-- * fenêtre au style nain (StyleNain) ;
 -- * fenêtre : saison et compte à rebours, barre d'XP, 30 paliers sur deux voies (libre / dorée), « Tout récupérer » ;
 -- * passage de niveau : avis à l'écran et bouton qui saute (célébration aux grands paliers 10, 20, 30).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
-local Curseur = require(script.Parent:WaitForChild("Curseur"))
+local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
+local RailHUD = require(script.Parent:WaitForChild("RailHUD"))
 local T = UI.T
 
 local joueur = Players.LocalPlayer
@@ -53,50 +54,31 @@ local function duree(s: number): string
 end
 
 -- ================= Bouton du HUD =================
-local bouton = creer("TextButton", {Name = "BoutonCarnet", Text = "", AutoButtonColor = true, Position = UDim2.new(0, 16, 0.55, 112), -- sous le sac (le chat Roblox couvre le haut à gauche)
-	Size = UDim2.fromOffset(170, 44), BackgroundColor3 = T.Bois, Visible = false, Parent = gui},
-	{coin(0.25), trait(T.Or, 2), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(T.CarteClaire, T.Bois)})})
-local boutonTitre = texte({Text = "CARNET · NIV 0", TextSize = 17, Position = UDim2.new(0, 8, 0, 4), Size = UDim2.new(1, -16, 0, 22), Parent = bouton,
-	TextXAlignment = Enum.TextXAlignment.Left})
-local fondBarre = creer("Frame", {Position = UDim2.new(0, 8, 1, -14), Size = UDim2.new(1, -16, 0, 8), BackgroundColor3 = T.FerSombre, Parent = bouton},
-	{coin(0.5)})
-local barreBouton = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Or, Parent = fondBarre}, {coin(0.5)})
-local pastille = texte({Text = "0", TextSize = 15, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.new(1, -2, 0, 2), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 0, BackgroundColor3 = T.Rouge,
-	Visible = false, ZIndex = 3, Parent = bouton})
-coin(0.5).Parent = pastille
-trait(Color3.fromRGB(60, 10, 8), 2).Parent = pastille
+local rail = RailHUD.bouton({nom = "Carnet", ordre = 1, icone = "⭐", texte = "CARNET · NIV 0"})
+rail.visible(false)
+local bouton = rail.bouton
 
 -- ================= Fenêtre =================
-local voile = creer("Frame", {Name = "Voile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Voile, BackgroundTransparency = 0.4,
-	Visible = false, Active = true, Parent = gui})
-local fenetre = creer("Frame", {Name = "Fenetre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.86, 0.72), BackgroundColor3 = T.BoisSombre, Parent = voile},
-	{coin(0.03), trait(T.Or, 3), creer("UISizeConstraint", {MinSize = Vector2.new(360, 300), MaxSize = Vector2.new(1080, 560)}),
-	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(T.Bois, T.BoisSombre)})})
-texte({Text = "CARNET DE SAISON", TextColor3 = T.Or, TextSize = 34, Position = UDim2.fromScale(0.03, 0.03), Size = UDim2.fromScale(0.6, 0.1),
+local F = StyleNain.fenetre(gui, {nom = "Carnet", titre = "Carnet de saison", max = Vector2.new(1080, 600)})
+local fenetre = F.contenu
+local sousTitre = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 18, Position = UDim2.fromScale(0.03, 0.03), Size = UDim2.fromScale(0.86, 0.06),
 	TextXAlignment = Enum.TextXAlignment.Left, Parent = fenetre})
-local sousTitre = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 18, Position = UDim2.fromScale(0.03, 0.13), Size = UDim2.fromScale(0.8, 0.06),
-	TextXAlignment = Enum.TextXAlignment.Left, Parent = fenetre})
-local fermer = creer("TextButton", {Text = "X", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.fromScale(0.985, 0.03), Size = UDim2.fromScale(0.09, 0.09), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-	BackgroundColor3 = T.Rouge, ZIndex = 4, Parent = fenetre}, {coin(0.3), trait(Color3.new(0, 0, 0), 2, 0.3)})
 
 -- barre d'XP
-local badge = texte({Text = "0", TextColor3 = Color3.fromRGB(40, 24, 8), TextSize = 30, Position = UDim2.fromScale(0.03, 0.215), Size = UDim2.fromScale(0.1, 0.1),
+local badge = texte({Text = "0", TextColor3 = Color3.fromRGB(40, 24, 8), TextSize = 30, Position = UDim2.fromScale(0.03, 0.11), Size = UDim2.fromScale(0.1, 0.1),
 	SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 0, BackgroundColor3 = T.Or, Parent = fenetre})
 coin(0.5).Parent = badge
 trait(T.OrFonce, 3).Parent = badge
-local fondXP = creer("Frame", {Position = UDim2.new(0.03, 70, 0.235, 0), Size = UDim2.new(0.94, -70, 0.06, 0), BackgroundColor3 = T.FerSombre, Parent = fenetre},
+local fondXP = creer("Frame", {Position = UDim2.new(0.03, 70, 0.13, 0), Size = UDim2.new(0.94, -70, 0.06, 0), BackgroundColor3 = T.FerSombre, Parent = fenetre},
 	{coin(0.5), trait(Color3.new(0, 0, 0), 2, 0.4)})
 local barreXP = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Or, Parent = fondXP},
 	{coin(0.5), creer("UIGradient", {Color = ColorSequence.new(T.OrFonce, OR_PALE)})})
 local texteXP = texte({Text = "", TextSize = 16, Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = fondXP})
 texte({Text = "Mine, combats, rends des quêtes, forge, pêche : tout fait progresser ton carnet.", Font = Enum.Font.GothamBold, TextSize = 14,
-	TextColor3 = T.Gris, Position = UDim2.new(0.03, 70, 0.3, 0), Size = UDim2.new(0.94, -70, 0.045, 0), TextXAlignment = Enum.TextXAlignment.Left, Parent = fenetre})
+	TextColor3 = T.Gris, Position = UDim2.new(0.03, 70, 0.2, 0), Size = UDim2.new(0.94, -70, 0.045, 0), TextXAlignment = Enum.TextXAlignment.Left, Parent = fenetre})
 
 -- voies
-local ZONE_Y, ZONE_H = 0.37, 0.47
+local ZONE_Y, ZONE_H = 0.28, 0.55
 local etiquettes = creer("Frame", {Position = UDim2.fromScale(0.02, ZONE_Y), Size = UDim2.new(0, 88, ZONE_H, 0), BackgroundTransparency = 1, Parent = fenetre})
 texte({Text = "VOIE\nLIBRE", TextSize = 16, Position = UDim2.fromScale(0, 0.16), Size = UDim2.fromScale(1, 0.36), Parent = etiquettes})
 local etiquetteDoree = texte({Text = "VOIE\nDORÉE", TextSize = 16, TextColor3 = T.Or, Position = UDim2.fromScale(0, 0.6), Size = UDim2.fromScale(1, 0.36), Parent = etiquettes})
@@ -105,18 +87,14 @@ local defile = creer("ScrollingFrame", {Position = UDim2.new(0.02, 92, ZONE_Y, 0
 	CanvasSize = UDim2.fromOffset(30 * LARGEUR_PALIER + 8, 0), AutomaticCanvasSize = Enum.AutomaticSize.None, ElasticBehavior = Enum.ElasticBehavior.Always,
 	Parent = fenetre}, {coin(0.04)})
 
-local bas = creer("Frame", {Position = UDim2.fromScale(0.03, 0.86), Size = UDim2.fromScale(0.94, 0.11), BackgroundTransparency = 1, Parent = fenetre})
-local recuperer = creer("TextButton", {Text = "TOUT RÉCUPÉRER", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = Color3.new(1, 1, 1),
-	AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.34, 1), BackgroundColor3 = T.Vert, AutoButtonColor = true,
-	Parent = bas}, {coin(0.3), trait(Color3.fromRGB(20, 60, 24), 3), creer("UITextSizeConstraint", {MaxTextSize = 26}),
-	creer("UIPadding", {PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0)})})
+local bas = creer("Frame", {Position = UDim2.fromScale(0.03, 0.86), Size = UDim2.fromScale(0.94, 0.12), BackgroundTransparency = 1, Parent = fenetre})
+local recuperer = StyleNain.bouton({Text = "TOUT RÉCUPÉRER", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
+	Size = UDim2.fromScale(0.34, 1), Parent = bas}, T.Vert)
 local noteDoree = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = OR_PALE, Size = UDim2.fromScale(0.62, 1),
 	TextXAlignment = Enum.TextXAlignment.Left, Parent = bas})
 -- achat de la voie dorée (produit Robux « CarnetDore », BoutiqueRobux / Robux.server.lua)
-local acheterDore = creer("TextButton", {Text = "DÉBLOQUER LA VOIE DORÉE", Font = Enum.Font.GothamBlack, TextScaled = true,
-	TextColor3 = Color3.fromRGB(40, 24, 8), Size = UDim2.fromScale(0.42, 1), BackgroundColor3 = T.Or, AutoButtonColor = true, Visible = false,
-	Parent = bas}, {coin(0.3), trait(T.OrFonce, 3), creer("UITextSizeConstraint", {MaxTextSize = 22}),
-	creer("UIPadding", {PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.2, 0), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)})})
+local acheterDore = StyleNain.bouton({Text = "DÉBLOQUER LA VOIE DORÉE", Size = UDim2.fromScale(0.42, 1),
+	Visible = false, Parent = bas}, T.Or, 22)
 acheterDore.Activated:Connect(function()
 	local rf = ReplicatedStorage:FindFirstChild("RobuxAction")
 	if not (rf and rf:IsA("RemoteFunction")) then return end
@@ -159,13 +137,12 @@ local majFenetre: () -> ()
 local function majBouton()
 	local n = joueur:GetAttribute("CarnetNiveau")
 	if type(n) ~= "number" then return end
-	bouton.Visible = true
+	rail.visible(true)
 	local dans, besoin = joueur:GetAttribute("CarnetXP") or 0, joueur:GetAttribute("CarnetBesoin") or 0
 	local attente = joueur:GetAttribute("CarnetAReclamer") or 0
-	boutonTitre.Text = string.format("CARNET · NIV %d", n)
-	barreBouton.Size = UDim2.fromScale(if besoin > 0 then math.clamp(dans / besoin, 0, 1) else 1, 1)
-	pastille.Visible = attente > 0
-	pastille.Text = if attente > 9 then "9+" else tostring(attente)
+	rail.definir(string.format("CARNET · NIV %d", n))
+	rail.barre(if besoin > 0 then math.clamp(dans / besoin, 0, 1) else 1)
+	rail.pastille(attente)
 	if ouvert and etat and etat.niveau == n then
 		etat.dans, etat.besoin = dans, besoin
 		majFenetre()
@@ -233,9 +210,11 @@ end
 
 local function fermerFenetre()
 	ouvert = false
-	voile.Visible = false
-	Curseur.liberer("Carnet", false)
+	F.fermerFenetre()
 end
+F.surFermeture.Event:Connect(function()
+	ouvert = false
+end)
 
 local function ouvrir()
 	if ouvert then return end
@@ -246,9 +225,7 @@ local function ouvrir()
 	end
 	recevoir(r.etat)
 	ouvert = true
-	voile.Visible = true
-	Curseur.liberer("Carnet", true)
-	UI.pop(fenetre, 0.88)
+	F.ouvrir()
 	-- se placer sur le premier palier à récupérer, sinon sur le niveau en cours
 	local cible = math.clamp(math.min(etat.libre + 1, etat.niveau + 1), 1, 30)
 	defile.CanvasPosition = Vector2.new(math.max(0, (cible - 2) * LARGEUR_PALIER), 0)
@@ -256,13 +233,6 @@ end
 
 bouton.Activated:Connect(function()
 	if ouvert then fermerFenetre() else ouvrir() end
-end)
-fermer.Activated:Connect(fermerFenetre)
-UserInputService.InputBegan:Connect(function(input, traite)
-	if traite then return end
-	if input.KeyCode == Enum.KeyCode.Escape and ouvert then
-		fermerFenetre()
-	end
 end)
 
 local enCours = false
@@ -308,10 +278,8 @@ task.spawn(function()
 	end)
 end)
 
--- compte à rebours et pastille qui palpite
+-- compte à rebours
 task.spawn(function()
-	local battement = TweenService:Create(pastille, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Rotation = 12})
-	battement:Play()
 	while true do
 		task.wait(1)
 		if ouvert then

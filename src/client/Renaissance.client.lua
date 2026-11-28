@@ -5,10 +5,9 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
-local Curseur = require(script.Parent:WaitForChild("Curseur"))
+local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 local Renaissance = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Renaissance"))
 local T = UI.T
 
@@ -42,25 +41,17 @@ local function texte(props: {[string]: any}): TextLabel
 	return creer("TextLabel", props, {creer("UITextSizeConstraint", {MaxTextSize = max})})
 end
 
-local voile = creer("Frame", {Name = "Voile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Voile, BackgroundTransparency = 0.35,
-	Visible = false, Active = true, Parent = gui})
-local fenetre = creer("Frame", {Name = "Fenetre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.74, 0.66), BackgroundColor3 = T.BoisSombre, Parent = voile},
-	{coin(0.03), trait(VIOLET, 3), creer("UISizeConstraint", {MinSize = Vector2.new(360, 300), MaxSize = Vector2.new(900, 520)}),
-	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(58, 36, 70), T.BoisSombre)})})
-texte({Text = "RENAISSANCE", TextColor3 = VIOLET, TextSize = 36, Position = UDim2.fromScale(0.04, 0.035), Size = UDim2.fromScale(0.7, 0.11),
+local F = StyleNain.fenetre(gui, {nom = "Renaissance", titre = "Renaissance", couleur = VIOLET, taille = Vector2.new(0.74, 0.68), max = Vector2.new(920, 540)})
+local fenetre = F.contenu
+local sousTitre = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 18, Position = UDim2.fromScale(0.04, 0.04), Size = UDim2.fromScale(0.92, 0.08),
 	TextXAlignment = Enum.TextXAlignment.Left, Parent = fenetre})
-local sousTitre = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 18, Position = UDim2.fromScale(0.04, 0.15), Size = UDim2.fromScale(0.86, 0.065),
-	TextXAlignment = Enum.TextXAlignment.Left, Parent = fenetre})
-local fermer = creer("TextButton", {Text = "X", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.fromScale(0.985, 0.03), Size = UDim2.fromScale(0.1, 0.1), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-	BackgroundColor3 = T.Rouge, Parent = fenetre}, {coin(0.3), trait(Color3.new(0, 0, 0), 2, 0.3)})
 
 -- trois colonnes : perdu / gardé / gagné
 local function colonne(x: number, titre: string, couleur: Color3, lignes: {string}): {TextLabel}
-	local c = creer("Frame", {Position = UDim2.fromScale(x, 0.25), Size = UDim2.fromScale(0.3, 0.5), BackgroundColor3 = T.Carte, Parent = fenetre},
-		{coin(0.06), trait(couleur, 2)})
-	texte({Text = titre, TextColor3 = couleur, TextSize = 20, Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.14), Parent = c})
+	local c = StyleNain.carte({Position = UDim2.fromScale(x, 0.15), Size = UDim2.fromScale(0.3, 0.6), Parent = fenetre})
+	local bord = c:FindFirstChildOfClass("UIStroke") :: UIStroke
+	bord.Color = couleur
+	texte({Text = titre, Font = Enum.Font.Fantasy, TextColor3 = couleur, TextSize = 24, Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.14), Parent = c})
 	local labels = {}
 	for i, l in lignes do
 		table.insert(labels, texte({Text = "• " .. l, Font = Enum.Font.GothamBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left,
@@ -74,10 +65,8 @@ local gagne = colonne(0.665, "TU GAGNES", VIOLET, {"", "", "Une nouvelle course 
 
 local raison = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 17, TextColor3 = T.Or, Position = UDim2.fromScale(0.04, 0.78),
 	Size = UDim2.fromScale(0.5, 0.15), TextXAlignment = Enum.TextXAlignment.Left, Parent = fenetre})
-local bouton = creer("TextButton", {Text = "RENAÎTRE", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = Color3.new(1, 1, 1),
-	AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.965, 0.79), Size = UDim2.fromScale(0.38, 0.14), BackgroundColor3 = Color3.fromRGB(130, 70, 190),
-	AutoButtonColor = true, Parent = fenetre}, {coin(0.3), trait(Color3.fromRGB(40, 16, 60), 3), creer("UITextSizeConstraint", {MaxTextSize = 28}),
-	creer("UIPadding", {PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0)})})
+local bouton = StyleNain.bouton({Text = "RENAÎTRE", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.965, 0.8),
+	Size = UDim2.fromScale(0.38, 0.15), Parent = fenetre}, Color3.fromRGB(130, 70, 190), 28)
 
 local etat: any = nil
 local ouvert = false
@@ -100,14 +89,10 @@ end
 
 local function fermerFenetre()
 	ouvert = false
-	voile.Visible = false
-	Curseur.liberer("Renaissance", false)
+	F.fermerFenetre()
 end
-fermer.Activated:Connect(fermerFenetre)
-UserInputService.InputBegan:Connect(function(input, traite)
-	if not traite and ouvert and input.KeyCode == Enum.KeyCode.Escape then
-		fermerFenetre()
-	end
+F.surFermeture.Event:Connect(function()
+	ouvert = false
 end)
 
 local enCours = false
@@ -149,9 +134,7 @@ task.spawn(function()
 		maj()
 		if not ouvert then
 			ouvert = true
-			voile.Visible = true
-			Curseur.liberer("Renaissance", true)
-			UI.pop(fenetre, 0.88)
+			F.ouvrir()
 		end
 	end)
 end)
