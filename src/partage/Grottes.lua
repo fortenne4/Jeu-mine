@@ -17,9 +17,14 @@ Grottes.RAYON_CERCLE = 5.5 * 1.25 -- 1,25 × le cercle des tunnels privés (Cerc
 Grottes.ZONE_SURE = 55
 Grottes.ZONE_REFUGE = 25
 
--- Réduction des dégâts reçus par la défense : defense / (defense + DEFENSE_MOITIE)
--- (DEFENSE_MOITIE de défense = dégâts divisés par 2)
-Grottes.DEFENSE_MOITIE = 60
+-- Réduction des dégâts reçus par la défense : defense / (defense + DEFENSE_MOITIE), plafonnée à REDUCTION_MAX
+-- (DEFENSE_MOITIE de défense = dégâts divisés par 2). Refonte de l'économie : 60 → 150 et plafond 75 %,
+-- pour qu'une armure ne rende jamais invincible.
+Grottes.DEFENSE_MOITIE = 150
+Grottes.REDUCTION_MAX = 0.75
+-- Refonte de l'économie : PV et dégâts de tous les mobs et boss des grottes (valeurs de NIVEAUX ci-dessous)
+Grottes.MULT_PV_MOBS = 1.6
+Grottes.MULT_DEGATS_MOBS = 1.4
 
 -- dominant = false : ce minerai ne fait jamais le type dominant d'un gisement (il n'apparaît que dans les 30 %
 -- de nœuds tirés au poids) → minerai « rare » du palier (ex. un peu de cuivre à −50 m).
@@ -242,6 +247,26 @@ Grottes.NIVEAUX = {
 	},
 } :: {Niveau}
 
+-- Applique MULT_PV_MOBS / MULT_DEGATS_MOBS à chaque mob et boss (toute table qui a pv ET degats ; les minerais
+-- n'ont pas de dégâts et ne bougent pas). Une seule fois, au chargement du module.
+do
+	local vus = {}
+	local function renforcer(t)
+		if vus[t] then return end
+		vus[t] = true
+		if type(t.pv) == "number" and type(t.degats) == "number" then
+			t.pv = math.floor(t.pv * Grottes.MULT_PV_MOBS + 0.5)
+			t.degats = math.floor(t.degats * Grottes.MULT_DEGATS_MOBS + 0.5)
+		end
+		for _, v in t do
+			if type(v) == "table" then renforcer(v) end
+		end
+	end
+	for _, n in Grottes.NIVEAUX do
+		renforcer(n)
+	end
+end
+
 function Grottes.niveau(id: any): Niveau?
 	if type(id) ~= "number" then return nil end
 	return Grottes.NIVEAUX[id]
@@ -250,7 +275,7 @@ end
 -- Part des dégâts reçus qui reste après la défense (1 = aucune protection)
 function Grottes.reductionDefense(defense: number): number
 	defense = math.max(0, defense)
-	return 1 - defense / (defense + Grottes.DEFENSE_MOITIE)
+	return 1 - math.min(Grottes.REDUCTION_MAX, defense / (defense + Grottes.DEFENSE_MOITIE))
 end
 
 export type Stats = {pioche: number, epee: number, defense: number}

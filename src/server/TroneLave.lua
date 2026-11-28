@@ -44,7 +44,7 @@ local ECHELLE = 1.3 -- ≈ 10 studs de haut
 local RECHARGE_TRONE = 45 -- s avant de pouvoir le réveiller de nouveau après une défaite
 local SANS_CIBLE_MAX = 20
 local MARGE_SALLE = 12 -- un allié compte s'il est dans la salle du trône (rayon de la salle + ça)
-local PIECES = 250
+local PIECES = 900 -- refonte de l'économie (avant 250)
 local OR_VICTOIRE = 3
 -- cinématique (s, depuis le moment où le joueur s'assoit) ; TroneRoi.client suit la même chronologie
 local DUREE_INTRO = 9

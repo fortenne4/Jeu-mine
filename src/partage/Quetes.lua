@@ -12,7 +12,7 @@
 --   pecher  : total des prises déjà inscrites au carnet
 --   sortie  : rentrer vivant par la sortie de la grotte à la profondeur indiquée
 --
--- Équilibrage : un minerai rapporte en moyenne ~3 pièces (Charbon 1, Bronze 3, Fer 8, Or 25 ;
+-- Équilibrage : un minerai rapporte en moyenne ~3 pièces (Charbon 1, Bronze 3, Fer 6, Or 15 depuis la refonte ;
 -- chances 60/25/12/3 %). Les récompenses valent environ la moitié de ce que le joueur gagne déjà
 -- pendant la quête : un vrai bonus, sans rendre le minage inutile.
 
@@ -106,45 +106,45 @@ Q.HISTOIRE = {
 	{id = "h7", chapitre = 2, pnj = "Outils", titre = "Fer et volonté",
 		recit = "Si tu veux suivre la piste de Hamrik, il te faut une pioche qui ne pliera pas. Une pioche de fer, rien de moins.",
 		fin = "Elle te va bien. Prends-en soin, et elle prendra soin de toi.",
-		objectifs = {{type = "pioche", cible = "Fer", n = 1}}, recompense = {pieces = 200, renommee = 100}},
+		objectifs = {{type = "pioche", cible = "Fer", n = 1}}, recompense = {pieces = 600, renommee = 100}},
 	{id = "h8", chapitre = 2, pnj = "Forge", titre = "Casque de mineur",
 		recit = "Là où tu vas, les plafonds s'effondrent sans prévenir. Forge-toi un casque, et ne viens pas pleurer si tu l'as fait en charbon !",
 		fin = "Solide. Ta tête te remerciera.",
-		objectifs = {{type = "forger", cible = "Casque", n = 1}}, recompense = {pieces = 250, renommee = 100}},
+		objectifs = {{type = "forger", cible = "Casque", n = 1}}, recompense = {pieces = 450, renommee = 100}},
 	-- Chapitre 3
 	{id = "h9", chapitre = 3, pnj = "Vente", titre = "Éclats de fer",
 		recit = "Dans la lanterne de Hamrik, j'ai trouvé un éclat de fer gravé d'une étoile. La Veine d'Étoile... je croyais que c'était une légende. Rapporte du fer, je dois comparer.",
 		fin = "Même grain, même éclat. La Veine existe, et Hamrik l'a trouvée !",
-		objectifs = {{type = "miner", cible = "Fer", n = 20}}, recompense = {pieces = 400, renommee = 150}},
+		objectifs = {{type = "miner", cible = "Fer", n = 20}}, recompense = {pieces = 700, renommee = 150}},
 	{id = "h10", chapitre = 3, pnj = "Taverne", titre = "Provisions d'expédition",
 		recit = "Une expédition, ça se prépare. La Guilde réclame du bronze et du fer pour étayer les galeries. Apporte tout ça à la taverne.",
 		fin = "Les étais sont prêts. Toute la Guilde parle de toi, tu sais ?",
-		objectifs = {{type = "livrer", cible = "Bronze", n = 30}, {type = "livrer", cible = "Fer", n = 10}}, recompense = {pieces = 600, renommee = 180}},
+		objectifs = {{type = "livrer", cible = "Bronze", n = 30}, {type = "livrer", cible = "Fer", n = 10}}, recompense = {pieces = 900, renommee = 180}},
 	{id = "h11", chapitre = 3, pnj = "Outils", titre = "Le souffle du volcan",
 		recit = "La roche autour de la Veine est brûlante, dit la légende. Seule une pioche forgée dans la lave peut l'entamer. La Pioche du Volcan.",
 		fin = "Sens cette chaleur... Même la montagne va trembler devant toi.",
-		objectifs = {{type = "pioche", cible = "Volcan", n = 1}}, recompense = {pieces = 500, renommee = 200}},
+		objectifs = {{type = "pioche", cible = "Volcan", n = 1}}, recompense = {pieces = 2500, renommee = 200}},
 	{id = "h12", chapitre = 3, pnj = "Forge", titre = "L'or des anciens",
 		recit = "Les anciens nains scellaient leurs portes avec de l'or pur. Trouve-en, et confie-m'en un peu : je vais te forger une clé.",
 		fin = "Voilà ta clé, gravée à l'ancienne. Que les ancêtres guident ta pioche.",
-		objectifs = {{type = "miner", cible = "Gold", n = 6}, {type = "livrer", cible = "Gold", n = 4}}, recompense = {pieces = 1200, renommee = 250}},
+		objectifs = {{type = "miner", cible = "Gold", n = 6}, {type = "livrer", cible = "Gold", n = 4}}, recompense = {pieces = 1500, renommee = 250}},
 	-- Chapitre 4
 	{id = "h13", chapitre = 4, pnj = "Vente", titre = "La carte effacée",
 		recit = "La carte de Hamrik est à moitié effacée. Il faut sonder la roche partout, sans relâche, pour retrouver le chemin. Creuse, et creuse encore !",
 		fin = "Là ! Les galeries forment une étoile. Le cœur de la montagne est juste sous nos pieds.",
-		objectifs = {{type = "miner", n = 150}}, recompense = {pieces = 1500, renommee = 300}},
+		objectifs = {{type = "miner", n = 150}}, recompense = {pieces = 1800, renommee = 300}},
 	{id = "h14", chapitre = 4, pnj = "Outils", titre = "La pioche des cieux",
 		recit = "Le cœur de la montagne est fait d'une pierre tombée des étoiles. Une seule pioche peut la briser : la Pioche Céleste.",
 		fin = "Elle chante, tu l'entends ? Elle a reconnu son étoile.",
-		objectifs = {{type = "pioche", cible = "Celeste", n = 1}}, recompense = {pieces = 1500, renommee = 350}},
+		objectifs = {{type = "pioche", cible = "Celeste", n = 1}}, recompense = {pieces = 5000, renommee = 350}},
 	{id = "h15", chapitre = 4, pnj = "Forge", titre = "Armure des profondeurs",
 		recit = "Tu ne descendras pas là-dessous en chemise. Forge-toi une armure digne d'un héros, et apporte de l'or pour la renforcer.",
 		fin = "Une armure de légende pour une future légende. Va, maintenant.",
-		objectifs = {{type = "forger", n = 3}, {type = "livrer", cible = "Gold", n = 10}}, recompense = {pieces = 3000, renommee = 400}},
+		objectifs = {{type = "forger", n = 3}, {type = "livrer", cible = "Gold", n = 10}}, recompense = {pieces = 2500, renommee = 400}},
 	{id = "h16", chapitre = 4, pnj = "Taverne", titre = "La Veine d'Étoile",
 		recit = "C'est le moment. Descends au cœur de la montagne et rapporte l'or de la Veine d'Étoile. Toute la Guilde lève sa chope pour toi !",
 		fin = "Tu l'as fait ! Hamrik est remonté grâce à toi, et ton nom sera gravé au-dessus du comptoir. À la Légende de la Guilde !",
-		objectifs = {{type = "miner", cible = "Gold", n = 20}}, recompense = {pieces = 8000, renommee = 600}},
+		objectifs = {{type = "miner", cible = "Gold", n = 20}}, recompense = {pieces = 3500, renommee = 600}},
 } :: {Quete}
 
 -- Suite indépendante, accessible dès la première visite chez Margot.

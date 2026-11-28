@@ -22,7 +22,7 @@ end
 -- ===== Réglages : récompense de l'Exécuteur maudit (boss −500 m) =====
 -- Donnée à sa mort, une seule fois par expédition et par joueur, à chaque membre vivant présent dans la grotte.
 local OR_EXECUTEUR_MIN, OR_EXECUTEUR_MAX = 25, 40 -- minerai d'Or (« Gold ») ajouté au sac (tirage par joueur)
-local PIECES_EXECUTEUR = 500 -- pièces en plus (le Roi déchu de −350 m en donne 250)
+local PIECES_EXECUTEUR = 1500 -- pièces en plus (le Roi déchu de −350 m en donne 900) ; refonte : 500 → 1 500
 local RAYON_ARENE_COEUR = 90 -- studs autour du centre de l'arène : dedans, cinématique complète ; ailleurs, bandeau
 
 -- Modèle du wagonnet de la course : copie du wagon de la gare (celui qui descend à la mine), sans siège, scripts
@@ -201,8 +201,8 @@ local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local CarteNaine = require(script.Parent:WaitForChild("CarteNaine"))
 
 local FER_REQUIS = 3
-local PIECES_LINGOT = 120
-local PIECES_COFFRE = 80
+local PIECES_LINGOT = 250 -- refonte de l'économie (avant 120)
+local PIECES_COFFRE = 200 -- refonte de l'économie (avant 80)
 local OR_COFFRE = 2
 local FONDU = Color3.fromRGB(255, 128, 30)
 local FONTE = Color3.fromRGB(46, 44, 50)

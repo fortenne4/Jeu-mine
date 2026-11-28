@@ -297,7 +297,25 @@ Réglages dans `CONFIG` de `src/server/PiocheBraise.server.lua` (`ACCEL_PAR_COUP
 puis on achète de meilleures pioches chez Liesel. On peut aussi garder ses minerais pour forger chez Brom.
 Pour revenir à l'ancien système (Pièces au minage) : `CONFIG.GAIN_DIRECT = true` dans `src/server/Minerais.server.lua`.
 
-Prix de vente (un seul endroit : `src/partage/PrixMinerais.lua`) : Charbon **1**, Bronze **3**, Fer **8**, Or **25** Pièces.
+Prix de vente (un seul endroit : `src/partage/PrixMinerais.lua`) : Charbon **1**, Bronze **3**, Fer **6**, Or **15** Pièces.
+
+### Refonte de l'économie (phase 1)
+
+Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de progression : `outils/SimulationEconomie.ps1`
+(PowerShell, modèle de la mine privée). Phase 1 appliquée :
+- **Minerais** (`PrixMinerais.lua`) : écart Charbon → Néantite ramené de ×250 à ×65 (ex. Diamant 150 → 45, Néantite 250 → 65).
+- **Pioches** (`Pioches.lua`) : prix de 150 (Silex) à 320 000 (Légende) et, dès le Cuivre, des **minerais demandés** en plus des pièces
+  (champ `materiaux`, vérifiés puis retirés du sac par `Boutique.server.lua` ; la fiche de Liesel affiche « Demande aussi : … »).
+  Légende ≈ 110 h de minage pour un joueur gratuit (avant : ≈ 2 h).
+- **Forge** (`Forge.lua`) : 20 pièces par minerai fourni (avant 5), frais de base ×6 à ×8, minerais requis Épée 5 / Casque 6 /
+  Plastron 9 / Jambières 7, coût des paliers d'épées et casques × `COEF_COUT_PALIER` (8).
+- **Combat** : défense plafonnée à 75 %, tous les mobs et boss des grottes ×1,6 PV et ×1,4 dégâts (`Grottes.MULT_PV_MOBS`,
+  `MULT_DEGATS_MOBS`, appliqués au chargement de `Grottes.lua`), régénération divisée par deux, Épée des astres 900 → 600.
+- **Récompenses** : quêtes de Margot recalées (dernière : 8 000 → 3 500), boss du village 150 + 450/joueur → 80 + 300,
+  Exécuteur 500 → 1 500, Roi déchu 250 → 900, Léviathan 1 000 → 2 500 (consolation 5 000 → 400), lingot royal 120 → 250,
+  coffre de l'Abîme 80 → 200.
+- Non touché : fréquence d'apparition des minerais (Noah).
+- Phases suivantes : sac limité, ticket d'expédition, perte à la mort, usure, rétention, Robux.
 Nouveaux minerais de la mine privée : Soufre **2**, Quartz **4**, Argent **12**, Obsidienne **18**, Givrite **22**, Émeraude **40**,
 Rubis **45**, Lunarite **75**, Magmaïte **90**, Diamant **150**, Orichalque **200**, Néantite **250**. Ils vont au sac, se vendent
 chez Gaspard et **se forgent chez Brom** (`Forge.ORDRE_FORGE`, force dans `Forge.FORGEABLES_PROFONDS`) : voir « Casques et épées
@@ -453,6 +471,16 @@ renvoyé avec un message plutôt que de jouer sur un profil vide (qui écraserai
 
 Pour la tester dans Studio : **Fichier › Paramètres du jeu › Sécurité › Enable Studio Access to API Services**
 (la place doit être publiée). Sans ça, le jeu marche mais rien n'est enregistré (avertissement dans la sortie).
+Avec l'accès aux API, un **Test** local lit la vraie sauvegarde **sans jamais l'écrire** (ni verrou), donne
+5 000 000 de pièces (`ARGENT_TEST_STUDIO`) et 50 de chaque minerai. **Team Test** (pour jouer à plusieurs pendant la
+conception) tourne sur les serveurs Roblox : il charge ET sauvegarde la vraie sauvegarde, la progression reste d'une
+session à l'autre.
+
+**Version 5 (refonte de l'économie) : remise à zéro.** Au premier chargement par un serveur en v5, la progression
+repart de zéro (pièces, pioches, sac, objets forgés, équipement, quêtes, fragments). Gardés : carnet de pêche, record
+de l'arène, minerais découverts. L'ancienne progression est copiée dans le champ `archive` de la sauvegarde (jamais lu
+par le jeu) pour pouvoir la rendre. Testé en Team Test : profil remis à zéro, carnet de pêche gardé. Une sauvegarde
+en v5 n'est plus lisible par un serveur v4 (ancienne version publiée, s'il y en a une) : tout le monde joue avec le code actuel.
 
 ## Caméra des tunnels privés
 
@@ -596,7 +624,7 @@ Les paliers 6 à 8 dépassent l'équipement forgeable actuel : prévus pour de f
 (premières recettes : Lame / Heaume des marées, lunarite + magmaïte, butin du Léviathan des abysses).
 
 Combat : les mobs (sans Humanoid, déplacés par le serveur) se battent à l'épée ; la défense réduit les dégâts reçus
-(`défense / (défense + 60)`). Coup reçu : le mob flashe orange et lâche quelques éclats
+(`défense / (défense + 150)`, réduction plafonnée à 75 % : `Grottes.DEFENSE_MOITIE`, `Grottes.REDUCTION_MAX`). Coup reçu : le mob flashe orange et lâche quelques éclats
 (`src/client/EffetCoupMob.client.lua`, déclenché par l'attribut `DernierCoup` posé par le serveur). Les nœuds de minerai se cassent à la pioche, par le chef ou son invité.
 
 **Relief** : les salles sont à des hauteurs très différentes (jusqu'à ~36 studs d'écart), reliées par des pentes
@@ -1010,7 +1038,7 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
   autres plus petits et translucides ; regroupés par 0,12 s), secousse si une attaque de zone tombe près de toi,
   éclat rouge sur les bords de l'écran quand tu es touché.
 - **Dégâts** : chaque coup du boss (corps à corps ou zone) fait `COUP_BOSS` = 80 avant armure : un débutant (150 PV) survit au 1er coup et meurt au 2e.
-- **Régénération des joueurs** (`src/server/Vie.server.lua`, remplace celle de Roblox) : 1 % des PV max/s en combat, 5 %/s après 5 s sans dégât (~20 s pour tout remonter).
+- **Régénération des joueurs** (`src/server/Vie.server.lua`, remplace celle de Roblox) : 0,5 % des PV max/s en combat, 2,5 %/s après 5 s sans dégât (~40 s pour tout remonter).
 - **Mort** : écran « K.O. — Retourne au cercle pour rejoindre le combat », réapparition au village ; le cercle
   renvoie dans l'arène (chargement court, sans intro) tant qu'il y a moins de 20 joueurs dedans.
 - **Fin** : victoire → 150 pièces à chaque joueur qui a touché le boss + sa part d'un pot de 450 × participants

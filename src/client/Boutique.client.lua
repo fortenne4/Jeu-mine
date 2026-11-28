@@ -199,6 +199,31 @@ local function pieces(): number
 	return if v and v:IsA("IntValue") then v.Value else 0
 end
 
+-- Minerais du sac (SacEtat, envoyé par Sac.server) : les pioches demandent aussi des minerais (refonte de l'économie)
+local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
+local sacMinerais: {[string]: number} = {}
+local function nomMinerai(id: string): string
+	local m = Forge.MINERAIS[id]
+	return if m then m.nom else id
+end
+-- liste triée des minerais demandés : {id, demande, possede}
+local function materiauxDe(def: Pioches.Pioche): {{any}}
+	local liste = {}
+	for id, n in def.materiaux or {} do
+		table.insert(liste, {id, n, sacMinerais[id] or 0})
+	end
+	table.sort(liste, function(a, b) return a[1] < b[1] end)
+	return liste
+end
+local function premierManquant(def: Pioches.Pioche): {any}?
+	for _, e in materiauxDe(def) do
+		if e[3] < e[2] then
+			return e
+		end
+	end
+	return nil
+end
+
 local function rangSuivant(): number?
 	for i, def in Pioches.LISTE do
 		if not etat.possedees[def.id] then
@@ -233,6 +258,11 @@ local function etatBouton(def: Pioches.Pioche): EtatBouton
 		return {texte = "🔒 D'ABORD : " .. string.upper(avant.nom), couleur = Color3.fromRGB(90, 80, 72), actif = false}
 	elseif pieces() < def.prix then
 		return {texte = "IL MANQUE " .. milliers(def.prix - pieces()) .. " ◉", couleur = Color3.fromRGB(150, 60, 50), actif = false}
+	end
+	local manque = premierManquant(def)
+	if manque then
+		return {texte = "IL MANQUE " .. (manque[2] - manque[3]) .. " " .. string.upper(nomMinerai(manque[1])),
+			couleur = Color3.fromRGB(150, 60, 50), actif = false}
 	end
 	return {texte = "ACHETER · " .. milliers(def.prix) .. " ◉", couleur = T.Vert, actif = true, action = "acheter"}
 end
@@ -300,6 +330,14 @@ local function rafraichirFiche()
 		rarete.Text = string.upper(def.rarete) .. "  " .. string.rep("★", UI.NIVEAUX[def.rarete] or 1)
 		badge.BackgroundColor3 = couleurRarete
 		description.Text = def.description
+		local mats = materiauxDe(def)
+		if #mats > 0 and not etat.possedees[def.id] then
+			local morceaux = {}
+			for _, e in mats do
+				table.insert(morceaux, string.format("%s %d/%d", nomMinerai(e[1]), math.min(e[3], e[2]), e[2]))
+			end
+			description.Text = def.description .. "\n\nDemande aussi : " .. table.concat(morceaux, " · ")
+		end
 		if not enDevoilement[def.id] and bandeau:GetAttribute("Revelation") ~= def.id then
 			bandeau.Text = ""
 		end
@@ -368,6 +406,18 @@ local function rafraichir()
 	rafraichirListe()
 	rafraichirFiche()
 end
+
+task.spawn(function()
+	local ev = ReplicatedStorage:WaitForChild("SacEtat", 60)
+	if ev and ev:IsA("RemoteEvent") then
+		ev.OnClientEvent:Connect(function(nouvel)
+			if type(nouvel) == "table" and type(nouvel.minerais) == "table" then
+				sacMinerais = nouvel.minerais
+				pcall(rafraichir)
+			end
+		end)
+	end
+end)
 
 local function choisir(id: string)
 	if selection == id then

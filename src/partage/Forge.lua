@@ -24,7 +24,7 @@ local Forge = {}
 
 Forge.MAX_MINERAIS = 4
 Forge.QTE_MAX = 999
-Forge.FRAIS_PAR_MINERAI = 5
+Forge.FRAIS_PAR_MINERAI = 20 -- refonte de l'économie (avant : 5)
 
 -- Mêmes identifiants que les minerais du jeu (Minerais.server.lua) ; force = qualité par unité
 Forge.ORDRE_MINERAIS = {"Charbon", "Bronze", "Fer", "Gold"}
@@ -70,10 +70,10 @@ Forge.ORDRE_TYPES = {"Epee", "Casque", "Plastron", "Jambieres"}
 -- (optionnels, jusqu'à MAX_MINERAIS) se posent dans la même quantité. Tous les minerais ont la même rareté.
 -- min / max = bornes du total (1 seul minerai → MAX_MINERAIS minerais), gardées pour les formules de valeur.
 Forge.TYPES = {
-	Epee = {id = "Epee", nom = "Épée", icone = "🗡️", stat = "Dégâts", mult = 2, requis = 3, frais = 20},
-	Casque = {id = "Casque", nom = "Casque", icone = "⛑️", stat = "Défense", mult = 1, requis = 4, frais = 15},
-	Plastron = {id = "Plastron", nom = "Plastron", icone = "🛡️", stat = "Défense", mult = 1.6, requis = 6, frais = 30},
-	Jambieres = {id = "Jambieres", nom = "Jambières", icone = "👖", stat = "Défense", mult = 1.3, requis = 5, frais = 25},
+	Epee = {id = "Epee", nom = "Épée", icone = "🗡️", stat = "Dégâts", mult = 2, requis = 5, frais = 150},
+	Casque = {id = "Casque", nom = "Casque", icone = "⛑️", stat = "Défense", mult = 1, requis = 6, frais = 120},
+	Plastron = {id = "Plastron", nom = "Plastron", icone = "🛡️", stat = "Défense", mult = 1.6, requis = 9, frais = 250},
+	Jambieres = {id = "Jambieres", nom = "Jambières", icone = "👖", stat = "Défense", mult = 1.3, requis = 7, frais = 200},
 } :: any
 for _, t in Forge.TYPES do
 	t.min, t.max = t.requis, t.requis * Forge.MAX_MINERAIS
@@ -151,6 +151,15 @@ Forge.ECHELLES = {
 		{minerais = {"Neantite"}, modele = "EpeeNeantite", nom = "Épée de néantite", base = 576, cout = 900, rarete = "Divin"},
 	},
 } :: any -- {[string]: {Palier}} (rang ajouté ci-dessous)
+
+-- Refonte de l'économie : le coût en pièces des épées et casques (« cout » ci-dessus, valeurs d'origine) est
+-- multiplié par COEF_COUT_PALIER (ex. Épée de néantite 900 → 7 200).
+Forge.COEF_COUT_PALIER = 8
+for _, liste in Forge.ECHELLES do
+	for _, p in liste do
+		p.cout *= Forge.COEF_COUT_PALIER
+	end
+end
 
 -- Épée de base donnée à tout joueur sans épée forgée équipée (Epee.server.lua)
 Forge.EPEE_BASE = {modele = "EpeeFer", nom = "Épée de fer", valeur = 6}

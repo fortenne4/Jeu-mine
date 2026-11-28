@@ -38,7 +38,10 @@ local CONFIG = {
 	-- Cette partie de test n'est alors pas sauvegardée, pour ne pas gonfler la vraie sauvegarde.
 	ARGENT_TEST_STUDIO = 5_000_000,
 }
-local VERSION = 4
+-- v5 (refonte de l'économie) : remise à zéro de la progression (pièces, pioches, sac, objets forgés, équipement,
+-- quêtes, fragments et marques de quête). Gardés : carnet de pêche, record de l'arène, minerais découverts.
+-- L'ancienne progression est archivée telle quelle dans « archive » (jamais lue par le jeu) pour pouvoir la rendre.
+local VERSION = 5
 local MAX_OBJETS = 200
 
 -- Objet forgé chez Brom (Forge.server.lua) ; couleur en hexadécimal, composition {{idMinerai, quantite}},
@@ -60,6 +63,7 @@ export type Profil = {
 	poissons: {[string]: number}, -- carnet de pêche : prises par poisson (Partage.Peche)
 	arene: number, -- meilleure vague atteinte dans l'arène du temple (0 = jamais)
 	inconnus: {minerais: {[any]: any}, objets: {any}, equipement: {[any]: any}},
+	archive: any?, -- progression d'avant la refonte de l'économie (migration v4 → v5), jamais lue par le jeu
 }
 
 type Session = {profil: Profil, sauvegarde: boolean, libere: boolean}
@@ -93,6 +97,13 @@ local MIGRATIONS: {[number]: (any) -> any} = {
 	[3] = function(b)
 		b.quetes = b.quetes or {}
 		return b
+	end,
+	[4] = function(b)
+		-- refonte de l'économie : nouvelle progression pour tous, l'ancienne est archivée
+		local archive = {date = os.time(), pieces = b.pieces, pioches = b.pioches, equipee = b.equipee, minerais = b.minerais,
+			objets = b.objets, equipement = b.equipement, quetes = b.quetes, fragments = b.fragments, inconnus = b.inconnus}
+		return {pieces = 0, pioches = {}, minerais = {}, objets = {}, prochainId = b.prochainId, equipement = {}, quetes = {},
+			fragments = {}, mineraisDecouverts = b.mineraisDecouverts, poissons = b.poissons, arene = b.arene, archive = archive}
 	end,
 }
 
@@ -146,6 +157,7 @@ local function lire(brut: any): Profil
 		v += 1
 	end
 	p.pieces = math.max(0, math.floor(tonumber(brut.pieces) or 0))
+	p.archive = if type(brut.archive) == "table" then brut.archive else nil
 	if type(brut.pioches) == "table" then
 		for id, possede in brut.pioches do
 			if possede == true and Pioches.get(id) then
@@ -257,7 +269,7 @@ local function serialiser(p: Profil, verrou: any): any
 	end
 	return {version = VERSION, pieces = p.pieces, pioches = pioches, equipee = p.equipee,
 		minerais = table.clone(p.minerais), objets = table.clone(p.objets), prochainId = p.prochainId,
-		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou,
+		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive,
 		inconnus = if next(p.inconnus.minerais) or #p.inconnus.objets > 0 or next(p.inconnus.equipement) then p.inconnus else nil}
 end
 
@@ -318,6 +330,17 @@ local function charger(joueur: Player): (Profil?, string?)
 		return nil, "DataStore indisponible"
 	end
 	local ds = store :: DataStore
+	if RunService:IsStudio() and CONFIG.ARGENT_TEST_STUDIO > 0 then
+		-- Test dans Studio : lecture seule (ni verrou ni écriture) ; la partie de test n'est jamais sauvegardée,
+		-- et une migration (ex. v4 → v5) ne touche pas la vraie sauvegarde tant que la version n'est pas publiée
+		local ok, ancien = avecEssais(function()
+			return ds:GetAsync(cle(joueur))
+		end)
+		if not ok then
+			return nil, tostring(ancien)
+		end
+		return lire(ancien), nil
+	end
 	for _ = 1, CONFIG.ESSAIS_VERROU do
 		local verrouAilleurs = false
 		local profil: Profil? = nil
@@ -552,8 +575,8 @@ end
 local function surJoueur(joueur: Player)
 	local profil, erreur = charger(joueur)
 	if not joueur.Parent then
-		-- parti pendant le chargement : on rend le verrou tout de suite
-		if profil then
+		-- parti pendant le chargement : on rend le verrou tout de suite (rien à rendre en test Studio : lecture seule)
+		if profil and not (RunService:IsStudio() and CONFIG.ARGENT_TEST_STUDIO > 0) then
 			-- on remet d'abord le compteur à la valeur chargée, sinon la sauvegarde écrirait 0 pièce
 			compteur(joueur).Value = profil.pieces
 			joueur:SetAttribute("Pioche", profil.equipee)
@@ -591,9 +614,8 @@ local function surJoueur(joueur: Player)
 	publierPeche(joueur, p)
 
 	if RunService:IsStudio() and CONFIG.ARGENT_TEST_STUDIO > 0 then
-		-- On rend tout de suite la sauvegarde intacte (et son verrou), puis la partie de test ne sauvegarde plus rien
+		-- Profil lu sans verrou (charger) : la partie de test ne sauvegarde jamais rien
 		local s = sessions[joueur]
-		sauvegarder(joueur, true) -- écrit puis libère (s.libere passe à vrai avant toute attente)
 		s.sauvegarde = false
 		compteur(joueur).Value = CONFIG.ARGENT_TEST_STUDIO
 		print(string.format("[Donnees] Test Studio : %d %s pour %s (partie non sauvegardée)",

@@ -29,16 +29,16 @@ local BossProfondeurs = {}
 
 -- ===== Réglages : récompenses =====
 local BUTIN_LEVIATHAN = {{"Lunarite", 1}, {"Magmaite", 1}} -- 2 minerais = le minimum d'une épée ou d'un casque (Forge)
-local PIECES_LEVIATHAN = 1000
+local PIECES_LEVIATHAN = 2500 -- refonte de l'économie (avant 1 000)
 local MARQUE_EPEE = "EpeeAstres" -- profil.fragments : Épée des astres déjà obtenue
 BossProfondeurs.EPEE_ASTRES = {
 	nom = "Épée des astres",
 	modele = "EpeeDesAstres", -- Partage › ArmesVoxels › EpeeDesAstres (modèle provisoire, voir ce fichier)
 	couleur = Color3.fromRGB(70, 90, 220),
-	degats = 900, -- bien au-dessus de toutes les épées forgées (max actuel : Lame des marées, 425)
+	degats = 600, -- au-dessus de toutes les épées forgées (Néantite 576) ; refonte de l'économie : 900 → 600
 }
 local CONSOLATION_ASTRES = {{"Lunarite", 2}, {"Magmaite", 2}}
-local PIECES_CONSOLATION = 5000
+local PIECES_CONSOLATION = 400 -- refonte : la consolation (5 000) rapportait plus que la victoire
 
 -- ===== Réglages : attaques spéciales (dégâts avant la défense du joueur) =====
 local SPECIALE_PREMIERE = 6 -- s après que le boss a pris une cible

@@ -7,8 +7,8 @@
 local Players = game:GetService("Players")
 
 local PV_MAX = 150
-local REGEN_COMBAT = 0.01 -- 1 % des PV max / s (comme Roblox par défaut)
-local REGEN_REPOS = 0.05 -- 5 % / s hors combat : ~20 s pour remonter de 0 au max
+local REGEN_COMBAT = 0.005 -- 0,5 % des PV max / s (refonte de l'économie ; avant 1 %)
+local REGEN_REPOS = 0.025 -- 2,5 % / s hors combat : ~40 s pour remonter de 0 au max (refonte ; avant 5 %)
 local DELAI_REPOS = 5 -- s sans dégât avant la régénération rapide
 local PAS = 0.25
 

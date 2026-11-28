@@ -114,6 +114,21 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 		if not pieces or pieces.Value < def.prix then
 			return reponse(joueur, false, "Pas assez de pièces")
 		end
+		-- minerais demandés en plus des pièces (refonte de l'économie) : tous vérifiés avant d'en retirer un seul
+		local profil = Donnees.profil(joueur)
+		if def.materiaux then
+			if not profil then
+				return reponse(joueur, false, "Patiente un instant…")
+			end
+			for id, n in def.materiaux do
+				if (profil.minerais[id] or 0) < n then
+					return reponse(joueur, false, string.format("Il te faut %d %s", n, id))
+				end
+			end
+			for id, n in def.materiaux do
+				Donnees.ajouterMinerai(joueur, id, -n)
+			end
+		end
 		pieces.Value -= def.prix
 		sac[def.id] = true
 		equiper(joueur, def.id)

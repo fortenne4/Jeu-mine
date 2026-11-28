@@ -116,8 +116,8 @@ BossVillage.JOUEURS_MIN = 4
 -- 80 sur 150 PV de départ = un débutant tient 1 coup et meurt au 2e. Cercle de lave : + 6 par demi-seconde.
 BossVillage.COUP_BOSS = 80
 
-BossVillage.BONUS_MIN = 150
-BossVillage.POT_PAR_JOUEUR = 450
+BossVillage.BONUS_MIN = 80 -- refonte de l'économie (avant 150)
+BossVillage.POT_PAR_JOUEUR = 300 -- refonte de l'économie (avant 450)
 
 export type Boss = {
 	id: string, nom: string, titre: string, couleur: Color3,
