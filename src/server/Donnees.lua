@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
+local SacMineur = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SacMineur"))
 
 local CONFIG = {
 	STORE = "JeuMine",
@@ -63,6 +64,7 @@ export type Profil = {
 	poissons: {[string]: number}, -- carnet de pêche : prises par poisson (Partage.Peche)
 	arene: number, -- meilleure vague atteinte dans l'arène du temple (0 = jamais)
 	inconnus: {minerais: {[any]: any}, objets: {any}, equipement: {[any]: any}},
+	sacNiveau: number, -- capacité du sac (Partage.SacMineur) ; champ absent d'un ancien profil = niveau 1
 	archive: any?, -- progression d'avant la refonte de l'économie (migration v4 → v5), jamais lue par le jeu
 }
 
@@ -81,7 +83,7 @@ local enAttente: {[Player]: {thread}} = {}
 
 local function profilVide(): Profil
 	return {version = VERSION, pieces = 0, pioches = {[Pioches.DEPART] = true}, equipee = Pioches.DEPART,
-		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, inconnus = {minerais = {}, objets = {}, equipement = {}}}
+		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, inconnus = {minerais = {}, objets = {}, equipement = {}}}
 end
 
 -- MIGRATIONS[v] transforme une sauvegarde de la version v en v + 1
@@ -158,6 +160,7 @@ local function lire(brut: any): Profil
 	end
 	p.pieces = math.max(0, math.floor(tonumber(brut.pieces) or 0))
 	p.archive = if type(brut.archive) == "table" then brut.archive else nil
+	p.sacNiveau = math.clamp(math.floor(tonumber(brut.sacNiveau) or 1), 1, #SacMineur.NIVEAUX)
 	if type(brut.pioches) == "table" then
 		for id, possede in brut.pioches do
 			if possede == true and Pioches.get(id) then
@@ -269,7 +272,7 @@ local function serialiser(p: Profil, verrou: any): any
 	end
 	return {version = VERSION, pieces = p.pieces, pioches = pioches, equipee = p.equipee,
 		minerais = table.clone(p.minerais), objets = table.clone(p.objets), prochainId = p.prochainId,
-		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive,
+		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau,
 		inconnus = if next(p.inconnus.minerais) or #p.inconnus.objets > 0 or next(p.inconnus.equipement) then p.inconnus else nil}
 end
 
@@ -449,7 +452,21 @@ function Donnees.notifier(joueur: Player)
 end
 
 -- Ajoute (ou retire si n < 0) des minerais au sac du joueur ; renvoie false si le profil n'est pas prêt
-function Donnees.ajouterMinerai(joueur: Player, id: string, n: number): boolean
+-- Capacité du sac (Partage.SacMineur) → attributs joueur « SacTotal », « SacCapacite », « SacNiveau »
+function Donnees.publierSac(joueur: Player)
+	local p = Donnees.profil(joueur)
+	if not p then
+		return
+	end
+	joueur:SetAttribute("SacTotal", SacMineur.total(p.minerais))
+	joueur:SetAttribute("SacCapacite", SacMineur.capacite(p.sacNiveau))
+	joueur:SetAttribute("SacNiveau", p.sacNiveau)
+end
+
+-- horsLimite : récompense (coffre, boss, test Studio) qui peut dépasser la capacité du sac. Sinon (minage), un ajout
+-- est réduit à la place restante ; sac déjà plein → rien n'est ajouté, renvoie false et l'attribut « SacPlein »
+-- (os.clock) prévient le client (SacCapacite.client).
+function Donnees.ajouterMinerai(joueur: Player, id: string, n: number, horsLimite: boolean?): boolean
 	local p = Donnees.profil(joueur)
 	if not p or not Forge.MINERAIS[id] then
 		return false
@@ -457,9 +474,18 @@ function Donnees.ajouterMinerai(joueur: Player, id: string, n: number): boolean
 	if type(n) ~= "number" or n ~= n or n == math.huge or n == -math.huge then
 		return false
 	end
+	if n > 0 and not horsLimite then
+		local place = SacMineur.capacite(p.sacNiveau) - SacMineur.total(p.minerais)
+		if place <= 0 then
+			joueur:SetAttribute("SacPlein", os.clock())
+			return false
+		end
+		n = math.min(n, place)
+	end
 	local q = math.clamp((p.minerais[id] or 0) + math.floor(n), 0, 1e9)
 	p.minerais[id] = if q > 0 then q else nil
 	Donnees.notifier(joueur)
+	Donnees.publierSac(joueur)
 	return true
 end
 
@@ -612,6 +638,7 @@ local function surJoueur(joueur: Player)
 	publierDecouverts(joueur, p)
 	publierFragments(joueur, p)
 	publierPeche(joueur, p)
+	Donnees.publierSac(joueur)
 
 	if RunService:IsStudio() and CONFIG.ARGENT_TEST_STUDIO > 0 then
 		-- Profil lu sans verrou (charger) : la partie de test ne sauvegarde jamais rien

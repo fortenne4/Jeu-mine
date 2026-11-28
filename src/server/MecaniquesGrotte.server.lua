@@ -380,7 +380,7 @@ local function coffreAbime(invite: ProximityPrompt, joueur: Player)
 	end
 	marquer(grotte, "CoffreAbimePris", joueur)
 	CarteNaine.crediter(joueur, PIECES_COFFRE)
-	Donnees.ajouterMinerai(joueur, "Gold", OR_COFFRE)
+	Donnees.ajouterMinerai(joueur, "Gold", OR_COFFRE, true)
 	remote:FireClient(joueur, "CoffreAbime", {pieces = PIECES_COFFRE, gold = OR_COFFRE})
 end
 
@@ -508,7 +508,7 @@ local function briserCoeur(grotte: Model, arene: Instance, mob: Model)
 			if not dejaFait(grotte, "OrExecuteur", j) then
 				marquer(grotte, "OrExecuteur", j)
 				gold = math.random(OR_EXECUTEUR_MIN, OR_EXECUTEUR_MAX)
-				if not Donnees.ajouterMinerai(j, "Gold", gold) then
+				if not Donnees.ajouterMinerai(j, "Gold", gold, true) then
 					gold = 0
 				end
 				pieces = PIECES_EXECUTEUR

@@ -128,7 +128,7 @@ local function surJoueur(joueur: Player)
 	local p = Donnees.attendre(joueur)
 	if p and joueur.Parent and RunService:IsStudio() and CONFIG.TEST_STUDIO > 0 and not Donnees.estSauvegarde(joueur) then
 		for _, id in Forge.ORDRE_FORGE do
-			Donnees.ajouterMinerai(joueur, id, CONFIG.TEST_STUDIO)
+			Donnees.ajouterMinerai(joueur, id, CONFIG.TEST_STUDIO, true)
 		end
 		print(string.format("[Forge] Test Studio : %d de chaque minerai pour %s", CONFIG.TEST_STUDIO, joueur.Name))
 	end
@@ -223,7 +223,7 @@ if RunService:IsStudio() then
 	api.OnInvoke = function(commande: string, joueur: Player, valeur: any)
 		if commande == "minerais" and not Donnees.estSauvegarde(joueur) then
 			for _, id in Forge.ORDRE_FORGE do
-				Donnees.ajouterMinerai(joueur, id, tonumber(valeur) or 50)
+				Donnees.ajouterMinerai(joueur, id, tonumber(valeur) or 50, true)
 			end
 		end
 		local p = Donnees.profil(joueur)

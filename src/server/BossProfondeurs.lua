@@ -341,7 +341,7 @@ end
 local function donnerMinerais(j: Player, liste: {{any}}): {{any}}
 	local donnes = {}
 	for _, l in liste do
-		if Donnees.ajouterMinerai(j, l[1], l[2]) then
+		if Donnees.ajouterMinerai(j, l[1], l[2], true) then
 			Donnees.decouvrirMinerai(j, l[1])
 			table.insert(donnes, {l[1], l[2]})
 		end

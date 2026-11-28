@@ -240,7 +240,7 @@ local function victoire(e)
 	for _, j in exp.joueurs do
 		if j.Parent then
 			CarteNaine.crediter(j, PIECES)
-			Donnees.ajouterMinerai(j, "Gold", OR_VICTOIRE)
+			Donnees.ajouterMinerai(j, "Gold", OR_VICTOIRE, true)
 			remote:FireClient(j, "Victoire", {pieces = PIECES, gold = OR_VICTOIRE})
 		end
 	end

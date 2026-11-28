@@ -246,6 +246,17 @@ vpBourse.Ambient = Color3.fromRGB(150, 122, 100)
 local etiquetteSac = texte({Text = "SAC", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.fromScale(0.5, 1.02), Size = UDim2.fromScale(1, 0.24), ZIndex = 4, Parent = socle}, 15)
 creer("UIStroke", {Thickness = 1.5, Color = NOIR, Transparency = 0.35, Parent = etiquetteSac})
+-- Remplissage du sac (capacité limitée, Partage.SacMineur) : « SAC 37/40 », en rouge quand il est plein
+local function majCapaciteSac()
+	local total, capacite = joueur:GetAttribute("SacTotal"), joueur:GetAttribute("SacCapacite")
+	if type(total) == "number" and type(capacite) == "number" then
+		etiquetteSac.Text = string.format("SAC %d/%d", total, capacite)
+		etiquetteSac.TextColor3 = if total >= capacite then Color3.fromRGB(255, 110, 90) else T.Parchemin
+	end
+end
+joueur:GetAttributeChangedSignal("SacTotal"):Connect(majCapaciteSac)
+joueur:GetAttributeChangedSignal("SacCapacite"):Connect(majCapaciteSac)
+majCapaciteSac()
 local toucheSac = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.1, 0.12), Size = UDim2.fromScale(0.3, 0.3),
 	BackgroundColor3 = CREUX, BackgroundTransparency = 0.1, ZIndex = 8, Parent = socle}, {coin(0.3), filet(0.45, T.Or, 1.5)})
 texte({Text = TOUCHE.Name, Font = Enum.Font.GothamBlack, TextColor3 = T.Or, Position = UDim2.fromScale(0.18, 0.18),

@@ -159,7 +159,7 @@ ProximityPromptService.PromptTriggered:Connect(function(invite: ProximityPrompt,
 	end
 	coffre:SetAttribute("OuvertPar", ouverts .. joueur.UserId .. ",")
 	CarteNaine.crediter(joueur, RECOMPENSE.pieces)
-	Donnees.ajouterMinerai(joueur, RECOMPENSE.minerai, RECOMPENSE.nombre)
+	Donnees.ajouterMinerai(joueur, RECOMPENSE.minerai, RECOMPENSE.nombre, true)
 	CarteNaine.remote:FireClient(joueur, "Coffre", {pieces = RECOMPENSE.pieces, minerai = RECOMPENSE.minerai, nombre = RECOMPENSE.nombre})
 	task.delay(1.2, CarteNaine.donnerFragment, joueur, "coffre")
 end)

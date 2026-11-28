@@ -433,6 +433,35 @@ local function sortir(joueur: Player, exp)
 	derniers[joueur] = os.clock()
 end
 
+-- ================= Ticket d'expédition et perte à la mort (refonte de l'économie, phase 2) =================
+local PART_PERDUE_MORT = 0.5 -- part des minerais ramassés pendant l'expédition perdue si on meurt dans la grotte
+
+local function piecesDe(joueur: Player): IntValue?
+	local stats = joueur:FindFirstChild("leaderstats")
+	local v = stats and stats:FindFirstChild("Pièces")
+	return if v and v:IsA("IntValue") then v else nil
+end
+
+-- Mort dans la grotte : on perd PART_PERDUE_MORT des minerais gagnés depuis l'entrée (le reste du sac est gardé)
+local function perteALaMort(joueur: Player, exp)
+	local depart = exp.sacDepart and exp.sacDepart[joueur]
+	local p = Donnees.profil(joueur)
+	if not depart or not p then return end
+	local perdus = 0
+	for id, q in table.clone(p.minerais) do
+		local gain = q - (depart[id] or 0)
+		local n = math.floor(gain * PART_PERDUE_MORT)
+		if n > 0 then
+			Donnees.ajouterMinerai(joueur, id, -n)
+			perdus += n
+		end
+	end
+	local ticket = Grottes.ticket(exp.niveau)
+	local texte = if perdus > 0 then string.format("Tu es tombé dans la grotte : %d minerais perdus", perdus) else "Tu es tombé dans la grotte"
+	if ticket > 0 then texte ..= string.format(" (et ton ticket de %d pièces)", ticket) end
+	R.Message:FireClient(joueur, texte)
+end
+
 local function lancer(teleporteur, niveau)
 	local g = teleporteur.groupe
 	g.depart = true
@@ -456,7 +485,7 @@ local function lancer(teleporteur, niveau)
 		dissoudre(teleporteur, "La grotte s'est effondrée… réessaie !")
 		return
 	end
-	local exp = {grotte = grotte, niveau = niveau, index = index, teleporteur = teleporteur, joueurs = {}, enSortie = {}, fini = false}
+	local exp = {grotte = grotte, niveau = niveau, index = index, teleporteur = teleporteur, joueurs = {}, enSortie = {}, fini = false, sacDepart = {}}
 	if groupesJoueurs[g.chef] ~= teleporteur or not vivant(g.chef) then
 		fermerExpedition(exp)
 		dissoudre(teleporteur, "Le chef a quitté l'expédition")
@@ -483,6 +512,16 @@ local function lancer(teleporteur, niveau)
 	Cercle.activer(teleporteur.cercle)
 	for i, j in partants do
 		if not table.find(g.membres, j) or not vivant(j) or j.Parent ~= Players then continue end
+		-- ticket d'expédition : payé au départ (vérifié aussi au choix du niveau)
+		local prix = Grottes.ticket(niveau)
+		local bourse = piecesDe(j)
+		if prix > 0 and (not bourse or bourse.Value < prix) then
+			R.Message:FireClient(j, string.format("Il te faut %d pièces pour le ticket d'expédition", prix))
+			continue
+		end
+		if prix > 0 and bourse then bourse.Value -= prix end
+		local profil = Donnees.profil(j)
+		exp.sacDepart[j] = if profil then table.clone(profil.minerais) else {}
 		R.Fermer:FireClient(j)
 		expeditions[j] = exp
 		table.insert(exp.joueurs, j)
@@ -515,6 +554,17 @@ R.Choisir.OnServerEvent:Connect(function(joueur, niveauId)
 	if not niveau then return end
 	local _, racine = vivant(joueur)
 	if not racine or not dedans(teleporteur.centre, racine.Position, RAYON + 1) then return end
+	local prix = Grottes.ticket(niveau)
+	if prix > 0 then
+		for _, j in groupe.membres do
+			local bourse = piecesDe(j)
+			if not bourse or bourse.Value < prix then
+				R.Message:FireClient(joueur, if j == joueur then string.format("Le ticket pour ce palier coûte %d pièces", prix)
+					else string.format("%s n'a pas les %d pièces du ticket", j.DisplayName, prix))
+				return
+			end
+		end
+	end
 	lancer(teleporteur, niveau)
 end)
 
@@ -578,7 +628,9 @@ local function surJoueur(joueur: Player)
 		majStats(joueur)
 	end)
 	joueur.CharacterAdded:Connect(function()
-		-- réapparition (mort) : il n'est plus dans la grotte ni dans le groupe
+		-- réapparition (mort) : il n'est plus dans la grotte ni dans le groupe ; mort en expédition = perte de butin
+		local exp = expeditions[joueur]
+		if exp then pcall(perteALaMort, joueur, exp) end
 		quitterExpedition(joueur)
 		retirerDuGroupe(joueur)
 	end)
