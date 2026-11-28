@@ -12,10 +12,11 @@ local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Boosts = require(script.Parent:WaitForChild("Boosts"))
 
+local Carnet = require(script.Parent:WaitForChild("Carnet")) -- XP du carnet saisonnier
+local CarnetSaison = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CarnetSaison"))
+
 local MINUTES = {8, 12, 16, 20, 25, 30, 45}
 local BOOST = {[3] = 10 * 60, [7] = 30 * 60} -- secondes de boost « vente » ×2
--- pièces par heure de minage selon le rang de la meilleure pioche possédée (Bois … Légende)
-local GAINS_HEURE = {700, 1200, 2100, 3300, 3300, 3500, 4600, 5500, 5800, 5800, 6300}
 
 local evEtat = Instance.new("RemoteEvent")
 evEtat.Name = "Quotidien"
@@ -28,21 +29,12 @@ local function aujourdhui(): number
 	return os.time() // 86400
 end
 
-local function gainHeure(joueur: Player, p: any): number
-	local meilleur = 1
-	for i, def in Pioches.LISTE do
-		if p.pioches[def.id] or joueur:GetAttribute("Pioche") == def.id then
-			meilleur = math.max(meilleur, i)
-		end
-	end
-	return GAINS_HEURE[meilleur] or GAINS_HEURE[#GAINS_HEURE]
-end
-
 local function recompenses(joueur: Player, p: any): {{pieces: number, boost: number}}
-	local parHeure = gainHeure(joueur, p)
+	local equipee = joueur:GetAttribute("Pioche")
 	local liste = {}
 	for jour, minutes in MINUTES do
-		table.insert(liste, {pieces = math.max(30, math.floor(parHeure * minutes / 60 / 10 + 0.5) * 10), boost = BOOST[jour] or 0})
+		table.insert(liste, {pieces = Pioches.gainsMinutes(p.pioches, if type(equipee) == "string" then equipee else nil, minutes),
+			boost = BOOST[jour] or 0})
 	end
 	return liste
 end
@@ -85,6 +77,7 @@ reclamer.OnServerInvoke = function(joueur: Player)
 	if r.boost > 0 then
 		Boosts.ajouter(joueur, "vente", r.boost)
 	end
+	Carnet.gagner(joueur, CarnetSaison.XP.cadeau)
 	Donnees.notifier(joueur)
 	envoyer(joueur)
 	return {ok = true, jour = jour, pieces = r.pieces, boost = r.boost,

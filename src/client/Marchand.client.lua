@@ -219,8 +219,19 @@ end
 local function bonusGuilde(): number
 	return math.clamp(tonumber(joueur:GetAttribute("BonusGuilde")) or 0, 0, 100)
 end
+-- Bonus de renaissance (attribut « BonusRenaissance », en %) et boost de vente (« BoostVente », ×2) : mêmes règles que le serveur
+local function bonusRenaissance(): number
+	return math.clamp(tonumber(joueur:GetAttribute("BonusRenaissance")) or 0, 0, 1000)
+end
+local function bonusVIP(): number -- passe Robux « Mineur VIP »
+	return if joueur:GetAttribute("PassVIP") == true then 20 else 0
+end
+local function boostVente(): number
+	local m, fin = joueur:GetAttribute("BoostVente"), joueur:GetAttribute("BoostVenteFin")
+	return if type(m) == "number" and type(fin) == "number" and fin > os.time() then m else 1
+end
 local function avecBonus(base: number): number
-	return math.floor(base * (1 + bonusGuilde() / 100))
+	return math.floor(base * (1 + (bonusGuilde() + bonusRenaissance() + bonusVIP()) / 100) * boostVente())
 end
 local function stock(id: string): number
 	local q = etat.minerais[id]
@@ -283,9 +294,14 @@ local function rafraichirFiche()
 	plus.Active = peut and quantite < q
 	moins.BackgroundTransparency = if moins.Active then 0 else 0.5
 	plus.BackgroundTransparency = if plus.Active then 0 else 0.5
-	local b = bonusGuilde()
-	libelleTotal.Text = if b > 0 then string.format("TU REÇOIS · +%d %% GUILDE", b) else "TU REÇOIS"
-	libelleTotal.TextColor3 = if b > 0 then Color3.fromRGB(196, 120, 255) else T.Gris
+	local b, r, x = bonusGuilde(), bonusRenaissance(), boostVente()
+	local morceaux = {}
+	if b > 0 then table.insert(morceaux, string.format("+%d %% GUILDE", b)) end
+	if r > 0 then table.insert(morceaux, string.format("+%d %% RENAISSANCE", r)) end
+	if bonusVIP() > 0 then table.insert(morceaux, string.format("+%d %% VIP", bonusVIP())) end
+	if x > 1 then table.insert(morceaux, string.format("VENTE ×%d", x)) end
+	libelleTotal.Text = if #morceaux > 0 then "TU REÇOIS · " .. table.concat(morceaux, " · ") else "TU REÇOIS"
+	libelleTotal.TextColor3 = if #morceaux > 0 then Color3.fromRGB(196, 120, 255) else T.Gris
 	local valeur, nombre = totalSac()
 	resume.Text = if nombre > 0 then string.format("%s minerais · %s ◉", milliers(nombre), milliers(valeur)) else ""
 	principalTout.definir(if enAttente then "…" elseif nombre > 0 then "TOUT VENDRE · " .. milliers(valeur) .. " ◉" else "TOUT VENDRE",
@@ -684,8 +700,10 @@ task.spawn(function()
 end)
 
 -- Le rang de la Guilde change (quête rendue) : prix et totaux affichés suivent le nouveau bonus
-joueur:GetAttributeChangedSignal("BonusGuilde"):Connect(function()
-	if F.estOuverte() then
-		rafraichir()
-	end
-end)
+for _, nom in {"BonusGuilde", "BonusRenaissance", "BoostVente", "PassVIP"} do
+	joueur:GetAttributeChangedSignal(nom):Connect(function()
+		if F.estOuverte() then
+			rafraichir()
+		end
+	end)
+end

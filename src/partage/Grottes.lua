@@ -270,13 +270,6 @@ do
 	end
 end
 
--- Ticket d'expédition (refonte de l'économie, phase 2) : pièces payées par chaque joueur au départ (Grottes.server).
--- Perdu en cas de mort dans la grotte, comme la moitié des minerais ramassés pendant l'expédition.
-Grottes.TICKETS = {[1] = 0, [2] = 100, [3] = 300, [4] = 800, [5] = 2000, [6] = 4000, [7] = 7000, [8] = 12000}
-function Grottes.ticket(niveau: any): number
-	local id = if type(niveau) == "table" then niveau.id else niveau
-	return Grottes.TICKETS[id] or 0
-end
 
 function Grottes.niveau(id: any): Niveau?
 	if type(id) ~= "number" then return nil end

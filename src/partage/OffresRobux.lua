@@ -1,0 +1,82 @@
+--!strict
+-- Offres Robux · MODULE PARTAGÉ (refonte de l'économie, phase 4)
+-- Tant qu'un `id` vaut 0, l'offre est affichée mais « bientôt disponible » : il faudra créer les passes (Game Passes) et
+-- produits (Developer Products) sur le Creator Hub (propriétaire du jeu), puis recopier leurs identifiants ici.
+-- `prix` est le prix prévu en Robux, à reporter sur le Creator Hub (seul le prix du Creator Hub est réellement payé).
+-- Serveur : Robux.server.lua ; client : BoutiqueRobux.client.lua. Tests Studio : game.ServerStorage.RobuxAPI (voir le serveur).
+
+local OffresRobux = {}
+
+export type Pass = {cle: string, nom: string, id: number, prix: number, icone: string, lignes: {string}}
+export type Produit = {cle: string, nom: string, id: number, prix: number, icone: string, genre: string,
+	s: number?, min: number?, cache: boolean?, lignes: {string}}
+
+-- Avantages à vie. Attribut joueur posé quand le passe est possédé : « Pass<cle> » = true.
+OffresRobux.PASSES = {
+	{cle = "VIP", nom = "Mineur VIP", id = 0, prix = 399, icone = "👑",
+		lignes = {"+20 % sur toutes tes ventes", "+25 % d'XP de carnet"}},
+	{cle = "GrandSac", nom = "Grand sac", id = 0, prix = 249, icone = "🎒",
+		lignes = {"Sac 50 % plus grand", "à tous les niveaux"}},
+	{cle = "VenteDistance", nom = "Vente à distance", id = 0, prix = 299, icone = "📦",
+		lignes = {"Vends tout ton sac", "de n'importe où"}},
+	{cle = "OutilsRenforces", nom = "Outils renforcés", id = 0, prix = 199, icone = "🔧",
+		lignes = {"Pioches et épées", "s'usent 2 fois moins vite"}},
+} :: {Pass}
+
+-- Achats consommables. genre : boost (vente ×2, `s` secondes) · pieces (`min` minutes de gains au palier de la
+-- meilleure pioche) · carnet (voie dorée de la saison en cours) · butin (seconde chance après une mort en grotte, `cache` :
+-- proposé seulement à ce moment-là).
+OffresRobux.PRODUITS = {
+	{cle = "Boost30", nom = "Vente ×2 · 30 min", id = 0, prix = 49, icone = "⚡", genre = "boost", s = 30 * 60,
+		lignes = {"Toutes tes ventes doublées", "pendant 30 minutes"}},
+	{cle = "Boost120", nom = "Vente ×2 · 2 h", id = 0, prix = 149, icone = "⚡", genre = "boost", s = 120 * 60,
+		lignes = {"Toutes tes ventes doublées", "pendant 2 heures"}},
+	{cle = "PiecesS", nom = "Bourse de pièces", id = 0, prix = 79, icone = "◉", genre = "pieces", min = 30,
+		lignes = {"30 min de gains", "à ton niveau"}},
+	{cle = "PiecesM", nom = "Coffre de pièces", id = 0, prix = 249, icone = "◉", genre = "pieces", min = 120,
+		lignes = {"2 h de gains", "à ton niveau"}},
+	{cle = "PiecesL", nom = "Trésor de pièces", id = 0, prix = 699, icone = "◉", genre = "pieces", min = 420,
+		lignes = {"7 h de gains", "à ton niveau"}},
+	{cle = "CarnetDore", nom = "Voie dorée du carnet", id = 0, prix = 499, icone = "📖", genre = "carnet",
+		lignes = {"Deux récompenses par niveau", "pour toute la saison"}},
+	{cle = "SecondeChance", nom = "Seconde chance", id = 0, prix = 39, icone = "💎", genre = "butin", cache = true,
+		lignes = {"Récupère les minerais", "perdus dans la grotte"}},
+} :: {Produit}
+
+OffresRobux.BONUS_VENTE_VIP = 20 -- %
+OffresRobux.BONUS_XP_VIP = 0.25
+OffresRobux.MULT_SAC = 1.5
+OffresRobux.MULT_USURE = 0.5
+OffresRobux.DELAI_SECONDE_CHANCE = 30 -- secondes pour racheter son butin après une mort en grotte
+
+function OffresRobux.pass(cle: string): Pass?
+	for _, p in OffresRobux.PASSES do
+		if p.cle == cle then return p end
+	end
+	return nil
+end
+
+function OffresRobux.produit(cle: string): Produit?
+	for _, p in OffresRobux.PRODUITS do
+		if p.cle == cle then return p end
+	end
+	return nil
+end
+
+function OffresRobux.produitParId(id: number): Produit?
+	if id == 0 then return nil end
+	for _, p in OffresRobux.PRODUITS do
+		if p.id == id then return p end
+	end
+	return nil
+end
+
+function OffresRobux.passParId(id: number): Pass?
+	if id == 0 then return nil end
+	for _, p in OffresRobux.PASSES do
+		if p.id == id then return p end
+	end
+	return nil
+end
+
+return OffresRobux

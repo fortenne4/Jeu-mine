@@ -147,7 +147,8 @@ function UsureOutils.user(joueur: Player, genre: string): boolean
 	local e = etat(p, o.cle)
 	if e.u <= 0 then return false end
 	local avant = e.u
-	e.u = math.max(0, e.u - 1 / UsureOutils.COUPS[genre])
+	local facteur = if joueur:GetAttribute("PassOutilsRenforces") == true then 0.5 else 1 -- passe Robux « Outils renforcés »
+	e.u = math.max(0, e.u - facteur / UsureOutils.COUPS[genre])
 	local pct, pctAvant = math.floor(e.u * 100), math.floor(avant * 100)
 	if pct ~= pctAvant then
 		joueur:SetAttribute("Usure" .. genre, math.floor(e.u * 100 + 0.5))
@@ -190,6 +191,18 @@ function UsureOutils.reparer(joueur: Player, genre: string): (boolean, string)
 	UsureOutils.publier(joueur)
 	Donnees.notifier(joueur)
 	return true, o.nom .. " réparée !"
+end
+
+-- Remet à neuf toutes les pioches et épées du joueur, sans frais (récompense du carnet saisonnier)
+function UsureOutils.reparerTout(joueur: Player): boolean
+	local p = Donnees.profil(joueur)
+	if not p then return false end
+	for _, e in p.outils do
+		e.u = 1
+	end
+	UsureOutils.publier(joueur)
+	Donnees.notifier(joueur)
+	return true
 end
 
 function UsureOutils.ameliorer(joueur: Player, genre: string): (boolean, string)

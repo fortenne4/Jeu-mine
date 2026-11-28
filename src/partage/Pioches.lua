@@ -124,4 +124,25 @@ function Pioches.precedente(id: string): Pioche?
 	return if r and r > 1 then Pioches.LISTE[r - 1] else nil
 end
 
+-- Pièces gagnées par heure de minage selon le rang de la pioche (Bois … Légende), d'après outils/SimulationEconomie.ps1.
+-- Sert à doser les récompenses qui doivent rester utiles du début à la fin (cadeau du jour, carnet saisonnier).
+Pioches.GAINS_HEURE = {700, 1200, 2100, 3300, 3300, 3500, 4600, 5500, 5800, 5800, 6300}
+
+-- Rang (1 = Bois) de la meilleure pioche possédée ; `equipee` compte aussi
+function Pioches.meilleurRang(possedees: {[string]: boolean}, equipee: string?): number
+	local meilleur = 1
+	for i, def in Pioches.LISTE do
+		if possedees[def.id] or equipee == def.id then
+			meilleur = math.max(meilleur, i)
+		end
+	end
+	return meilleur
+end
+
+-- Pièces correspondant à `minutes` de minage au palier de la meilleure pioche, arrondies à la dizaine
+function Pioches.gainsMinutes(possedees: {[string]: boolean}, equipee: string?, minutes: number): number
+	local parHeure = Pioches.GAINS_HEURE[Pioches.meilleurRang(possedees, equipee)] or Pioches.GAINS_HEURE[#Pioches.GAINS_HEURE]
+	return math.max(30, math.floor(parHeure * minutes / 60 / 10 + 0.5) * 10)
+end
+
 return Pioches

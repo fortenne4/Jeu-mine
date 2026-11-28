@@ -323,10 +323,10 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   (attribut `SacPlein`, avis « Sac plein ! ») ; les récompenses (coffres, boss, tests Studio) passent avec `horsLimite`.
   On agrandit chez Gaspard : 2e invite « Agrandir le sac » (touche F, `SacAmelioration.server.lua` ; texte et avis :
   `SacCapacite.client.lua`). Le bouton du sac affiche « SAC 37/40 » (rouge quand il est plein). Niveau sauvegardé (`sacNiveau`).
-- **Ticket d'expédition** (`Grottes.TICKETS`) : −50 m gratuit, puis 100 / 300 / 800 / 2 000 / 4 000 / 7 000 / 12 000 pièces,
-  vérifié pour tout le groupe au choix du niveau et payé par chacun au départ ; affiché sur la carte du niveau.
+- **Entrée des grottes gratuite** : le ticket d'expédition payant a été retiré (jugé pénible par l'équipe : péage avant de
+  jouer, frein au jeu en groupe).
 - **Mort en grotte** : perte de 50 % des minerais gagnés pendant l'expédition (`PART_PERDUE_MORT` dans
-  `Grottes.server.lua`, comparaison avec le sac au départ) et du ticket.
+  `Grottes.server.lua`, comparaison avec le sac au départ), rachetable par la « Seconde chance » (phase 4).
 
 ### Refonte de l'économie (phase 2b)
 
@@ -352,7 +352,77 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   pendant 10 / 30 min. Données : `profil.quotidien`.
 - **Boosts** (`Boosts.lua`) : boosts temporaires sauvegardés (`profil.boosts`, le temps continue hors ligne) ; « vente » ×2 chez
   Gaspard (`Marchand.server.lua`). Pastille « VENTE ×2 · 9:41 » à l'écran. Servira aussi aux produits Robux.
-- Suite : carnet saisonnier (3b), renaissance après la Légende (3c), puis Robux.
+
+### Refonte de l'économie (phase 3b : carnet saisonnier)
+
+- **Saisons de 28 jours** (`Partage/CarnetSaison.lua`) : la saison 1 « Les Veines d'Ambre » a commencé le lundi 23 novembre 2026
+  à 0 h UTC, les suivantes s'enchaînent seules (5 noms qui tournent). Nouvelle saison = carnet remis à zéro, et les récompenses
+  non récupérées sont perdues : le compte à rebours pousse à revenir.
+- **XP de carnet** à chaque action : minerai cassé 1 (Charbon) à 7 (Néantite) selon son prix, mob 4, boss 60, contrat de la
+  Guilde 40, quête d'histoire ou du Pic Doré 80, objet forgé 25, pioche achetée 30, expédition 20 (+1 par 10 m), poisson 8,
+  cadeau du jour 50. **30 niveaux** : 100 XP pour le 1er (≈ 10 min), +25 par niveau, 13 875 XP au total (≈ 23 h de jeu sur la saison).
+- **Deux voies de récompenses** par niveau : **libre** (gratuite) et **dorée** (achat Robux en phase 4, verrouillée 🔒 en
+  attendant, déjà visible pour donner envie). Genres : pièces (minutes de gains au palier de la meilleure pioche, comme le
+  cadeau du jour), minerais pour la **prochaine pioche à acheter** (20 à 60 % de ce qu'elle demande), vente ×2 de 10 à 45 min,
+  remise à neuf de tous les outils. Grands paliers 10, 20, 30. La voie libre rapporte ≈ 5 h de gains de pièces sur la saison.
+- Serveur : `Carnet.lua` (logique, `Carnet.gagner(joueur, xp)`) et `CarnetJeu.server.lua` (sources d'XP, remote
+  `CarnetAction`). Nouveaux signaux : `ServerStorage.MobVaincu` (posé par `MobsGrotte.lua`), genre « quete » sur
+  `QueteEvenement` (posé par `Quetes.server.lua` au rendu). `UsureOutils.reparerTout`, `Pioches.gainsMinutes` (partagé avec le
+  cadeau du jour). Données : `profil.carnet = {saison, xp, libre, dore, premium}`.
+- Client (`Carnet.client.lua`) : bouton « CARNET · NIV n » sous le bouton du sac (barre d'XP, pastille rouge des récompenses en
+  attente) ; le cadeau du jour et la pastille de boost passent dessous (le chat Roblox couvrait le haut à gauche), fenêtre avec les 30 paliers défilants, « Tout récupérer »,
+  avis et célébration au passage de niveau. Échap ferme.
+- Tests Studio : `game.ServerStorage.CarnetAPI:Invoke("xp", game.Players.TonNom, 500)`, aussi `"premium"` et `"reset"`.
+
+### Refonte de l'économie (phase 3c : renaissance)
+
+- **Renaître** (`Partage/Renaissance.lua`, `Renaissance.server.lua`, `Renaissance.client.lua`) : invite « Renaître » (E) au
+  pied de la statue du roi des mineurs (avenue de la gare). Il faut posséder la **pioche Légende**. Fenêtre « Tu perds / Tu
+  gardes / Tu gagnes », bouton à confirmer par un second clic.
+- **Perdu** : pièces, pioches (retour au Bois), minerais du sac, agrandissements du sac, améliorations des pioches.
+  **Gardé** : équipement forgé et épées, quêtes et rang de la Guilde, carnet de saison, carnet de pêche, fragments, arène.
+- **Gagné** : **+10 % sur les ventes chez Gaspard par renaissance, à vie** (10 renaissances au plus, +100 %), cumulé au bonus
+  de la Guilde puis multiplié par le boost de vente ; rang affiché dans la colonne « Renaissance » du classement et titre
+  « Renaissance I … X ». Attributs joueur `BonusRenaissance` (%) et `Renaissances`. Données : `profil.renaissances`.
+- Le comptoir de Gaspard (`Marchand.client.lua`) affiche maintenant les prix avec tous les bonus (Guilde, renaissance, vente ×2).
+- Tests Studio : `game.ServerStorage.RenaissanceAPI:Invoke("legende", joueur)` (donne la pioche Légende), `"statue"`
+  (téléporte à la statue), `"reset"`.
+
+### Refonte de l'économie (phase 4 : Robux)
+
+- **Catalogue** (`Partage/OffresRobux.lua`) : chaque offre a un `id` (0 = pas encore créé : affichée, mais « Bientôt
+  disponible ») et un `prix` prévu en Robux. **À faire par le propriétaire du jeu** : créer les passes et produits sur le Creator
+  Hub aux prix indiqués, puis recopier leurs identifiants dans ce fichier.
+- **Passes, à vie** (attribut joueur `Pass<cle>`) : **Mineur VIP** 399 (+20 % de ventes, +25 % d'XP de carnet), **Grand sac** 249
+  (sac ×1,5, `Donnees.capaciteSac`), **Vente à distance** 299 (bouton « VENDRE LE SAC » à côté du sac), **Outils renforcés** 199
+  (usure ÷2, `UsureOutils.user`).
+- **Produits** : Vente ×2 30 min (49) et 2 h (149) ; Bourse / Coffre / Trésor de pièces (79 / 249 / 699 = 30 min / 2 h / 7 h de
+  gains au palier de la meilleure pioche) ; **Voie dorée du carnet** (499, pour la saison ; bouton « DÉBLOQUER LA VOIE DORÉE »
+  dans le carnet) ; **Seconde chance** (39) : après une mort en grotte, un panneau propose pendant 30 s de racheter les minerais
+  perdus (`ServerStorage.ButinPerdu`, posé par `Grottes.server.lua`).
+- **Sécurité des achats** (`Robux.server.lua`) : `ProcessReceipt` note le `PurchaseId` dans `profil.recus` avant de confirmer et
+  force la sauvegarde (`Donnees.sauvegarderMaintenant`) : un achat n'est jamais donné deux fois ni perdu. Passes vérifiés à la
+  connexion (`UserOwnsGamePassAsync`) et après un achat.
+- Client (`BoutiqueRobux.client.lua`) : bouton « BOUTIQUE » à côté du carnet, fenêtre « Avantages à vie » / « Offres ».
+- Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("pass", joueur, "VIP")`, `:Invoke("produit", joueur, "PiecesM")`,
+  `:Invoke("butin", joueur)` (simule une mort en grotte).
+- Suite : calibrage en jouant à 4 (phase 5), puis création des identifiants Robux.
+
+### Refonte de l'économie (phase 5 : calibrage, première passe théorique)
+
+`outils/SimulationEconomie.ps1` compte maintenant le cadeau du jour, le carnet (voies libre et dorée), la renaissance et le VIP.
+Heures de jeu jusqu'à la pioche Légende (modèle à recaler avec des mesures en jeu) :
+
+| Profil | Heures | Jours |
+|---|---|---|
+| Gratuit, 1 h/jour | 72 | 72 |
+| Gratuit, 3 h/jour | 94 | 31 |
+| Gratuit, 1 h/jour, Renaissance I | 68 | 68 |
+| VIP + voie dorée, 1 h/jour | 52 | 52 |
+| VIP + voie dorée + vente ×2 1 h/semaine, 1 h/jour | 49 | 49 |
+
+Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut +37 % à 1 h/jour) ; payer fait gagner environ
+30 % de temps sans rien rendre impossible pour les autres. Reste à mesurer les vrais gains par heure en jouant à 4.
 
 Nouveaux minerais de la mine privée : Soufre **2**, Quartz **3**, Argent **7**, Obsidienne **10**, Givrite **12**, Émeraude **18**,
 Rubis **20**, Lunarite **28**, Magmaïte **32**, Diamant **45**, Orichalque **55**, Néantite **65**. Ils vont au sac, se vendent

@@ -431,6 +431,7 @@ action.OnServerInvoke = function(joueur: Player, demande: any)
 			dejaFinies[joueur][def.id] = nil
 		end
 		local monte, rang = recompenser(joueur, q, def.recompense.pieces, def.recompense.renommee)
+		evenementQuete:Fire("quete", joueur, if porteur and not picDore then "contrat" else "histoire") -- carnet saisonnier
 		print(string.format("[Quetes] %s rend « %s » (+%d %s, +%d renommée)", joueur.Name, def.titre,
 			def.recompense.pieces, CONFIG.MONNAIE, def.recompense.renommee))
 		envoyer(joueur)
