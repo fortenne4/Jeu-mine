@@ -36,7 +36,7 @@ local function ajouter(modele)
 	son.Volume = 0.575
 	son.RollOffMaxDistance = 55
 	son.Parent = eau
-	local info = {dossier = dossier, son = son, eau = eau, gouttes = {}, rides = {}, dedans = false}
+	local info = {dossier = dossier, son = son, eau = eau, gouttes = {}, rides = {}, particules = {}, dedans = false}
 	local rng = Random.new(451)
 	for _, chute in modele:GetChildren() do
 		if chute:IsA("BasePart") and (chute.Name == "ChuteGrandeVasque" or chute.Name == "ChutePetiteVasque") then
@@ -58,6 +58,7 @@ local function ajouter(modele)
 			particules.Speed = NumberRange.new(0.5, 1.4)
 			particules.SpreadAngle = Vector2.new(45, 45)
 			particules.Parent = base
+			table.insert(info.particules, particules)
 		end
 	end
 	for n = 1, 3 do
@@ -99,7 +100,12 @@ RunService.RenderStepped:Connect(function(dt)
 	local n = 0
 	for modele, info in fontaines do
 		if not modele.Parent or not info.eau.Parent then retirer(modele); continue end
-		if camera and (camera.CFrame.Position - info.eau.Position).Magnitude > DISTANCE_FONTAINE then continue end
+		local loin = camera and (camera.CFrame.Position - info.eau.Position).Magnitude > DISTANCE_FONTAINE
+		if info.loin ~= loin then
+			info.loin = loin
+			for _, particules in info.particules do particules.Enabled = not loin end
+		end
+		if loin then continue end
 		for _, g in info.gouttes do
 			local phase = (t * g.vitesse + g.phase) % 1
 			n += 1

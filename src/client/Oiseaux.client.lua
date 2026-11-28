@@ -6,6 +6,7 @@
 local RunService = game:GetService("RunService")
 
 local DOSSIER_NOM = "OiseauxDecor"
+local INTERVALLE_OISEAUX = 1 / 20 -- animations lointaines, 20 mises à jour par seconde
 local CHATEAU_DEFAUT = Vector3.new(-140, 243, -260)
 
 type Volee = {centre: Vector3?, autourChateau: boolean, rayon: number, altitude: number, nombre: number, vitesse: number,
@@ -88,9 +89,9 @@ end
 local t0 = os.clock()
 local cumulOiseaux = 0
 RunService.RenderStepped:Connect(function(dt)
-	-- optimisation : 30 images/s suffisent pour des oiseaux lointains
+	-- Une cadence réduite suffit pour ces silhouettes lointaines.
 	cumulOiseaux += dt
-	if cumulOiseaux < 1 / 30 then return end
+	if cumulOiseaux < INTERVALLE_OISEAUX then return end
 	cumulOiseaux = 0
 	local cam = workspace.CurrentCamera
 	local t = os.clock() - t0
