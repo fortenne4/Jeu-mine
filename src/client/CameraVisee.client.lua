@@ -18,7 +18,7 @@ local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local joueur = Players.LocalPlayer
 local reglages = UserSettings():GetService("UserGameSettings")
 
-local FOV_PREMIERE = 90 -- 1re personne : champ de vision large
+local FOV_PREMIERE = 100 -- 1re personne : champ de vision large (vertical ; +8 en course, plafond Roblox 120)
 local FOV_TROISIEME = 70 -- 3e personne : valeur Roblox par défaut
 local DECALAGE_EPAULE = 1.75 -- comme le Shift Lock de Roblox
 local SEUIL_PREMIERE = 1 -- distance caméra → cible sous laquelle on est en 1re personne
