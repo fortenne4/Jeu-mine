@@ -1,5 +1,5 @@
 --!strict
--- Petit rebond sur les toits du village à la réception d'un saut.
+-- Rebond sur les toits non en bois et les toiles du village à la réception d'un saut.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -24,6 +24,20 @@ local dernierRebond = -math.huge
 local filtre = RaycastParams.new()
 filtre.RespectCanCollide = true
 
+local function surfaceRebondissante(piece: Instance): boolean
+	if not piece:IsA("BasePart") or not piece:GetAttribute("ToitRebond") then
+		return false
+	end
+	if piece.Material == Enum.Material.Wood or piece.Material == Enum.Material.WoodPlanks then
+		return false
+	end
+	-- Collision invisible du toit en planches de l'auberge, dont le matériau est par défaut Plastic.
+	if piece.Name == "Auvent" and piece.Parent and piece.Parent.Name == "Auberge_Auvent_Planches" then
+		return false
+	end
+	return true
+end
+
 local function sautVersAuvent(h: Humanoid, r: BasePart): number
 	local vers = h.MoveDirection
 	if vers.Magnitude < 0.1 then
@@ -41,7 +55,7 @@ local function sautVersAuvent(h: Humanoid, r: BasePart): number
 	filtre.CollisionGroup = r.CollisionGroup
 	for _, avance in AVANCES_AUVENT do
 		local surface = workspace:Raycast(origine + vers * avance, -dessous, filtre)
-		if surface and surface.Instance.Name == "Auvent" and surface.Instance:GetAttribute("ToitRebond") then
+		if surface and surface.Instance.Name == "Auvent" and surfaceRebondissante(surface.Instance) then
 			-- Sous la toile, il faut d'abord ressortir pour pouvoir sauter par-dessus.
 			if avance == 0 then
 				return 0
@@ -102,7 +116,7 @@ local function suivre(perso: Model)
 		-- Les pieds peuvent toucher le bord alors que le centre du personnage dépasse du toit.
 		local emprise = Vector3.new(r.Size.X, 0.1, r.Size.Z)
 		local sol = workspace:Blockcast(r.CFrame, emprise, Vector3.new(0, -distance, 0), filtre)
-		if not sol or sol.Normal.Y <= 0 or not sol.Instance:GetAttribute("ToitRebond") then
+		if not sol or sol.Normal.Y <= 0 or not surfaceRebondissante(sol.Instance) then
 			return
 		end
 

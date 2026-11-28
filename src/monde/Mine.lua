@@ -104,6 +104,38 @@ local function poserToitGare(gare, repere, taille)
 	toiture.Parent = gare
 end
 
+-- Copie le toit de surface et adapte ses dimensions au quai souterrain.
+local function poserToitQuaiProfondeurs(gare, caverne)
+	if not gare or not caverne or caverne:FindFirstChild("ToitureGare") then return end
+	local source = gare:FindFirstChild("ToitureGare")
+	local quai = caverne:FindFirstChild("Quai")
+	if not source or not source:IsA("Model") or not quai or not quai:IsA("BasePart") then return end
+	local repereSurface = CFrame.new(-14.5, 13.95, -123)
+	local repereQuai = CFrame.new(quai.Position.X, D.CAVERNE_SOL + 11, quai.Position.Z)
+	local sx, sy, sz = quai.Size.X / 21, quai.Size.X / 21, quai.Size.Z / 49
+	local copie = source:Clone()
+	for _, piece in copie:GetDescendants() do
+		if piece:IsA("BasePart") then
+			local localCF = repereSurface:ToObjectSpace(piece.CFrame)
+			local p = localCF.Position
+			local function longueurEchelonnee(v)
+				return Vector3.new(v.X * sx, v.Y * sy, v.Z * sz).Magnitude
+			end
+			piece.Size = Vector3.new(piece.Size.X * longueurEchelonnee(localCF.RightVector),
+				piece.Size.Y * longueurEchelonnee(localCF.UpVector),
+				piece.Size.Z * longueurEchelonnee(localCF.LookVector))
+			piece.CFrame = repereQuai * CFrame.new(p.X * sx, p.Y * sy, p.Z * sz) * localCF.Rotation
+			piece.Anchored = true
+		end
+	end
+	-- Deux poteaux soutiennent le bord arrière ; les poteaux existants restent en place.
+	for _, x in {-17, -7} do
+		O.decor(O.bloc(copie, Vector3.new(0.8, 9, 0.8),
+			CFrame.new(x, D.CAVERNE_SOL + 6.5, -403.5), C.BoisFonce, M.Bois, "Poteau"))
+	end
+	copie.Parent = caverne
+end
+
 -- Cartes figées : retire l'ancien guichet et l'ancien levier de départ (le départ est automatique).
 local function nettoyerGare(m)
 	local g = vers(Vector3.new(14, 0, -114), Vector3.new(0, 0, -114))
@@ -446,6 +478,7 @@ function Mine.preparerVoie(mine)
 		preparerCristal(caverneExistante)
 		degagerQuai(caverneExistante)
 		preparerQuai(caverneExistante)
+		poserToitQuaiProfondeurs(gareExistante, caverneExistante)
 	end
 	local okDecor, erreurDecor = pcall(CaverneDecor.preparer, mine)
 	if not okDecor then warn("[Mine] Décor de la caverne non mis à jour : " .. tostring(erreurDecor)) end
@@ -635,8 +668,15 @@ local function caverne(f, rng)
 		O.bloc(m, Vector3.new(0.8, 9, 0.8), CFrame.new(x, y + 6.5, -376.5), C.BoisFonce, M.Bois, "Poteau")
 	end
 	local enseigne = O.bloc(m, Vector3.new(11, 2.6, 0.4), CFrame.new(-12, y + 10, -376.5), C.BoisFonce, M.Planches, "Enseigne")
-	O.texte(enseigne, Enum.NormalId.Back, "QUAI DES PROFONDEURS")
+	-- Enseigne médiévale très lisible : fonte gothique, grande densité de pixels et contraste chaud.
+	O.texte(enseigne, Enum.NormalId.Back, "QUAI DES PROFONDEURS", {
+		police = Enum.Font.GrenzeGotisch,
+		ppp = 72,
+		couleur = Color3.fromRGB(255, 214, 126),
+		lumiere = 0,
+	})
 	preparerQuai(m)
+	poserToitQuaiProfondeurs(f:FindFirstChild("Gare"), m)
 	preparerWagonRetour(m)
 
 	-- Grand amas de cristaux violets (lobe ouest, loin des portes)

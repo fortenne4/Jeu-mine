@@ -11,6 +11,9 @@ local REFLECTANCE_EAU = 0.18
 local AMPLITUDE_ONDULATION = 0.025
 local DUREE_ONDULATION = 2.8
 local BULLES_ACTIVES = false
+-- Correction ciblée de la pierre parasite au-dessus du seau : on ne retire
+-- qu'une seule pierre décorative générée sur la paroi, dans un rayon limité.
+local CAILLOU_MURAL_MAX_DISTANCE = 4.5
 
 local TweenService = game:GetService("TweenService")
 local debut = os.clock()
@@ -118,3 +121,20 @@ seau.PrimaryPart = collision
 seau.Parent = forge
 ancien:Destroy()
 if ancienneEau then ancienneEau:Destroy() end
+
+-- Une pierre décorative se superposait visuellement à la paroi juste au-dessus
+-- du seau. Les autres pierres du mur sont conservées ; seule la plus proche
+-- du seau et située au-dessus de son rebord est retirée.
+local caillouCible, distanceCible
+for _, objet in ipairs(forge:GetChildren()) do
+	if objet:IsA("BasePart") and objet.Name == "Pierre" and objet.Material == Enum.Material.Cobblestone then
+		local delta = objet.Position - collision.Position
+		if delta.Y > 0.8 then
+			local distance = delta.Magnitude
+			if distance <= CAILLOU_MURAL_MAX_DISTANCE and (not distanceCible or distance < distanceCible) then
+				caillouCible, distanceCible = objet, distance
+			end
+		end
+	end
+end
+if caillouCible then caillouCible:Destroy() end

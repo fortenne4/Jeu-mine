@@ -375,25 +375,8 @@ local aideTouches = texte({Text = "[Échap] fermer", Font = Enum.Font.GothamBold
 	Size = UDim2.fromScale(0.2, 0.03), Parent = fenetre}, 13)
 aideTouches.Visible = not UserInputService.TouchEnabled
 -- Bouton fermer : même croix que les autres interfaces (deux barres dessinées, aucun glyphe → jamais de rectangle vide)
-local fermer = creer("TextButton", {Name = "Fermer", Text = "", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.978, 0.075),
-	Size = UDim2.fromScale(0.07, 0.07), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(150, 44, 32),
-	AutoButtonColor = false, Parent = fenetre}, {coin(0.5), trait(Color3.fromRGB(60, 16, 10), 3),
-	UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))})
-local barresCroix: {Frame} = {}
-for _, angle in {45, -45} do
-	table.insert(barresCroix, creer("Frame", {Name = "Croix", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.56, 0.13), Rotation = angle, BackgroundColor3 = T.Parchemin, BorderSizePixel = 0,
-		Parent = fermer}, {coin(0.5), trait(Color3.fromRGB(60, 16, 10), 1.5, 0.3)}))
-end
-UI.reactif(fermer, 1.1)
-fermer.MouseEnter:Connect(function()
-	TweenService:Create(barresCroix[1], FAST, {Rotation = 135}):Play()
-	TweenService:Create(barresCroix[2], FAST, {Rotation = 45}):Play()
-end)
-fermer.MouseLeave:Connect(function()
-	TweenService:Create(barresCroix[1], FAST, {Rotation = 45}):Play()
-	TweenService:Create(barresCroix[2], FAST, {Rotation = -45}):Play()
-end)
+local fermer = UI.boutonFermer({Name = "Fermer", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.978, 0.075),
+	Size = UDim2.fromScale(0.07, 0.07), SizeConstraint = Enum.SizeConstraint.RelativeYY, Parent = fenetre})
 creer("Frame", {Position = UDim2.fromScale(0.02, 0.138), Size = UDim2.new(0.96, 0, 0, 1), BackgroundColor3 = T.Or, BorderSizePixel = 0,
 	Parent = fenetre}, {fonduBords(0.45)})
 

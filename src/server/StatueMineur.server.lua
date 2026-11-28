@@ -16,11 +16,62 @@ local O = require(monde:WaitForChild("Outils"))
 local Lampadaires = require(monde:WaitForChild("Lampadaires"))
 local M, C = O.M, O.C
 
+local COULEURS_CRISTAUX = {
+	Color3.fromRGB(82, 200, 235), Color3.fromRGB(119, 156, 247),
+	Color3.fromRGB(153, 117, 229), Color3.fromRGB(87, 220, 214),
+}
+local HAUTEURS_CRISTAUX = {1.0, 1.25, 1.1, 1.35}
+
+-- Remplace aussi les anciens cubes déjà présents dans une place sauvegardée.
+-- Chaque cristal est marqué individuellement : relancer le script ne crée pas de doublons.
+local function actualiserCristaux(statue)
+	local socle = statue:FindFirstChild("Socle")
+	local corniche = socle and socle:FindFirstChild("Corniche")
+	if not (corniche and corniche:IsA("BasePart")) then return end
+	local cristaux = {}
+	for _, objet in socle:GetChildren() do
+		if objet:IsA("BasePart") and objet.Name == "Cristal" then table.insert(cristaux, objet) end
+	end
+	table.sort(cristaux, function(a, b)
+		local pa = corniche.CFrame:PointToObjectSpace(a.Position)
+		local pb = corniche.CFrame:PointToObjectSpace(b.Position)
+		if math.abs(pa.X - pb.X) > 0.1 then return pa.X < pb.X end
+		return pa.Z < pb.Z
+	end)
+	for indexCristal, cristal in cristaux do
+		if cristal:GetAttribute("CristalFacetteV1") then continue end
+		local point = corniche.CFrame:PointToObjectSpace(cristal.Position)
+		local sx, sz = if point.X < 0 then -1 else 1, if point.Z < 0 then -1 else 1
+		local hauteur = HAUTEURS_CRISTAUX[(indexCristal - 1) % #HAUTEURS_CRISTAUX + 1]
+		local couleur = COULEURS_CRISTAUX[(indexCristal - 1) % #COULEURS_CRISTAUX + 1]
+		local largeur = 0.46 + 0.03 * (indexCristal % 2)
+		local axe = corniche.CFrame * CFrame.new(point.X, corniche.Size.Y / 2 + 0.02, point.Z)
+			* CFrame.Angles(math.rad(5 * sz), math.rad(22.5 * indexCristal), math.rad(-5 * sx))
+		cristal.Size = Vector3.new(largeur, hauteur * 0.72, largeur)
+		cristal.CFrame = axe * CFrame.new(0, hauteur * 0.36, 0)
+		cristal.Color, cristal.Material = couleur, Enum.Material.Glass
+		cristal.Transparency, cristal.Reflectance = 0.18, 0.12
+		O.decor(cristal)
+		local taillePointe = largeur * 0.68
+		local pointe = O.decor(O.bloc(cristal, Vector3.one * taillePointe,
+			axe * CFrame.new(0, hauteur * 0.72, 0)
+				* CFrame.Angles(0, 0, math.rad(35.264)) * CFrame.Angles(math.rad(-45), 0, 0),
+			couleur, Enum.Material.Glass, "PointeCristal"))
+		pointe.Transparency, pointe.Reflectance = 0.12, 0.15
+		local lumiere = Instance.new("PointLight")
+		lumiere.Name = "LueurCristal"
+		lumiere.Color, lumiere.Brightness, lumiere.Range, lumiere.Shadows = couleur, 0.3, 5, false
+		lumiere.Parent = cristal
+		cristal:SetAttribute("CristalFacetteV1", true)
+	end
+end
+
 local debut = os.clock()
 while not workspace:GetAttribute("MondeConstruit") and os.clock() - debut < 90 do task.wait(0.25) end
 local village = workspace:FindFirstChild("Carte") and workspace.Carte:FindFirstChild("Village")
 if not village then warn("[StatueMineur] Village introuvable") return end
-if village:FindFirstChild("StatueMineur") then return end
+local statueExistante = village:FindFirstChild("StatueMineur")
+if statueExistante then actualiserCristaux(statueExistante) return end
 local statue = Instance.new("Model")
 statue.Name = "StatueMineur"
 
@@ -45,15 +96,14 @@ O.bloc(socle, Vector3.new(5.6, 3, 5.6), base * CFrame.new(0, 2.6, 0), C.PierreCl
 O.bloc(socle, Vector3.new(6.4, 0.6, 6.4), base * CFrame.new(0, 4.4, 0), C.Pierre, M.Ardoise, "Corniche")
 local plaque = O.bloc(socle, Vector3.new(5, 1.5, 0.2), base * CFrame.new(0, 2.7, -2.85), COULEUR_BRONZE_FONCE, M.Metal, "Plaque")
 O.texte(plaque, Enum.NormalId.Front, "AU ROI DES MINEURS")
--- petits cristaux incrustés aux coins de la corniche
+-- Cristaux de référence aux quatre coins de la corniche.
 for _, sx in {-1, 1} do
 	for _, sz in {-1, 1} do
-		local cristal = O.bloc(socle, Vector3.new(0.6, 0.9, 0.6),
-			base * CFrame.new(sx * 2.9, 5.1, sz * 2.9) * CFrame.Angles(0, math.rad(45), math.rad(12 * sx)), C.Cristal, M.Neon, "Cristal")
-		cristal.Transparency = 0.15
-		O.decor(cristal)
+		O.decor(O.bloc(socle, Vector3.new(0.6, 0.9, 0.6),
+			base * CFrame.new(sx * 2.9, 5.1, sz * 2.9), C.Cristal, M.Neon, "Cristal"))
 	end
 end
+actualiserCristaux(statue)
 
 -- ===== Le roi des mineurs : un nain en bronze dans le style des PNJ nains (formes rondes),
 -- debout sur la corniche (y = 4.7), la pioche dorée brandie au-dessus de la tête =====

@@ -220,6 +220,33 @@ function UI.reactif(b: GuiButton, survol: number?, cible: GuiObject?)
 	end)
 end
 
+-- Croix rouge commune à toutes les fenêtres : même style et animation que le sac.
+function UI.boutonFermer(props: {[string]: any}): TextButton
+	props.Text = ""
+	props.BackgroundColor3 = Color3.fromRGB(150, 44, 32)
+	props.BackgroundTransparency = 0
+	props.AutoButtonColor = false
+	local b = creer("TextButton", props, {coin(0.5), trait(Color3.fromRGB(60, 16, 10), 3),
+		UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))})
+	local barres: {Frame} = {}
+	for _, angle in {45, -45} do
+		table.insert(barres, creer("Frame", {Name = "Croix", AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.56, 0.13), Rotation = angle,
+			BackgroundColor3 = T.Parchemin, BorderSizePixel = 0, ZIndex = (props.ZIndex or 1) + 1, Parent = b},
+			{coin(0.5), trait(Color3.fromRGB(60, 16, 10), 1.5, 0.3)}))
+	end
+	UI.reactif(b, 1.1)
+	b.MouseEnter:Connect(function()
+		TweenService:Create(barres[1], FAST, {Rotation = 135}):Play()
+		TweenService:Create(barres[2], FAST, {Rotation = 45}):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(barres[1], FAST, {Rotation = 45}):Play()
+		TweenService:Create(barres[2], FAST, {Rotation = -45}):Play()
+	end)
+	return b
+end
+
 -- Boucle infinie (dégradés qui défilent, halos qui tournent) : jouée seulement quand la fenêtre est ouverte
 function UI.boucle(objet: Instance, info: TweenInfo, props: {[string]: any}, liste: {Tween})
 	table.insert(liste, TweenService:Create(objet, info, props))
@@ -1187,25 +1214,8 @@ function UI.fenetre(gui: ScreenGui, o: Opts): Fenetre
 	local droite = creer("Frame", {Name = "Droite", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.905, 0.18),
 		Size = UDim2.fromScale(0.3, 0.6), BackgroundTransparency = 1, ZIndex = 4, Parent = entete})
 	-- Bouton fermer : croix dessinée avec deux barres (aucun glyphe de police → jamais de rectangle vide)
-	local fermer = creer("TextButton", {Name = "Fermer", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.99, 0.16),
-		Size = UDim2.fromScale(0.6, 0.6), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(150, 44, 32),
-		AutoButtonColor = false, ZIndex = 4, Parent = entete}, {coin(0.5), trait(Color3.fromRGB(60, 16, 10), 3),
-		UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))})
-	local barres: {Frame} = {}
-	for _, angle in {45, -45} do
-		table.insert(barres, creer("Frame", {Name = "Croix", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.56, 0.13), Rotation = angle, BackgroundColor3 = T.Parchemin, BorderSizePixel = 0, ZIndex = 5,
-			Parent = fermer}, {coin(0.5), trait(Color3.fromRGB(60, 16, 10), 1.5, 0.3)}))
-	end
-	UI.reactif(fermer, 1.1)
-	fermer.MouseEnter:Connect(function()
-		TweenService:Create(barres[1], FAST, {Rotation = 135}):Play()
-		TweenService:Create(barres[2], FAST, {Rotation = 45}):Play()
-	end)
-	fermer.MouseLeave:Connect(function()
-		TweenService:Create(barres[1], FAST, {Rotation = 45}):Play()
-		TweenService:Create(barres[2], FAST, {Rotation = -45}):Play()
-	end)
+	local fermer = UI.boutonFermer({Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.99, 0.16),
+		Size = UDim2.fromScale(0.6, 0.6), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 4, Parent = entete})
 
 	-- Séparateur de l'en-tête : bande unie (plus de rivets)
 	creer("Frame", {Name = "Separateur", Position = UDim2.fromScale(0, 0.205), Size = UDim2.fromScale(1, 0.012),

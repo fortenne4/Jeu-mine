@@ -159,20 +159,10 @@ local function boutonSimple(props: {[string]: any}, libelle: string, couleur: Co
 	return b, l
 end
 
--- Bouton fermer rond : croix « X » dessinée avec deux barres (pas de glyphe de police), toujours droite ;
--- au survol elle grossit seulement (UIScale), aucune rotation
+-- Croix partagée avec le sac.
 local function boutonFermer(props: {[string]: any}): TextButton
-	props.Text, props.Rotation = "", 0
-	props.BackgroundColor3, props.AutoButtonColor = Color3.fromRGB(150, 44, 32), false
-	local z = (props.ZIndex or 1) + 1
-	local b = creer("TextButton", props, {coin(0.5), trait(Color3.fromRGB(60, 16, 10), 3), UI.degrade(BLANC, Color3.fromRGB(150, 150, 150))})
-	for _, angle in {45, -45} do
-		creer("Frame", {Name = "Croix", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.52, 0.12),
-			Rotation = angle, BackgroundColor3 = T.Parchemin, BorderSizePixel = 0, ZIndex = z, Parent = b},
-			{coin(0.5), trait(Color3.fromRGB(60, 16, 10), 1.5, 0.3)})
-	end
-	UI.reactif(b, 1.12)
-	return b
+	props.Rotation = 0
+	return UI.boutonFermer(props)
 end
 
 -- Grappe de cristaux (décor)

@@ -1549,7 +1549,9 @@ function B.forge(parent, cf)
 	local K = kitMaison(m, cf, {prestige = true, couleur = Color3.fromRGB(196, 92, 34), rng = Random.new(77), lierre = false})
 	local V, bloc, poutre = K.V, K.bloc, K.poutre
 	O.bloc(m, Vector3.new(24, 1, 20), cf * CFrame.new(0, 0.5, 0), C.PierreFoncee, M.Pierre, "Sol")
-	bloc(Vector3.new(24.6, 0.5, 1.4), V(0, 0.25, -10.6), COUL_AUBERGE.PierreClaire, M.Pierre, "Seuil")
+	-- Raccord avec le chemin : même teinte que les pavés voisins pour éviter
+	-- l'apparition d'une bande claire entre l'allée et la forge.
+	bloc(Vector3.new(24.6, 0.5, 1.4), V(0, 0.25, -10.6), C.Paves, M.Paves, "Seuil")
 
 	-- mur du fond : pierre jusqu'à 10, colombages au-dessus (côté atelier)
 	bloc(Vector3.new(24, 9, 2), V(0, 5.5, 9), COUL_AUBERGE.Pierre, M.Pierre, "MurFond")

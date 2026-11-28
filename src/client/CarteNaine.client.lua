@@ -77,9 +77,8 @@ local compte = texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = Color
 	Size = UDim2.fromScale(0.8, 0.06), ZIndex = 2, Parent = parchemin}, 18)
 local gain = texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(176, 120, 20), Position = UDim2.fromScale(0.1, 0.87),
 	Size = UDim2.fromScale(0.8, 0.07), ZIndex = 2, Parent = parchemin}, 24)
-local fermer = creer("TextButton", {Text = "X", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = ENCRE, BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.97, 0.04), Size = UDim2.fromScale(0.08, 0.08), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-	ZIndex = 5, Parent = parchemin})
+local fermer = UI.boutonFermer({AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.97, 0.04),
+	Size = UDim2.fromScale(0.08, 0.08), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 5, Parent = parchemin})
 
 local ouvertId = 0
 local function cacher()

@@ -49,9 +49,8 @@ local fenetre = creer("Frame", {Name = "Fenetre", AnchorPoint = Vector2.new(0.5,
 texte({Text = "RÉCOMPENSE DU JOUR", TextColor3 = T.Or, TextSize = 34, Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.13), ZIndex = 3, Parent = fenetre})
 local sousTitre = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 18, Position = UDim2.fromScale(0.05, 0.17), Size = UDim2.fromScale(0.9, 0.08),
 	ZIndex = 3, Parent = fenetre})
-local fermer = creer("TextButton", {Text = "✕", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.fromScale(0.985, 0.03), Size = UDim2.fromScale(0.06, 0.12), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-	BackgroundColor3 = T.Rouge, ZIndex = 4, Parent = fenetre}, {coin(0.3), trait(Color3.new(0, 0, 0), 2, 0.3)})
+local fermer = UI.boutonFermer({AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.985, 0.03),
+	Size = UDim2.fromScale(0.12, 0.12), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 4, Parent = fenetre})
 local rangee = creer("Frame", {Position = UDim2.fromScale(0.04, 0.3), Size = UDim2.fromScale(0.92, 0.42), BackgroundTransparency = 1, ZIndex = 3, Parent = fenetre},
 	{creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		Padding = UDim.new(0.012, 0), SortOrder = Enum.SortOrder.LayoutOrder})})

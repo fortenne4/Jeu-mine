@@ -87,24 +87,8 @@ creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.
 	NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})})})
 
 -- Bouton fermer : croix en deux barres (aucun glyphe de police)
-local fermer = creer("TextButton", {Name = "Fermer", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.975, 0.03),
-	Size = UDim2.fromScale(0.085, 0.085), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(150, 44, 24),
-	AutoButtonColor = false, Selectable = true, ZIndex = 6, Parent = racine}, {coin(0.5), trait(Color3.fromRGB(60, 16, 8), 3),
-	UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))})
-local barres = {}
-for _, angle in {45, -45} do
-	table.insert(barres, creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.56, 0.13),
-		Rotation = angle, BackgroundColor3 = T.Parchemin, BorderSizePixel = 0, ZIndex = 7, Parent = fermer}, {coin(0.5)}))
-end
-UI.reactif(fermer, 1.1)
-fermer.MouseEnter:Connect(function()
-	TweenService:Create(barres[1], UI.FAST, {Rotation = 135}):Play()
-	TweenService:Create(barres[2], UI.FAST, {Rotation = 45}):Play()
-end)
-fermer.MouseLeave:Connect(function()
-	TweenService:Create(barres[1], UI.FAST, {Rotation = 45}):Play()
-	TweenService:Create(barres[2], UI.FAST, {Rotation = -45}):Play()
-end)
+local fermer = UI.boutonFermer({Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.975, 0.03),
+	Size = UDim2.fromScale(0.085, 0.085), SizeConstraint = Enum.SizeConstraint.RelativeYY, Selectable = true, ZIndex = 6, Parent = racine})
 
 -- ================= Icônes des reliques (dessinées en Frames, pas d'emoji) =================
 local NOIR = Color3.fromRGB(20, 10, 8)
