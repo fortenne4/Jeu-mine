@@ -2681,8 +2681,10 @@ function B.wagonnet(parent, cf, minerai, rng)
 		O.bloc(m, Vector3.new(0.55, 0.4, 7.6), cf * CFrame.new(x, 6.1, 0), C.Fer, M.Metal, "Bord")
 	end
 	for _, z in {-3.4, 3.4} do
-		O.bloc(m, Vector3.new(6, 3, 0.4), cf * CFrame.new(0, 4.6, z), C.BoisClair, M.Planches, "Face")
-		O.bloc(m, Vector3.new(6.4, 0.4, 0.55), cf * CFrame.new(0, 6.1, z), C.Fer, M.Metal, "Bord")
+		-- Les faces viennent entre les flancs ; les bordures font de même,
+		-- pour éviter les surfaces superposées qui scintillent aux coins.
+		O.bloc(m, Vector3.new(5.2, 3, 0.4), cf * CFrame.new(0, 4.6, z), C.BoisClair, M.Planches, "Face")
+		O.bloc(m, Vector3.new(5.05, 0.4, 0.55), cf * CFrame.new(0, 6.1, z), C.Fer, M.Metal, "Bord")
 		O.bloc(m, Vector3.new(0.6, 0.6, 0.8), cf * CFrame.new(0, 2.6, z * 1.12), C.Fer, M.Metal, "Attelage")
 	end
 	if minerai then

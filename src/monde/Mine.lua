@@ -136,6 +136,15 @@ local function poserToitQuaiProfondeurs(gare, caverne)
 	copie.Parent = caverne
 end
 
+-- Les mêmes lanternes suspendues que la gare, accrochées aux entraits du quai.
+local function poserSuspensionsQuai(caverne)
+	if caverne:FindFirstChild("SuspensionsQuai") or not caverne:FindFirstChild("ToitureGare") then return end
+	local dossier = O.modele(caverne, "SuspensionsQuai")
+	for _, z in {-401.6, -390, -378.4} do
+		B.suspension(dossier, Vector3.new(-12.2, D.CAVERNE_SOL + 11, z), 2.5)
+	end
+end
+
 -- Cartes figées : retire l'ancien guichet et l'ancien levier de départ (le départ est automatique).
 local function nettoyerGare(m)
 	local g = vers(Vector3.new(14, 0, -114), Vector3.new(0, 0, -114))
@@ -183,14 +192,23 @@ local function degagerQuai(caverne)
 	end
 end
 
+local function ajusterFondWagon(wagon)
+	local fond = wagon:FindFirstChild("Fond")
+	if fond and fond:IsA("BasePart") and math.abs(fond.Size.X - 6) < 0.01 and math.abs(fond.Size.Z - 7.2) < 0.01 then
+		-- Le fond s'arrête aux faces intérieures, sans déplacer le pivot ni le siège.
+		fond.Size = Vector3.new(5.2, fond.Size.Y, 6.4)
+	end
+end
+
 local function preparerWagonRetour(caverne)
 	local levier = caverne:FindFirstChild("LevierRetour")
 	if levier then levier:Destroy() end
 	for _, objet in caverne:GetChildren() do
-		if objet:GetAttribute("WagonRetour") then return end
+		if objet:GetAttribute("WagonRetour") then ajusterFondWagon(objet); return end
 	end
 	local wagon = B.wagonnet(caverne, CFrame.new(D.QUAI_BAS + Vector3.new(0, 2, 4)) * CFrame.Angles(0, math.pi, 0))
 	wagon:SetAttribute("WagonRetour", true)
+	ajusterFondWagon(wagon)
 end
 
 local function gare(f, rng)
@@ -252,7 +270,7 @@ local function gare(f, rng)
 	B.butoir(m, CFrame.new(0, 2, -100.5))
 	B.wagonnet(m, CFrame.new(0, 2, -108), Color3.fromRGB(34, 34, 38), rng)
 	B.wagonnet(m, CFrame.new(0, 2, -116.5), Color3.fromRGB(184, 100, 46), rng)
-	B.wagonnet(m, CFrame.new(0, 2, -125))
+	ajusterFondWagon(B.wagonnet(m, CFrame.new(0, 2, -125)))
 
 	-- Tas de minerai et grue côté est
 	B.tas(m, CFrame.new(22, 0, -132), Color3.fromRGB(34, 34, 38), 8, rng)
@@ -471,7 +489,17 @@ end
 function Mine.preparerVoie(mine)
 	preparerEnseigne(mine)
 	local gareExistante = mine:FindFirstChild("Gare")
-	if gareExistante then nettoyerGare(gareExistante) end
+	if gareExistante then
+		nettoyerGare(gareExistante)
+		for _, wagon in ipairs(gareExistante:GetChildren()) do
+			if wagon:IsA("Model") and wagon.Name == "Wagonnet" and not wagon:FindFirstChild("Minerai") then
+				local fond = wagon:FindFirstChild("Fond")
+				if fond and fond:IsA("BasePart") and math.abs(fond.Position.X) < 1 and math.abs(fond.Position.Z + 125) < 2 then
+					ajusterFondWagon(wagon)
+				end
+			end
+		end
+	end
 	local caverneExistante = mine:FindFirstChild("Caverne")
 	if caverneExistante then
 		preparerWagonRetour(caverneExistante)
@@ -479,6 +507,7 @@ function Mine.preparerVoie(mine)
 		degagerQuai(caverneExistante)
 		preparerQuai(caverneExistante)
 		poserToitQuaiProfondeurs(gareExistante, caverneExistante)
+		poserSuspensionsQuai(caverneExistante)
 	end
 	local okDecor, erreurDecor = pcall(CaverneDecor.preparer, mine)
 	if not okDecor then warn("[Mine] Décor de la caverne non mis à jour : " .. tostring(erreurDecor)) end
@@ -661,9 +690,7 @@ local function caverne(f, rng)
 	O.bloc(m, Vector3.new(14, 2, 30), CFrame.new(-12.2, y + 1, -390), C.Bois, M.Planches, "Quai")
 	O.coin(m, Vector3.new(14, 2, 6), CFrame.new(-12.2, y + 1, -408), C.Bois, M.Planches, "Rampe")
 	degagerQuai(m)
-	for _, z in {-378, -402} do
-		B.lanterne(m, vers(Vector3.new(-18, y + 2, z), Vector3.new(0, y + 2, z)), 9)
-	end
+	-- Les deux anciens lampadaires traversaient la toiture du quai.
 	for _, x in {-17, -7} do
 		O.bloc(m, Vector3.new(0.8, 9, 0.8), CFrame.new(x, y + 6.5, -376.5), C.BoisFonce, M.Bois, "Poteau")
 	end
@@ -677,6 +704,7 @@ local function caverne(f, rng)
 	})
 	preparerQuai(m)
 	poserToitQuaiProfondeurs(f:FindFirstChild("Gare"), m)
+	poserSuspensionsQuai(m)
 	preparerWagonRetour(m)
 
 	-- Grand amas de cristaux violets (lobe ouest, loin des portes)
