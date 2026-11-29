@@ -1,11 +1,33 @@
 -- Décoration indépendante de la fontaine : ne modifie ni son eau ni ses minerais.
 local O = require(script.Parent.Outils)
+local Lampadaires = require(script.Parent.Lampadaires)
 local M = O.M
 
 local DecorFontaine = {}
 
+local function installerLanterne(borne)
+	local chapiteau = borne:FindFirstChild("Chapiteau")
+	if not chapiteau or not chapiteau:IsA("BasePart") or borne:FindFirstChild("LanterneFlamme") then
+		return
+	end
+	-- Le modèle commun est centré sur sa flamme ; son socle est à 0,55 stud sous son origine.
+	Lampadaires.lanterne(borne, chapiteau.CFrame * CFrame.new(0, chapiteau.Size.Y / 2 + 0.55, 0), nil, 10)
+	for _, piece in borne:GetChildren() do
+		if piece.Name == "PiedLanterne" or piece.Name == "Lumiere"
+			or piece.Name == "ToitLanterne" or piece.Name == "Montant" then
+			piece:Destroy()
+		end
+	end
+end
+
 function DecorFontaine.preparer(village)
-	if village:FindFirstChild("DecorFontainePlace") then
+	local existant = village:FindFirstChild("DecorFontainePlace")
+	if existant then
+		for _, borne in existant:GetChildren() do
+			if borne.Name == "BorneLanterne" then
+				installerLanterne(borne)
+			end
+		end
 		return
 	end
 	local monument = village:FindFirstChild("Monument")
@@ -30,8 +52,6 @@ function DecorFontaine.preparer(village)
 		return O.decor(O.bloc(parent, taille, CFrame.new(position), couleur, materiau, nom))
 	end
 	local pierre = Color3.fromRGB(91, 85, 101)
-	local fer = Color3.fromRGB(45, 40, 45)
-	local ambre = Color3.fromRGB(255, 175, 75)
 	-- Quatre bornes éclairent le pourtour sans bloquer les déplacements.
 	for i = 0, 3 do
 		local angle = math.pi / 4 + i * math.pi / 2
@@ -41,15 +61,7 @@ function DecorFontaine.preparer(village)
 		bloc(borne, Vector3.new(1.3, 0.35, 1.3), Vector3.new(x, y + 0.175, z), pierre, M.Pierre, "Socle")
 		bloc(borne, Vector3.new(0.75, 1.65, 0.75), Vector3.new(x, y + 1.175, z), pierre, M.Ardoise, "Pilier")
 		bloc(borne, Vector3.new(1.1, 0.25, 1.1), Vector3.new(x, y + 2.125, z), pierre, M.Pierre, "Chapiteau")
-		bloc(borne, Vector3.new(0.75, 0.15, 0.75), Vector3.new(x, y + 2.325, z), fer, M.Metal, "PiedLanterne")
-		local flamme = bloc(borne, Vector3.new(0.49, 0.75, 0.49), Vector3.new(x, y + 2.775, z), ambre, M.Neon, "Lumiere")
-		O.lumiere(flamme, ambre, 1, 10, false)
-		bloc(borne, Vector3.new(0.78, 0.15, 0.78), Vector3.new(x, y + 3.225, z), fer, M.Metal, "ToitLanterne")
-		for _, dx in { -0.29, 0.29 } do
-			for _, dz in { -0.29, 0.29 } do
-				bloc(borne, Vector3.new(0.1, 0.8, 0.1), Vector3.new(x + dx, y + 2.775, z + dz), fer, M.Metal, "Montant")
-			end
-		end
+		installerLanterne(borne)
 	end
 	-- Petites touffes fleuries entre les bornes ; aucun élément ne fait collision.
 	for i = 0, 15 do
