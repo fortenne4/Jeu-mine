@@ -693,10 +693,11 @@ local function caverne(f, rng)
 	-- Les deux anciens lampadaires traversaient la toiture du quai.
 	for _, x in {-17, -7} do
 		O.bloc(m, Vector3.new(0.8, 9, 0.8), CFrame.new(x, y + 6.5, -376.5), C.BoisFonce, M.Bois, "Poteau")
+		O.bloc(m, Vector3.new(0.8, 9, 0.8), CFrame.new(x, y + 6.5, -403.5), C.BoisFonce, M.Bois, "Poteau")
 	end
-	local enseigne = O.bloc(m, Vector3.new(11, 2.6, 0.4), CFrame.new(-12, y + 10, -376.5), C.BoisFonce, M.Planches, "Enseigne")
+	local enseigne = O.bloc(m, Vector3.new(11, 2.6, 0.4), CFrame.new(-12, y + 10, -403.5), C.BoisFonce, M.Planches, "Enseigne")
 	-- Enseigne médiévale très lisible : fonte gothique, grande densité de pixels et contraste chaud.
-	O.texte(enseigne, Enum.NormalId.Back, "QUAI DES PROFONDEURS", {
+	O.texte(enseigne, Enum.NormalId.Front, "QUAI DES PROFONDEURS", {
 		police = Enum.Font.GrenzeGotisch,
 		ppp = 72,
 		couleur = Color3.fromRGB(255, 214, 126),
