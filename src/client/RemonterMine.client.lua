@@ -23,13 +23,17 @@ local gui = creer("ScreenGui", {Name = "RemonterMine", ResetOnSpawn = false, Dis
 
 local bouton = creer("TextButton", {Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = HORS_ECRAN,
 	Size = UDim2.fromOffset(190, 62), BackgroundColor3 = T.Bois, Visible = false, Parent = gui},
-	{coin(0.2), trait(OMBRE, 3), UI.degrade(T.CarteClaire, T.BoisSombre, 90)})
-creer("UIStroke", {Thickness = 1.5, Color = T.OrFonce, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = bouton})
+	{coin(0.2), UI.degrade(T.CarteClaire, T.BoisSombre, 90)})
+-- style « Gloire des mineurs » : cadre doré biseauté, médaillon doré, cristal en coin (StyleGloire)
+local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
+Gloire.cadreOr(bouton, 3)
+Gloire.cristal(bouton, UDim2.new(1, -8, 0, 8), 9)
 UI.reactif(bouton, 1.05)
 
 -- pastille ronde avec une flèche vers le haut (dessinée en blocs)
 local pastille = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), Size = UDim2.fromOffset(44, 44),
-	BackgroundColor3 = T.Or, Parent = bouton}, {coin(1), trait(OMBRE, 2), UI.degrade(Color3.fromRGB(255, 236, 170), T.OrFonce, 90)})
+	BackgroundColor3 = T.Or, Parent = bouton}, {coin(1), UI.degrade(Color3.fromRGB(255, 236, 170), T.OrFonce, 90)})
+Gloire.cadreOr(pastille, 2)
 local fleche = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1, Parent = pastille})
 creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(7, 18),

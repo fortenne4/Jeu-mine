@@ -7,7 +7,7 @@
 -- Les éléments invisibles ne prennent pas de place. Le sac (Sac.client.lua) est centré à 55 % de la hauteur, côté 11 % de la
 -- hauteur (entre 56 et 92 px) : le rail se cale dessus.
 --
--- RailHUD.bouton({nom, ordre, icone, texte, couleur?, toujours?}) → {bouton, definir(texte), pastille(n), visible(b), barre(fraction?, fraction2?)}
+-- RailHUD.bouton({nom, ordre, icone, texte, couleur?, toujours?, sousTitre?}) → {bouton, definir(texte), pastille(n), visible(b), barre(fraction?, fraction2?)}
 --   toujours : reste visible quand le rail est replié (téléphone, médaillon « ☰ MENU »)
 -- RailHUD.puce({nom, ordre, couleur}) → {cadre, definir(texte), visible(b)} (pastille d'information, ex. « VENTE ×2 · 9:41 »)
 
@@ -126,34 +126,65 @@ UserInputService.LastInputTypeChanged:Connect(placer)
 
 export type Bouton = {bouton: TextButton, definir: (string) -> (), pastille: (number) -> (), visible: (boolean) -> (), barre: (number?, number?) -> ()}
 
-function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: string, couleur: Color3?, toujours: boolean?}): Bouton
+-- ===== Style « Gloire des mineurs » (30/11) : plaque de bois sombre, cadre doré biseauté, médaillon rond, titre doré
+-- en petites capitales et sous-titre clair, cristal en coin, pastille en gemme rouge. Tailles et places inchangées.
+-- Briques communes : StyleGloire.lua. =====
+local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
+local OR_SOMBRE, TITRE, SOUS_TITRE = Gloire.OR_SOMBRE, Gloire.TITRE, Gloire.SOUS_TITRE
+local CRISTAL, BOIS_SOMBRE = Gloire.CRISTAL, Gloire.BOIS_SOMBRE
+local biseau, cadreOr, cristal = Gloire.biseau, Gloire.cadreOr, Gloire.cristal
+
+function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: string, couleur: Color3?, toujours: boolean?,
+	sousTitre: string?}): Bouton
 	local couleur = o.couleur or Color3.fromRGB(74, 46, 26)
+	-- plaque : la couleur du bouton teinte le bois (sombre en bas) ; ObjectifPioche la passe en or quand c'est prêt
 	local b = creer("TextButton", {Name = o.nom, Text = "", AutoButtonColor = true, LayoutOrder = o.ordre, BackgroundColor3 = couleur,
-		Size = UDim2.fromOffset(176, 46), Parent = rail}, {coin(0.22), trait(ENCRE, 3),
-		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 236, 210), Color3.fromRGB(150, 120, 96))})})
-	-- liseré de fer intérieur et deux rivets
-	creer("Frame", {Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, Parent = b},
-		{coin(0.2), trait(Color3.fromRGB(150, 150, 158), 1.5, 0.35)})
-	local icone = UI.texte({Text = o.icone, Font = Enum.Font.GothamBlack, TextColor3 = T.Or, Position = UDim2.fromOffset(8, 7),
-		Size = UDim2.fromOffset(30, 30), ZIndex = 2, Parent = b}, 26)
-	local libelle = UI.texte({Text = o.texte, Font = Enum.Font.Fantasy, TextColor3 = T.Parchemin, Position = UDim2.fromOffset(42, 6),
-		Size = UDim2.new(1, -50, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = b}, 20)
-	creer("UIStroke", {Thickness = 1.5, Color = ENCRE, Transparency = 0.1, Parent = libelle})
-	local fondBarre = creer("Frame", {Position = UDim2.new(0, 42, 1, -13), Size = UDim2.new(1, -52, 0, 6), BackgroundColor3 = ENCRE,
-		Visible = false, ZIndex = 2, Parent = b}, {coin(0.5)})
+		Size = UDim2.fromOffset(176, 46), Parent = rail}, {coin(0.18),
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 210, 190)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 130, 112)), ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 76, 66))})})})
+	cadreOr(b, 2.5)
+	-- liseré sombre intérieur : donne de l'épaisseur au cadre doré
+	creer("Frame", {Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundTransparency = 1, Parent = b},
+		{coin(0.16), trait(ENCRE, 1.5, 0.15)})
+	-- médaillon de l'icône : disque de bois sombre cerclé d'or
+	local medaillon = creer("Frame", {Name = "Medaillon", Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(36, 36),
+		BackgroundColor3 = BOIS_SOMBRE, ZIndex = 2, Parent = b}, {coin(1),
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 120, 120))})})
+	cadreOr(medaillon, 2)
+	local icone = UI.texte({Text = o.icone, Font = Enum.Font.GothamBlack, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78), ZIndex = 3, Parent = medaillon}, 24)
+	local gemme = cristal(b, UDim2.new(1, -9, 1, -9), 7, CRISTAL)
+	local libelle = UI.texte({Text = o.texte, Font = Enum.Font.Fantasy, TextColor3 = TITRE, Position = UDim2.fromOffset(47, 4),
+		Size = UDim2.new(1, -60, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = b}, 19)
+	creer("UIStroke", {Thickness = 1.6, Color = ENCRE, Parent = libelle})
+	local sous = UI.texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = SOUS_TITRE, Position = UDim2.fromOffset(48, 25),
+		Size = UDim2.new(1, -62, 0, 13), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = b}, 12)
+	creer("UIStroke", {Thickness = 1.2, Color = ENCRE, Transparency = 0.2, Parent = sous})
+	-- gouttière dorée de la barre de progression
+	local fondBarre = creer("Frame", {Position = UDim2.new(0, 47, 1, -11), Size = UDim2.new(1, -60, 0, 5), BackgroundColor3 = BOIS_SOMBRE,
+		Visible = false, ZIndex = 3, Parent = b}, {coin(0.5), trait(OR_SOMBRE, 1)})
 	-- seconde couche, plus pâle, derrière la barre (ex. pièces + valeur du sac pour la prochaine pioche)
-	local barre2 = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Parchemin, BackgroundTransparency = 0.55, ZIndex = 3,
+	local barre2 = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Parchemin, BackgroundTransparency = 0.55, ZIndex = 4,
 		Parent = fondBarre}, {coin(0.5)})
-	local barre = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Or, ZIndex = 4, Parent = fondBarre}, {coin(0.5)})
+	local barre = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5, Parent = fondBarre}, {coin(0.5)})
+	biseau(barre)
+	-- pastille : gemme rouge cerclée d'or
 	local pastille = UI.texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(22, 22), Visible = false, ZIndex = 5, Parent = b}, 14)
+		Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(20, 20), Visible = false, ZIndex = 7, Parent = b}, 13)
 	pastille.BackgroundTransparency = 0
-	pastille.BackgroundColor3 = T.Rouge
+	pastille.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
 	coin(0.5).Parent = pastille
-	trait(Color3.fromRGB(60, 10, 8), 2).Parent = pastille
+	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 200, 200), Color3.fromRGB(150, 60, 60)), Parent = pastille})
+	cadreOr(pastille, 1.5)
 	UI.reactif(b, 1.05)
 
 	local texteLong = o.texte
+	-- « CARNET · NIV 3 » → titre « CARNET », sous-titre « NIV 3 » ; sans « · », le sous-titre fixe du bouton (o.sousTitre)
+	local function decouper(t: string): (string, string)
+		local titre, reste = string.match(t, "^(.-)%s*·%s*(.+)$")
+		if titre then return titre, reste end
+		return t, o.sousTitre or ""
+	end
 	-- texte court du mode téléphone : « CARNET · NIV 3 » → « NIV 3 », « VENDRE LE SAC » → « VENDRE »
 	local function court(t: string): string
 		local apres = string.match(t, "·%s*(.+)$")
@@ -161,19 +192,31 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 	end
 	local function majMode(m: boolean)
 		if m then
+			-- téléphone : médaillon carré, icône en haut, mot court dessous
 			b.Size = UDim2.fromOffset(52, 52)
-			icone.Position, icone.Size = UDim2.fromOffset(9, 4), UDim2.fromOffset(34, 30)
-			libelle.Position, libelle.Size = UDim2.new(0, 2, 1, -17), UDim2.new(1, -4, 0, 13)
+			medaillon.Position, medaillon.Size = UDim2.fromOffset(9, 3), UDim2.fromOffset(34, 34)
+			libelle.Position, libelle.Size = UDim2.new(0, 2, 1, -15), UDim2.new(1, -4, 0, 12)
 			libelle.TextXAlignment = Enum.TextXAlignment.Center
 			libelle.Text = court(texteLong)
+			sous.Visible, gemme.Visible = false, false
 			fondBarre.Position, fondBarre.Size = UDim2.new(0, 6, 1, -4), UDim2.new(1, -12, 0, 3)
 		else
 			b.Size = UDim2.fromOffset(176, 46)
-			icone.Position, icone.Size = UDim2.fromOffset(8, 7), UDim2.fromOffset(30, 30)
-			libelle.Position, libelle.Size = UDim2.fromOffset(42, if fondBarre.Visible then 4 else 10), UDim2.new(1, -50, 0, if fondBarre.Visible then 22 else 26)
+			medaillon.Position, medaillon.Size = UDim2.fromOffset(5, 5), UDim2.fromOffset(36, 36)
+			local titre, sousTitre = decouper(texteLong)
+			libelle.Text, sous.Text = titre, sousTitre
 			libelle.TextXAlignment = Enum.TextXAlignment.Left
-			libelle.Text = texteLong
-			fondBarre.Position, fondBarre.Size = UDim2.new(0, 42, 1, -13), UDim2.new(1, -52, 0, 6)
+			sous.Visible, gemme.Visible = sousTitre ~= "", true
+			if fondBarre.Visible then
+				libelle.Position, libelle.Size = UDim2.fromOffset(47, 2), UDim2.new(1, -60, 0, 18)
+				sous.Position, sous.Size = UDim2.fromOffset(48, 20), UDim2.new(1, -62, 0, 12)
+			elseif sousTitre ~= "" then
+				libelle.Position, libelle.Size = UDim2.fromOffset(47, 4), UDim2.new(1, -60, 0, 20)
+				sous.Position, sous.Size = UDim2.fromOffset(48, 25), UDim2.new(1, -62, 0, 13)
+			else
+				libelle.Position, libelle.Size = UDim2.fromOffset(47, 10), UDim2.new(1, -60, 0, 26)
+			end
+			fondBarre.Position, fondBarre.Size = UDim2.new(0, 47, 1, -9), UDim2.new(1, -60, 0, 5)
 		end
 	end
 	local element: Element = {cadre = b, majMode = majMode, voulu = true, toujours = o.toujours == true, alerte = 0}
@@ -190,7 +233,7 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 		bouton = b,
 		definir = function(t: string)
 			texteLong = t
-			libelle.Text = if mobile then court(t) else t
+			majMode(mobile)
 		end,
 		pastille = function(n: number)
 			pastille.Visible = n > 0
@@ -214,12 +257,16 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 end
 
 function RailHUD.puce(o: {nom: string, ordre: number, couleur: Color3}): {cadre: TextLabel, definir: (string) -> (), visible: (boolean) -> ()}
-	local l = UI.texte({Name = o.nom, Text = "", Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(30, 18, 6), LayoutOrder = o.ordre,
-		Size = UDim2.fromOffset(176, 28), Visible = false, Parent = rail}, 16)
+	-- plaque sombre sertie d'un cristal à la couleur de la puce, texte de cette couleur, cadre doré
+	local l = UI.texte({Name = o.nom, Text = "", Font = Enum.Font.GothamBlack, TextColor3 = o.couleur, LayoutOrder = o.ordre,
+		Size = UDim2.fromOffset(176, 28), Visible = false, Parent = rail}, 15)
 	l.BackgroundTransparency = 0
-	l.BackgroundColor3 = o.couleur
-	coin(0.4).Parent = l
-	trait(ENCRE, 2).Parent = l
+	l.BackgroundColor3 = Color3.fromRGB(46, 28, 52)
+	coin(0.45).Parent = l
+	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 110, 130)), Parent = l})
+	cadreOr(l, 2)
+	creer("UIPadding", {PaddingLeft = UDim.new(0, 14), Parent = l})
+	cristal(l, UDim2.new(0, -6, 0.5, 0), 9, o.couleur)
 	local element: Element = {cadre = l, majMode = function(m: boolean)
 		l.Size = if m then UDim2.fromOffset(92, 24) else UDim2.fromOffset(176, 28)
 	end, voulu = false, toujours = false, alerte = 0}
@@ -236,11 +283,13 @@ do
 	local b = RailHUD.bouton({nom = "MenuRail", ordre = -1, icone = "", texte = "MENU", couleur = Color3.fromRGB(58, 40, 24), toujours = true})
 	bascule = {bouton = b.bouton, definir = b.definir, pastille = b.pastille}
 	-- icône « trois barres » dessinée (le caractère ☰ n'existe pas dans les polices du jeu)
-	local barres = creer("Frame", {Name = "Barres", Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(24, 18),
-		BackgroundTransparency = 1, ZIndex = 3, Parent = b.bouton})
+	-- (dans le médaillon : 34 × 34 à (9, 3) sur téléphone, seul mode où MENU est affiché)
+	local barres = creer("Frame", {Name = "Barres", Position = UDim2.fromOffset(16, 12), Size = UDim2.fromOffset(20, 16),
+		BackgroundTransparency = 1, ZIndex = 4, Parent = b.bouton})
 	for i = 0, 2 do
-		creer("Frame", {Position = UDim2.fromOffset(0, i * 7), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = T.Or, ZIndex = 3,
-			Parent = barres}, {coin(0.5), trait(ENCRE, 1)})
+		local barreMenu = creer("Frame", {Position = UDim2.fromOffset(0, i * 6), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = 4, Parent = barres}, {coin(0.5), trait(ENCRE, 1)})
+		biseau(barreMenu)
 	end
 	b.bouton.Activated:Connect(function()
 		ouvrir(not ouvert)

@@ -67,7 +67,8 @@ local bouton = StyleNain.bouton({Text = "RÉCUPÉRER", AnchorPoint = Vector2.new
 	Size = UDim2.fromScale(0.42, 0.17), ZIndex = 3, Parent = fenetre}, T.Vert, 30)
 
 -- ================= Bouton « Cadeau du jour » et pastille de boost =================
-local railCadeau = RailHUD.bouton({nom = "Cadeau", ordre = 3, icone = "🎁", texte = "CADEAU DU JOUR", couleur = Color3.fromRGB(150, 104, 30)})
+local railCadeau = RailHUD.bouton({nom = "Cadeau", ordre = 3, icone = "🎁", texte = "CADEAU DU JOUR", couleur = Color3.fromRGB(150, 104, 30),
+	sousTitre = "Prends-le avant minuit"})
 railCadeau.visible(false)
 local cadeau = railCadeau.bouton
 local puce = RailHUD.puce({nom = "Boost", ordre = 5, couleur = Color3.fromRGB(140, 220, 255)})

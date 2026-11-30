@@ -27,6 +27,7 @@ local ArmesVoxels = require(Partage:WaitForChild("ArmesVoxels"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
+local Gloire = require(script.Parent:WaitForChild("StyleGloire")) -- style « Gloire des mineurs » (bouton du sac)
 local evEtat = ReplicatedStorage:WaitForChild("SacEtat") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("SacAction") :: RemoteFunction
 
@@ -230,9 +231,12 @@ TweenService:Create(haloHud, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.Easi
 	{BackgroundTransparency = 0.95, Size = UDim2.fromScale(1.45, 1.45)}):Play()
 local boutonSac = creer("TextButton", {Name = "Bouton", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1),
 	BackgroundColor3 = FOND, BackgroundTransparency = 0.12, ZIndex = 2, Parent = socle},
-	{coin(0.5), filet(0.35, T.Or, 2), relief(1.5, 0.7)})
-creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.84),
-	BackgroundTransparency = 1, Parent = boutonSac}, {coin(0.5), filet(0.82)})
+	{coin(0.5), relief(1.5, 0.7)})
+-- style « Gloire des mineurs » : cercle doré biseauté, filet sombre intérieur, cristal au sommet (StyleGloire)
+Gloire.cadreOr(boutonSac, 3)
+creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.9),
+	BackgroundTransparency = 1, Parent = boutonSac}, {coin(0.5), filet(0.25, Gloire.ENCRE, 1.5)})
+Gloire.cristal(socle, UDim2.fromScale(0.5, 0), 11).ZIndex = 9
 local foyer = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromScale(0.62, 0.62),
 	BackgroundColor3 = T.Braise, BackgroundTransparency = 0.8, Parent = boutonSac}, {coin(0.5)})
 creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.fromScale(0.46, 0.08),
@@ -243,7 +247,7 @@ local pivotBourse = creer("Frame", {Name = "Pivot", AnchorPoint = Vector2.new(0.
 local vpBourse = Icones.bourse(pivotBourse, {vitesse = 0, angle = 0.4, hauteur = 0.32, marge = 0.7})
 vpBourse.Position, vpBourse.Size, vpBourse.ZIndex = UDim2.fromScale(0, 0.5), UDim2.fromScale(1, 0.5), 3
 vpBourse.Ambient = Color3.fromRGB(150, 122, 100)
-local etiquetteSac = texte({Text = "SAC", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(0.5, 0),
+local etiquetteSac = texte({Text = "SAC", Font = Enum.Font.GothamBlack, TextColor3 = Gloire.TITRE, AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.fromScale(0.5, 1.02), Size = UDim2.fromScale(1, 0.24), ZIndex = 4, Parent = socle}, 15)
 creer("UIStroke", {Thickness = 1.5, Color = NOIR, Transparency = 0.35, Parent = etiquetteSac})
 -- Remplissage du sac (capacité limitée, Partage.SacMineur) : « SAC 37/40 », en rouge quand il est plein
@@ -251,14 +255,15 @@ local function majCapaciteSac()
 	local total, capacite = joueur:GetAttribute("SacTotal"), joueur:GetAttribute("SacCapacite")
 	if type(total) == "number" and type(capacite) == "number" then
 		etiquetteSac.Text = string.format("SAC %d/%d", total, capacite)
-		etiquetteSac.TextColor3 = if total >= capacite then Color3.fromRGB(255, 110, 90) else T.Parchemin
+		etiquetteSac.TextColor3 = if total >= capacite then Color3.fromRGB(255, 110, 90) else Gloire.TITRE
 	end
 end
 joueur:GetAttributeChangedSignal("SacTotal"):Connect(majCapaciteSac)
 joueur:GetAttributeChangedSignal("SacCapacite"):Connect(majCapaciteSac)
 majCapaciteSac()
 local toucheSac = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.1, 0.12), Size = UDim2.fromScale(0.3, 0.3),
-	BackgroundColor3 = CREUX, BackgroundTransparency = 0.1, ZIndex = 8, Parent = socle}, {coin(0.3), filet(0.45, T.Or, 1.5)})
+	BackgroundColor3 = CREUX, BackgroundTransparency = 0.1, ZIndex = 8, Parent = socle}, {coin(0.3)})
+Gloire.cadreOr(toucheSac, 1.5)
 texte({Text = TOUCHE.Name, Font = Enum.Font.GothamBlack, TextColor3 = T.Or, Position = UDim2.fromScale(0.18, 0.18),
 	Size = UDim2.fromScale(0.64, 0.64), ZIndex = 9, Parent = toucheSac}, 16)
 toucheSac.Visible = not UserInputService.TouchEnabled

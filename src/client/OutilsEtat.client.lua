@@ -33,6 +33,11 @@ plaque.Parent = gui
 local coin = Instance.new("UICorner")
 coin.CornerRadius = UDim.new(0.5, 0)
 coin.Parent = plaque
+-- style « Gloire des mineurs » : plaque de bois sombre sertie d'or (taille et place inchangées)
+local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
+plaque.BackgroundColor3 = Gloire.BOIS_SOMBRE
+plaque.BackgroundTransparency = 0.12
+Gloire.cadreOr(plaque, 1.5)
 
 local function morceau(genre: string, nom: string): string?
 	local u = joueur:GetAttribute("Usure" .. genre)

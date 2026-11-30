@@ -23,6 +23,8 @@ local DUREE_AFFICHAGE = 1.6 -- secondes sans coup avant que le médaillon s'éte
 local TAILLE = 0.65 -- échelle de tout l'affichage (1 = taille d'origine)
 local N_CRANS = 18
 local LARGEUR, HAUTEUR = 280, 190
+-- marge sous la jauge : laisse voir la plaque « Pioche 100 % · Épée » (OutilsEtat.client, de 112 à 134 px du bas)
+local BAS = 138
 local CENTRE = Vector2.new(LARGEUR / 2, 78)
 local RAYON_CRANS = 49
 
@@ -52,10 +54,10 @@ local gui = creer("ScreenGui", {Name = "ComboMinage", ResetOnSpawn = false, Disp
 	IgnoreGuiInset = true, Parent = joueur:WaitForChild("PlayerGui")})
 
 -- Le groupe s'efface d'un bloc ; les étincelles vivent sur un calque à part (pas rognées par le groupe)
-local groupe = creer("CanvasGroup", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104),
+local groupe = creer("CanvasGroup", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -BAS),
 	Size = UDim2.fromOffset(LARGEUR, HAUTEUR), BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, Parent = gui})
 local echelle = creer("UIScale", {Scale = TAILLE, Parent = groupe})
-local calque = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -104),
+local calque = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -BAS),
 	Size = UDim2.fromOffset(LARGEUR, HAUTEUR), BackgroundTransparency = 1, ZIndex = 20, Parent = gui})
 creer("UIScale", {Scale = TAILLE, Parent = calque})
 

@@ -16,6 +16,7 @@ local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local DecorTaverne = require(script.Parent:WaitForChild("DecorTaverne"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local Logos = require(script.Parent:WaitForChild("LogosGuilde"))
+local Gloire = require(script.Parent:WaitForChild("StyleGloire")) -- style « Gloire des mineurs » (suivi à l'écran)
 local T, creer, coin, trait, texte = UI.T, UI.creer, UI.coin, UI.trait, UI.texte
 
 local joueur = Players.LocalPlayer
@@ -1216,29 +1217,36 @@ end)
 local suivi = creer("ScreenGui", {Name = "SuiviQuetes", ResetOnSpawn = false, DisplayOrder = 4, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = joueur:WaitForChild("PlayerGui")})
 local panneauSuivi = creer("Frame", {Name = "Panneau", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0.28, 0), Size = UDim2.fromOffset(280, 0),
-	AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(34, 24, 18), BackgroundTransparency = 0.1, Visible = false, Parent = suivi},
-	{creer("UICorner", {CornerRadius = UDim.new(0, 10)}), trait(T.OrFonce, 2), UI.degrade(Color3.fromRGB(255, 240, 225), Color3.fromRGB(160, 140, 125)),
+	AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(30, 20, 14), BackgroundTransparency = 0.06, Visible = false, Parent = suivi},
+	{creer("UICorner", {CornerRadius = UDim.new(0, 10)}), UI.degrade(Color3.fromRGB(255, 240, 225), Color3.fromRGB(160, 140, 125)),
 		creer("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}),
 		creer("UIPadding", {PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 9), PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9)}),
 		creer("UIScale", {})})
+-- style « Gloire des mineurs » : cadre doré biseauté et cristaux aux coins du haut (StyleGloire)
+Gloire.cadreOr(panneauSuivi, 3)
 local enteteSuivi = creer("TextButton", {Name = "Entete", LayoutOrder = 0, Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 28),
 	BackgroundTransparency = 1, Parent = panneauSuivi})
+-- (enfants de l'en-tête : hors de la mise en page en liste du panneau)
+Gloire.cristal(enteteSuivi, UDim2.new(0, -9, 0, -7), 11)
+Gloire.cristal(enteteSuivi, UDim2.new(1, 9, 0, -7), 11, Gloire.CRISTAL_VIOLET)
 local sceauSuivi = creer("Frame", {Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, Parent = enteteSuivi})
 Logos.sceau(sceauSuivi, CIRE, "G")
 local titreSuivi = texte({Text = "GUILDE DES MINEURS", Font = Enum.Font.Fantasy, TextXAlignment = Enum.TextXAlignment.Left,
 	Position = UDim2.new(0, 34, 0, 2), Size = UDim2.new(1, -86, 1, -4), Parent = enteteSuivi}, 20)
 UI.dore(titreSuivi, 1.5)
 local compteSuivi = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -24, 0.5, 0), Size = UDim2.fromOffset(22, 18),
-	BackgroundColor3 = Color3.fromRGB(70, 46, 26), Parent = enteteSuivi}, {coin(0.5), trait(T.OrFonce, 1.5)})
+	BackgroundColor3 = Color3.fromRGB(70, 46, 26), Parent = enteteSuivi}, {coin(0.5)})
+Gloire.cadreOr(compteSuivi, 1.5)
 local texteCompteSuivi = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Or, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0, 0.1),
 	Parent = compteSuivi}, 13)
 local flecheSuivi = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(18, 18),
 	BackgroundTransparency = 1, Parent = enteteSuivi})
 Logos.creer("chevron", flecheSuivi, T.Or)
 -- filet doré sous l'en-tête
-creer("Frame", {Name = "Filet", LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = T.Or, BorderSizePixel = 0, Parent = panneauSuivi},
-	{creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2),
+local filetSuivi = creer("Frame", {Name = "Filet", LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = T.Or, BorderSizePixel = 0,
+	Parent = panneauSuivi}, {creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2),
 		NumberSequenceKeypoint.new(1, 1)})})})
+Gloire.cristal(filetSuivi, UDim2.fromScale(0.5, 0.5), 8, Gloire.OR_MOYEN) -- losange au milieu du filet
 local corpsSuivi = creer("Frame", {Name = "Corps", LayoutOrder = 2, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y,
 	BackgroundTransparency = 1, Parent = panneauSuivi}, {creer("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder})})
 -- Invitation quand rien n'est en cours

@@ -11,6 +11,9 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local joueur = Players.LocalPlayer
+-- style « Gloire des mineurs » (30/11) : planche à cadre doré biseauté, cases serties d'or, touches en pièces dorées
+local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
+local OR_LISERE = Gloire.OR_MOYEN -- liseré d'une case au repos (doré au lieu de laiton sombre)
 
 local T = {
 	Bois = Color3.fromRGB(38, 27, 20),
@@ -64,12 +67,13 @@ local ecran = creer("ScreenGui", {Name = "Emplacements", ResetOnSpawn = false, I
 local planche = creer("Frame", {Name = "Planche", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10),
 	Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = T.Bois,
 	BackgroundTransparency = 0.12, Parent = ecran}, {
-	coin(0.18), trait(T.LaitonFonce, 2.5),
+	coin(0.18),
 	creer("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8)}),
 	creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
 		HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}),
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 150, 135))}),
 })
+Gloire.cadreOr(planche, 3)
 local TAILLE = 74
 
 type Slot = {cadre: TextButton, vue: ViewportFrame, nom: TextLabel, touche: TextLabel, lisere: UIStroke, outil: Tool?}
@@ -81,14 +85,17 @@ for i = 1, MAX do
 		coin(0.16),
 		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 240, 220), Color3.fromRGB(150, 130, 115))}),
 	})
-	local lisere = trait(T.LaitonFonce, 2)
+	local lisere = trait(OR_LISERE, 2)
 	lisere.Parent = cadre
+	-- relief du liseré (clair en haut) : garde la teinte animée (doré au repos, couleur de l'outil en main)
+	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(120, 110, 100)), Parent = lisere})
 	local vue = creer("ViewportFrame", {Name = "Apercu", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 1, -18),
 		Position = UDim2.fromOffset(4, 2), Ambient = Color3.fromRGB(170, 160, 150), LightColor = Color3.new(1, 1, 1),
 		LightDirection = Vector3.new(-1, -1, -1), ZIndex = 2, Parent = cadre})
 	local touche = creer("TextLabel", {Name = "Touche", Text = tostring(i), Font = Enum.Font.GothamBlack, TextScaled = true,
 		TextColor3 = T.Bois, BackgroundColor3 = T.Laiton, Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(-5, -5),
-		ZIndex = 4, Parent = cadre}, {coin(0.5), trait(T.LaitonFonce, 1.5)})
+		ZIndex = 4, Parent = cadre}, {coin(0.5), trait(Gloire.OR_SOMBRE, 1.5),
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 160, 120))})})
 	local nom = creer("TextLabel", {Name = "Nom", Text = "", Font = Enum.Font.GothamBold, TextScaled = true,
 		TextColor3 = T.Parchemin, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -6, 0, 13), ZIndex = 3, Parent = cadre}, {
@@ -196,7 +203,7 @@ local function majSlots()
 		local actif = o ~= nil and o == enMain
 		local couleur = o and o:GetAttribute("Lueur")
 		TweenService:Create(s.lisere, TweenInfo.new(0.15), {
-			Color = actif and (typeof(couleur) == "Color3" and couleur:Lerp(T.Laiton, 0.4) or T.Laiton) or T.LaitonFonce,
+			Color = actif and (typeof(couleur) == "Color3" and couleur:Lerp(T.Laiton, 0.4) or T.Laiton) or OR_LISERE,
 			Thickness = actif and 3.5 or 2,
 		}):Play()
 		TweenService:Create(s.cadre, TweenInfo.new(0.15, Enum.EasingStyle.Back), {

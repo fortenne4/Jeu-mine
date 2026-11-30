@@ -12,6 +12,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
+local Gloire = require(script.Parent:WaitForChild("StyleGloire")) -- style « Gloire des mineurs » (cadres dorés, cristaux)
 local creer, coin, trait, texte, T = UI.creer, UI.coin, UI.trait, UI.texte, UI.T
 
 local joueur = Players.LocalPlayer
@@ -58,28 +59,25 @@ for i = 0, 10 do
 	table.insert(grain, ColorSequenceKeypoint.new(i / 10, Color3.fromRGB(v, v * 0.97, v * 0.94)))
 end
 -- Plaque large et haute : la hauteur (≈ largeur / 4) reste bien au-dessus du bouton Sac (centré à 55 % de l'écran)
-local plaque = creer("Frame", {Name = "Plaque", Position = POS_PLAQUE, Size = UDim2.fromScale(0.5, 0), BackgroundColor3 = T.Bois,
-	Parent = gui}, {coin(0.2), trait(Color3.fromRGB(18, 10, 6), 3),
+local plaque = creer("Frame", {Name = "Plaque", Position = POS_PLAQUE, Size = UDim2.fromScale(0.5, 0), BackgroundColor3 = Color3.fromRGB(52, 32, 18),
+	Parent = gui}, {coin(0.2),
 	creer("UIAspectRatioConstraint", {AspectRatio = 5.5, DominantAxis = Enum.DominantAxis.Width}),
 	creer("UISizeConstraint", {MinSize = Vector2.new(440, 80), MaxSize = Vector2.new(1070, 195)}),
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(grain)})})
--- liseré intérieur clair (bois patiné)
-creer("Frame", {Position = UDim2.fromScale(0.012, 0.07), Size = UDim2.fromScale(0.976, 0.86), BackgroundTransparency = 1, Parent = plaque},
-	{coin(0.18), trait(Color3.fromRGB(150, 104, 60), 1.5, 0.55)})
--- rivets côté droit + le long des bords
-for _, p in {Vector2.new(0.985, 0.17), Vector2.new(0.985, 0.83)} do
-	UI.rivet(plaque, UDim2.fromScale(p.X, p.Y), 0.09)
-end
-for i = 1, 4 do
-	UI.rivet(plaque, UDim2.fromScale(0.3 + i * 0.13, 0.055), 0.06)
-	UI.rivet(plaque, UDim2.fromScale(0.3 + i * 0.13, 0.945), 0.06)
-end
+-- cadre doré biseauté + liseré sombre intérieur (épaisseur du cadre)
+Gloire.cadreOr(plaque, 3)
+creer("Frame", {Position = UDim2.fromScale(0.006, 0.04), Size = UDim2.fromScale(0.988, 0.92), BackgroundTransparency = 1, Parent = plaque},
+	{coin(0.18), trait(Gloire.ENCRE, 1.5, 0.15)})
+-- cristaux aux coins droits (à la place des rivets)
+Gloire.cristal(plaque, UDim2.fromScale(0.985, 0.12), 10)
+Gloire.cristal(plaque, UDim2.fromScale(0.985, 0.88), 8, Gloire.CRISTAL_VIOLET)
 
 -- ================= Médaillon : cœur de cristal (PV) =================
 local medaillon = creer("Frame", {Name = "Medaillon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(-0.028, 0.5),
-	Size = UDim2.fromScale(1.12, 1.12), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = T.Fer, ZIndex = 3,
-	Parent = plaque}, {coin(0.5), trait(T.FerSombre, 3),
-	creer("UIGradient", {Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(225, 225, 232), Color3.fromRGB(70, 70, 78))})})
+	Size = UDim2.fromScale(1.12, 1.12), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3,
+	Parent = plaque}, {coin(0.5), trait(Gloire.OR_SOMBRE, 3)})
+Gloire.biseau(medaillon, 45) -- médaillon doré
+Gloire.cristal(medaillon, UDim2.fromScale(0.5, 0.02), 11) -- cristal au sommet
 for i = 0, 5 do
 	local a = math.rad(i * 60 + 30)
 	UI.rivet(medaillon, UDim2.fromScale(0.5 + math.cos(a) * 0.445, 0.5 + math.sin(a) * 0.445), 0.08)
@@ -175,10 +173,11 @@ local function creerBarre(nomBarre: string, libelle: string, pos: UDim2, taille:
 		{coin(0.45)})
 	local lueur = trait(Color3.fromRGB(255, 50, 40), 6, 1)
 	lueur.Parent = halo
-	local cadre = creer("Frame", {Name = nomBarre, Position = pos, Size = taille, BackgroundColor3 = T.Fer, ZIndex = 3, Parent = plaque},
-		{coin(0.45), trait(T.FerSombre, 2),
-			creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(215, 215, 222)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(130, 130, 138)), ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 60, 66))})}),
+	-- sertissage doré de la barre (style « Gloire des mineurs »)
+	local cadre = creer("Frame", {Name = nomBarre, Position = pos, Size = taille, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3, Parent = plaque},
+		{coin(0.45), trait(Gloire.ENCRE, 1.5),
+			creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Gloire.OR_CLAIR),
+				ColorSequenceKeypoint.new(0.5, Gloire.OR_MOYEN), ColorSequenceKeypoint.new(1, Gloire.OR_SOMBRE)})}),
 			creer("UIPadding", {PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3), PaddingTop = UDim.new(0, 3),
 				PaddingBottom = UDim.new(0, 3)})})
 	-- CanvasGroup : les remplissages sont rognés à la forme arrondie
@@ -224,8 +223,9 @@ local echelleTouche = UI.echelle(touche)
 local boutonCourir = creer("TextButton", {Name = "Courir", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
 	BackgroundColor3 = T.Bois, Visible = false, ZIndex = 2, Parent = gui}, {coin(0.5),
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 115))})})
-local traitCourir = trait(T.OrFonce, 3)
+local traitCourir = trait(Color3.new(1, 1, 1), 3)
 traitCourir.Parent = boutonCourir
+Gloire.biseau(traitCourir)
 local iconeCourir = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.1), Size = UDim2.fromScale(0.5, 0.5),
 	BackgroundTransparency = 1, ZIndex = 3, Parent = boutonCourir})
 local lanterneCourir = lanterne(iconeCourir, 3)

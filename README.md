@@ -394,6 +394,23 @@ traverse les vieilles couches de plus en plus vite.
   (1 arrivée, 2 premier minerai, 3 première vente, 4 Silex, 5 entrée dans sa mine, 6 Cuivre, 7 Fer, 8 première grotte) et
   flux de pièces (ventes chez Gaspard, achats de pioches). `ServerStorage.Mesure:Fire(genre, joueur, valeur)` pour en ajouter.
 
+### Nouveau style du rail et jauge de cadence (30/11)
+
+- **Rail du HUD restylé** (`RailHUD.lua`, tailles et places inchangées) : plaque de bois sombre teintée par la couleur du
+  bouton, cadre doré biseauté (UIStroke + dégradé), médaillon rond cerclé d'or pour l'icône, titre doré (Fantasy) et
+  sous-titre clair (« CARNET » / « NIV 3 » : le texte est coupé au « · », sinon `sousTitre` du bouton), cristal bleu en
+  coin, pastille en gemme rouge, barre de progression dorée dans une gouttière. La puce de boost : plaque violette sombre,
+  cadre doré et cristal.
+- **Même style sur tout le HUD** (briques communes : `StyleGloire.lua` → `cadreOr`, `biseau`, `fondOr`, `cristal`, couleurs) :
+  PV / stamina (`Hud.client.lua` : plaque sombre à cadre doré, médaillon doré, barres serties d'or, cristaux à la place
+  des rivets), bouton du sac (`Sac.client.lua` : cercle doré, cristal au sommet, « SAC x/y » doré), suivi de la Guilde
+  (`Quetes.client.lua` : cadre doré, cristaux aux coins, losange sur le filet), barre d'objets (`Emplacements.client.lua` :
+  planche à cadre doré, cases serties d'or), plaque « Pioche 100 % » (`OutilsEtat.client.lua`), bandeau des couches
+  (`CoucheMine.client.lua` : contour doré en relief, cristaux) et bouton REMONTER (`RemonterMine.client.lua`).
+  Aucune taille ni place changée. Les icônes illustrées de la maquette demanderaient des images importées sur Roblox.
+- **Jauge de cadence remontée** (`ComboMinage.client.lua`, `BAS` = 138 au lieu de 104) : elle ne cache plus la plaque
+  « Pioche 100 % · Épée » (`OutilsEtat.client.lua`).
+
 ### Rail repliable et sons de minage (30/11)
 
 - **Rail du HUD repliable** (`RailHUD.lua`) : sur téléphone et tablette (`StyleNain.estMobile`), le rail est replié derrière

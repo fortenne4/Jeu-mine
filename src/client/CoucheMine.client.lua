@@ -33,6 +33,13 @@ local bandeau = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = HO
 	BackgroundColor3 = T.Bois, Visible = false, Parent = gui},
 	{coin(0.16), trait(OMBRE, 3), UI.degrade(T.CarteClaire, T.BoisSombre, 90)})
 local lisere = bandeau:FindFirstChildOfClass("UIStroke") :: UIStroke -- contour, teinté selon la couche
+-- style « Gloire des mineurs » : contour doré en relief (la teinte de la couche reste), cristaux aux coins du haut
+local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
+lisere.Color = Gloire.OR_MOYEN
+lisere.Thickness = 3
+creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(110, 100, 90)), Parent = lisere})
+Gloire.cristal(bandeau, UDim2.fromOffset(0, 0), 12)
+Gloire.cristal(bandeau, UDim2.new(1, 0, 0, 0), 12, Gloire.CRISTAL_VIOLET)
 
 -- pastille « COUCHE n » à la couleur de la roche
 local pastille = creer("Frame", {Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(92, 40), BackgroundColor3 = LISTE[1].couleur,
