@@ -373,6 +373,27 @@ traverse les vieilles couches de plus en plus vite.
 - **Mines privées écartées** (`Disposition.lua`) : 900 studs entre deux colonnes (avant 400), 3 colonnes. Avec le streaming
   (rayon 600), chaque joueur recevait les blocs creusés dans la mine de son voisin.
 
+### Trouvailles, filons dorés, contrats de descente et mesures (30/11, lot 2)
+
+- **Ramassage par rareté** (`Ramassage.client.lua`) : quand un minerai miné arrive au sac (`Donnees.ajouterMinerai`,
+  RemoteEvent `MineraiRecu`, pas pour les récompenses), « +1 Rubis · ÉPIQUE » monte près du viseur à la couleur de la
+  rareté (`PrixMinerais.rarete`, `COULEURS_RARETE`). Épique et plus : carillon ; Légendaire et plus : éclair coloré sur
+  les bords de l'écran.
+- **Annonce au serveur** : un minerai Mythique ou Divin miné s'annonce à tous (RemoteEvent `TrouvailleRare`, au plus une
+  annonce toutes les 30 s par joueur) : bandeau « Léo a trouvé un minerai Divin : NÉANTITE à −320 m ! » et message dans le chat.
+- **Filons dorés** (`FilonsDores.server.lua` / `.client.lua`) : 2 % des nœuds des mines privées sont dorés (attribut `Dore`),
+  scintillent et éclairent la roche ; cassés, ils donnent un minerai de plus (`BonusSerie` + 1 dans `PiocheBraise`) avec
+  « FILON DORÉ ! ×2 ». Ne change pas les chances d'apparition (Noah). Économie : ≈ +2 % de minerais.
+- **Contrats de descente** (`Quetes.lua`, genre `profondeur`) : un contrat du jour peut demander « Descends à −X m dans ta
+  mine privée » (30 m au rang 1 … 280 m au rang 7) ; validé par `RemonterMine.server` (`QueteEvenement` « profondeur »).
+  La liste des contrats change le jour de la mise en ligne (nouveau genre dans le tirage).
+- **Récompenses des contrats recalées** (`Quetes.lua`) : les valeurs des minerais viennent maintenant de `PrixMinerais`
+  (avant : anciens prix Charbon 1 … Or 25). Valeur moyenne d'un minerai 3,06 → 10,9 ; forge et wagonnet suivent la même
+  hausse (×3,6). Exemples : rang 1 « Mine 18 charbons » 165 pièces, rang 4 « Mine 25 bronzes » 545.
+- **Mesures** (`Mesures.server.lua`, jeu publié seulement) : entonnoir de découverte dans Creator Hub › Analytics
+  (1 arrivée, 2 premier minerai, 3 première vente, 4 Silex, 5 entrée dans sa mine, 6 Cuivre, 7 Fer, 8 première grotte) et
+  flux de pièces (ventes chez Gaspard, achats de pioches). `ServerStorage.Mesure:Fire(genre, joueur, valeur)` pour en ajouter.
+
 ### Rail repliable et sons de minage (30/11)
 
 - **Rail du HUD repliable** (`RailHUD.lua`) : sur téléphone et tablette (`StyleNain.estMobile`), le rail est replié derrière

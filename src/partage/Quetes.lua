@@ -11,10 +11,11 @@
 --   equiper : porter un objet du type indiqué dans le sac
 --   pecher  : total des prises déjà inscrites au carnet
 --   sortie  : rentrer vivant par la sortie de la grotte à la profondeur indiquée
+--   profondeur : descendre dans sa mine privée jusqu'à la profondeur indiquée (cible, en mètres ; contrats du jour)
 --
--- Équilibrage : un minerai rapporte en moyenne ~3 pièces (Charbon 1, Bronze 3, Fer 6, Or 15 depuis la refonte ;
--- chances 60/25/12/3 %). Les récompenses valent environ la moitié de ce que le joueur gagne déjà
--- pendant la quête : un vrai bonus, sans rendre le minage inutile.
+-- Équilibrage : les valeurs des minerais viennent de PrixMinerais (prix de vente actuels : Charbon 4, Bronze 10, Fer 25,
+-- Or 100 depuis le 28/11 ; chances 60/25/12/3 % → ≈ 11 pièces par minerai). Les récompenses valent environ la moitié
+-- de ce que le joueur gagne déjà pendant la quête : un vrai bonus, sans rendre le minage inutile.
 
 export type Objectif = {type: string, cible: string?, n: number}
 export type Recompense = {pieces: number, renommee: number}
@@ -39,13 +40,21 @@ Q.PNJ = {
 	Taverne = {nom = "Margot", role = "Aubergiste · Guilde", couleur = Color3.fromRGB(196, 120, 255)},
 }
 
+-- valeur = prix de vente actuel chez Gaspard (PrixMinerais) : les contrats suivent tout changement de prix
+local PRIX = require(script.Parent:WaitForChild("PrixMinerais")).PRIX
 Q.MINERAIS = {
-	Charbon = {nom = "Charbon", pluriel = "charbons", couleur = Color3.fromRGB(150, 150, 160), valeur = 1, chance = 0.60},
-	Bronze = {nom = "Bronze", pluriel = "bronzes", couleur = Color3.fromRGB(230, 130, 60), valeur = 3, chance = 0.25},
-	Fer = {nom = "Fer", pluriel = "fers", couleur = Color3.fromRGB(150, 185, 255), valeur = 8, chance = 0.12},
-	Gold = {nom = "Or", pluriel = "ors", couleur = Color3.fromRGB(255, 200, 60), valeur = 25, chance = 0.03},
+	Charbon = {nom = "Charbon", pluriel = "charbons", couleur = Color3.fromRGB(150, 150, 160), valeur = PRIX.Charbon or 4, chance = 0.60},
+	Bronze = {nom = "Bronze", pluriel = "bronzes", couleur = Color3.fromRGB(230, 130, 60), valeur = PRIX.Bronze or 10, chance = 0.25},
+	Fer = {nom = "Fer", pluriel = "fers", couleur = Color3.fromRGB(150, 185, 255), valeur = PRIX.Fer or 25, chance = 0.12},
+	Gold = {nom = "Or", pluriel = "ors", couleur = Color3.fromRGB(255, 200, 60), valeur = PRIX.Gold or 100, chance = 0.03},
 }
-Q.VALEUR_MOYENNE = 3.06 -- pièces par minerai cassé, toutes raretés confondues
+-- pièces par minerai cassé, toutes raretés confondues (≈ 11 avec les prix du 28/11 ; 3,06 avant)
+Q.VALEUR_MOYENNE = 0
+for _, m in Q.MINERAIS do
+	Q.VALEUR_MOYENNE += m.valeur * m.chance
+end
+-- contrats sans minerai (forger, wagonnet) : même hausse que les minerais depuis les anciens prix
+local ECHELLE_PRIX = Q.VALEUR_MOYENNE / 3.06
 
 -- Rangs : la renommée s'obtient en rendant des quêtes. Le bonus s'ajoute aux pièces gagnées en vendant chez Gaspard.
 Q.RANGS = {
@@ -200,6 +209,8 @@ function Q.texteObjectif(o: Objectif): string
 		return string.format("Inscris %d prises au carnet de pêche", o.n)
 	elseif o.type == "sortie" then
 		return "Reviens vivant de la grotte à -" .. tostring(o.cible) .. " m"
+	elseif o.type == "profondeur" then
+		return "Descends à -" .. tostring(o.cible) .. " m dans ta mine privée"
 	end
 	return "?"
 end
@@ -210,8 +221,12 @@ local TITRES = {
 	livrer = {"Livraison à la taverne", "Réserve de la Guilde", "Caisse pour le comptoir"},
 	forger = {"Commande de la garde", "Équiper les recrues"},
 	wagon = {"Inspection des rails", "Tournée des wagonnets"},
+	profondeur = {"Sonder les profondeurs", "Relevé de la galerie", "Plus bas que jamais"},
 }
-local DONNEURS = {miner = {"Vente", "Taverne"}, livrer = {"Taverne", "Vente"}, forger = {"Forge"}, wagon = {"Taverne"}}
+local DONNEURS = {miner = {"Vente", "Taverne"}, livrer = {"Taverne", "Vente"}, forger = {"Forge"}, wagon = {"Taverne"},
+	profondeur = {"Outils", "Taverne"}}
+-- Contrat de descente : profondeur demandée selon le rang (couche 1 au rang 1 … Magma au rang 7)
+local PROFONDEUR_RANG = {30, 60, 100, 145, 190, 235, 280}
 local RECITS = {
 	miner = {"Un client du comptoir a passé une grosse commande. Descends creuser, la Guilde paiera le reste.",
 		"Les forges du royaume tournent à plein régime. Il leur faut du minerai, et vite !"},
@@ -221,6 +236,8 @@ local RECITS = {
 		"Les nouvelles recrues partent en patrouille sans rien sur le dos. Forge-leur quelque chose !"},
 	wagon = {"Des grincements inquiétants dans le tunnel... Fais quelques trajets pour vérifier les rails.",
 		"Le wagonnet doit rouler chaque jour, sinon les roues rouillent. Va faire un tour en bas !"},
+	profondeur = {"La Guilde veut savoir ce que cache la roche plus bas. Creuse ta mine jusque-là et reviens raconter.",
+		"Une nouvelle pioche, ça se rode en descendant ! Fonce jusqu'à cette profondeur sans t'arrêter."},
 }
 
 function Q.genererContrats(jour: number, userId: number, rang: number): {Quete}
@@ -233,7 +250,7 @@ function Q.genererContrats(jour: number, userId: number, rang: number): {Quete}
 		table.insert(minerais, "Gold")
 	end
 	local echelle = 1 + (rang - 1) * 0.45 -- les contrats grandissent avec le rang
-	local genres = {"miner", "miner", "livrer", "forger", "wagon"}
+	local genres = {"miner", "miner", "livrer", "forger", "wagon", "profondeur", "profondeur"}
 	local liste, deja = {}, {}
 	local essais = 0
 	while #liste < Q.NB_CONTRATS and essais < 50 do
@@ -258,10 +275,15 @@ function Q.genererContrats(jour: number, userId: number, rang: number): {Quete}
 			pieces = n * m.valeur * 2.5 + (n / m.chance) * Q.VALEUR_MOYENNE * 0.3
 		elseif genre == "forger" then
 			n = if rang >= 3 then 2 else 1
-			pieces = 60 * n * echelle
+			pieces = 60 * n * echelle * ECHELLE_PRIX
 		elseif genre == "wagon" then
 			n = 2 + math.floor(rang / 3)
-			pieces = 25 * n * echelle
+			pieces = 25 * n * echelle * ECHELLE_PRIX
+		elseif genre == "profondeur" then
+			-- redescendre dans sa mine privée (le cœur du jeu) : atteinte une fois pendant le contrat (RemonterMine.server)
+			local m = PROFONDEUR_RANG[math.clamp(rang, 1, #PROFONDEUR_RANG)]
+			cible, n = tostring(m), 1
+			pieces = (40 + m) * echelle
 		end
 		local cle = genre .. (cible or "")
 		if deja[cle] then

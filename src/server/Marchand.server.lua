@@ -92,6 +92,8 @@ local function encaisser(joueur: Player, p: Donnees.Profil, pieces: IntValue, id
 		+ (if joueur:GetAttribute("PassVIP") == true then 20 else 0) -- passe Robux « Mineur VIP »
 	local gain = math.floor(prix * n * (1 + bonus / 100) * Boosts.mult(joueur, "vente"))
 	pieces.Value += gain
+	local mesure = game:GetService("ServerStorage"):FindFirstChild("Mesure") -- statistiques (Mesures.server.lua)
+	if mesure and mesure:IsA("BindableEvent") then mesure:Fire("vente", joueur, gain) end
 	return gain
 end
 

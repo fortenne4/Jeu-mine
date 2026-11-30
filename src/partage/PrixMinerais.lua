@@ -40,6 +40,25 @@ PrixMinerais.PRIX = {
 	Neantite = 320,
 } :: {[string]: number}
 
+-- Paliers de rareté dans l'ordre, et leur couleur (message de ramassage, annonces : Ramassage.client)
+PrixMinerais.ORDRE_RARETE = {"Commun", "Peu commun", "Rare", "Épique", "Légendaire", "Mythique", "Divin"}
+PrixMinerais.COULEURS_RARETE = {
+	Commun = Color3.fromRGB(196, 198, 206),
+	["Peu commun"] = Color3.fromRGB(120, 220, 110),
+	Rare = Color3.fromRGB(90, 160, 255),
+	["Épique"] = Color3.fromRGB(190, 110, 255),
+	["Légendaire"] = Color3.fromRGB(255, 184, 48),
+	Mythique = Color3.fromRGB(255, 80, 100),
+	Divin = Color3.fromRGB(255, 240, 150),
+} :: {[string]: Color3}
+
+-- Rareté d'un minerai : nom, rang (1 = Commun … 7 = Divin), couleur
+function PrixMinerais.rarete(id: any): (string, number, Color3)
+	local nom = (type(id) == "string" and PrixMinerais.RARETE[id]) or "Commun"
+	local rang = table.find(PrixMinerais.ORDRE_RARETE, nom) or 1
+	return nom, rang, PrixMinerais.COULEURS_RARETE[nom] or Color3.new(1, 1, 1)
+end
+
 -- Prix unitaire d'un minerai (nil si inconnu)
 function PrixMinerais.get(id: any): number?
 	if type(id) ~= "string" then

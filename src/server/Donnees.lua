@@ -536,6 +536,27 @@ function Donnees.publierSac(joueur: Player)
 	joueur:SetAttribute("PiocheSuivante", if suivante then suivante.id else nil)
 end
 
+-- Minerai miné qui arrive au sac : message de ramassage chez le mineur (« +2 Rubis · ÉPIQUE », Ramassage.client) ;
+-- Mythique et Divin : annonce à tout le serveur (au plus une toutes les ANNONCE_ATTENTE s par joueur).
+local ANNONCE_ATTENTE = 30
+local mineraiRecu = Instance.new("RemoteEvent")
+mineraiRecu.Name = "MineraiRecu"
+mineraiRecu.Parent = ReplicatedStorage
+local trouvailleRare = Instance.new("RemoteEvent")
+trouvailleRare.Name = "TrouvailleRare"
+trouvailleRare.Parent = ReplicatedStorage
+local derniereAnnonce: {[Player]: number} = {}
+Players.PlayerRemoving:Connect(function(joueur) derniereAnnonce[joueur] = nil end)
+
+local function annoncerMinerai(joueur: Player, id: string, n: number)
+	mineraiRecu:FireClient(joueur, id, n)
+	local _, rang = PrixMinerais.rarete(id)
+	if rang >= 6 and os.clock() - (derniereAnnonce[joueur] or -math.huge) >= ANNONCE_ATTENTE then
+		derniereAnnonce[joueur] = os.clock()
+		trouvailleRare:FireAllClients(joueur.DisplayName, id, joueur:GetAttribute("ProfondeurMine"))
+	end
+end
+
 -- horsLimite : récompense (coffre, boss, test Studio) qui peut dépasser la capacité du sac. Sinon (minage), un ajout
 -- est réduit à la place restante ; sac déjà plein → rien n'est ajouté, renvoie false et l'attribut « SacPlein »
 -- (os.clock) prévient le client (SacCapacite.client).
@@ -559,6 +580,9 @@ function Donnees.ajouterMinerai(joueur: Player, id: string, n: number, horsLimit
 	p.minerais[id] = if q > 0 then q else nil
 	Donnees.notifier(joueur)
 	Donnees.publierSac(joueur)
+	if n >= 1 and not horsLimite then
+		annoncerMinerai(joueur, id, math.floor(n))
+	end
 	return true
 end
 

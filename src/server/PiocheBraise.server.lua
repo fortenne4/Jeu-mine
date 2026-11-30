@@ -446,8 +446,10 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			end
 			-- Éclat parfait : cassé d'une seule série, et assez solide pour demander plusieurs coups
 			local eclatParfait = serieIntacte and pvAvant - degats <= 0 and pvMax > degats * (CONFIG.COUPS_MIN_ECLAT - 1)
-			if eclatParfait then
-				minerai:SetAttribute("BonusSerie", CONFIG.BONUS_ECLAT) -- lu par Minerais.server (récompense)
+			-- bonus lu par Minerais.server (récompense) : éclat parfait, et +1 pour un filon doré (FilonsDores.server)
+			local dore = minerai:GetAttribute("Dore") == true
+			if eclatParfait or dore then
+				minerai:SetAttribute("BonusSerie", (if eclatParfait then CONFIG.BONUS_ECLAT else 0) + (if dore then 1 else 0))
 			end
 			local position = minerai.Position
 			melangeIci(position, SonsMinage.recette(if MINERAIS_METAL[minerai:GetAttribute("Type")] then SonsMinage.COUP_METAL
@@ -459,6 +461,8 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				melangeIci(position, SonsMinage.recette(SonsMinage.ECLAT_MINERAI))
 				-- le minerai part dans le sac : petit « bloop » joué chez le mineur seulement (ComboMinage.client)
 				if joueur then comboEvent:FireClient(joueur, "ramasse") end
+				-- filon doré : « FILON DORÉ ! ×2 » (Ramassage.client)
+				if joueur and dore then comboEvent:FireClient(joueur, "dore") end
 			end
 			if casse then mineraiSerie = nil end
 			if joueur then

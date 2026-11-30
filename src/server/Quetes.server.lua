@@ -461,6 +461,22 @@ evenementQuete.Event:Connect(function(genre: string, joueur: Player, cible: any)
 	end
 	if genre == "forger" or genre == "wagon" or genre == "sortie" then
 		avancer(joueur, genre, if type(cible) == "string" then cible else nil, 1)
+	elseif genre == "profondeur" and type(cible) == "number" then
+		-- profondeur atteinte dans sa mine privée (RemonterMine.server) : valide les contrats « descendre à X m » (X ≤ cible)
+		local q = joueur:GetAttribute("DonneesChargees") and quetes(joueur)
+		if q then
+			local change = false
+			for _, c in enCours(q) do
+				for i, o in c.def.objectifs do
+					if o.type == "profondeur" and cible >= (tonumber(o.cible) or math.huge) and entier(c.prog[i], 1e6) < o.n then
+						c.prog[i] = o.n
+						change = true
+						envoyer(joueur, {type = "objectif", texte = Q.texteObjectif(o)})
+					end
+				end
+			end
+			if change then envoyer(joueur) end
+		end
 	elseif genre == "pioche" then
 		envoyer(joueur) -- l'objectif « pioche » se lit sur le profil
 	end

@@ -72,7 +72,7 @@ end)
 -- fois par mètre, rien à farmer. Chrono : temps entre le départ de la galerie et l'arrivée dans chaque couche,
 -- meilleur temps sauvegardé (Donnees.faits.chrono<couche>) ; envoyé au client (« ChronoMine ») qui l'affiche.
 local XP_PAR_METRE = 1
-local descente: {[Player]: {t0: number, couche: number}} = {}
+local descente: {[Player]: {t0: number, couche: number, max: number}} = {}
 local xpEnAttente: {[Player]: number} = {}
 
 local chronoEvent = Instance.new("RemoteEvent")
@@ -108,8 +108,14 @@ local function suivreRecord(joueur: Player, metres: number?, couche: number?)
 		return
 	end
 	if not d then
-		descente[joueur] = {t0 = os.clock(), couche = couche or 1}
+		descente[joueur] = {t0 = os.clock(), couche = couche or 1, max = 0}
 		return
+	end
+	-- contrats de la Guilde « descends à X m » (Quetes.server) : prévenus tous les 5 m gagnés pendant la descente
+	if metres >= d.max + 5 then
+		d.max = metres
+		local quete = ServerStorage:FindFirstChild("QueteEvenement")
+		if quete and quete:IsA("BindableEvent") then quete:Fire("profondeur", joueur, metres) end
 	end
 	if couche and couche > d.couche then
 		d.couche = couche

@@ -454,6 +454,8 @@ function LogosGuilde.objectif(typeObjectif: string, cible: string?): (string, Co
 		return "poisson", nil
 	elseif typeObjectif == "sortie" then
 		return "sortie", nil
+	elseif typeObjectif == "profondeur" then
+		return "pioche", Color3.fromRGB(150, 185, 255) -- contrat de descente dans la mine privée
 	end
 	return "parchemin", nil
 end
