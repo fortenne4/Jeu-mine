@@ -402,14 +402,36 @@ traverse les vieilles couches de plus en plus vite.
   coin, pastille en gemme rouge, barre de progression dorée dans une gouttière. La puce de boost : plaque violette sombre,
   cadre doré et cristal.
 - **Même style sur tout le HUD** (briques communes : `StyleGloire.lua` → `cadreOr`, `biseau`, `fondOr`, `cristal`, couleurs) :
-  PV / stamina (`Hud.client.lua` : plaque sombre à cadre doré, médaillon doré, barres serties d'or, cristaux à la place
-  des rivets), bouton du sac (`Sac.client.lua` : cercle doré, cristal au sommet, « SAC x/y » doré), suivi de la Guilde
+  PV / stamina (`Hud.client.lua`, remplacé depuis par le HUD de la maquette, voir plus bas), bouton du sac (`Sac.client.lua` : cercle doré, cristal au sommet, « SAC x/y » doré), suivi de la Guilde
   (`Quetes.client.lua` : cadre doré, cristaux aux coins, losange sur le filet), barre d'objets (`Emplacements.client.lua` :
   planche à cadre doré, cases serties d'or), plaque « Pioche 100 % » (`OutilsEtat.client.lua`), bandeau des couches
   (`CoucheMine.client.lua` : contour doré en relief, cristaux) et bouton REMONTER (`RemonterMine.client.lua`).
   Aucune taille ni place changée. Les icônes illustrées de la maquette demanderaient des images importées sur Roblox.
 - **Jauge de cadence remontée** (`ComboMinage.client.lua`, `BAS` = 138 au lieu de 104) : elle ne cache plus la plaque
   « Pioche 100 % · Épée » (`OutilsEtat.client.lua`).
+
+### HUD des PV et de la stamina (maquette `previews/interface/maquette-barres-vie.png`)
+
+- `Hud.client.lua` reproduit la maquette, tout en Frames / UIGradient / UIStroke / UICorner (aucune image importée) :
+  grand anneau doré fin avec deux éclats dorés à 4 branches au cœur orange (qui scintille), petites pointes sur le
+  cercle ; longue barre de PV rouge « verre » (reflet clair en haut, sombre en bas, bouts arrondis) dans un cadre doré
+  à pointe effilée ; dessous, la stamina bleue (≈ 2/3 de la longueur). Valeurs chiffrées discrètes à droite des barres.
+- **Portrait** dans l'anneau (« photo de profil » du mineur) : le perso n'est pas un avatar classique (rig R15 invisible +
+  MeshParts de `TenueMineur3D` soudées dessus, cf. `TenueMineur3D.lua`). Le portrait copie donc toutes les pièces VISIBLES
+  autour de la tête et des épaules (skin 3D, casque de base, `ArmureCasque`, `ArmurePlastron`…), sauf pioches / outils,
+  dans des ViewportFrames découpés en rond par 18 tranches horizontales (pas de CanvasGroup : rendu noir), de face ; le recul suit la hauteur tête + casque (rien de coupé en haut).
+  Éclairage fort et chaud + lueur claire derrière la tête ; le métal passe en plastique lisse (sinon noir en Viewport).
+  Reconstruit au respawn et quand une armure change ; grisé à la mort. Repli (et `warn` « [Hud] portrait : … » dans
+  l'Output) : vignette Roblox du joueur.
+- Habillage : anneau d'or poli dont le reflet tourne, double filet doré, rubis haut / bas, aura chaude qui respire, ombre
+  portée ; éclats avec rayons diagonaux et reflet en croix ; barres avec arête lumineuse, reflet de verre, bande de
+  lumière qui balaie le remplissage, front lumineux au bout ; braises qui montent des éclats et gerbe rouge à chaque coup.
+- Animations : remplissage lissé, barre or pâle « dégâts récents » qui rattrape après 0,45 s, flash blanc sur la barre,
+  portrait qui rougit et anneau qui sursaute à chaque coup ; sous 25 % de PV, lueur rouge pulsée autour de la barre et
+  des éclats. Stamina : lueur bleue pendant la course, « ÉPUISÉ » en gris clignotant. La touche Maj / L3 suit la
+  pointe de la stamina (cachée sur mobile, où le bouton « Courir » reste).
+- Taille : 68 % de la largeur de l'écran (80 % sous 900 px), HUD très allongé (barre de PV ≈ 76 % de sa longueur).
+  Portrait : personnage éclairé en lumière blanche, SurfaceAppearance remplacées par leur texture couleur, sur fond noir.
 
 ### Rail repliable et sons de minage (30/11)
 
@@ -471,6 +493,7 @@ traverse les vieilles couches de plus en plus vite.
 - Client (`Carnet.client.lua`) : bouton « CARNET · NIV n » sous le bouton du sac (barre d'XP, pastille rouge des récompenses en
   attente) ; le cadeau du jour et la pastille de boost passent dessous (le chat Roblox couvrait le haut à gauche), fenêtre avec les 30 paliers défilants, « Tout récupérer »,
   avis et célébration au passage de niveau. Échap ferme.
+- Habillage (30/11, client seul) : médaillon du niveau à rayons tournants, barre d'XP rivetée à reflet, voie dorée qui brille (bande d'or, reflet qui balaie, étincelles, liseré tournant), rail des niveaux et colonne du niveau en cours éclairée. Logos dessinés en Frames dans `IconesCarnet.lua` (pièce gravée, tas de pièces selon le montant, vente ×2, enclume, cadenas, sceau), minerais en 3D (`IconesObjets`). États prêt (halo qui pulse), verrouillé (voile + cadenas), récupéré (sceau) ; pièces qui volent vers le médaillon à la récupération. Cliquer une carte prête récupère tout, une carte dorée verrouillée propose l'achat.
 - Tests Studio : `game.ServerStorage.CarnetAPI:Invoke("xp", game.Players.TonNom, 500)`, aussi `"premium"` et `"reset"`.
 
 ### Refonte de l'économie (phase 3c : renaissance)

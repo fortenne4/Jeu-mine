@@ -16,6 +16,9 @@ local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local DecorPioches = require(script.Parent:WaitForChild("DecorPioches"))
+local IconesCarnet = require(script.Parent:WaitForChild("IconesCarnet"))
+local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
+local Style = require(script.Parent:WaitForChild("StyleBoutique"))
 local evOuvrir = ReplicatedStorage:WaitForChild("BoutiqueOuvrir") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("BoutiqueAction") :: RemoteFunction
 
@@ -35,6 +38,8 @@ local NOIR = Color3.new(0, 0, 0)
 local gui = creer("ScreenGui", {Name = "BoutiqueLiesel", ResetOnSpawn = false, IgnoreGuiInset = true,
 	DisplayOrder = 10, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = joueur:WaitForChild("PlayerGui")})
+-- Polices du carnet : LuckiestGuy (titres, prix, boutons) et FredokaOne (texte), y compris pour ce qui s'ajoute ensuite
+Style.polices(gui)
 
 local F = UI.fenetre(gui, {nom = "Liesel", role = "FABRICANTE D'OUTILS · L'ATELIER", service = "Outils", couleur = Color3.fromRGB(120, 200, 255),
 	repliques = {"Une bonne pioche, c'est la moitié du filon !", "Touche pas au tranchant, il est tout frais.",
@@ -44,6 +49,44 @@ local majBourse = UI.bourse(F.droite)
 local message = UI.toast(gui)
 -- Décor du second plan (pioches en contre-jour, minerais, cristaux, rayons, poussière) : propre à cette boutique
 local decor = DecorPioches.creer(F.contenu.Parent :: Frame, boucles)
+
+-- ================= Habillage « Gloire des mineurs » (30/11) =================
+-- Ombre portée, liseré doré autour de l'intérieur, équerres dorées à gemmes, ruban de titre à cheval sur le bord.
+Style.ombreFille(F.racine, 0.03)
+Style.liseret(F.racine, {Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.972, 0.954), ZIndex = 2}, 3, 0.022)
+Style.coins(F.racine, 46, 50)
+do
+	local _, bandeTitre = Style.ruban(F.racine, {Name = "Titre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.012),
+		Size = UDim2.fromScale(0.36, 0.085), ZIndex = 54}, "BOUTIQUE DE PIOCHES", Color3.fromRGB(150, 36, 30), 30)
+	Style.reflet(bandeTitre, boucles, {z = 60, arrondi = 0.22, force = 0.45, duree = 1.2, pause = 3})
+	for _, x in {0.03, 0.97} do
+		StyleGloire.cristal(bandeTitre, UDim2.fromScale(x, 0.5), 12, StyleGloire.CRISTAL).ZIndex = 61
+	end
+end
+-- Bourse : vraie pièce dessinée (IconesCarnet) à la place du disque doré
+do
+	local bourse = F.droite:FindFirstChild("Bourse")
+	for _, d in if bourse then bourse:GetChildren() else {} do
+		if d:IsA("Frame") and d.BackgroundColor3 == T.Or then
+			d.BackgroundTransparency = 1
+			for _, e in d:GetChildren() do
+				if e:IsA("UIStroke") then
+					e.Enabled = false
+				elseif e:IsA("Frame") then
+					e.Visible = false
+				end
+			end
+			IconesCarnet.piece(d).Size = UDim2.fromScale(1.3, 1.3)
+		end
+	end
+	if bourse then
+		local ancien = bourse:FindFirstChildOfClass("UIStroke")
+		if ancien then
+			ancien:Destroy()
+		end
+		StyleGloire.cadreOr(bourse :: Frame, 2.5)
+	end
+end
 
 -- Liste des pioches (à gauche). Pas de UIListLayout : les cartes sont placées à la main (voir « Zoom de survol »)
 -- pour pouvoir écarter les voisines de la carte survolée ; la hauteur défilable est réglée au même endroit.
@@ -82,6 +125,22 @@ for i, t in {0.45, 0.68, 0.86} do
 		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = t, Parent = scene}, {coin(0.5)}))
 end
 UI.ombre(scene, 0.86, 0.62)
+-- Socle lumineux sous la pioche (teinté à la rareté) et vignette sombre sur les bords de la scène
+local socle = Style.socle(scene, 1, boucles, {Position = UDim2.fromScale(0.5, 0.93), Size = UDim2.fromScale(0.62, 0.17)})
+for _, v in {{90, Vector2.new(0, 0), UDim2.fromScale(1, 0.18)}, {-90, Vector2.new(0, 1), UDim2.fromScale(1, 0.14)},
+	{0, Vector2.new(0, 0), UDim2.fromScale(0.16, 1)}, {180, Vector2.new(1, 0), UDim2.fromScale(0.16, 1)}} do
+	creer("Frame", {Name = "Vignette", AnchorPoint = v[2], Position = UDim2.fromScale(v[2].X, v[2].Y), Size = v[3], BackgroundColor3 = NOIR,
+		BorderSizePixel = 0, ZIndex = 1, Parent = scene}, {creer("UIGradient", {Rotation = v[1], Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1)})})})
+end
+-- Cadre doré de la vitrine (hors du CanvasGroup pour que les gemmes des coins dépassent)
+do
+	local vitrine = creer("Frame", {Name = "CadreVitrine", Size = scene.Size, BackgroundTransparency = 1, ZIndex = 6, Parent = fiche}, {coin(0.07)})
+	StyleGloire.cadreOr(vitrine, 3)
+	for _, p in {{0, 0}, {1, 0}, {0, 1}, {1, 1}} do
+		StyleGloire.cristal(vitrine, UDim2.fromScale(p[1], p[2]), 14, if p[2] == 0 then StyleGloire.CRISTAL else StyleGloire.CRISTAL_VIOLET).ZIndex = 7
+	end
+end
 local apercu = Icones.creer(scene)
 apercu.Name, apercu.Active, apercu.ZIndex = "Apercu", true, 2
 local echelleApercu = UI.echelle(apercu)
@@ -128,6 +187,17 @@ local function ligneStat(y: number, libelle: string, format: (number) -> string)
 		BackgroundTransparency = 0.78, ZIndex = 4, Parent = rail}, {coin(0.5)})
 	local barre = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Or, ZIndex = 5, Parent = rail}, {coin(0.5),
 		UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(160, 160, 160))})
+	-- Rail cerclé d'or, reflet qui file sur la barre, graduations gravées
+	local ancienTrait = rail:FindFirstChildOfClass("UIStroke")
+	if ancienTrait then
+		ancienTrait:Destroy()
+	end
+	StyleGloire.cadreOr(rail, 2)
+	Style.reflet(barre, boucles, {z = 6, arrondi = 0.5, force = 0.55, duree = 1.3, pause = 2.6, rotation = 0})
+	for k = 1, 9 do
+		creer("Frame", {Name = "Graduation", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(k / 10, 0.5),
+			Size = UDim2.new(0, 2, 0.55, 0), BackgroundColor3 = NOIR, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 7, Parent = rail})
+	end
 	local s: Stat = {barre = barre, fantome = fantome, ecart = ecart, maj = function() end, cache = false}
 	s.maj = UI.compteur(valeur, function(n)
 		return if s.cache then "???" else format(n)
@@ -152,6 +222,15 @@ local texteComparaison = texte({Font = Enum.Font.GothamBold, TextColor3 = T.Gris
 local principal = UI.boutonPrincipal({Name = "Bouton", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
 	Size = UDim2.fromScale(1, 0.17), ZIndex = 4, Parent = fiche}, boucles)
 local bouton = principal.bouton
+-- Anneau doré biseauté autour du bouton (visible quand on peut agir) et icône dessinée à gauche du texte
+local anneauBouton = creer("Frame", {Name = "AnneauOr", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(1, 8, 1, 8), BackgroundTransparency = 1, ZIndex = 3, Parent = bouton}, {coin(0.24)})
+StyleGloire.cadreOr(anneauBouton, 3)
+local iconeBouton = Style.icone(bouton, {Name = "Icone", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.035, 0.5),
+	Size = UDim2.fromScale(0.16, 0.92), ZIndex = 4})
+-- Fiche : liseré doré intérieur
+-- (la fiche a un UIPadding de 2,5 % / 3,5 % de chaque côté : 1/0,95 et 1/0,93 ramènent le liseré au bord)
+Style.liseret(fiche, {Size = UDim2.new(1 / 0.95, -8, 1 / 0.93, -8), ZIndex = 3}, 2, 0.04)
 
 -- ================= Rotation de l'aperçu (glisser) =================
 local glisse: Vector3? = nil
@@ -187,9 +266,12 @@ local selection = Pioches.DEPART
 local positionLiesel: Vector3? = nil
 local enAttente = false
 type Carte = {bouton: TextButton, statut: TextLabel, pastille: Frame, lueur: Frame, nom: TextLabel, rarete: TextLabel, bande: Frame, fond: Frame,
-	vignette: ViewportFrame, trait: UIStroke, echelle: UIScale, rang: number, cibleY: number?, cibleS: number?}
+	vignette: ViewportFrame, trait: UIStroke, echelle: UIScale, rang: number, cibleY: number?, cibleS: number?,
+	icone: Style.Emplacement, gemme: Frame, socle: Frame}
 local cartes: {[string]: Carte} = {}
 local ordreCartes: {Carte} = {}
+-- Un seul reflet qui balaie la carte choisie (déplacé d'une carte à l'autre, jamais recréé)
+local refletCarte = Style.reflet(nil :: any, boucles, {z = 7, arrondi = 0.2, force = 0.32, duree = 1, pause = 2.2})
 local focus: string? = nil -- carte survolée / touchée / sélectionnée à la manette (zoom)
 local enDevoilement: {[string]: boolean} = {}
 
@@ -244,27 +326,38 @@ local function revelee(id: string): boolean
 	return r ~= nil and Pioches.LISTE[r].id == id
 end
 
-type EtatBouton = {texte: string, couleur: Color3, actif: boolean, action: string?}
+-- icone : dessin IconesCarnet affiché à gauche du texte (pièce, cadenas, coche, gemme) ; plus aucun emoji ni glyphe
+type EtatBouton = {texte: string, couleur: Color3, actif: boolean, action: string?, icone: string?}
 local function etatBouton(def: Pioches.Pioche): EtatBouton
 	if etat.equipee == def.id then
-		return {texte = "✔ ÉQUIPÉE", couleur = T.Gris, actif = false}
+		return {texte = "ÉQUIPÉE", couleur = T.Gris, actif = false, icone = "coche"}
 	elseif etat.possedees[def.id] then
-		return {texte = "⚒ ÉQUIPER", couleur = Color3.fromRGB(70, 140, 220), actif = true, action = "equiper"}
+		return {texte = "ÉQUIPER", couleur = Color3.fromRGB(70, 140, 220), actif = true, action = "equiper"}
 	end
 	local avant = Pioches.precedente(def.id)
 	if not revelee(def.id) then
-		return {texte = "🔒 PIOCHE INCONNUE", couleur = Color3.fromRGB(46, 40, 38), actif = false}
+		return {texte = "PIOCHE INCONNUE", couleur = Color3.fromRGB(46, 40, 38), actif = false, icone = "cadenas"}
 	elseif avant and not etat.possedees[avant.id] then
-		return {texte = "🔒 D'ABORD : " .. string.upper(avant.nom), couleur = Color3.fromRGB(90, 80, 72), actif = false}
+		return {texte = "D'ABORD : " .. string.upper(avant.nom), couleur = Color3.fromRGB(90, 80, 72), actif = false, icone = "cadenas"}
 	elseif pieces() < def.prix then
-		return {texte = "IL MANQUE " .. milliers(def.prix - pieces()) .. " ◉", couleur = Color3.fromRGB(150, 60, 50), actif = false}
+		return {texte = "IL MANQUE " .. milliers(def.prix - pieces()), couleur = Color3.fromRGB(150, 60, 50), actif = false, icone = "piece"}
 	end
 	local manque = premierManquant(def)
 	if manque then
 		return {texte = "IL MANQUE " .. (manque[2] - manque[3]) .. " " .. string.upper(nomMinerai(manque[1])),
-			couleur = Color3.fromRGB(150, 60, 50), actif = false}
+			couleur = Color3.fromRGB(150, 60, 50), actif = false, icone = "gemme"}
 	end
-	return {texte = "ACHETER · " .. milliers(def.prix) .. " ◉", couleur = T.Vert, actif = true, action = "acheter"}
+	return {texte = "ACHETER · " .. milliers(def.prix), couleur = T.Vert, actif = true, action = "acheter", icone = "piece"}
+end
+
+local function definirBouton(b: EtatBouton)
+	local actif = b.actif and not enAttente
+	principal.definir(if enAttente then "…" else b.texte, b.couleur, actif)
+	local ic = if enAttente then nil else b.icone
+	iconeBouton.montrer(ic)
+	principal.texte.Position = UDim2.fromScale(if ic then 0.57 else 0.5, 0.5)
+	principal.texte.Size = UDim2.fromScale(if ic then 0.76 else 0.9, 0.56)
+	anneauBouton.Visible = actif
 end
 
 local function majStat(s: Stat, valeur: number, equipee: number, max: number, format: string, couleur: Color3, cachee: boolean)
@@ -307,6 +400,7 @@ local function colorerScene(def: Pioches.Pioche, cachee: boolean)
 	for _, h in halos do
 		h.BackgroundColor3 = if cachee then Color3.new(1, 1, 1) else rayon
 	end
+	socle.teinter(if cachee then Color3.fromRGB(150, 190, 255) else (Pioches.RARETES[def.rarete] or T.Or))
 end
 
 local function afficherModele(def: Pioches.Pioche, cachee: boolean)
@@ -346,8 +440,7 @@ local function rafraichirFiche()
 	majStat(statVitesse, 1 / def.recharge, 1 / eq.recharge, VITESSE_MAX, "%.2f", couleurRarete, cachee)
 	Icones.definir(vignetteEquipee, "pioche", eq.id, {vitesse = 0, hauteur = 0.1})
 	texteComparaison.Text = if eq.id == def.id then "C'est ta pioche actuelle" else "Comparée à ta " .. eq.nom
-	local b = etatBouton(def)
-	principal.definir(if enAttente then "…" else b.texte, b.couleur, b.actif and not enAttente)
+	definirBouton(etatBouton(def))
 end
 
 local function rafraichirListe()
@@ -378,27 +471,36 @@ local function rafraichirListe()
 		if v then
 			v.vitesse = if choisie then 0.9 else 0
 		end
-		-- Pastille de statut : verrou, équipée (vert), possédée, ou prix (doré si on peut payer, rouge sinon)
-		local fondPastille, transpPastille = T.Fond3D, 0.25
+		-- Pastille de statut : vrai cadenas, sceau vert (équipée), possédée, ou prix avec vraie pièce (doré si on peut payer, rouge sinon)
+		local fondPastille, transpPastille, ic = T.Fond3D, 0.25, nil :: string?
 		if not vue then
-			c.statut.Text = "🔒"
+			c.statut.Text = "SECRÈTE"
 			c.statut.TextColor3 = T.Gris
-			transpPastille = 1 -- juste le cadenas, sans pastille vide
+			fondPastille, ic = Color3.fromRGB(24, 18, 16), "cadenas"
 		elseif etat.equipee == def.id then
-			c.statut.Text = "✔ ÉQUIPÉE"
+			c.statut.Text = "ÉQUIPÉE"
 			c.statut.TextColor3 = Color3.new(1, 1, 1)
-			fondPastille, transpPastille = Color3.fromRGB(46, 130, 60), 0
+			fondPastille, transpPastille, ic = Color3.fromRGB(46, 130, 60), 0, "coche"
 		elseif etat.possedees[def.id] then
 			c.statut.Text = "POSSÉDÉE"
 			c.statut.TextColor3 = T.Parchemin
 			fondPastille, transpPastille = Color3.fromRGB(60, 90, 140), 0.1
 		else
 			local assez = pieces() >= def.prix
-			c.statut.Text = milliers(def.prix) .. " ◉"
+			c.statut.Text = milliers(def.prix)
 			c.statut.TextColor3 = if assez then T.Or else Color3.fromRGB(255, 130, 110)
-			fondPastille = if assez then Color3.fromRGB(40, 30, 14) else Color3.fromRGB(60, 20, 16)
+			fondPastille, ic = if assez then Color3.fromRGB(40, 30, 14) else Color3.fromRGB(60, 20, 16), "piece"
 		end
 		c.pastille.BackgroundColor3, c.pastille.BackgroundTransparency = fondPastille, transpPastille
+		c.icone.montrer(ic)
+		c.statut.Position = UDim2.fromScale(if ic then 0.58 else 0.5, 0.5)
+		c.statut.Size = UDim2.fromScale(if ic then 0.72 else 0.86, 0.74)
+		-- Gemme de rareté et socle du médaillon
+		c.gemme.BackgroundColor3 = if vue then couleurRarete else Color3.fromRGB(70, 60, 56)
+		c.socle.BackgroundColor3 = if vue then couleurRarete else Color3.fromRGB(120, 40, 30)
+		if choisie and refletCarte.Parent ~= c.bouton then
+			refletCarte.Parent = c.bouton
+		end
 	end
 end
 
@@ -538,6 +640,18 @@ for i, def in Pioches.LISTE do
 	local fond = creer("Frame", {Name = "Fond", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.045, 0.5),
 		Size = UDim2.fromScale(0.82, 0.82), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 4, Parent = carte},
 		{coin(0.3), trait(NOIR, 1.5, 0.4), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(60, 50, 50))})
+	-- Médaillon : petit socle lumineux sous la pioche, liseré doré, gemme de rareté sur le coin
+	local socleCarte = creer("Frame", {Name = "Socle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.84),
+		Size = UDim2.fromScale(0.8, 0.2), BackgroundColor3 = T.Or, BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 4, Parent = fond},
+		{coin(0.5), creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(1, 1)})})})
+	local ancienTrait = fond:FindFirstChildOfClass("UIStroke")
+	if ancienTrait then
+		ancienTrait:Destroy()
+	end
+	StyleGloire.cadreOr(fond, 2)
+	local gemme = StyleGloire.cristal(fond, UDim2.fromScale(0.1, 0.1), 11)
+	gemme.ZIndex = 6
 	local vignette = Icones.creer(fond)
 	vignette.ZIndex = 5
 	texte({Text = string.format("N°%02d", i), Font = Enum.Font.GothamBold, TextColor3 = T.Gris, TextXAlignment = Enum.TextXAlignment.Left,
@@ -551,9 +665,13 @@ for i, def in Pioches.LISTE do
 		Size = UDim2.fromScale(0.3, 0.3), BackgroundColor3 = T.Fond3D, BackgroundTransparency = 0.25, ZIndex = 4, Parent = carte},
 		{coin(0.5), trait(NOIR, 1, 0.5)})
 	local statut = texte({Font = Enum.Font.GothamBlack, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.86, 0.74), ZIndex = 5, Parent = pastille}, 14)
+		Size = UDim2.fromScale(0.86, 0.74), ZIndex = 5, Parent = pastille}, 15)
+	creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(20, 10, 4), Transparency = 0.2, Parent = statut})
+	-- Icône dessinée qui déborde à gauche de la pastille (pièce, cadenas, sceau)
+	local iconeStatut = Style.icone(pastille, {Name = "Icone", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.06, 0.5),
+		Size = UDim2.fromScale(1.55, 1.55), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 6})
 	local c: Carte = {bouton = carte, statut = statut, pastille = pastille, lueur = lueur, nom = nom, rarete = rar, bande = bande, fond = fond, vignette = vignette,
-		trait = tr, echelle = echelleCarte, rang = i}
+		trait = tr, echelle = echelleCarte, rang = i, icone = iconeStatut, gemme = gemme, socle = socleCarte}
 	cartes[def.id] = c
 	table.insert(ordreCartes, c)
 	local function entrer()
@@ -690,6 +808,8 @@ bouton.Activated:Connect(function()
 			echelleApercu.Scale = 1.25
 			TweenService:Create(echelleApercu, BOUNCY, {Scale = 1}):Play()
 			pop(F.racine, 0.97)
+			-- Gerbe de pièces qui jaillit de la vitrine (centre de la scène, en échelle de la fiche)
+			Style.pluiePieces(fiche, Vector2.new(0.24, 0.42), if b.action == "acheter" then 26 else 10, 30)
 			if b.action == "acheter" then
 				local r = rangSuivant()
 				local suivante = r and Pioches.LISTE[r]
@@ -812,7 +932,7 @@ local function toucheAffichee(prompt: ProximityPrompt, typeEntree: Enum.Proximit
 	if typeEntree == Enum.ProximityPromptInputType.Gamepad then
 		return (prompt.GamepadKeyCode.Name:gsub("^Button", ""))
 	elseif typeEntree == Enum.ProximityPromptInputType.Touch then
-		return "👆"
+		return "OK"
 	end
 	local s = UserInputService:GetStringForKeyCode(prompt.KeyboardKeyCode)
 	return if s ~= "" then s else prompt.KeyboardKeyCode.Name
@@ -829,16 +949,18 @@ local function montrerInvite(prompt: ProximityPrompt, typeEntree: Enum.Proximity
 		ResetOnSpawn = false, Enabled = not gui.Enabled, Parent = joueur:WaitForChild("PlayerGui")})
 	local carte = creer("TextButton", {Name = "Carte", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Bois, Parent = bb},
-		{coin(0.22), trait(T.Fer, 3), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 140, 130))})
+		{coin(0.22), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 140, 130))})
+	StyleGloire.cadreOr(carte, 3)
 	local echelle = creer("UIScale", {Scale = 0.6, Parent = carte})
 	local touche = creer("Frame", {Name = "Touche", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.04, 0.5),
 		Size = UDim2.fromScale(0.68, 0.68), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = T.Or,
 		Parent = carte}, {coin(0.25), trait(T.OrFonce, 2), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(200, 170, 120))})
-	texte({Text = toucheAffichee(prompt, typeEntree), Font = Enum.Font.GothamBlack, TextColor3 = T.BoisSombre,
+	texte({Text = toucheAffichee(prompt, typeEntree), Font = Style.TITRE, TextColor3 = T.BoisSombre,
 		Position = UDim2.fromScale(0.15, 0.15), Size = UDim2.fromScale(0.7, 0.7), Parent = touche}, 30)
-	texte({Text = prompt.ActionText, Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
+	local action = texte({Text = prompt.ActionText, Font = Style.TITRE, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
 		Position = UDim2.fromScale(0.27, 0.14), Size = UDim2.fromScale(0.68, 0.42), Parent = carte}, 24)
-	texte({Text = prompt.ObjectText, Font = Enum.Font.GothamBold, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Left,
+	creer("UIStroke", {Thickness = 2, Color = Color3.fromRGB(24, 12, 6), Parent = action})
+	texte({Text = prompt.ObjectText, Font = Style.CORPS, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Left,
 		Position = UDim2.fromScale(0.27, 0.58), Size = UDim2.fromScale(0.68, 0.28), Parent = carte}, 16)
 	TweenService:Create(echelle, BOUNCY, {Scale = 1}):Play()
 	carte.MouseEnter:Connect(function()
