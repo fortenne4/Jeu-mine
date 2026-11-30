@@ -1,0 +1,75 @@
+--!strict
+-- Sons de minage (ReplicatedStorage › Partage › SonsMinage) : une seule source pour le jeu (PiocheBraise.server) et le
+-- banc d'écoute de Studio (BancSons.client, dalles dans la plaine des mobs) pour comparer à l'oreille.
+-- Principes (retours du 30/11) :
+--   * base commune « goutte » (Pop Airy), le son le plus apprécié ; chaque couche change la hauteur et ajoute une
+--     petite texture discrète (terre, cailloux, verre, clochettes…) : on reconnaît la couche sans regarder ;
+--   * plus de sons « réalistes » agressifs (métal frappé, béton qui casse) : volumes bas, aigus adoucis ;
+--   * montée de hauteur pendant une série de coups (MONTEE_SERIE) : chaque coup enchaîné sonne un peu plus haut, comme
+--     une gamme qui monte, puis ça retombe à la pause. Petite variation aléatoire pour ne pas sonner robotique.
+-- Sons de la bibliothèque Pro Sound Effects offerte par Roblox (marchent chez tous les collaborateurs).
+-- Une recette = liste de {id, volume, hauteur (PlaybackSpeed), délai en s}.
+
+local SonsMinage = {}
+
+export type Couche = {number}
+
+local POP_1 = 9117841338 -- Pop Airy 1
+local POP_2 = 9117841516 -- Pop Airy 2 (la « goutte d'eau »)
+local TERRE = 9118598279 -- Rock Hit Dirt 14
+local TAS = 9117371986 -- Pile Rocks 7
+local CAILLOUX = 9117273906 -- Pebbles On Wood 5
+local VERRE = 9114595903 -- Glass Clinks 9
+local CARILLON = 9119447936 -- Wind Chimes 1
+local FEE = 9114369623 -- Fairy Dust 1
+local CLOCHETTES = 9119448154 -- Sparkle Bell Tree Wind Chimes 2
+local DING = 9126073026 -- Synth Sparkle Bell Tone Ding
+local PIECE = 1169755927 -- Coin Collect (Everyedit, libre d'utilisation)
+
+-- Bloc de roche cassé, par couche (index de CouchesMine.LISTE)
+SonsMinage.COUCHES = {
+	{nom = "Terre battue", couches = {{POP_2, 0.5, 1.0}, {TERRE, 0.16, 1.15}}},
+	{nom = "Grès", couches = {{POP_2, 0.5, 0.92}, {CAILLOUX, 0.18, 1.1, 0.03}}},
+	{nom = "Roche grise", couches = {{POP_1, 0.5, 0.9}, {TAS, 0.14, 1.25, 0.02}}},
+	{nom = "Basalte", couches = {{POP_1, 0.52, 0.76}, {TERRE, 0.2, 0.8}}},
+	{nom = "Glacier", couches = {{POP_2, 0.45, 1.15}, {VERRE, 0.14, 1.3, 0.03}}},
+	{nom = "Cristaux", couches = {{POP_2, 0.45, 1.25}, {CARILLON, 0.1, 1.4, 0.04}}},
+	{nom = "Magma", couches = {{POP_1, 0.5, 0.66}, {CAILLOUX, 0.16, 0.7, 0.02}}},
+	{nom = "Néant", couches = {{POP_2, 0.45, 0.6}, {FEE, 0.12, 0.8, 0.05}}},
+} :: {{nom: string, couches: {Couche}}}
+
+-- Coup sur un minerai (avant qu'il casse) : « tink » doux pour les métaux, goutte sourde pour les autres
+SonsMinage.COUP_METAL = {{VERRE, 0.3, 0.85}, {POP_1, 0.25, 1.3}} :: {Couche}
+SonsMinage.COUP_PIERRE = {{POP_2, 0.45, 0.85}} :: {Couche}
+-- Roche ou minerai trop dur : coup sourd et grave (avant : métal frappé, trop agressif)
+SonsMinage.TROP_DUR = {{TERRE, 0.35, 0.6}, {POP_1, 0.2, 0.5}} :: {Couche}
+-- Minerai cassé : goutte grave + clochettes + ding + pièce (avant : béton qui casse)
+SonsMinage.ECLAT_MINERAI = {{POP_2, 0.5, 0.8}, {CLOCHETTES, 0.22, 1.1, 0.05}, {DING, 0.26, 1, 0.09}, {PIECE, 0.26, 1.2, 0.13}} :: {Couche}
+-- Gros coup de la surpuissance (8 blocs et plus) : grondement doux, ajouté à la recette de la couche
+SonsMinage.GRONDEMENT = {{POP_1, 0.4, 0.5}, {TAS, 0.16, 0.7, 0.03}} :: {Couche}
+
+SonsMinage.MONTEE_SERIE = 0.025 -- + 2,5 % de hauteur par coup enchaîné…
+SonsMinage.MONTEE_MAX = 0.2 -- … jusqu'à + 20 %
+SonsMinage.VARIATION = 0.04 -- ± 4 % au hasard à chaque coup
+
+-- Recette prête à jouer : ids « rbxassetid:// », hauteur × facteur (série, hasard), volume × gain
+function SonsMinage.recette(couches: {Couche}, hauteur: number?, gain: number?): {{any}}
+	local r = {}
+	for _, c in couches do
+		table.insert(r, {"rbxassetid://" .. c[1], c[2] * (gain or 1), c[3] * (hauteur or 1), c[4] or 0})
+	end
+	return r
+end
+
+-- Facteur de hauteur pour le n-ième coup d'une série (1 = premier coup)
+function SonsMinage.hauteurSerie(serie: number): number
+	local montee = math.min(SonsMinage.MONTEE_MAX, math.max(0, serie - 1) * SonsMinage.MONTEE_SERIE)
+	return (1 + montee) * (1 + (math.random() * 2 - 1) * SonsMinage.VARIATION)
+end
+
+function SonsMinage.couche(index: any): {Couche}
+	local c = SonsMinage.COUCHES[tonumber(index) or 1] or SonsMinage.COUCHES[1]
+	return c.couches
+end
+
+return SonsMinage

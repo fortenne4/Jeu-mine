@@ -132,6 +132,7 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 		pieces.Value -= def.prix
 		sac[def.id] = true
 		equiper(joueur, def.id)
+		Donnees.publierSac(joueur) -- barre « Prochaine pioche » : la suivante change
 		print(string.format("[Boutique] %s achète %s (%d %s)", joueur.Name, def.id, def.prix, CONFIG.MONNAIE))
 		local quete = ServerStorage:FindFirstChild("QueteEvenement") -- Guilde des Mineurs (Quetes.server.lua)
 		if quete and quete:IsA("BindableEvent") then

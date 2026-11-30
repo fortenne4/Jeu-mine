@@ -69,6 +69,12 @@ for i, c in LISTE do
 end
 local repere = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(6, 18),
 	BackgroundColor3 = T.Or, ZIndex = 3, Parent = barre}, {coin(0.5), trait(OMBRE, 1.5)})
+-- record de profondeur (attribut « RecordMine », RemonterMine.server) : trait blanc sur la barre et rappel chiffré
+local repereRecord = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(3, 14),
+	BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 2, Visible = false, Parent = barre}, {trait(OMBRE, 1)})
+local recordTexte = texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = T.Gris, TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(322, 36), Size = UDim2.fromOffset(108, 16), Parent = bandeau}, 12)
+creer("UIStroke", {Thickness = 1.2, Color = OMBRE, Parent = recordTexte})
 
 -- minerais de la couche
 local rangee = creer("Frame", {Position = UDim2.fromOffset(10, 70), Size = UDim2.new(1, -20, 0, 22), BackgroundTransparency = 1,
@@ -84,7 +90,16 @@ creer("UIStroke", {Thickness = 2.5, Color = OMBRE, Parent = annonceHaut})
 local annonceNom = texte({Text = "", Font = Enum.Font.Fantasy, Position = UDim2.fromScale(0, 0.3), Size = UDim2.fromScale(1, 0.7),
 	Parent = annonce}, 64)
 UI.dore(annonceNom, 3)
+-- chrono de la descente jusqu'à cette couche (RemoteEvent « ChronoMine »)
+local annonceChrono = texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, Position = UDim2.fromScale(0, 1),
+	Size = UDim2.new(1, 0, 0, 26), Parent = annonce}, 20)
+creer("UIStroke", {Thickness = 2, Color = OMBRE, Parent = annonceChrono})
 local echelleAnnonce = creer("UIScale", {Scale = 1, Parent = annonce})
+
+-- ===== « Nouveau record ! » =====
+local annonceRecord = texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 140), Size = UDim2.fromOffset(700, 30), Visible = false, Parent = gui}, 24)
+creer("UIStroke", {Thickness = 2.5, Color = OMBRE, Parent = annonceRecord})
 
 -- ===== Avertissement « Pioche trop faible » =====
 local avis = texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = T.Rouge, AnchorPoint = Vector2.new(0.5, 0),
@@ -175,11 +190,22 @@ local function montrer(oui: boolean)
 	end
 end
 
+local function duree(s: number): string
+	if s < 60 then
+		return (string.format("%.1f s", s):gsub("%.", ","))
+	end
+	return string.format("%d min %02d s", s // 60, math.floor(s % 60))
+end
+
+-- dernier chrono reçu (il peut arriver juste avant ou juste après le changement de couche)
+local dernierChrono: {couche: number, texte: string, t: number}? = nil
+
 local jetonAnnonce = 0
 local function annoncer(c: number)
 	jetonAnnonce += 1
 	local jeton = jetonAnnonce
 	local couche = LISTE[c]
+	annonceChrono.Text = if dernierChrono and dernierChrono.couche == c and os.clock() - dernierChrono.t < 3 then dernierChrono.texte else ""
 	annonceNom.Text = string.upper(couche.nom)
 	annonceHaut.Text = string.format("NOUVELLE COUCHE ! · %d", c)
 	annonceHaut.TextColor3 = couche.couleur:Lerp(Color3.new(1, 1, 1), 0.55)
@@ -194,9 +220,36 @@ local function annoncer(c: number)
 	end)
 end
 
+local jetonRecord = 0
+local function annoncerRecord(metres: number)
+	annonceRecord.Text = string.format("NOUVEAU RECORD ! · −%d m", metres)
+	annonceRecord.Visible = true
+	UI.secouer(annonceRecord, 4)
+	UI.jouer("succes")
+	jetonRecord += 1
+	local jeton = jetonRecord
+	task.delay(2.5, function()
+		if jeton == jetonRecord then
+			annonceRecord.Visible = false
+		end
+	end)
+end
+
 local plusProfonde = 0 -- couche la plus profonde atteinte pendant cette visite
+local recordDepart: number? = nil -- record au début de la descente (l'annonce ne sonne qu'une fois par descente)
 local function maj()
 	local c = joueur:GetAttribute("CoucheMine")
+	local record = joueur:GetAttribute("RecordMine")
+	record = if type(record) == "number" then record else 0
+	repereRecord.Visible = record > 0
+	repereRecord.Position = UDim2.fromScale(fraction(record), 0.5)
+	recordTexte.Text = if record > 0 then string.format("record −%d m", record) else ""
+	if type(joueur:GetAttribute("ProfondeurMine")) ~= "number" then
+		recordDepart = record -- sur le sol de la galerie (ou hors de la mine) : nouvelle descente
+	elseif recordDepart and recordDepart > 0 and record > recordDepart then
+		recordDepart = nil
+		annoncerRecord(record)
+	end
 	if type(c) ~= "number" or not LISTE[c] then
 		montrer(false)
 		plusProfonde = 0
@@ -217,6 +270,21 @@ local function maj()
 end
 joueur:GetAttributeChangedSignal("CoucheMine"):Connect(maj)
 joueur:GetAttributeChangedSignal("ProfondeurMine"):Connect(maj)
+joueur:GetAttributeChangedSignal("RecordMine"):Connect(maj)
+
+-- Chrono : « atteinte en 48,2 s · record ! » ou « atteinte en 1 min 02 s (record : 51,0 s) »
+local chronoMine = ReplicatedStorage:WaitForChild("ChronoMine") :: RemoteEvent
+chronoMine.OnClientEvent:Connect(function(c: any, temps: any, ancien: any)
+	if type(c) ~= "number" or type(temps) ~= "number" then return end
+	local t = "atteinte en " .. duree(temps)
+	if type(ancien) == "number" then
+		t ..= if temps < ancien then " · RECORD ! (avant : " .. duree(ancien) .. ")" else " (record : " .. duree(ancien) .. ")"
+	end
+	dernierChrono = {couche = c, texte = t, t = os.clock()}
+	if annonce.Visible and coucheAffichee == c then
+		annonceChrono.Text = t
+	end
+end)
 joueur:GetAttributeChangedSignal("MineraisDecouverts"):Connect(function()
 	if coucheAffichee > 0 then
 		remplirMinerais(coucheAffichee)

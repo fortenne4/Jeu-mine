@@ -63,6 +63,36 @@ CouchesMine.PALIERS_PIOCHES = {
 CouchesMine.COUPS_DUR = 17
 CouchesMine.FACTEUR_DUR = 0.1
 
+-- ===== Surpuissance (MinePrivee.creuser, fiche de Liesel) : une pioche plus forte que la couche creuse plus loin =====
+-- Avance = palier de la pioche − palier de la couche. Par avance : {blocs vers le bas, tranches devant}.
+-- La largeur du trou ne change pas (2) : la descente va plus vite sans multiplier les blocs à créer.
+-- Au plus 2 × 2 × 8 = 32 blocs par coup (MinePrivee.MAX_PAR_COUP = 40) ; pas de dégâts de chute dans le jeu.
+CouchesMine.SURPUISSANCE = {
+	[1] = {2, 2},
+	[2] = {3, 2},
+	[3] = {4, 3},
+	[4] = {6, 3},
+	[5] = {6, 3},
+	[6] = {8, 3}, -- et au-delà
+} :: {[number]: {number}}
+
+local function surpuissance(avance: number): {number}?
+	if avance < 1 then return nil end
+	return CouchesMine.SURPUISSANCE[math.min(avance, #CouchesMine.SURPUISSANCE)]
+end
+
+-- Blocs retirés vers le bas en un coup (1 si la pioche ne domine pas la couche)
+function CouchesMine.profondeurCoup(avance: number): number
+	local s = surpuissance(avance)
+	return if s then s[1] else 1
+end
+
+-- Tranches retirées devant en un coup (1 si la pioche ne domine pas la couche)
+function CouchesMine.tranchesCoup(avance: number): number
+	local s = surpuissance(avance)
+	return if s then s[2] else 1
+end
+
 CouchesMine.PALIERS_MINERAIS = {} :: {[string]: number}
 for _, c in CouchesMine.LISTE do
 	for _, e in c.minerais do

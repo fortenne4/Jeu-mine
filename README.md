@@ -346,6 +346,49 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
 - **Mobs des grottes** (`MobsGrotte.lua`) : quand le joueur est plus haut ou plus bas, hors de vue, ou que le mob bute, il suit
   un chemin calculé par `PathfindingService` (contourne et prend la montée) ; recalcul toutes les 1,2 s, 6 calculs en même temps au plus.
 
+### Surpuissance, record de profondeur et prochaine pioche (30/11)
+
+Le cœur du jeu : on redescend à chaque visite (la mine privée est neuve à chaque fois) et une meilleure pioche
+traverse les vieilles couches de plus en plus vite.
+- **Surpuissance** (`CouchesMine.SURPUISSANCE`, utilisée par `MinePrivee.creuser`) : avance = palier de la pioche − palier
+  de la couche. Vers le bas, un coup retire 2 / 3 / 4 / 6 / 6 / 8 blocs de profondeur (avance 1 à 6 et plus) au lieu de 1
+  (2 dès le Fer) ; devant, 2 ou 3 tranches. La largeur reste 2 × 2 (au plus 32 blocs par coup, limite 40) : c'est la
+  profondeur qui fait descendre vite, pas la largeur, et le nombre de blocs créés par mètre ne change pas. Un coup qui
+  emporte 8 blocs ou plus gronde et secoue l'écran (effet fabriqué chez les clients, `PiocheBraise.server.lua`).
+- **Mesures dans Studio** (descente en ligne droite, nœuds retirés) : Silex jusqu'à 80 m 62 coups ; Fer jusqu'à 130 m
+  49 coups (avant 65) ; Légende jusqu'au Magma (255 m) 51 coups (avant ≈ 128), jusqu'au fond 88 coups (avant ≈ 165).
+  Coût serveur : 1 à 3 ms par coup (avant ≈ 1,2 ms). Économie : la descente ne pèse que quelques % d'une visite (le sac
+  met 7 à 30 min à se remplir), la Légende reste à ≈ 100 h (`outils/SimulationEconomie.ps1`, bloc « Surpuissance »).
+- **Record de profondeur** (`RemonterMine.server.lua`) : attribut `RecordMine`, sauvegardé (`Donnees.faits.recordMine`,
+  `Donnees.noterFait`). Trait blanc sur la barre de profondeur et « record −187 m » dans le bandeau (`CoucheMine.client.lua`) ;
+  annonce « NOUVEAU RECORD ! » une fois par descente quand on dépasse l'ancien. 1 XP de carnet par mètre gagné sur le
+  record (versée par 10), une seule fois par mètre.
+- **Chrono de descente** : temps entre le départ du sol de la galerie et l'arrivée dans chaque couche, affiché sous
+  « NOUVELLE COUCHE ! » (« atteinte en 48,2 s · RECORD ! (avant : 1 min 12 s) »). Meilleur temps sauvegardé
+  (`Donnees.faits.chrono<couche>`), RemoteEvent `ChronoMine`. Pas de récompense : on ne pousse pas à ignorer les minerais.
+- **Barre « Prochaine pioche »** (`ObjectifPioche.client.lua`, en tête du rail du HUD) : barre dorée = pièces, barre pâle =
+  pièces + valeur du sac chez Gaspard (bonus de vente compris). « FER · 62 % », « FER · VENDS TON SAC », « FER · PRÊTE ! »
+  (pastille) ; un clic donne le détail. Attributs serveur `PiocheSuivante` et `SacValeur` (`Donnees.publierSac`, aussi
+  appelé après un achat chez Liesel). `RailHUD.bouton(...).barre(f, f2)` accepte une seconde barre.
+- **Mines privées écartées** (`Disposition.lua`) : 900 studs entre deux colonnes (avant 400), 3 colonnes. Avec le streaming
+  (rayon 600), chaque joueur recevait les blocs creusés dans la mine de son voisin.
+
+### Rail repliable et sons de minage (30/11)
+
+- **Rail du HUD repliable** (`RailHUD.lua`) : sur téléphone et tablette (`StyleNain.estMobile`), le rail est replié derrière
+  un médaillon « MENU » (trois barres dessinées). Restent visibles : le sac, le médaillon et la prochaine pioche
+  (`toujours = true`). Un toucher déplie carnet, boutique, cadeau, vente… ; le rail se replie seul après un choix ou 8 s.
+  Une pastille rouge sur MENU signale qu'un élément caché attend (cadeau, récompenses du carnet). Sur ordinateur, rien ne
+  change (rail déplié, pas de médaillon). Pour tester dans Studio : réduire la fenêtre de jeu sous 520 px de haut.
+- **Sons de minage** (`Partage/SonsMinage.lua`, joués par `PiocheBraise.server.lua`) : chaque couche a sa casse de roche
+  (base « goutte » Pop Airy, hauteur et petite texture propres : terre, cailloux, verre pour le Glacier, clochettes pour
+  les Cristaux…). Les coups enchaînés montent de 2,5 % par coup (jusqu'à +20 %), avec ±4 % de hasard pour ne pas sonner
+  robotique. Sons trop réalistes remplacés : le « Metal Hits » sur les minerais métalliques devient un « tink » doux, le
+  « clang » du trop dur un coup sourd, la roche qui casse sur béton de l'éclat de minerai une goutte grave.
+- **Banc d'écoute** (Studio seulement, plaine des mobs, `BancSons.client.lua`) : nouvelle rangée « EN JEU » derrière les
+  autres, une dalle par couche (série de 6 coups qui montent) et les sons des minerais. Les réglages se changent dans
+  `SonsMinage.lua` (id, volume, hauteur, délai) et s'écoutent aussitôt.
+
 ### Refonte de l'économie (phase 2b)
 
 - **Usure** (`src/server/UsureOutils.lua`) : pioches (sauf celle du Bûcheron) et épées forgées s'usent : 6 000 coups de pioche
@@ -666,8 +709,8 @@ Une brume blanche et une lumière douce sont ajoutées côté client autour de c
 Le centre de l'anneau reste dégagé. Les planches du parvis se rejoignent au niveau du seuil.
 
 La mine privée est construite côté serveur pour ce joueur seul (au premier passage), sur une grille d'emplacements
-loin de la carte et en hauteur (`D.MINES_PRIVEES_*` dans `Disposition.lua`, x ≥ 1400, y = 700, écart 400 en X et 2000
-en Z). Elle est détruite quand le joueur prend la Sortie ou quitte le jeu (moins de pièces répliquées). La galerie
+loin de la carte et en hauteur (`D.MINES_PRIVEES_*` dans `Disposition.lua`, x ≥ 1400, y = 700, écart 900 en X
+sur 3 colonnes et 2000 en Z). Elle est détruite quand le joueur prend la Sortie ou quitte le jeu (moins de pièces répliquées). La galerie
 étayée d'environ 21,33 × 56 studs (torches, rail et petit wagonnet, caisses, pioche plantée, toiles) est creusée dans un
 **massif de roche** de 80 × 348 × 836 blocs de 2 studs. Le massif mesure 160 studs de large, 696 de haut et 1672 de long.
 Le fond se trouve à 676 studs, soit **338 m**, sous la galerie. La descente ouverte au bout de la galerie mesure
@@ -736,8 +779,8 @@ au sac (`MineraiCasse` → `Minerais.server` → `Donnees.ajouterMinerai`) et sa
 **Creuser** : un viseur (rond + point blanc) est toujours affiché au centre de l'écran
 (`src/client/ViseurPioche.client.lua`). À chaque coup, le client envoie le point visé (RemoteEvent `VisePioche`) ;
 le serveur le valide (≤ 8 studs de la tête, 0,35 s, rayon serveur jusqu'au premier bloc touché) et `MinePrivee.creuser` retire, dans SA mine seulement,
-les blocs d'une zone de la taille du joueur (4,5 × 5,5 × 3 studs, 40 blocs max) centrée sur ce point et orientée
-tête → point. Sans visée valide : zone devant, puis devant-bas (inclinée), puis sous les pieds.
+un trou aligné sur la grille : 2 × 3 blocs devant, 2 × 2 vers le bas, plus profond avec la surpuissance (voir
+« Surpuissance, record de profondeur et prochaine pioche »). Sans visée valide : devant, puis sous les pieds.
 
 Le cercle « Sortie » derrière le point d'apparition ramène le joueur devant le tunnel qu'il avait pris.
 

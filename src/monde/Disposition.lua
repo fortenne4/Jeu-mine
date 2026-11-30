@@ -50,9 +50,11 @@ D.CRISTAL_CAVERNE = Vector3.new(-68, -60, -398)
 
 -- Mines privées : une par joueur, sur une grille loin de la carte (hors terrain, hors plaine des mobs x 4700..5300)
 D.MINES_PRIVEES_ORIGINE = Vector3.new(1400, 700, -1200) -- en hauteur : le massif descend de 690 studs (fond vers y = 20)
-D.MINES_PRIVEES_ECART = 400 -- entre deux colonnes (X) ; massif de 160 de large
+-- Écart X > rayon de streaming (600) + largeur du massif (160) : un joueur ne reçoit plus les blocs creusés dans la
+-- mine du voisin (avant : 400, chaque client recevait les mines d'à côté).
+D.MINES_PRIVEES_ECART = 900 -- entre deux colonnes (X) ; massif de 160 de large
 D.MINES_PRIVEES_ECART_Z = 2000 -- entre deux rangées (Z) ; massif de 1672 de long
-D.MINES_PRIVEES_COLONNES = 6 -- x de 1400 à 3400
+D.MINES_PRIVEES_COLONNES = 3 -- x de 1400 à 3200
 
 -- Grottes profondes (expéditions) : une par groupe, grille au sud-ouest, loin de tout (carte x/z ±600,
 -- mines privées x ≥ 1400 / z ≤ -1200, plaine des mobs x 4700..5300). Bloc de 240 × 80 × 240 par grotte.

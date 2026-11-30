@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
 local SacMineur = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SacMineur"))
+local PrixMinerais = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("PrixMinerais"))
 
 local CONFIG = {
 	STORE = "JeuMine",
@@ -524,6 +525,15 @@ function Donnees.publierSac(joueur: Player)
 	joueur:SetAttribute("SacTotal", SacMineur.total(p.minerais))
 	joueur:SetAttribute("SacCapacite", Donnees.capaciteSac(joueur, p))
 	joueur:SetAttribute("SacNiveau", p.sacNiveau)
+	-- Barre « Prochaine pioche » (ObjectifPioche.client) : valeur du sac au prix de base (le client ajoute les bonus de
+	-- vente) et prochaine pioche à acheter chez Liesel (nil quand on a la Légende)
+	local valeur = 0
+	for id, n in p.minerais do
+		valeur += n * (PrixMinerais.get(id) or 0)
+	end
+	joueur:SetAttribute("SacValeur", valeur)
+	local suivante = Pioches.LISTE[Pioches.meilleurRang(p.pioches, p.equipee) + 1]
+	joueur:SetAttribute("PiocheSuivante", if suivante then suivante.id else nil)
 end
 
 -- horsLimite : récompense (coffre, boss, test Studio) qui peut dépasser la capacité du sac. Sinon (minage), un ajout
@@ -629,6 +639,15 @@ function Donnees.marquerFait(joueur: Player, cle: string)
 	local p = Donnees.profil(joueur)
 	if p and #cle <= 24 then
 		p.faits[cle] = os.time()
+		Donnees.notifier(joueur)
+	end
+end
+
+-- Valeur libre sous une clé de « faits » (record de profondeur, chronos de descente : RemonterMine.server)
+function Donnees.noterFait(joueur: Player, cle: string, valeur: number)
+	local p = Donnees.profil(joueur)
+	if p and #cle <= 24 then
+		p.faits[cle] = valeur
 		Donnees.notifier(joueur)
 	end
 end

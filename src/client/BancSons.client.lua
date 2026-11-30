@@ -179,6 +179,39 @@ for i, r in RAMASSAGE do
 	dalle(ORIGINE + Vector3.new(46 + (i - 1) * 8, 0, 12), 6.5, r.couleur, r.couches, r.nom, "ramassage")
 end
 
+-- Rangée « en jeu » (derrière) : les sons utilisés par le jeu (Partage › SonsMinage). Chaque couche joue une série de
+-- 6 coups qui montent (comme en minant sans s'arrêter) ; à droite, les coups sur minerai, le trop dur, l'éclat, le grondement.
+do
+	local SonsMinage = require(game:GetService("ReplicatedStorage"):WaitForChild("Partage"):WaitForChild("SonsMinage"))
+	local function serie(couches: {Couche}): {Couche}
+		local r = {}
+		for k = 0, 5 do
+			local h = 1 + math.min(SonsMinage.MONTEE_MAX, k * SonsMinage.MONTEE_SERIE)
+			for _, c in couches do
+				table.insert(r, {c[1], c[2], c[3] * h, (c[4] or 0) + k * 0.45})
+			end
+		end
+		return r
+	end
+	local Couches = require(game:GetService("ReplicatedStorage"):WaitForChild("Partage"):WaitForChild("CouchesMine"))
+	panneau(ORIGINE + Vector3.new(60, 4, -22), 60, "EN JEU : CASSE DE ROCHE PAR COUCHE (série de 6 coups)  ·  MINERAIS")
+	for i, c in SonsMinage.COUCHES do
+		local def = Couches.LISTE[i]
+		dalle(ORIGINE + Vector3.new((i - 1) * 9.5, 0, -14), 8, if def then def.couleur else Color3.fromRGB(150, 140, 130),
+			serie(c.couches), i .. ". " .. c.nom, "couche (en jeu)")
+	end
+	local AUTRES = {
+		{"Coup minerai métal", SonsMinage.COUP_METAL, Color3.fromRGB(200, 200, 215)},
+		{"Coup minerai pierre", SonsMinage.COUP_PIERRE, Color3.fromRGB(150, 140, 130)},
+		{"Trop dur", SonsMinage.TROP_DUR, Color3.fromRGB(200, 60, 50)},
+		{"Minerai cassé", SonsMinage.ECLAT_MINERAI, Color3.fromRGB(255, 200, 90)},
+		{"Gros coup", SonsMinage.GRONDEMENT, Color3.fromRGB(120, 90, 70)},
+	}
+	for i, a in AUTRES do
+		dalle(ORIGINE + Vector3.new((8 + i - 1) * 9.5, 0, -14), 8, a[3], a[2], a[1], "en jeu")
+	end
+end
+
 -- Rangée du fond : les 4 recettes (grandes dalles)
 for i, r in RECETTES do
 	dalle(ORIGINE + Vector3.new((i - 1) * 9.5, 0, 0), 8, r.couleur, r.couches, r.nom, "recette")

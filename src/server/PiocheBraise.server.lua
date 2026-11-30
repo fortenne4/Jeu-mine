@@ -25,6 +25,7 @@ local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("
 local AurasPioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("AurasPioches"))
 -- Paliers : quelle pioche ouvre quelle couche / quel minerai de la mine privée
 local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CouchesMine"))
+local SonsMinage = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SonsMinage"))
 local AuraPioche = require(script.Parent:WaitForChild("AuraPioche"))
 -- Modèles 3D Blender des pioches
 local PiochesModeles = require(script.Parent:WaitForChild("PiochesModeles"))
@@ -54,20 +55,10 @@ local SONS = {
 	EQUIPER = "rbxassetid://9119742466", -- Sword Draw Clang Unsheathing 1 : on dégaine la pioche
 	-- Sons de la bibliothèque Pro Sound Effects (offerte par Roblox : marchent chez tous les collaborateurs)
 	ELAN = "rbxassetid://9120972444", -- Wood Whoosh Quick Swings 1 : la pioche fend l'air
-	PIERRE = "rbxassetid://9117841516", -- Pop Airy 2 : pierre, charbon, roche de la mine privée
-	METAL = "rbxassetid://9116652350", -- Metal Hits 14 : minerais métalliques
-	ECLAT = "rbxassetid://9118587701", -- Rock Drop On Concrete Breaks 4 : le minerai éclate
+	-- roche, minerais, trop dur, éclat : Partage › SonsMinage (sons par couche, plus doux, montée pendant la série)
 }
--- Minerais qui sonnent comme du métal à l'impact (les autres sonnent comme de la pierre)
+-- Minerais qui sonnent comme du métal à l'impact (« tink » doux de SonsMinage.COUP_METAL)
 local MINERAIS_METAL = {Bronze = true, Fer = true, Gold = true, Argent = true, Orichalque = true}
--- Éclat de tout minerai cassé : « Cloche d'or » + « Pièce légère » (banc d'écoute V7).
--- {id, volume, hauteur, délai en secondes}
-local ECLAT_MINERAI = {
-	{"rbxassetid://9118587698", 0.44, 1, 0}, -- Rock Drop On Concrete Breaks 3 : la roche cède
-	{"rbxassetid://9119448154", 0.3, 1.1, 0.06}, -- Sparkle Bell Tree Wind Chimes 2 : clochettes
-	{"rbxassetid://9126073026", 0.35, 1, 0.1}, -- Synth Sparkle Bell Tone Ding : ding
-	{"rbxassetid://1169755927", 0.3, 1.2, 0.14}, -- Coin Collect (Everyedit, libre d'utilisation) : pièce
-}
 
 -- Endroit du manche tenu par la main (0 = milieu du manche, -2.2 = bout du manche).
 -- -1.0 : la main tient le manche assez haut. Si la pioche est mal orientée, ajuste ici.
@@ -398,9 +389,16 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		if not aTouche and joueur and Donnees.profil(joueur) then
 			-- Dans sa mine privée : la zone de coup retire quelques blocs de roche exposés (0 gain ; les
 			-- nœuds de minerai restent et se cassent comme dans la mine publique)
-			local bloc, resiste, impossible = MinePrivee.creuser(joueur, racine, cible, origine)
+			local bloc, resiste, impossible, nombre = MinePrivee.creuser(joueur, racine, cible, origine)
 			if bloc then
-				sonIci(bloc.Position, SONS.PIERRE, 0.62)
+				-- son propre à la couche, qui monte pendant la série (Partage › SonsMinage)
+				local hauteur = SonsMinage.hauteurSerie(serie)
+				melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.couche(bloc:GetAttribute("Palier")), hauteur))
+				-- Surpuissance : un coup qui emporte beaucoup de roche gronde et secoue (effet fabriqué chez les clients)
+				if (nombre or 0) >= 8 then
+					melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.GRONDEMENT, hauteur, math.min(1.4, 0.6 + nombre / 30)))
+					impact(bloc.Position, math.min(1.4, nombre / 12), COULEUR)
+				end
 				eclats(bloc, COULEUR)
 				bloc:Destroy()
 				UsureOutils.user(joueur, "Pioche")
@@ -408,7 +406,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			end
 			if resiste then
 				-- roche trop dure : « clang » sourd et petite étincelle (rouge = impossible, orange = très lent)
-				sonIci(resiste.Position, SONS.METAL, 0.5, 0.6)
+				melangeIci(resiste.Position, SonsMinage.recette(SonsMinage.TROP_DUR))
 				impact(resiste.Position, 0.3, if impossible then TROP_DUR else DUR)
 				return
 			end
@@ -433,7 +431,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			-- Palier du minerai (attribut serveur, mine privée) : 1 au-dessus = dégâts × FACTEUR_DUR ; 2 et + = rien
 			local ecart = CouchesMine.ecart(minerai:GetAttribute("Palier") or 1, def.id)
 			if ecart >= 2 then
-				sonIci(minerai.Position, SONS.METAL, 0.5, 0.6)
+				melangeIci(minerai.Position, SonsMinage.recette(SonsMinage.TROP_DUR))
 				impact(minerai.Position, 0.3, TROP_DUR)
 				if joueur then MinePrivee.avertir(joueur, "minerai", minerai:GetAttribute("Type")) end
 				mineraiSerie = nil
@@ -452,12 +450,13 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				minerai:SetAttribute("BonusSerie", CONFIG.BONUS_ECLAT) -- lu par Minerais.server (récompense)
 			end
 			local position = minerai.Position
-			sonIci(position, if MINERAIS_METAL[minerai:GetAttribute("Type")] then SONS.METAL else SONS.PIERRE, 0.75)
+			melangeIci(position, SonsMinage.recette(if MINERAIS_METAL[minerai:GetAttribute("Type")] then SonsMinage.COUP_METAL
+				else SonsMinage.COUP_PIERRE, SonsMinage.hauteurSerie(serie)))
 			-- Récompense : MineraiCasse → Minerais.server → Donnees.ajouterMinerai (sac)
 			local casse = frapperMinerai(minerai, joueur, degats, COULEUR)
 			if casse then
-				-- tout minerai cassé : roche + clochettes + ding + pièce (banc d'écoute V7)
-				melangeIci(position, ECLAT_MINERAI)
+				-- tout minerai cassé : goutte grave + clochettes + ding + pièce (Partage › SonsMinage)
+				melangeIci(position, SonsMinage.recette(SonsMinage.ECLAT_MINERAI))
 				-- le minerai part dans le sac : petit « bloop » joué chez le mineur seulement (ComboMinage.client)
 				if joueur then comboEvent:FireClient(joueur, "ramasse") end
 			end

@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local MinePrivee = require(ServerStorage:WaitForChild("Monde"):WaitForChild("MinePrivee"))
+local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local Carnet = require(script.Parent:WaitForChild("Carnet"))
 
 -- Repères locaux de la mine : y = 0 au sol de la galerie. Un bloc de 2 studs = 1 m.
 local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CouchesMine"))
@@ -64,8 +66,68 @@ evenement.OnServerEvent:Connect(function(joueur)
 	joueur:SetAttribute("ProfondeurMine", nil)
 end)
 
+-- ===== Record de profondeur et chrono de descente =====
+-- « RecordMine » (attribut, m) : la plus grande profondeur jamais atteinte, sauvegardée (Donnees.faits.recordMine).
+-- Chaque mètre gagné sur le record rapporte de l'XP de carnet (XP_PAR_METRE, versée par paquets de 10 m) : une seule
+-- fois par mètre, rien à farmer. Chrono : temps entre le départ de la galerie et l'arrivée dans chaque couche,
+-- meilleur temps sauvegardé (Donnees.faits.chrono<couche>) ; envoyé au client (« ChronoMine ») qui l'affiche.
+local XP_PAR_METRE = 1
+local descente: {[Player]: {t0: number, couche: number}} = {}
+local xpEnAttente: {[Player]: number} = {}
+
+local chronoEvent = Instance.new("RemoteEvent")
+chronoEvent.Name = "ChronoMine"
+chronoEvent.Parent = ReplicatedStorage
+
+local function verserXp(joueur: Player, tout: boolean)
+	local xp = xpEnAttente[joueur] or 0
+	if xp >= 10 or (tout and xp > 0) then
+		xpEnAttente[joueur] = 0
+		Carnet.gagner(joueur, xp)
+	end
+end
+
+local function suivreRecord(joueur: Player, metres: number?, couche: number?)
+	if not joueur:GetAttribute("DonneesChargees") then return end
+	local record = joueur:GetAttribute("RecordMine")
+	if record == nil then
+		record = Donnees.fait(joueur, "recordMine") or 0
+		joueur:SetAttribute("RecordMine", record)
+	end
+	if metres and metres > record then
+		xpEnAttente[joueur] = (xpEnAttente[joueur] or 0) + (metres - record) * XP_PAR_METRE
+		joueur:SetAttribute("RecordMine", metres)
+		Donnees.noterFait(joueur, "recordMine", metres)
+		verserXp(joueur, false)
+	end
+	-- une descente commence quand on quitte le sol de la galerie, et finit quand on y revient
+	local d = descente[joueur]
+	if not metres then
+		if d then verserXp(joueur, true) end
+		descente[joueur] = nil
+		return
+	end
+	if not d then
+		descente[joueur] = {t0 = os.clock(), couche = couche or 1}
+		return
+	end
+	if couche and couche > d.couche then
+		d.couche = couche
+		local temps = math.floor((os.clock() - d.t0) * 10 + 0.5) / 10
+		local cle = "chrono" .. couche
+		local ancien = Donnees.fait(joueur, cle)
+		if not ancien or temps < ancien then
+			Donnees.noterFait(joueur, cle, math.floor(temps))
+		end
+		chronoEvent:FireClient(joueur, couche, temps, ancien)
+	end
+end
+
 Players.PlayerRemoving:Connect(function(joueur)
 	derniere[joueur] = nil
+	verserXp(joueur, true)
+	descente[joueur] = nil
+	xpEnAttente[joueur] = nil
 end)
 
 -- Attributs tenus à jour : « ProfondeurMine » (mètres entiers, 1 m = 1 bloc, seulement sous la galerie) pour le
@@ -81,6 +143,7 @@ while true do
 		if joueur:GetAttribute("CoucheMine") ~= couche then
 			joueur:SetAttribute("CoucheMine", couche)
 		end
+		suivreRecord(joueur, valeur, couche)
 	end
 	task.wait(0.3)
 end

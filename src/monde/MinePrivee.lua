@@ -406,6 +406,7 @@ end
 -- dure (retirée seulement si dur), ≥ 2 = case bloquée. Renvoie le premier bloc retiré ; trace reçoit
 -- bloquee (couche la plus dure qui bloque), mur (bloc bloqué visible) et resiste (bloc dur visible).
 local MAX_PAR_COUP = 40
+local SURPUISSANCE = {profondeur = CouchesMine.profondeurCoup, tranches = CouchesMine.tranchesCoup}
 local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur: boolean, trace)
 	local demi = taille / 2
 	local r = demi.Magnitude
@@ -438,7 +439,7 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 			end
 		end
 	end
-	if not visible then return nil end
+	if not visible then return nil, 0 end
 	local premier = nil
 	for _, c in cases do
 		local n = indice(c.X, c.Y, c.Z)
@@ -455,7 +456,7 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 			if dansGrille(i, j, k) and estPleine(mine, i, j, k) then creerBloc(mine, i, j, k) end
 		end
 	end
-	return premier
+	return premier, #cases
 end
 
 -- « Pioche trop faible » : le client (CoucheMine.client) affiche la pioche requise pour cette couche
@@ -477,8 +478,12 @@ game:GetService("Players").PlayerRemoving:Connect(function(joueur) derniersAvis[
 -- Coup de pioche du joueur dans SA mine (serveur autoritaire). Trous alignés sur la grille, assez grands pour passer :
 --   * devant : 2 blocs de large × 3 de haut (6 blocs), à hauteur des pieds quand on vise devant soi ;
 --   * vers le bas (on vise ses pieds) : 2 × 2 blocs, sur 1 bloc de profondeur, 2 avec une pioche de palier ≥ 4 (Fer).
+-- Surpuissance (SURPUISSANCE) : dans une couche plus facile que la pioche (écart = palier pioche − palier couche),
+-- chaque coup va plus loin : jusqu'à 4 blocs vers le bas et 3 tranches devant. La largeur reste 2 (coût réseau :
+-- c'est la profondeur qui fait descendre vite, pas la largeur). Une vieille couche se traverse donc en quelques coups.
 -- Ordre d'essai : la zone visée, puis 1 ou 2 blocs devant, puis sous les pieds.
--- Renvoie le premier bloc retiré (sorti du jeu : l'appelant le détruit après les éclats), ou nil puis le bloc qui
+-- Renvoie le premier bloc retiré (sorti du jeu : l'appelant le détruit après les éclats) et le nombre de blocs retirés
+-- (effets plus forts côté client), ou nil puis le bloc qui
 -- résiste et true s'il est hors de portée de la pioche (écart de palier ≥ 2). Roche dure (écart 1) : elle cède
 -- au bout de CouchesMine.COUPS_DUR coups qui n'ont rien retiré d'autre.
 function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: Vector3?)
@@ -524,7 +529,12 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 		if c == cj or c == cv then return cj, cv end
 		return c, if coordJoueur > centre then c + 1 else c - 1
 	end
-	local profondeur = if palier >= 4 then 2 else 1
+	local profondeurBase = if palier >= 4 then 2 else 1
+	-- écart de palier avec la couche d'une case (≥ 0 : la pioche domine cette couche)
+	local function ecart(i: number, j: number, k: number): number
+		if not dansGrille(i, j, k) then return 0 end
+		return palier - CouchesMine.LISTE[coucheCase(i, j, k)].palier
+	end
 	-- axe principal du regard (le trou devant est droit, jamais en biais)
 	local function axe(d: Vector3): (string, number)
 		if math.abs(d.X) > math.abs(d.Z) then return "X", if d.X > 0 then 1 else -1 end
@@ -533,16 +543,19 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 	local function devant(nom: string, sens: number, tranche: number, j0: number, ci: number?, ck: number?)
 		if nom == "Z" then
 			local a0, a1 = paire(ci or ip, ip, iv, l.X, if ci then centreCase(ci, 1, 1).X else l.X)
-			fenetre(a0, a1, j0, j0 + 2, tranche, tranche)
+			local n = SURPUISSANCE.tranches(ecart(a0, j0, tranche))
+			fenetre(a0, a1, j0, j0 + 2, tranche, tranche + sens * (n - 1))
 		else
 			local a0, a1 = paire(ck or kp, kp, kv, -l.Z, if ck then -centreCase(1, 1, ck).Z else -l.Z)
-			fenetre(tranche, tranche, j0, j0 + 2, a0, a1)
+			local n = SURPUISSANCE.tranches(ecart(tranche, j0, a0))
+			fenetre(tranche, tranche + sens * (n - 1), j0, j0 + 2, a0, a1)
 		end
 	end
 	local function dessous(haut: number, ci: number?, ck: number?)
 		local i0, i1 = paire(ci or ip, ip, iv, l.X, if ci then centreCase(ci, 1, 1).X else l.X)
 		local k0, k1 = paire(ck or kp, kp, kv, -l.Z, if ck then -centreCase(1, 1, ck).Z else -l.Z)
-		fenetre(i0, i1, haut - profondeur + 1, haut, k0, k1)
+		local profondeur = math.max(profondeurBase, SURPUISSANCE.profondeur(ecart(i0, haut, k0)))
+		fenetre(i0, i1, math.max(1, haut - profondeur + 1), haut, k0, k1)
 	end
 	if vise and origine then
 		local a, b = mine.base:PointToObjectSpace(origine), mine.base:PointToObjectSpace(vise)
@@ -568,24 +581,24 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 	local trace = {}
 	local function passe(dur: boolean)
 		for _, boite in boites do
-			local bloc = retirer(mine, boite[1], boite[2], palier, dur, trace)
-			if bloc then return bloc end
+			local bloc, n = retirer(mine, boite[1], boite[2], palier, dur, trace)
+			if bloc then return bloc, n end
 		end
-		return nil
+		return nil, 0
 	end
-	local bloc = passe(false)
+	local bloc, nombre = passe(false)
 	if not bloc and trace.resiste then
 		mine.effort = (mine.effort or 0) + 1
 		if mine.effort < CouchesMine.COUPS_DUR then
 			MinePrivee.avertir(joueur, "dur", mine.effort / CouchesMine.COUPS_DUR)
 			return nil, trace.resiste, false
 		end
-		bloc = passe(true)
+		bloc, nombre = passe(true)
 	end
 	if bloc then
 		if (mine.effort or 0) > 0 then MinePrivee.avertir(joueur, "dur", 1) end
 		mine.effort = 0
-		return bloc
+		return bloc, nil, nil, nombre
 	end
 	if trace.bloquee then
 		MinePrivee.avertir(joueur, "pioche", trace.bloquee)

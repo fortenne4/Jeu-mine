@@ -145,6 +145,49 @@ function Get-Multiplicateur($heuresJour, $bonusVente, $dore) {
   return (1 + $bonusVente) + $CADEAU_MIN_SEMAINE / $minSemaine + $carnet * $partCarnet / ($heuresSaison * 60)
 }
 
+# ===== Surpuissance (30/11) : la descente jusqu'a sa couche va plus vite =====
+# Une visite = descendre jusqu'a la couche de travail + remplir le sac + remonter vendre (RETOUR_S, fixe).
+# Avant : 1 bloc par coup vers le bas (2 des le palier 4). Apres : CouchesMine.SURPUISSANCE selon l'avance de la pioche
+# sur chaque couche traversee. Le temps de descente etait compte dans SURCOUT : on compare la duree d'une visite.
+$EPAISSEURS = @(40, 45, 45, 40, 45, 40, 45, 38)          # m (= blocs) par couche (CouchesMine)
+$SURPUISSANCE = @{ 1 = 2; 2 = 3; 3 = 4; 4 = 6; 5 = 6; 6 = 8 } # avance -> blocs vers le bas par coup
+$SACS = @(50, 70, 100, 140, 190, 260, 350, 350, 350, 350, 350) # sac suppose a chaque rang de pioche
+$RETOUR_S = 60
+
+function Get-CoupsDescente($pioche, $nouveau) {
+  $coups = 0
+  for ($n = 1; $n -lt $pioche.c; $n++) {
+    $base = $(if ($pioche.c -ge 4) { 2 } else { 1 })
+    $prof = $base
+    if ($nouveau) {
+      $avance = [math]::Min(6, $pioche.c - $n)
+      if ($avance -ge 1) { $prof = [math]::Max($base, $SURPUISSANCE[$avance]) }
+    }
+    $coups += [math]::Ceiling($EPAISSEURS[$n - 1] / $prof)
+  }
+  return $coups
+}
+
+Write-Output ""
+Write-Output "===== Surpuissance : duree d'une visite (descente + sac plein + vente) ====="
+Write-Output ("{0,-9} {1,12} {2,12} {3,10} {4,10} {5,8}" -f 'Pioche', 'Desc. avant', 'Desc. apres', 'Visite av.', 'Visite ap.', 'Gain')
+$v = $versions['Refonte']
+$cumulAvant = 0; $cumulApres = 0
+for ($i = 1; $i -lt $v.pioches.Count; $i++) {
+  $avant = $v.pioches[$i - 1]; $cible = $v.pioches[$i]
+  $r = Get-Rendement $v $couches[$avant.c - 1] $avant
+  $remplir = $SACS[$i - 1] / $r.mineraisH * 3600
+  $dAvant = (Get-CoupsDescente $avant $false) * $avant.r
+  $dApres = (Get-CoupsDescente $avant $true) * $avant.r
+  $visiteAvant = $dAvant + $remplir + $RETOUR_S
+  $visiteApres = $dApres + $remplir + $RETOUR_S
+  $heures = $cible.prix / $r.piecesH
+  $cumulAvant += $heures
+  $cumulApres += $heures * $visiteApres / $visiteAvant
+  Write-Output ("{0,-9} {1,10:N0} s {2,10:N0} s {3,8:N0} s {4,8:N0} s {5,7:P0}" -f $cible.id, $dAvant, $dApres, $visiteAvant, $visiteApres, (1 - $visiteApres / $visiteAvant))
+}
+Write-Output ("Legende : {0:N1} h avant, {1:N1} h avec la surpuissance (sans cadeau ni carnet)" -f $cumulAvant, $cumulApres)
+
 Write-Output ""
 Write-Output "===== Phase 5 : heures de jeu jusqu'a la Legende (refonte) ====="
 Write-Output ("{0,-44} {1,8} {2,10} {3,10}" -f 'Profil', 'Mult.', 'Heures', 'Jours')
