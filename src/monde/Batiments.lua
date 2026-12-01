@@ -2141,6 +2141,17 @@ function B.wagonnetFleuri(parent, cf, numero)
 	return m
 end
 
+-- Petite jardinière en planches (cf = dessous du bac), à suspendre ou à accrocher à une balustrade
+function B.jardiniere(parent, cf, longueur, numero)
+	local m = O.modele(parent, "Jardiniere")
+	O.decor(O.bloc(m, Vector3.new(0.9, 0.65, longueur), cf * CFrame.new(0, 0.33, 0), C.Bois, M.Planches, "Bac"))
+	for _, z in {-1, 1} do
+		O.decor(O.bloc(m, Vector3.new(1, 0.75, 0.15), cf * CFrame.new(0, 0.35, z * (longueur / 2 - 0.15)), C.Fer, M.Metal, "Ferrure"))
+	end
+	fleurir(m, cf, 0.85, longueur - 0.1, 0.6, Random.new(numero or 1))
+	return m
+end
+
 -- Caisse en planches fleurie, avec une petite lanterne plantée au milieu
 function B.caisseLanterne(parent, cf, numero)
 	local m = O.modele(parent, "CaisseLanterne")

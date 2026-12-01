@@ -25,7 +25,7 @@ local reculerParoi, texteTunnels, presDuLac -- définies plus bas
 local PANNEAU_TUNNELS = Vector3.new(0, D.CAVERNE_SOL, -470) -- ancien panneau des tunnels privés (Mine.lua)
 local terrain = workspace.Terrain
 
-local VERSION = 9 -- 2 : pont et échelle praticables, rose / poteau / torches retirés ; 3 : quai dégagé (stalagmite retirée) ;
+local VERSION = 10 -- 10 : place pour le quai agrandi ; 2 : pont et échelle praticables, rose / poteau / torches retirés ; 3 : quai dégagé (stalagmite retirée) ;
 -- 4 : fontaine de cristal et coin pêche ; 5 : bassin profond sans fontaine, paroi reculée, texte flottant ;
 -- 6 : grand bassin organique (rayon ~23), 3 pontons surélevés, décor posé au raycast
 -- 8 : l'eau Terrain (invisible) est retirée : point d'eau et cascade en Parts, un seul petit ponton ;
@@ -104,7 +104,7 @@ local LIBRES = {
 	{0, -365, 18}, {0, -392, 24}, {0, -425, 16}, {28, -425, 14}, {52, -425, 20}, {0, -470, 10},
 	{D.CRISTAL_CAVERNE.X, D.CRISTAL_CAVERNE.Z, 23}, {BASSIN.X, BASSIN.Z, 31}, {-44, -404, 6}, {24, -396, 6}, {16, -410, 7},
 	{-32, -386, 11}, {32, -386, 11}, {-32, -378, 6}, {42, -396, 6},
-	{-12, -385, 22}, {-12, -368, 12}, -- quai des profondeurs et son enseigne : aucun rocher devant
+	{-12, -385, 22}, {-14, -368, 15}, -- quai des profondeurs et son enseigne : aucun rocher devant
 }
 for _, p in RAILS do table.insert(LIBRES, {p.X, p.Z, 6}) end
 for _, p in D.PORTES do
@@ -987,7 +987,7 @@ local function construire(mine)
 	task.wait()
 	bassin(m, rng)
 	for _, c in {
-		{-40, -378, TURQUOISE}, {-23, -371, BLEU}, {19, -380, TURQUOISE}, {25, -377, VIOLET},
+		{-40, -378, TURQUOISE}, {-26.5, -372, BLEU}, {19, -380, TURQUOISE}, {25, -377, VIOLET},
 		{48, -365, TURQUOISE}, {73, -386, BLEU}, {56, -391, TURQUOISE}, {-88, -392, VIOLET}, {-82, -418, BLEU},
 	} do
 		champignons(m, c[1], c[2], rng, c[3])

@@ -38,7 +38,8 @@ end
 local function arriveeCaverne(numero)
 	local pos = D.PORTES[numero] or D.PORTES[1]
 	local centre = Vector3.new(D.CAVERNE_CENTRE.X, pos.Y, D.CAVERNE_CENTRE.Z)
-	return CFrame.lookAt(pos, centre) * CFrame.new(0, 0, -D.RETOUR_AVANCE)
+	-- D.PORTES est 2 studs sous le sol visible : arriver juste au-dessus des planches (CheminRails)
+	return CFrame.lookAt(pos, centre) * CFrame.new(0, 3, -D.RETOUR_AVANCE)
 end
 
 -- Active un cercle, charge la zone d'arrivée, puis téléporte si le joueur est resté dedans.

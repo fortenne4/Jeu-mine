@@ -25,7 +25,7 @@ local A_RETIRER = {"JointInstance", "Constraint", "WeldConstraint", "NoCollision
 -- s0 → s1 : portion de voie parcourue (studs depuis le départ) ; avance(u) : progression 0..1 du wagon.
 -- camera(c, u, voie) : CFrame de la caméra ; c = contexte (repères c.gare, c.haut, c.bas, c.quai, temps c.t),
 -- voie = CFrame du wagon sans cahots. Options : etincelles (sous les roues arrière), fondu (secondes de fondu au noir en fin de plan).
--- Voie : gare → haut 107 studs, haut → bas 134, bas → quai 44.
+-- Voie : gare → haut 107 studs, haut → bas 134, bas → quai 49.
 local PLANS = {
 	aller = {
 		{
@@ -51,13 +51,13 @@ local PLANS = {
 		{
 			nom = "DepartQuai", duree = 4.4, fov = 55, s0 = 0, s1 = 70,
 			avance = function(u) return u * u * (0.6 + 0.4 * u) end,
-			-- 3/4 arrière depuis le quai souterrain : le wagon démarre et attaque la pente.
+			-- 3/4 arrière côté caverne (aucun poteau devant), la gare en fond : le wagon démarre et attaque la pente.
 			camera = function(c, u, voie)
-				return CFrame.lookAt(c.quai + Vector3.new(-7, 4 + 0.5 * u, -9 + 5 * u), voie.Position + Vector3.new(0, 1.2, 0))
+				return CFrame.lookAt(c.quai + Vector3.new(7, 4 + 0.5 * u, -9 + 5 * u), voie.Position + Vector3.new(0, 1.2, 0))
 			end,
 		},
 		{
-			nom = "ArriveeGare", duree = 4.2, fov = 60, s0 = 230, s1 = 285, etincelles = true, fondu = 0.7,
+			nom = "ArriveeGare", duree = 4.2, fov = 60, s0 = 235, s1 = 290, etincelles = true, fondu = 0.7,
 			-- Freinage jusqu'à l'arrêt devant la gare, puis court temps immobile.
 			avance = function(u)
 				local v = 1 - math.min(u / 0.85, 1)

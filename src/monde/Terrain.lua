@@ -263,7 +263,7 @@ local function mine()
 	local sol = D.CAVERNE_SOL
 	terrain:FillBlock(CFrame.new(D.CAVERNE_CENTRE.X, sol - 25, D.CAVERNE_CENTRE.Z), Vector3.new(200, 50, 200), ARDOISE)
 	-- Passage plat entre le bas de la descente et la caverne
-	terrain:FillBlock(CFrame.new(0, sol + 14, (B.Z + D.QUAI_BAS.Z) / 2 + 10), Vector3.new(30, 28, 40), AIR)
+	terrain:FillBlock(CFrame.new(0, sol + 14, (B.Z + D.QUAI_BAS.Z) / 2 + 12.5), Vector3.new(30, 28, 40), AIR)
 end
 
 --[[ Délimitation de la mine (à appeler en DERNIER, après tout le décor) : dans D.ZONE_MINE, les parois gardent

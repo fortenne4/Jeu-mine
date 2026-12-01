@@ -6,6 +6,7 @@ local B = require(script.Parent.Batiments)
 local Cercle = require(script.Parent.CercleLumineux)
 local M3 = require(script.Parent.Modeles3D)
 local CaverneDecor = require(script.Parent.CaverneDecor)
+local CheminRails = require(script.Parent.CheminRails)
 local M, C = O.M, O.C
 
 local Mine = {}
@@ -104,6 +105,19 @@ local function poserToitGare(gare, repere, taille)
 	toiture.Parent = gare
 end
 
+-- Quai souterrain : mêmes proportions que la gare du village (même wagonnet), largeur limitée par le pilier ouest.
+-- Le toit passe sous les lanternes du pont suspendu (z = -386).
+local QUAI_LARGEUR, QUAI_LONGUEUR = 16.5, 38
+local QUAI_EST, QUAI_NORD = -5.2, D.QUAI_BAS.Z -- bord de la voie ; fin du quai = fin du rail
+local QUAI_OUEST, QUAI_SUD = QUAI_EST - QUAI_LARGEUR, QUAI_NORD + QUAI_LONGUEUR
+local QUAI_X, QUAI_Z = QUAI_EST - QUAI_LARGEUR / 2, QUAI_NORD + QUAI_LONGUEUR / 2
+local QUAI_DESSUS = D.CAVERNE_SOL + 2.3
+local QUAI_TOIT = D.CAVERNE_SOL + 14 -- bas du toit : 11,7 studs au-dessus du quai, comme en surface
+local TOIT_X, TOIT_Z = (QUAI_LARGEUR + 2) / 21, (QUAI_LONGUEUR + 3) / 49 -- échelles par rapport au toit de surface
+local POTEAUX_X = {QUAI_X - 8 * TOIT_X, QUAI_X + 8 * TOIT_X} -- sous les sablières
+local POTEAUX_Z = {QUAI_Z - 19 * TOIT_Z, QUAI_Z, QUAI_Z + 19 * TOIT_Z} -- sous les entraits
+local VERSION_QUAI = 2 -- à augmenter pour refaire le quai d'une carte figée
+
 -- Copie le toit de surface et adapte ses dimensions au quai souterrain.
 local function poserToitQuaiProfondeurs(gare, caverne)
 	if not gare or not caverne or caverne:FindFirstChild("ToitureGare") then return end
@@ -111,8 +125,9 @@ local function poserToitQuaiProfondeurs(gare, caverne)
 	local quai = caverne:FindFirstChild("Quai")
 	if not source or not source:IsA("Model") or not quai or not quai:IsA("BasePart") then return end
 	local repereSurface = CFrame.new(-14.5, 13.95, -123)
-	local repereQuai = CFrame.new(quai.Position.X, D.CAVERNE_SOL + 11, quai.Position.Z)
-	local sx, sy, sz = quai.Size.X / 21, quai.Size.X / 21, quai.Size.Z / 49
+	-- demi-tour : les suspentes de l'enseigne sont du côté de la caverne
+	local repereQuai = CFrame.new(QUAI_X, QUAI_TOIT, QUAI_Z) * CFrame.Angles(0, math.pi, 0)
+	local sx, sy, sz = TOIT_X, TOIT_X, TOIT_Z
 	local copie = source:Clone()
 	for _, piece in copie:GetDescendants() do
 		if piece:IsA("BasePart") then
@@ -128,11 +143,20 @@ local function poserToitQuaiProfondeurs(gare, caverne)
 			piece.Anchored = true
 		end
 	end
-	-- Deux poteaux soutiennent le bord arrière ; les poteaux existants restent en place.
-	for _, x in {-17, -7} do
-		O.decor(O.bloc(copie, Vector3.new(0.8, 9, 0.8),
-			CFrame.new(x, D.CAVERNE_SOL + 6.5, -403.5), C.BoisFonce, M.Bois, "Poteau"))
+	local hauteur = QUAI_TOIT - 0.3 - QUAI_DESSUS -- jusqu'au-dessous des sablières
+	for _, x in POTEAUX_X do
+		for _, z in POTEAUX_Z do
+			O.bloc(copie, Vector3.new(0.9, hauteur, 0.9), CFrame.new(x, QUAI_DESSUS + hauteur / 2, z), C.BoisFonce, M.Bois, "Poteau")
+		end
 	end
+	-- Enseigne médiévale très lisible, suspendue sous le pignon : fonte gothique et contraste chaud.
+	local enseigne = O.bloc(copie, Vector3.new(14, 2.6, 0.45), repereQuai * CFrame.new(0, -0.72 * sy, 23.47 * sz), C.BoisFonce, M.Planches, "Enseigne")
+	O.texte(enseigne, Enum.NormalId.Back, "QUAI DES PROFONDEURS", {
+		police = Enum.Font.GrenzeGotisch,
+		ppp = 72,
+		couleur = Color3.fromRGB(255, 214, 126),
+		lumiere = 0,
+	})
 	copie.Parent = caverne
 end
 
@@ -140,9 +164,120 @@ end
 local function poserSuspensionsQuai(caverne)
 	if caverne:FindFirstChild("SuspensionsQuai") or not caverne:FindFirstChild("ToitureGare") then return end
 	local dossier = O.modele(caverne, "SuspensionsQuai")
-	for _, z in {-401.6, -390, -378.4} do
-		B.suspension(dossier, Vector3.new(-12.2, D.CAVERNE_SOL + 11, z), 2.5)
+	for _, z in POTEAUX_Z do
+		B.suspension(dossier, Vector3.new(QUAI_X, QUAI_TOIT, z), 2)
 	end
+end
+
+-- Balustrade en bois entre deux points du sol ; k : échelle (1 = gare du village)
+local function balustrade(m, a, b, k)
+	k = k or 1
+	local longueur = (b - a).Magnitude
+	local repere = CFrame.lookAt(a, b) -- axe -Z local le long de la balustrade
+	local poteaux = math.max(1, math.ceil(longueur / (3.4 * k)))
+	for i = 0, poteaux do
+		local d = longueur * i / poteaux
+		O.bloc(m, Vector3.new(0.5, 3.1, 0.5) * k, repere * CFrame.new(0, 1.55 * k, -d), C.BoisFonce, M.Bois, "PoteauBalustrade")
+		O.decor(O.bloc(m, Vector3.new(0.65, 0.25, 0.65) * k, repere * CFrame.new(0, 3.2 * k, -d), C.BoisFonce, M.Bois, "ChapeauBalustrade"))
+		if i < poteaux then
+			for n = 1, 3 do
+				O.decor(O.bloc(m, Vector3.new(0.22, 2.3, 0.22) * k, repere * CFrame.new(0, 1.35 * k, -(d + longueur / poteaux * n / 4)), C.Bois, M.Bois, "Barreau"))
+			end
+		end
+	end
+	O.bloc(m, Vector3.new(0.45 * k, 0.35 * k, longueur + 0.5 * k), repere * CFrame.new(0, 2.9 * k, -longueur / 2), C.Bois, M.Planches, "MainCourante")
+	O.decor(O.bloc(m, Vector3.new(0.3 * k, 0.25 * k, longueur), repere * CFrame.new(0, 0.35 * k, -longueur / 2), C.Bois, M.Bois, "Lisse"))
+end
+
+-- Décor du quai souterrain dans le thème de la gare du village.
+-- À garder libre : le milieu du quai (arrivée en DepartWagon et RETOUR_MINE de ProtectionMine, x = -12) et le bord
+-- de la voie (montée dans le wagon).
+local ECHELLE_QUAI = 0.9
+local FLEURS_POTEAU = {Color3.fromRGB(212, 83, 126), Color3.fromRGB(239, 159, 39), Color3.fromRGB(127, 119, 221)}
+local function decorerQuai(caverne)
+	if caverne:FindFirstChild("DecorQuai") then return end
+	local m = O.modele(nil, "DecorQuai")
+	local yQuai = QUAI_DESSUS
+
+	-- Réduit un modèle autour de son point de pose au sol
+	local function reduire(modele, cf)
+		modele.PrimaryPart = nil
+		modele.WorldPivot = cf
+		modele:ScaleTo(ECHELLE_QUAI)
+	end
+	local function poser(constructeur, cf, ...)
+		reduire(constructeur(m, cf, ...), cf)
+	end
+
+	-- Bord arrière, entre les poteaux : de chaque côté du milieu, caisse à lanterne, banc à jardinières, wagonnet fleuri
+	local xFond = QUAI_OUEST + 1.6
+	for i, s in {-1, 1} do
+		poser(B.caisseLanterne, CFrame.new(xFond, yQuai, QUAI_Z + s * 2.3), 34 + i)
+		poser(B.bancJardinieres, CFrame.new(xFond, yQuai, QUAI_Z + s * 8) * CFrame.Angles(0, -math.pi / 2, 0), 30 + i)
+		poser(B.wagonnetFleuri, CFrame.new(xFond, yQuai, QUAI_Z + s * 13.7), 32 + i)
+	end
+
+	-- Balustrades : fond, côté tunnel, et de part et d'autre de la rampe (ouverture de 9 studs)
+	local xO, xE, zS, zN = QUAI_OUEST + 0.25, QUAI_EST - 0.4, QUAI_SUD - 0.25, QUAI_NORD + 0.25
+	local rampeO, rampeE = QUAI_X - 4.5, QUAI_X + 4.5
+	local function point(x, z) return Vector3.new(x, yQuai, z) end
+	for _, l in {
+		{point(xO, zN), point(xO, zS)}, {point(xO, zS), point(xE, zS)},
+		{point(xO, zN), point(rampeO, zN)}, {point(rampeE, zN), point(xE, zN)},
+	} do
+		balustrade(m, l[1], l[2], ECHELLE_QUAI)
+	end
+	-- Jardinières accrochées à l'extérieur des balustrades de la rampe
+	for i, x in {(xO + rampeO) / 2, (xE + rampeE) / 2} do
+		B.jardiniere(m, CFrame.new(x, yQuai + 1.7, zN - 0.68) * CFrame.Angles(0, math.pi / 2, 0), 2, 36 + i)
+	end
+
+	-- Bordure de pierre le long de la voie
+	O.bloc(m, Vector3.new(0.5, 2.1, QUAI_LONGUEUR), CFrame.new(QUAI_EST + 0.25, yQuai - 0.98, QUAI_Z), C.PierreFoncee, M.Pierre, "Bordure")
+
+	-- Paniers fleuris suspendus à la sablière du fond, au-dessus des bancs
+	local xPoutre, yPoutre = POTEAUX_X[1], QUAI_TOIT - 0.3
+	for i, s in {-1, 1} do
+		local z = QUAI_Z + s * 8
+		B.jardiniere(m, CFrame.new(xPoutre, yPoutre - 2.4, z), 2.8, 40 + i)
+		for _, dz in {-1.15, 1.15} do
+			O.decor(O.bloc(m, Vector3.new(0.1, 1.9, 0.1), CFrame.new(xPoutre, yPoutre - 0.95, z + dz), C.Fer, M.Metal, "Chaine"))
+		end
+	end
+
+	-- Fleurs grimpantes enroulées autour des poteaux
+	local rng = Random.new(77)
+	for _, x in POTEAUX_X do
+		for _, z in POTEAUX_Z do
+			for n = 0, 8 do
+				local cf = CFrame.new(x, yQuai + 0.6 + n * 0.75, z) * CFrame.Angles(0, n * math.rad(75), 0) * CFrame.new(0, 0, -0.55)
+				O.decor(O.bloc(m, Vector3.new(0.7, 0.8, 0.3), cf, Color3.fromRGB(70, 110, 40), M.Herbe, "Feuillage"))
+				O.decor(O.bloc(m, Vector3.new(0.25, 0.25, 0.25), cf * CFrame.new(rng:NextNumber(-0.2, 0.2), rng:NextNumber(-0.25, 0.25), -0.2),
+					FLEURS_POTEAU[rng:NextInteger(1, #FLEURS_POTEAU)], M.Lisse, "Fleur"))
+			end
+		end
+	end
+
+	-- Marchandises côté tunnel, à côté des bacs de minerai (MobilierQuaiProfondeurs.server)
+	B.caisse(m, CFrame.new(-19, yQuai, QUAI_SUD - 1.75), 1.8)
+	B.tonneau(m, CFrame.new(-11, yQuai, QUAI_SUD - 1.85), 2)
+
+	-- Caisses à lanterne au pied de la rampe, posées sur la roche
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = {terrain}
+	local zPied = QUAI_NORD - 4.5
+	for i, x in {QUAI_OUEST - 1.6, QUAI_EST + 1.6} do
+		local sol = workspace:Raycast(Vector3.new(x, D.CAVERNE_SOL + 8, zPied), Vector3.new(0, -20, 0), params)
+		poser(B.caisseLanterne, CFrame.new(x, if sol then sol.Position.Y else D.CAVERNE_SOL + 2, zPied), 42 + i)
+	end
+	m.Parent = caverne -- seulement après succès
+end
+
+-- Une erreur de décoration ne doit jamais empêcher la mine de se construire.
+local function preparerDecorQuai(caverne)
+	local ok, erreur = pcall(decorerQuai, caverne)
+	if not ok then warn("[Mine] Décor du quai non construit : " .. tostring(erreur)) end
 end
 
 -- Cartes figées : retire l'ancien guichet et l'ancien levier de départ (le départ est automatique).
@@ -175,14 +310,15 @@ end
 -- scintillant. On surélève le quai et sa rampe de 0.3 et on creuse la roche à l'intérieur de leur volume.
 -- Positions absolues : sans effet si on le refait.
 local QUAI_SOUTERRAIN = {
-	Quai = CFrame.new(-12.2, D.CAVERNE_SOL + 1.3, -390),
-	Rampe = CFrame.new(-12.2, D.CAVERNE_SOL + 1.3, -408),
+	Quai = {CFrame.new(QUAI_X, D.CAVERNE_SOL + 1.3, QUAI_Z), Vector3.new(QUAI_LARGEUR, 2, QUAI_LONGUEUR)},
+	Rampe = {CFrame.new(QUAI_X, D.CAVERNE_SOL + 1.3, QUAI_NORD - 3), Vector3.new(QUAI_LARGEUR, 2, 6)},
 }
 local function degagerQuai(caverne)
-	for nom, cf in QUAI_SOUTERRAIN do
+	for nom, repere in QUAI_SOUTERRAIN do
 		local piece = caverne:FindFirstChild(nom)
 		if piece and piece:IsA("BasePart") then
-			piece.CFrame = cf * piece.CFrame.Rotation
+			piece.Size = repere[2]
+			piece.CFrame = repere[1] * piece.CFrame.Rotation
 			if piece:IsA("WedgePart") then
 				terrain:FillWedge(piece.CFrame, piece.Size, Enum.Material.Air)
 			else
@@ -203,10 +339,16 @@ end
 local function preparerWagonRetour(caverne)
 	local levier = caverne:FindFirstChild("LevierRetour")
 	if levier then levier:Destroy() end
+	local place = CFrame.new(D.QUAI_BAS + Vector3.new(0, 2, 4)) * CFrame.Angles(0, math.pi, 0)
 	for _, objet in caverne:GetChildren() do
-		if objet:GetAttribute("WagonRetour") then ajusterFondWagon(objet); return end
+		if objet:GetAttribute("WagonRetour") then
+			local pivot = objet:GetPivot()
+			objet:PivotTo(pivot + Vector3.new(0, 0, place.Z - pivot.Z)) -- le terminus a pu être déplacé
+			ajusterFondWagon(objet)
+			return
+		end
 	end
-	local wagon = B.wagonnet(caverne, CFrame.new(D.QUAI_BAS + Vector3.new(0, 2, 4)) * CFrame.Angles(0, math.pi, 0))
+	local wagon = B.wagonnet(caverne, place)
 	wagon:SetAttribute("WagonRetour", true)
 	ajusterFondWagon(wagon)
 end
@@ -234,26 +376,9 @@ local function gare(f, rng)
 	-- Balustrades en bois : bord arrière du quai (côté forêt) et bord avant, de part et
 	-- d'autre de l'arrivée du chemin (ouverture de x = -20,2 à -11,2, alignée sur le chemin : Village.preparerCheminMoulin)
 	local yQuai = 2.2
-	local function balustrade(a, b)
-		local longueur = (b - a).Magnitude
-		local repere = CFrame.lookAt(a, b) -- axe -Z local le long de la balustrade
-		local poteaux = math.max(1, math.ceil(longueur / 3.4))
-		for i = 0, poteaux do
-			local d = longueur * i / poteaux
-			O.bloc(m, Vector3.new(0.5, 3.1, 0.5), repere * CFrame.new(0, 1.55, -d), C.BoisFonce, M.Bois, "PoteauBalustrade")
-			O.decor(O.bloc(m, Vector3.new(0.65, 0.25, 0.65), repere * CFrame.new(0, 3.2, -d), C.BoisFonce, M.Bois, "ChapeauBalustrade"))
-			if i < poteaux then
-				for k = 1, 3 do
-					O.decor(O.bloc(m, Vector3.new(0.22, 2.3, 0.22), repere * CFrame.new(0, 1.35, -(d + longueur / poteaux * k / 4)), C.Bois, M.Bois, "Barreau"))
-				end
-			end
-		end
-		O.bloc(m, Vector3.new(0.45, 0.35, longueur + 0.5), repere * CFrame.new(0, 2.9, -longueur / 2), C.Bois, M.Planches, "MainCourante")
-		O.decor(O.bloc(m, Vector3.new(0.3, 0.25, longueur), repere * CFrame.new(0, 0.35, -longueur / 2), C.Bois, M.Bois, "Lisse"))
-	end
-	balustrade(Vector3.new(-23.55, yQuai, -145.6), Vector3.new(-23.55, yQuai, -100.4))
-	balustrade(Vector3.new(-23.55, yQuai, -100.35), Vector3.new(-20.2, yQuai, -100.35))
-	balustrade(Vector3.new(-11.2, yQuai, -100.35), Vector3.new(-6.1, yQuai, -100.35))
+	balustrade(m, Vector3.new(-23.55, yQuai, -145.6), Vector3.new(-23.55, yQuai, -100.4))
+	balustrade(m, Vector3.new(-23.55, yQuai, -100.35), Vector3.new(-20.2, yQuai, -100.35))
+	balustrade(m, Vector3.new(-11.2, yQuai, -100.35), Vector3.new(-6.1, yQuai, -100.35))
 
 	-- Jardinières du quai : un wagonnet fleuri à chaque bout, une caisse à lanterne entre les bancs
 	B.wagonnetFleuri(m, CFrame.new(-18, 2.2, -105.4), 21)
@@ -304,7 +429,7 @@ end
 
 local function voie(f)
 	local m = O.modele(f, "Voie")
-	m:SetAttribute("VersionVoie", 1)
+	m:SetAttribute("VersionVoie", 2) -- 2 : rail prolongé jusqu'au bout du quai
 	local hauteurSol = Vector3.new(0, 2, 0) -- surface réelle du terrain voxélisé
 	troncon(m, D.RAIL_DEBUT + hauteurSol, D.TUNNEL_FIN + hauteurSol)
 	troncon(m, D.TUNNEL_FIN + hauteurSol, D.DESCENTE_FIN + hauteurSol)
@@ -472,17 +597,23 @@ end
 
 local preparerPortes, preparerCristal -- définies avec la caverne, plus bas
 
--- Ajuster le texte indépendamment du dégagement du quai et de sa rampe.
-local LARGEUR_TEXTE_QUAI = 0.78
-local function preparerQuai(caverne)
-	local enseigne = caverne:FindFirstChild("Enseigne")
-	local gui = enseigne and enseigne:FindFirstChild("TexteBack")
-	local label = gui and gui:FindFirstChild("Label")
-	if label and label:IsA("TextLabel") then
-		label.Size = UDim2.fromScale(LARGEUR_TEXTE_QUAI, 0.8)
-		label.Position = UDim2.fromScale((1 - LARGEUR_TEXTE_QUAI) / 2, 0.1)
-		label.TextScaled = true
+-- Toit, lanternes et décor du quai souterrain ; refaits sur une carte figée si VERSION_QUAI a changé.
+local function preparerQuai(gareSurface, caverne)
+	if caverne:GetAttribute("VersionQuai") ~= VERSION_QUAI then
+		for _, nom in {"ToitureGare", "SuspensionsQuai", "DecorQuai", "Enseigne"} do
+			local ancien = caverne:FindFirstChild(nom)
+			if ancien then ancien:Destroy() end
+		end
+		for _, p in caverne:GetChildren() do -- anciens poteaux du quai
+			if p:IsA("BasePart") and p.Name == "Poteau" and math.abs(p.Position.X + 12) < 6 and math.abs(p.Position.Z + 390) < 15 then
+				p:Destroy()
+			end
+		end
 	end
+	poserToitQuaiProfondeurs(gareSurface, caverne)
+	poserSuspensionsQuai(caverne)
+	preparerDecorQuai(caverne)
+	caverne:SetAttribute("VersionQuai", VERSION_QUAI)
 end
 
 -- Actualise la voie des cartes déjà enregistrées sans reconstruire la mine.
@@ -505,17 +636,17 @@ function Mine.preparerVoie(mine)
 		preparerWagonRetour(caverneExistante)
 		preparerCristal(caverneExistante)
 		degagerQuai(caverneExistante)
-		preparerQuai(caverneExistante)
-		poserToitQuaiProfondeurs(gareExistante, caverneExistante)
-		poserSuspensionsQuai(caverneExistante)
+		preparerQuai(gareExistante, caverneExistante)
 	end
 	local okDecor, erreurDecor = pcall(CaverneDecor.preparer, mine)
 	if not okDecor then warn("[Mine] Décor de la caverne non mis à jour : " .. tostring(erreurDecor)) end
+	local okChemin, erreurChemin = pcall(CheminRails.preparer, mine)
+	if not okChemin then warn("[Mine] Chemin de rails non mis à jour : " .. tostring(erreurChemin)) end
 	local ok, erreur = pcall(preparerPortes, mine)
 	if not ok then warn("[Mine] Portes non mises à jour : " .. tostring(erreur)) end
 	degagerDescente(mine)
 	local ancienne = mine:FindFirstChild("Voie")
-	if not ancienne or ancienne:GetAttribute("VersionVoie") == 1 then return end
+	if not ancienne or ancienne:GetAttribute("VersionVoie") == 2 then return end
 	local temporaire = Instance.new("Folder")
 	temporaire.Parent = mine
 	local ok, erreur = pcall(voie, temporaire)
@@ -687,25 +818,10 @@ local function caverne(f, rng)
 	local centre = D.CAVERNE_CENTRE
 
 	-- Quai souterrain
-	O.bloc(m, Vector3.new(14, 2, 30), CFrame.new(-12.2, y + 1, -390), C.Bois, M.Planches, "Quai")
-	O.coin(m, Vector3.new(14, 2, 6), CFrame.new(-12.2, y + 1, -408), C.Bois, M.Planches, "Rampe")
+	O.bloc(m, QUAI_SOUTERRAIN.Quai[2], QUAI_SOUTERRAIN.Quai[1], C.Bois, M.Planches, "Quai")
+	O.coin(m, QUAI_SOUTERRAIN.Rampe[2], QUAI_SOUTERRAIN.Rampe[1], C.Bois, M.Planches, "Rampe")
 	degagerQuai(m)
-	-- Les deux anciens lampadaires traversaient la toiture du quai.
-	for _, x in {-17, -7} do
-		O.bloc(m, Vector3.new(0.8, 9, 0.8), CFrame.new(x, y + 6.5, -376.5), C.BoisFonce, M.Bois, "Poteau")
-		O.bloc(m, Vector3.new(0.8, 9, 0.8), CFrame.new(x, y + 6.5, -403.5), C.BoisFonce, M.Bois, "Poteau")
-	end
-	local enseigne = O.bloc(m, Vector3.new(11, 2.6, 0.4), CFrame.new(-12, y + 10, -403.5), C.BoisFonce, M.Planches, "Enseigne")
-	-- Enseigne médiévale très lisible : fonte gothique, grande densité de pixels et contraste chaud.
-	O.texte(enseigne, Enum.NormalId.Front, "QUAI DES PROFONDEURS", {
-		police = Enum.Font.GrenzeGotisch,
-		ppp = 72,
-		couleur = Color3.fromRGB(255, 214, 126),
-		lumiere = 0,
-	})
-	preparerQuai(m)
-	poserToitQuaiProfondeurs(f:FindFirstChild("Gare"), m)
-	poserSuspensionsQuai(m)
+	preparerQuai(f:FindFirstChild("Gare"), m)
 	preparerWagonRetour(m)
 
 	-- Grand amas de cristaux violets (lobe ouest, loin des portes)
@@ -801,6 +917,8 @@ function Mine.construire(carte)
 	caverne(f, rng)
 	local okDecor, erreurDecor = pcall(CaverneDecor.preparer, f) -- piliers, pont, cascade, rayons, frise, sanctuaire…
 	if not okDecor then warn("[Mine] Décor de la caverne non construit : " .. tostring(erreurDecor)) end
+	local okChemin, erreurChemin = pcall(CheminRails.preparer, f) -- voies, plaque tournante, portiques, train…
+	if not okChemin then warn("[Mine] Chemin de rails non construit : " .. tostring(erreurChemin)) end
 	-- pointsMinerai(f) : plus aucun minerai dans la mine (seulement des cristaux) ; les minerais sont dans les grottes
 end
 

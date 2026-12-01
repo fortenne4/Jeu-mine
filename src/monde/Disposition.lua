@@ -16,7 +16,7 @@ D.PORTAIL_LARGEUR = 44
 D.PORTAIL_HAUTEUR = 34
 D.TUNNEL_FIN = Vector3.new(0, 0, -232)      -- fin du tunnel plat, début de la descente
 D.DESCENTE_FIN = Vector3.new(0, -60, -352)  -- bas de la descente
-D.QUAI_BAS = Vector3.new(0, -60, -400)      -- terminus souterrain
+D.QUAI_BAS = Vector3.new(0, -60, -405)      -- terminus souterrain (fin du rail, au bout du quai)
 
 D.CAVERNE_CENTRE = Vector3.new(0, -40, -425)
 D.CAVERNE_RAYON = 70
