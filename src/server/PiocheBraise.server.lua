@@ -292,6 +292,8 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		local humanoid = perso:FindFirstChildOfClass("Humanoid")
 		local racine = perso:FindFirstChild("HumanoidRootPart")
 		if not humanoid or humanoid.Health <= 0 or not racine then return end
+		local figeur = Players:GetPlayerFromCharacter(perso)
+		if figeur and figeur:GetAttribute("Fige") then return end -- découverte d'un minerai en cours (Minerais.server)
 		local maintenant = os.clock()
 		if occupe or maintenant - dernierCoup < recharge() then return end
 		if maintenant - dernierCoup > recharge() + CONFIG.PAUSE_SERIE then

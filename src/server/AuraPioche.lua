@@ -29,7 +29,7 @@ local STYLES: {[string]: Style} = {
 
 -- Opacité des coques de l'Atelier (liseré, halo, langues) pour chaque style
 local COQUES: {[string]: {number}} = {
-	Flammes = {0.45, 0.2, 1.1},
+	Flammes = {0.3, 0.12, 0.35}, -- 01/12 : langues de feu beaucoup plus fines (avant 0.45, 0.2, 1.1 : elles cachaient la pioche)
 	Givre = {0.8, 0.5, 0},
 	Foudre = {0.9, 0.35, 0.25},
 	Ombre = {0.8, 0.3, 0.6},
@@ -94,7 +94,8 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 	-- Volume invisible qui englobe la pioche : toute l'aura vit dedans
 	local volume = Instance.new("Part")
 	volume.Name = "Aura"
-	volume.Size = taille + Vector3.new(0.6, 0.6, 0.6)
+	-- 01/12 : aura resserrée contre la pioche (avant : marge 0.6, grosses particules lancées loin, coques épaisses)
+	volume.Size = taille + Vector3.new(0.15, 0.15, 0.15)
 	volume.CFrame = cadre
 	volume.Transparency = 1
 	volume.CanCollide = false
@@ -111,29 +112,29 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 	-- 1. Halo : grosses lueurs douces qui enveloppent l'arme
 	emetteur(volume, {
 		Name = "Halo", Texture = TEX_ETINCELLE, Color = degrade, Shape = BOITE, ShapeStyle = VOLUME,
-		Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 1.6), NumberSequenceKeypoint.new(1, 0)}),
+		Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.7), NumberSequenceKeypoint.new(1, 0)}),
 		Transparency = NumberSequence.new(0.8, 1), Lifetime = NumberRange.new(0.8, 1.4),
 		Rate = st.halo * k, Speed = NumberRange.new(0, 0.2), LockedToPart = true,
 	})
 	-- 2. Énergie qui s'échappe vers le haut (vraies flammes en style Flammes)
 	emetteur(volume, {
 		Name = "Energie", Texture = TEX_FEU, Color = degrade, Shape = BOITE, ShapeStyle = SURFACE,
-		Size = NumberSequence.new(st.tailleEnergie, 0), Transparency = NumberSequence.new(0.3, 1),
-		Lifetime = NumberRange.new(0.5, 0.9), Rate = st.energie * k, Speed = NumberRange.new(0.3, 1),
-		Acceleration = Vector3.new(0, st.monte, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-120, 120),
+		Size = NumberSequence.new(st.tailleEnergie * 0.45, 0), Transparency = NumberSequence.new(0.3, 1),
+		Lifetime = NumberRange.new(0.3, 0.55), Rate = st.energie * k, Speed = NumberRange.new(0.05, 0.3),
+		Acceleration = Vector3.new(0, st.monte * 0.35, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-120, 120),
 	})
 	-- 3. Étincelles (les braises montent en style Flammes, retombent sinon)
 	emetteur(volume, {
 		Name = "Etincelles", Texture = TEX_ETINCELLE, Color = ColorSequence.new(Color3.new(1, 1, 1), COULEUR2),
 		Shape = BOITE, ShapeStyle = SURFACE, Size = NumberSequence.new(0.18, 0),
-		Lifetime = NumberRange.new(0.5, 1), Rate = st.etincelles * k, Speed = NumberRange.new(2, 5),
-		SpreadAngle = Vector2.new(180, 180), Drag = 3, Acceleration = Vector3.new(0, reglage.style == "Flammes" and 5 or -4, 0),
+		Lifetime = NumberRange.new(0.3, 0.6), Rate = st.etincelles * k, Speed = NumberRange.new(0.6, 1.6),
+		SpreadAngle = Vector2.new(180, 180), Drag = 5, Acceleration = Vector3.new(0, reglage.style == "Flammes" and 5 or -4, 0),
 	})
 	-- 4. Poussière lumineuse qui flotte (tombe doucement en Givre et Divin)
 	emetteur(volume, {
 		Name = "Poussiere", Texture = TEX_ETINCELLE, Color = degrade, Shape = BOITE, ShapeStyle = VOLUME,
 		Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 0)}),
-		Lifetime = NumberRange.new(1.5, 2.5), Rate = st.poussiere * k, Speed = NumberRange.new(0.2, 0.6),
+		Lifetime = NumberRange.new(0.9, 1.5), Rate = st.poussiere * k, Speed = NumberRange.new(0.05, 0.2),
 		SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, (reglage.style == "Givre" or reglage.style == "Divin") and -0.6 or 0.6, 0),
 	})
 	-- Fumée : cendre au-dessus des flammes, ou fumée sombre qui tourne (Ombre)
@@ -142,9 +143,9 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 		emetteur(volume, {
 			Name = "Fumee", Texture = TEX_FUMEE, LightEmission = 0, LightInfluence = 1,
 			Color = ColorSequence.new(ombre and COULEUR:Lerp(Color3.new(0, 0, 0), 0.75) or Color3.fromRGB(60, 50, 45)),
-			Shape = BOITE, ShapeStyle = VOLUME, Size = NumberSequence.new(1, 2.6), Transparency = NumberSequence.new(0.55, 1),
-			Lifetime = NumberRange.new(1.2, 2), Rate = st.fumee * k, Speed = NumberRange.new(0.3, 1),
-			Acceleration = Vector3.new(0, ombre and 0.3 or 3, 0), RotSpeed = NumberRange.new(-60, 60), Rotation = NumberRange.new(0, 360),
+			Shape = BOITE, ShapeStyle = VOLUME, Size = NumberSequence.new(0.5, 1.2), Transparency = NumberSequence.new(0.55, 1),
+			Lifetime = NumberRange.new(0.8, 1.3), Rate = st.fumee * k, Speed = NumberRange.new(0.1, 0.4),
+			Acceleration = Vector3.new(0, ombre and 0.2 or 1.2, 0), RotSpeed = NumberRange.new(-60, 60), Rotation = NumberRange.new(0, 360),
 		})
 	end
 	-- Neige qui tombe autour (Givre)
@@ -159,7 +160,7 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 	-- Rayons de lumière (Divin)
 	if st.rayons then
 		emetteur(volume, {
-			Name = "Rayons", Texture = TEX_ETINCELLE, Color = degrade, Size = NumberSequence.new(taille.X * 1.1),
+			Name = "Rayons", Texture = TEX_ETINCELLE, Color = degrade, Size = NumberSequence.new(taille.X * 0.7),
 			Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.65), NumberSequenceKeypoint.new(1, 1)}),
 			Lifetime = NumberRange.new(1.6), Rate = 1.5 * k, Speed = NumberRange.new(0), LockedToPart = true,
 			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15),
@@ -198,9 +199,9 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 					e.arc.Enabled = equipe and math.random() < 0.6
 					if e.arc.Enabled then
 						e.a0.Position = auHasard()
-						e.a1.Position = e.a0.Position + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 3
-						e.arc.CurveSize0 = (math.random() - 0.5) * 3
-						e.arc.CurveSize1 = (math.random() - 0.5) * 3
+						e.a1.Position = e.a0.Position + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 1.5
+						e.arc.CurveSize0 = (math.random() - 0.5) * 1.2
+						e.arc.CurveSize1 = (math.random() - 0.5) * 1.2
 					end
 				end
 				task.wait(equipe and 0.12 or 0.5)
@@ -220,8 +221,8 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 		ruban.Name = "Volute" .. i
 		ruban.Attachment0 = a0
 		ruban.Attachment1 = a1
-		ruban.CurveSize0 = 2.2
-		ruban.CurveSize1 = -2.2
+		ruban.CurveSize0 = 1.1
+		ruban.CurveSize1 = -1.1
 		ruban.Texture = TEX_ETINCELLE
 		ruban.TextureMode = Enum.TextureMode.Wrap
 		ruban.TextureLength = 1.2
@@ -338,7 +339,7 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 		bas.Position = Vector3.new(0, taille.Y / 2, 0)
 		bas.Parent = volume
 		local hautCol = Instance.new("Attachment")
-		hautCol.Position = Vector3.new(0, taille.Y / 2 + 6, 0)
+		hautCol.Position = Vector3.new(0, taille.Y / 2 + 2.5, 0)
 		hautCol.Parent = volume
 		local colonne = Instance.new("Beam")
 		colonne.Name = "Colonne"
@@ -347,14 +348,14 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 		colonne.Color = degrade
 		colonne.LightEmission = 1
 		colonne.LightInfluence = 0
-		colonne.Width0 = 1.4 * k
+		colonne.Width0 = 0.8 * k
 		colonne.Width1 = 0.3 * k
 		colonne.FaceCamera = true
 		colonne.Transparency = NumberSequence.new(0.55, 1)
 		colonne.Parent = volume
 	elseif reglage.style == "Ombre" then
 		-- Vortex : bras en spirale qui tournent derrière la tête, avec un cœur lumineux
-		local rayon = taille.X * 0.5
+		local rayon = taille.X * 0.38
 		local vortex, h = pivot("Vortex", CFrame.new(0, yTete, -0.4) * VERS_AVANT)
 		moteur(h, -1.6)
 		local coeur = piece("Coeur", Vector3.new(0.5, 0.5, 0.5), COULEUR2, 0.35, vortex)
@@ -383,7 +384,7 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 		})
 	elseif reglage.style == "Arcane" then
 		-- Trois cercles de runes inclinés qui tournent autour de la tête, chacun à sa vitesse
-		local rayon = taille.X * 0.55
+		local rayon = taille.X * 0.42
 		local cercles = {
 			{incl = CFrame.Angles(math.rad(12), 0, math.rad(8)), r = rayon, v = 0.8},
 			{incl = CFrame.Angles(math.rad(80), 0, 0), r = rayon * 0.85, v = -1.1},
@@ -408,9 +409,9 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 	local coque = COQUES[reglage.style] or {0.5, 0.2, 0}
 	local couches = {
 		-- base, ampleur du bruit, seuil (en dessous : pas de coque à cet endroit)
-		{pousse = 0.035, alpha = coque[1], couleur = COULEUR2:Lerp(COULEUR, 0.35), base = 0.6, ampleur = 0.9, seuil = 0},
-		{pousse = 0.17, alpha = coque[2], couleur = COULEUR, base = 0.4, ampleur = 1.1, seuil = 0.22},
-		{pousse = 0.32, alpha = coque[3], couleur = COULEUR, base = 0.45, ampleur = 1.3, seuil = 0.5},
+		{pousse = 0.025, alpha = coque[1], couleur = COULEUR2:Lerp(COULEUR, 0.35), base = 0.6, ampleur = 0.9, seuil = 0},
+		{pousse = 0.07, alpha = coque[2], couleur = COULEUR, base = 0.4, ampleur = 1.1, seuil = 0.22},
+		{pousse = 0.12, alpha = coque[3], couleur = COULEUR, base = 0.45, ampleur = 1.3, seuil = 0.5},
 	}
 	local flammes = reglage.style == "Flammes"
 	local graine = Vector3.new(math.random() * 500, math.random() * 500, math.random() * 500)
@@ -427,7 +428,7 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 		local cadre_ = p.CFrame
 		if flammes and c.seuil >= 0.5 then
 			-- langues de feu : étirées vers le haut, plus ou moins selon l'endroit
-			local monte = pousse * 1.4 * n
+			local monte = pousse * 0.8 * n
 			taille_ += Vector3.new(0, monte, 0)
 			cadre_ = cadre_ + Vector3.new(0, monte / 2, 0)
 		end
@@ -516,7 +517,7 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = COULEUR
 	lumiere.Brightness = (st.leger and 0.4 or 1.5) * k
-	lumiere.Range = st.leger and 5 or 10
+	lumiere.Range = st.leger and 4 or 6
 	lumiere.Parent = volume
 	TweenService:Create(lumiere, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Brightness = (st.leger and 0.8 or 3) * k}):Play()
 	-- 7. Lueur de contour (un simple liseré pour les styles légers)

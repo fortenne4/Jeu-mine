@@ -21,11 +21,11 @@ end
 local AurasPioches: {[string]: Reglage} = {
 	-- Haut de gamme
 	Givre = {style = "Givre", couleur = hex("38b6ff"), couleur2 = hex("e8f9ff"), intensite = 0.6},
-	Volcan = {style = "Flammes", couleur = hex("ff6a00"), couleur2 = hex("ffd36a"), intensite = 1},
+	Volcan = {style = "Flammes", couleur = hex("ff6a00"), couleur2 = hex("ffd36a"), intensite = 0.5}, -- 01/12 : 1 → 0.5
 	Celeste = {style = "Divin", couleur = hex("ffbf2e"), couleur2 = hex("fff6d6"), intensite = 0.35},
-	Demon = {style = "Flammes", couleur = hex("ff2a1a"), couleur2 = hex("ffb070"), intensite = 0.85},
+	Demon = {style = "Flammes", couleur = hex("ff2a1a"), couleur2 = hex("ffb070"), intensite = 0.42}, -- 01/12 : 0.85 → 0.42
 	Neant = {style = "Ombre", couleur = hex("a23bff"), couleur2 = hex("ff8af2"), intensite = 0.85},
-	Legende = {style = "Arcane", couleur = hex("ffb52a"), couleur2 = hex("86ecff"), intensite = 0.7},
+	Legende = {style = "Arcane", couleur = hex("ffb52a"), couleur2 = hex("86ecff"), intensite = 0.35}, -- 01/12 : 0.7 → 0.35
 	-- Entrée de gamme (pas encore vendues par Liesel) : Bois et Pierre n'ont pas d'aura
 	Cuivre = {style = "Eclat", couleur = hex("ff8a3a"), couleur2 = hex("ffd2a0"), intensite = 0.3},
 	Fer = {style = "Eclat", couleur = hex("9fc4ff"), couleur2 = hex("ffffff"), intensite = 0.45},

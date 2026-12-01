@@ -235,11 +235,14 @@ local function fissure(modele: Model, coeur: Part, def)
 	TweenService:Create(f, TweenInfo.new(0.15), {Transparency = 0}):Play()
 end
 
-local function apparaitre(sol: CFrame, typeFixe: string?)
+local function apparaitre(sol: CFrame, typeFixe: string?, test: boolean?)
 	local nom = (typeFixe and MINERAIS[typeFixe]) and typeFixe or tirerType()
 	local def = MINERAIS[nom]
 	local modele, coeur = construire(nom, sol)
 	coeur:SetAttribute("Type", nom)
+	if test then
+		coeur:SetAttribute("TestDecouverte", true) -- rangée de test de la plaine (Studio) : rejoue l'animation de découverte
+	end
 	coeur:SetAttribute("Taille", def.taille)
 	coeur:SetAttribute("PV", def.pv)
 	coeur:SetAttribute("PVMax", def.pv)
@@ -288,8 +291,8 @@ local function apparaitre(sol: CFrame, typeFixe: string?)
 			end
 		end
 		Debris:AddItem(modele, 1.5)
-		task.delay(CONFIG.REAPPARITION, function()
-			apparaitre(sol, typeFixe)
+		task.delay(if test then 5 else CONFIG.REAPPARITION, function()
+			apparaitre(sol, typeFixe, test)
 		end)
 	end
 end
@@ -305,6 +308,41 @@ end)
 -- ===== Récompenses =====
 -- Les Pièces sont sauvegardées par le module Donnees (il remet le compteur à la valeur sauvegardée au chargement)
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+
+-- ===== Découverte d'un minerai =====
+-- Premier minage d'un minerai : le joueur est figé un court instant (attribut « Fige » : pas de déplacement,
+-- pas de coup de pioche ni d'épée) pendant le popup de DecouverteMinerai.client ; pour les 3 plus rares
+-- (Mythique / Divin), le temps de la cinématique où il ramasse le minerai et le lève.
+-- Minerais de test (attribut « TestDecouverte », Studio) : animation rejouée à chaque fois (« DecouverteTest »).
+local DUREE_FIGE = 0.5
+local DUREE_FIGE_CINEMATIQUE = 12.6 -- = durée de CinematiqueMinerai (client, 12 s) + marge
+local decouverteTest = Instance.new("RemoteEvent")
+decouverteTest.Name = "DecouverteTest"
+decouverteTest.Parent = game:GetService("ReplicatedStorage")
+local jetonsFige: {[Player]: number} = {}
+Players.PlayerRemoving:Connect(function(joueur) jetonsFige[joueur] = nil end)
+local function figer(joueur: Player, nom: string)
+	local _, rang = PrixMinerais.rarete(nom)
+	local duree = if rang >= 6 then DUREE_FIGE_CINEMATIQUE else DUREE_FIGE
+	local jeton = (jetonsFige[joueur] or 0) + 1
+	jetonsFige[joueur] = jeton
+	joueur:SetAttribute("Fige", true)
+	-- pendant la cinématique, le joueur est « ailleurs » : bouclier invisible contre les mobs
+	local bouclier: ForceField? = nil
+	if rang >= 6 and joueur.Character then
+		local ff = Instance.new("ForceField")
+		ff.Name = "BouclierDecouverte"
+		ff.Visible = false
+		ff.Parent = joueur.Character
+		bouclier = ff
+	end
+	task.delay(duree, function()
+		if bouclier then bouclier:Destroy() end
+		if jetonsFige[joueur] == jeton then
+			joueur:SetAttribute("Fige", nil)
+		end
+	end)
+end
 
 local function surJoueur(joueur: Player)
 	local stats = joueur:FindFirstChild("leaderstats")
@@ -338,7 +376,14 @@ task.spawn(function()
 		local dossierGrottes = workspace:FindFirstChild("Grottes")
 		local dansGrotte = dossierGrottes and bloc:IsDescendantOf(dossierGrottes)
 		-- Découvrir le minerai reste lié au minage, même quand le tirage ne donne rien.
-		Donnees.decouvrirMinerai(joueur, nom)
+		local premiere = Donnees.decouvrirMinerai(joueur, nom)
+		local test = bloc:GetAttribute("TestDecouverte") == true
+		if premiere or test then
+			figer(joueur, nom)
+			if test and not premiere then
+				decouverteTest:FireClient(joueur, nom) -- déjà découvert : le client ne verrait rien changer
+			end
+		end
 		if dansGrotte and tirageDropGrotte:NextNumber() >= CHANCE_DROP_MINERAI_GROTTE then return end
 		if CONFIG.GAIN_DIRECT then
 			local stats = joueur:FindFirstChild("leaderstats")
@@ -387,5 +432,31 @@ do
 			p.CanQuery = false
 			apparaitre(solDuPoint(p), p:GetAttribute("Type"))
 		end
+	end
+end
+
+-- ===== Rangée de test (Studio seulement) =====
+-- Plaine des mobs, entre l'arrivée (5000, z 230) et la zone des mobs (z ≤ 150) : un exemplaire de chaque minerai,
+-- du plus commun au plus rare (de gauche à droite vu de l'arrivée). Ils repoussent en 5 s et rejouent à chaque
+-- casse l'animation de découverte (et la cinématique pour Diamant, Orichalque, Néantite).
+if game:GetService("RunService"):IsStudio() then
+	local ids = {}
+	for id in PrixMinerais.RARETE do
+		if MINERAIS[id] then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		local _, ra = PrixMinerais.rarete(a)
+		local _, rb = PrixMinerais.rarete(b)
+		if ra ~= rb then return ra < rb end
+		return (PrixMinerais.PRIX[a] or 0) < (PrixMinerais.PRIX[b] or 0)
+	end)
+	local ECART = 5.5
+	local Z = 182
+	for i, id in ids do
+		-- vu de l'arrivée (regard vers −Z), la gauche est en +X
+		local x = 5000 + ((#ids + 1) / 2 - i) * ECART
+		apparaitre(CFrame.new(x, 0, Z), id, true)
 	end
 end

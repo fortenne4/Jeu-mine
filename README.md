@@ -568,8 +568,9 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
 
 - **Guide de découverte** (`Partage/Guide.lua`, `Guide.server.lua`, `Guide.client.lua`) : petites scènes façon cinématique
   (bandes noires, portrait 3D d'un nain du village, texte qui s'écrit, « Continuer » d'un clic, d'un toucher ou Espace / E)
-  jouées **une seule fois**, à la découverte : arrivée (Margot), 1er minerai et sac plein (Gaspard), nouvelle pioche et outil
-  usé (Liesel), 1er niveau de carnet (Margot), 1re grotte (Brom), pioche Légende (Margot). Les scènes vues sont sauvegardées
+  jouées **une seule fois**, à la découverte : arrivée (Margot), 1er minerai et sac plein (Gaspard), outil
+  usé (Liesel), 1er niveau de carnet (Margot), 1re grotte (Brom) ; plus aucun message à l'obtention d'une pioche. Panneau
+  compact (680 px de large au plus), texte en taille fixe (26, 20 sur téléphone). Les scènes vues sont sauvegardées
   (`profil.guide`, attribut `GuideVu`) : relancer le jeu ne rejoue rien. Pendant une scène (attribut local `GuideActif`), la
   fenêtre du cadeau du jour attend ; une scène attend aussi qu'aucune autre fenêtre ne soit ouverte.
 - **Rail du HUD** (`RailHUD.lua`) : carnet, boutique, cadeau du jour, vente à distance et pastille de boost sont rangés au même
@@ -942,6 +943,20 @@ ne domine jamais un gisement : il reste rare.
 changer de version ; ancien profil → déduit du sac et des objets forgés). Mis à vrai par le serveur à chaque minerai
 cassé (`Minerais.server.lua`, événement `MineraiCasse`), répliqué par l'attribut joueur `MineraisDecouverts`
 (« Charbon,Bronze »). Le menu se met à jour en direct.
+**Animation de découverte** (`src/client/DecouverteMinerai.client.lua`) : au premier minage d'un minerai, popup plein
+écran (flash, rayons blancs qui tournent, traits de lumière, minerai 3D qui jaillit, « NOUVEAU MINERAI ! », nom et
+rareté). Plus le minerai est rare, plus c'est fort (onde de choc dès Épique, étincelles et secousse dès Légendaire,
+flash blanc pour Mythique, arc-en-ciel pour Divin). Le client compare l'attribut `MineraisDecouverts` avant / après.
+Le serveur fige le joueur (attribut `Fige`, `Minerais.server.lua`) : 0,5 s, sans déplacement ni coup de pioche / d'épée.
+Pour les 3 plus rares (Diamant, Orichalque, Néantite) : **cinématique** de 12 s (`src/client/CinematiqueMinerai.lua`).
+Fondu blanc, le mineur est transporté dans un **monde à thème** (`src/client/ThemesMinerais.lua`, construit en local
+loin de la carte, en (-6000, 800, -6000)) : Grotte de cristal (Diamant), Sanctuaire d'orichalque au couchant
+(Orichalque), île flottante dans le Néant (Néantite). Une copie du mineur (clone sans scripts) marche avec la vraie
+animation de marche, s'arrête, regarde à gauche et à droite, va au minerai qui s'illumine, se baisse, le prend à deux
+mains et le brandit bras tendus au-dessus de sa tête ; le minerai brille de plus en plus, la caméra est secouée par
+des ondes de choc, puis flash blanc et retour. Pendant ce temps le vrai personnage reste figé sur place (12,6 s) avec
+un bouclier invisible (`ForceField` « BouclierDecouverte ») ; l'interface est masquée. **Test en Studio** : une rangée de chaque minerai est posée dans la plaine des mobs (z = 182, devant
+l'arrivée) ; ils repoussent en 5 s et rejouent l'animation à chaque casse (RemoteEvent `DecouverteTest`).
 **Mobs par groupes de 2–3** : chaque gisement est **gardé** par un groupe. Après détection, les mobs poursuivent
 leur cible sans limite liée au point d'apparition. Ils perdent l'aggro à 100 studs du joueur et errent autour de leur
 position actuelle. Les autres mobs errent aussi en groupes. Coup d'épée :

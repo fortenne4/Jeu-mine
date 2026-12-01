@@ -203,6 +203,7 @@ remote.OnServerEvent:Connect(function(joueur: Player, coup: any)
 	if coup ~= 0 and coup ~= 1 and coup ~= 2 and coup ~= 3 and coup ~= 4 then
 		return
 	end
+	if joueur:GetAttribute("Fige") then return end -- découverte d'un minerai en cours (Minerais.server)
 	local perso = joueur.Character
 	local h = perso and perso:FindFirstChildOfClass("Humanoid")
 	if not perso or not h or h.Health <= 0 then

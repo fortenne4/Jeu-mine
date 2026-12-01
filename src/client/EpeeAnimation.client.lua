@@ -491,8 +491,8 @@ end
 local function cliquer()
 	local perso = joueur.Character
 	local h = perso and perso:FindFirstChildOfClass("Humanoid")
-	if not perso or not h or h.Health <= 0 or enGarde then
-		return
+	if not perso or not h or h.Health <= 0 or enGarde or joueur:GetAttribute("Fige") then
+		return -- Fige : découverte d'un minerai en cours (DecouverteMinerai.client)
 	end
 	local e = etatDe(perso)
 	if e.parade then

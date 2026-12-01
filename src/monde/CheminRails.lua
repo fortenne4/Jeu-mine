@@ -13,7 +13,7 @@ local M, C = O.M, O.C
 
 local Chemin = {}
 
-local VERSION = 2 -- à augmenter pour reconstruire le chemin d'une carte figée
+local VERSION = 3 -- 3 : portiques et guirlandes retirés ; à augmenter pour reconstruire le chemin d'une carte figée
 
 local R_CERCLE = 5.5
 local R_ARC = 45 -- voie en arc, entre le centre et les cercles (r = 55,5)
@@ -513,18 +513,7 @@ local function construire(m)
 
 	quaisTunnels(m)
 	ilot(m, rng)
-	portique(m, auSol(-0.7, 21, Vector2.new(0.05, 1).Unit), 7.6, "TUNNELS PRIVÉS", BLEU, C.Cristal, rng)
-	local e = coop[17]
-	portique(m, repere(e.p, sol(e.p), e.t), 7.6, "GROTTES COOP", VIOLET, VIOLET_CLAIR, rng)
-	for _, s in {-1, 1} do
-		local violets = {}
-		for _, i in {27, 43, 57} do
-			local q = coop[math.min(i, #coop - 2)]
-			table.insert(violets, q.p + gauche(q.t) * s * 5.2)
-		end
-		suiteGuirlandes(m, violets, VIOLET, if s == 1 then 2 else 0)
-		suiteGuirlandes(m, {Vector2.new(s * 7.2, 25), Vector2.new(s * 12.5, 35), Vector2.new(s * 24, 32.4), Vector2.new(s * 33.3, 23)}, BLEU, 3)
-	end
+	-- portiques « TUNNELS PRIVÉS » / « GROTTES COOP » et mâts à guirlandes bleus/violets retirés (version 3)
 	task.wait()
 
 	depot(m, garage, rng)

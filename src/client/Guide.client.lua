@@ -3,13 +3,14 @@
 -- village (portrait 3D) qui parle avec un texte qui s'écrit, « Continuer » d'un clic ou d'un toucher. Les scènes vues sont
 -- envoyées au serveur (remote « GuideVu ») et ne se rejouent plus, même après une reconnexion (attribut « GuideVu »).
 -- Pendant une scène, l'attribut local « GuideActif » est vrai : la fenêtre du cadeau du jour attend la fin.
--- Déclencheurs : arrivée (bienvenue), 1er minerai dans le sac, sac plein, nouvelle pioche, outil usé, 1er niveau de carnet,
--- 1re expédition en grotte, pioche Légende.
+-- Déclencheurs : arrivée (bienvenue), 1er minerai dans le sac, sac plein, outil usé, 1er niveau de carnet,
+-- 1re expédition en grotte. (Plus de message à l'obtention d'une pioche depuis le 01/12.)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local TextService = game:GetService("TextService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
@@ -47,18 +48,19 @@ local barreBas = creer("Frame", {AnchorPoint = Vector2.new(0, 1), Position = UDi
 -- toute la surface sert de bouton « continuer »
 local zone = creer("TextButton", {Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = gui})
 
+-- 01/12 : panneau plus petit (680 px de large au plus) mais texte plus gros (taille fixe, hauteur ajustée au texte)
 local panneau = creer("Frame", {Name = "Panneau", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20),
-	Size = UDim2.new(0.78, 0, 0, 160), BackgroundColor3 = Color3.fromRGB(62, 38, 22), ZIndex = 3, Parent = gui},
-	{coin(0.1), trait(ENCRE, 4), creer("UISizeConstraint", {MaxSize = Vector2.new(940, 200)}),
+	Size = UDim2.new(0.6, 0, 0, 130), BackgroundColor3 = Color3.fromRGB(62, 38, 22), ZIndex = 3, Parent = gui},
+	{coin(0.1), trait(ENCRE, 4), creer("UISizeConstraint", {MaxSize = Vector2.new(680, 260)}),
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 232, 205), Color3.fromRGB(140, 110, 88))})})
-UI.bandeFer(panneau, UDim2.new(0, 150, 0, -6), UDim2.new(1, -190, 0, 10), 6)
+UI.bandeFer(panneau, UDim2.new(0, 120, 0, -6), UDim2.new(1, -160, 0, 10), 6)
 -- portrait : médaillon cerclé de fer
-local medaillon = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -18, 0.5, -8), Size = UDim2.fromOffset(150, 150),
+local medaillon = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -18, 0.5, -8), Size = UDim2.fromOffset(112, 112),
 	BackgroundColor3 = Color3.fromRGB(30, 22, 16), ZIndex = 5, Parent = panneau}, {coin(0.5), trait(Color3.fromRGB(150, 150, 158), 5)})
 local vue = creer("ViewportFrame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Parent = medaillon}, {coin(0.5)})
 local initiale = UI.texte({Text = "", Font = Enum.Font.Fantasy, TextColor3 = T.Or, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = medaillon}, 80)
 -- plaque du nom
-local plaqueNom = creer("Frame", {Position = UDim2.new(0, 146, 0, -20), Size = UDim2.fromOffset(250, 38), BackgroundColor3 = Color3.fromRGB(40, 24, 14),
+local plaqueNom = creer("Frame", {Position = UDim2.new(0, 108, 0, -20), Size = UDim2.fromOffset(250, 38), BackgroundColor3 = Color3.fromRGB(40, 24, 14),
 	ZIndex = 6, Parent = panneau}, {coin(0.25), trait(T.Or, 2),
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(110, 76, 44), Color3.fromRGB(40, 24, 14))})})
 local nom = UI.texte({Text = "", Font = Enum.Font.Fantasy, TextColor3 = T.Or, Position = UDim2.fromOffset(10, 2), Size = UDim2.new(0.5, -10, 1, -4),
@@ -68,6 +70,8 @@ local role = UI.texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = T.Pa
 	TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 7, Parent = plaqueNom}, 14)
 local replique = UI.texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.new(0, 150, 0, 28), Size = UDim2.new(1, -172, 1, -62), ZIndex = 6, Parent = panneau}, 22)
+replique.TextScaled = false -- taille fixe : le texte ne rapetisse plus dans le panneau réduit
+replique.TextSize = 26
 creer("UIStroke", {Thickness = 1.5, Color = ENCRE, Transparency = 0.3, Parent = replique})
 local suite = UI.texte({Text = "Continuer ▸", Font = Enum.Font.Fantasy, TextColor3 = T.Or, AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -16, 1, -8), Size = UDim2.fromOffset(200, 24), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6, Parent = panneau}, 20)
@@ -75,11 +79,12 @@ TweenService:Create(suite, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.Easing
 
 local function ajuster()
 	local mobile = StyleNain.estMobile()
-	panneau.Size = if mobile then UDim2.new(0.92, 0, 0, 124) else UDim2.new(0.78, 0, 0, 160)
-	medaillon.Size = if mobile then UDim2.fromOffset(104, 104) else UDim2.fromOffset(150, 150)
-	local x = if mobile then 100 else 146
+	panneau.Size = if mobile then UDim2.new(0.92, 0, 0, 110) else UDim2.new(0.6, 0, 0, 130)
+	medaillon.Size = if mobile then UDim2.fromOffset(84, 84) else UDim2.fromOffset(112, 112)
+	local x = if mobile then 76 else 108
 	plaqueNom.Position = UDim2.new(0, x, 0, -20)
-	replique.Position, replique.Size = UDim2.new(0, x + 4, 0, 24), UDim2.new(1, -(x + 22), 1, -54)
+	replique.TextSize = if mobile then 20 else 26
+	replique.Position, replique.Size = UDim2.new(0, x + 4, 0, 26), UDim2.new(1, -(x + 22), 1, -58)
 	suite.Text = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "Touche pour continuer ▸" else "Continuer ▸"
 end
 
@@ -110,6 +115,12 @@ local function jouer(scene: Guide.Scene)
 	UI.jouer("metal")
 	task.wait(0.35)
 	for _, texte in scene.repliques do
+		-- hauteur du panneau ajustée à la réplique (texte gros, panneau juste assez grand)
+		local largeur = math.max(100, replique.AbsoluteSize.X)
+		local ok, taille = pcall(TextService.GetTextSize, TextService, texte, replique.TextSize, replique.Font, Vector2.new(largeur, 1000))
+		local h = if ok then (taille :: Vector2).Y + 62 else 0
+		local mobile = StyleNain.estMobile()
+		panneau.Size = UDim2.new(if mobile then 0.92 else 0.6, 0, 0, if mobile then math.max(110, h) else math.max(130, h))
 		replique.Text = texte
 		replique.MaxVisibleGraphemes = 0
 		suite.Visible = false
@@ -205,17 +216,7 @@ task.spawn(function()
 	joueur:GetAttributeChangedSignal("SacPlein"):Connect(function()
 		decouvrir("sacPlein", 0.3)
 	end)
-	local function pioche()
-		local id = joueur:GetAttribute("Pioche")
-		if id == "Legende" then decouvrir("legende", 2) end
-	end
-	local depart = joueur:GetAttribute("Pioche")
-	joueur:GetAttributeChangedSignal("Pioche"):Connect(function()
-		local id = joueur:GetAttribute("Pioche")
-		if id ~= depart and id ~= "Bois" then decouvrir("pioche", 1.5) end
-		pioche()
-	end)
-	pioche()
+	-- 01/12 : plus aucun message à l'obtention d'une pioche (ni Liesel « pioche », ni Margot « legende »)
 	joueur:GetAttributeChangedSignal("AlerteUsure"):Connect(function()
 		decouvrir("usure", 0.5)
 	end)

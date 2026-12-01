@@ -177,6 +177,9 @@ local function cliquer(outil: Tool)
 	if not perso or not h or h.Health <= 0 or outil.Parent ~= perso then
 		return
 	end
+	if joueur:GetAttribute("Fige") then
+		return -- découverte d'un minerai en cours (DecouverteMinerai.client) : pas de coup
+	end
 	local t = os.clock()
 	if t - dernierLocal < cadence(outil) - 0.02 then
 		return
