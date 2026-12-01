@@ -1,6 +1,6 @@
 -- Butin des boss des grottes profondes · SCRIPT CLIENT (StarterPlayerScripts › Jeu › BossProfondeurs)
 -- Affiche seulement ce que le serveur (BossProfondeurs.lua) a déjà donné : pop-up de coffre (PopupCoffre).
---   ("Butin", {boss, minerais = {{id, n}}, pieces, plein?}) : Léviathan des abysses, ou consolation du Gardien des astres
+--   ("Butin", {boss, minerais = {{id, n}}, pieces, plein?}) : Léviathan, Pharaon du Soleil, Roi des Tempêtes, ou consolation du Gardien des astres
 --   ("EpeeAstres", {nom, degats})                            : pop-up spécial « ÉPÉE DES ASTRES OBTENUE »
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,6 +34,12 @@ local function afficher(genre: string, d: any)
 				sousTitre = if d.plein then "Coffre d'équipement plein : fais de la place pour l'Épée des astres"
 					else "Tu possèdes déjà l'Épée des astres",
 				recompenses = cartesMinerais(d)})
+		elseif d.boss == "PharaonSoleil" then
+			PopupCoffre.afficher({titre = "BUTIN DU PHARAON", theme = "Defaut",
+				sousTitre = "Le Pharaon du Soleil est vaincu", recompenses = cartesMinerais(d)})
+		elseif d.boss == "RoiTempetes" then
+			PopupCoffre.afficher({titre = "BUTIN DU ROI DES TEMPÊTES", theme = "Sanctuaire",
+				sousTitre = "Le Roi des Tempêtes est vaincu", recompenses = cartesMinerais(d)})
 		else
 			PopupCoffre.afficher({titre = "BUTIN DU LÉVIATHAN", theme = "Abysses",
 				sousTitre = "Lunarite + magmaïte : forge la Lame ou le Heaume des marées chez Brom",

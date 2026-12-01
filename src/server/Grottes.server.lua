@@ -20,6 +20,7 @@ local Forge = require(Partage:WaitForChild("Forge"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local acces = require(script.Parent:WaitForChild("AccesMine"))
 local MobsGrotte = require(script.Parent:WaitForChild("MobsGrotte"))
+local MecaniquesMines = require(script.Parent:WaitForChild("MecaniquesMines")) -- niveaux 9 et 10 : barils, foreuse, sable, rails
 local Sanctuaire = require(script.Parent:WaitForChild("Sanctuaire")) -- palier 1 : arche, gardiens, coffre (+ fragments de carte)
 local EvenementsGrotte = require(script.Parent:WaitForChild("EvenementsGrotte")) -- palier 1 : événements aléatoires
 local ArenaTemple = require(script.Parent:WaitForChild("ArenaTemple")) -- palier 1 : arène du temple (gong)
@@ -519,6 +520,8 @@ local function lancer(teleporteur, niveau)
 	if not okTrone then warn("[Grottes] Trône : " .. tostring(errTrone)) end
 	local okBoss, errBoss = pcall(BossProfondeurs.preparer, exp)
 	if not okBoss then warn("[Grottes] Boss des profondeurs : " .. tostring(errBoss)) end
+	local okMines, errMines = pcall(MecaniquesMines.preparer, exp)
+	if not okMines then warn("[Grottes] Mécaniques des mines : " .. tostring(errMines)) end
 	-- Le cercle se libère tout de suite pour le groupe suivant
 	libererGroupe(teleporteur)
 	Cercle.activer(teleporteur.cercle)

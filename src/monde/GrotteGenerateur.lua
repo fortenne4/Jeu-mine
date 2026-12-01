@@ -28,6 +28,8 @@ local THEMES = {
 	[6] = require(script.Parent.GrotteGlace), -- −700 m « Les Cavernes de glace éternelle »
 	[7] = require(script.Parent.GrotteAbysses), -- −900 m « La Cité engloutie »
 	[8] = require(script.Parent.GrotteAstres), -- −1200 m « L'Observatoire des astres »
+	[9] = require(script.Parent.GrotteSoleil), -- −1500 m « La Mine du Soleil enfoui »
+	[10] = require(script.Parent.GrotteTempetes), -- −1900 m « La Faille des Tempêtes »
 }
 local M, C = O.M, O.C
 
@@ -47,6 +49,9 @@ local LIMITE = LIMITE_BASE
 local BOITE_MAX = (function()
 	local e = 1
 	for _, d in Grottes.DIFFICULTE_TAILLE do e = math.max(e, d.taille or 1) end
+	local n = 1
+	for _, niv in Grottes.NIVEAUX do n = math.max(n, niv.taille or 1) end
+	e *= n
 	return Vector3.new(BOITE_BASE.X * e, BOITE_BASE.Y, BOITE_BASE.Z * e)
 end)()
 local Y_MIN, Y_MAX = -24, 30                   -- sols des salles (départ à 0)
@@ -475,6 +480,7 @@ local function gisements(ctx, sites, interdits, total)
 	local f = Instance.new("Folder")
 	f.Name = "Minerais"
 	f.Parent = ctx.modele
+	if #niveau.minerais == 0 or total <= 0 then return {} end -- niveau sans minerais
 	local mini, maxi = NOEUDS_GISEMENT[1], NOEUDS_GISEMENT[2]
 	local k = math.min(#sites, math.max(rng:NextInteger(GISEMENTS[1], GISEMENTS[2]), math.ceil(total / maxi)))
 	if k == 0 then return {} end
@@ -580,7 +586,7 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 	m:SetAttribute("Proprietaire", proprietaire)
 	if invite then m:SetAttribute("Invite", invite) end
 	local taille = if options and type(options.taille) == "number" then options.taille else 1
-	ECH = Grottes.difficulte(taille).taille or 1
+	ECH = (Grottes.difficulte(taille).taille or 1) * (niveau.taille or 1)
 	TAILLE_BOITE = Vector3.new(BOITE_BASE.X * ECH, BOITE_BASE.Y, BOITE_BASE.Z * ECH)
 	LIMITE = LIMITE_BASE * ECH
 	m:SetAttribute(Grottes.ATTRIBUT_TAILLE, taille) -- difficulté (MobsGrotte, Grottes.DIFFICULTE_TAILLE)

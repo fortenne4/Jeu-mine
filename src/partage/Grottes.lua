@@ -73,7 +73,8 @@ export type Niveau = {
 	id: number,
 	nom: string,
 	profondeur: number,            -- affiché « −N m »
-	difficulte: number,            -- 1 à 8 (barre de base)
+	difficulte: number,            -- 1 à 10 (barre de base)
+	taille: number?,               -- multiplie la taille du plan (x / z), en plus de celle de l'expédition (défaut 1)
 	conseil: {pioche: number, epee: number, defense: number},
 	minerais: {MineraiGrotte},
 	nombreMinerais: {number},      -- {min, max} nœuds par grotte (1 nœud = 1 minerai), regroupés en gisements
@@ -281,7 +282,49 @@ Grottes.NIVEAUX = {
 			recharge = 2.2, echelle = 1.1, rayon = 5, preparation = 0.8},
 		ambiance = {roche = Color3.fromRGB(34, 34, 60), lumiere = Color3.fromRGB(255, 210, 120), brouillard = Color3.fromRGB(6, 6, 18), materiau = "Asphalt"},
 	},
+	-- ===== Niveaux 9 et 10 : plans aléatoires, mobs et boss propres (blender/mobs). PAS ENCORE DE MINERAIS (liste vide) :
+	-- l'équipe doit d'abord décider de la nouvelle répartition. « echelle » reste à 1 (taille déjà dans les modèles). =====
+	{
+		id = 9, nom = "Mine du Soleil enfoui", profondeur = 1500, difficulte = 9, taille = 1.1,
+		conseil = {pioche = 12, epee = 680, defense = 310},
+		minerais = {},
+		nombreMinerais = {0, 0},
+		mobs = {
+			{id = "MomieRoyale", poids = 3, pv = 6800, degats = 260, vitesse = 13, portee = 6, recharge = 1.2, echelle = 1},
+			{id = "ScarabeeSolaire", poids = 3, pv = 5400, degats = 230, vitesse = 15, portee = 6, recharge = 1.1, echelle = 1},
+			{id = "GardienChacal", poids = 1, pv = 11500, degats = 330, vitesse = 9, portee = 8.5, recharge = 2, echelle = 1, preparation = 0.6},
+			{id = "EspritSolaire", poids = 2, pv = 4800, degats = 240, vitesse = 13, portee = 6, recharge = 1.4, echelle = 1, vole = true},
+		},
+		nombreMobs = {13, 15}, renfortSecondes = 22,
+		boss = {id = "PharaonSoleil", nom = "Le Pharaon du Soleil", poids = 1, pv = 52000, degats = 470, vitesse = 10, portee = 12,
+			recharge = 2.4, echelle = 1, rayon = 5, preparation = 0.8},
+		ambiance = {roche = Color3.fromRGB(134, 104, 74), lumiere = Color3.fromRGB(255, 190, 100), brouillard = Color3.fromRGB(46, 30, 16), materiau = "Sandstone"},
+	},
+	{
+		id = 10, nom = "Faille des Tempêtes", profondeur = 1900, difficulte = 10, taille = 1.15,
+		conseil = {pioche = 12, epee = 800, defense = 380},
+		minerais = {},
+		nombreMinerais = {0, 0},
+		mobs = {
+			{id = "ChevalierFoudroye", poids = 3, pv = 8800, degats = 300, vitesse = 14, portee = 7, recharge = 1.2, echelle = 1},
+			{id = "SpectreOrage", poids = 2, pv = 6400, degats = 280, vitesse = 14, portee = 6, recharge = 1.3, echelle = 1, vole = true},
+			{id = "GolemTonnerre", poids = 1, pv = 15500, degats = 390, vitesse = 9, portee = 8.5, recharge = 2.1, echelle = 1, preparation = 0.6},
+			{id = "WyverneOrage", poids = 1, pv = 7800, degats = 310, vitesse = 16, portee = 8, recharge = 1.4, echelle = 1, vole = true},
+		},
+		nombreMobs = {13, 15}, renfortSecondes = 21,
+		boss = {id = "RoiTempetes", nom = "Le Roi des Tempêtes", poids = 1, pv = 75000, degats = 540, vitesse = 10.5, portee = 12,
+			recharge = 2.3, echelle = 1, rayon = 5, preparation = 0.8},
+		ambiance = {roche = Color3.fromRGB(70, 78, 100), lumiere = Color3.fromRGB(100, 210, 255), brouillard = Color3.fromRGB(14, 16, 34), materiau = "Slate"},
+	},
 } :: {Niveau}
+
+-- Dernier niveau ouvert aux joueurs : les suivants (en travaux) n'existent que dans Studio (menu, serveur, arche).
+Grottes.DERNIER_OUVERT = 10
+if not game:GetService("RunService"):IsStudio() then
+	while #Grottes.NIVEAUX > Grottes.DERNIER_OUVERT do
+		table.remove(Grottes.NIVEAUX)
+	end
+end
 
 -- Applique MULT_PV_MOBS / MULT_DEGATS_MOBS à chaque mob et boss (toute table qui a pv ET degats ; les minerais
 -- n'ont pas de dégâts et ne bougent pas). Une seule fois, au chargement du module.

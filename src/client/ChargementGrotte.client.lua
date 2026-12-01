@@ -3,7 +3,8 @@
 -- le joueur, et l'efface quand il quitte la grotte. L'écran apparaît aussitôt et reste tant que la grotte n'est pas
 -- prête chez ce client : arrivée dans la boîte de la grotte, streaming et sol autour de l'arrivée, modèle de la
 -- grotte stable, textures et particules préchargées (ContentProvider), ambiance souterraine appliquée
--- (attribut « GrotteActive » de Lighting, posé par AmbianceGrotte.client.lua). Entre 1,5 s et 20 s.
+-- (attribut « GrotteActive » de Lighting, posé par AmbianceGrotte.client.lua). Au moins 1,5 s, sans durée fixe :
+-- il attend que tout soit prêt. DUREE_MAX n'est qu'une sécurité pour ne jamais bloquer un joueur.
 -- Visuel : un fond d'écran dessiné par palier (ChargementGrotteThemes.lua) et une veine de roche que la pioche
 -- mine en rythme : la barre se creuse derrière elle à chaque coup (éclats, étincelles, son).
 -- Pendant le chargement : contrôles coupés (BossOutils.controles) et personnage ancré localement.
@@ -28,7 +29,7 @@ local rgb = K.rgb
 
 local joueur = Players.LocalPlayer
 local ATTRIBUT = "GrotteDepart"
-local DUREE_MIN, DUREE_MAX = 1.5, 20
+local DUREE_MIN, DUREE_MAX = 1.5, 60
 local RATIO_BARRE = 16      -- largeur / hauteur de la barre
 local INSET = 0.012         -- épaisseur du cadre de fer aux deux bouts, en largeurs de barre
 local TAILLE_PIOCHE = 3.4   -- côté du dessin de la pioche, en hauteurs de barre
@@ -630,7 +631,7 @@ local function charger(id: number)
 
 	-- 1. arrivée : le personnage est dans la boîte d'une grotte (le modèle, atomique, est arrivé avec lui)
 	local modele, racine, perso
-	while not stop() and not tard() and os.clock() - debut < 14 do
+	while not stop() and not tard() do
 		local p, r = personnage()
 		modele = r and grotteAutour(r.Position)
 		if modele then
@@ -646,24 +647,30 @@ local function charger(id: number)
 		definirPas(0.18, 0.45, "Les galeries se dévoilent…")
 		local pos = racine.Position
 		local fluxFini = false
+		local solPret = false
 		task.spawn(function()
-			pcall(joueur.RequestStreamAroundAsync, joueur, pos, 4)
-			fluxFini = true
+			repeat -- redemandé tant que le sol n'est pas là (connexion lente)
+				pcall(joueur.RequestStreamAroundAsync, joueur, pos, 8)
+				fluxFini = true
+				task.wait(0.5)
+			until solPret or stop() or tard()
 		end)
 		local debutPas = os.clock()
-		while not stop() and not tard() and os.clock() - debutPas < 6 do
+		while not stop() and not tard() do
 			local n = solCharge(pos, perso)
 			etat.pas.frac = n / #DIRECTIONS_SOL * 0.6 + (if fluxFini then 0.4 else 0)
-			if fluxFini and n >= 4 then break end
+			-- après 15 s, 2 points suffisent (une arrivée au relief inhabituel ne doit pas bloquer)
+			if fluxFini and n >= (if os.clock() - debutPas > 15 then 2 else 4) then break end
 			task.wait(0.15)
 		end
+		solPret = true
 
 		-- 3. modèle de la grotte stable (plus de descendants qui arrivent)
 		definirPas(0.45, 0.66, "Le décor se met en place…")
 		local descendants = modele:GetDescendants()
 		local nombre, stable = #descendants, 0
 		debutPas = os.clock()
-		while not stop() and not tard() and os.clock() - debutPas < 5 and modele.Parent do
+		while not stop() and not tard() and os.clock() - debutPas < 20 and modele.Parent do
 			task.wait(0.25)
 			descendants = modele:GetDescendants()
 			if #descendants == nombre then stable += 1 else stable, nombre = 0, #descendants end
@@ -682,7 +689,7 @@ local function charger(id: number)
 			prechargeFini = true
 		end)
 		debutPas = os.clock()
-		while not stop() and not tard() and not prechargeFini and os.clock() - debutPas < 6 do
+		while not stop() and not tard() and not prechargeFini and os.clock() - debutPas < 25 do
 			etat.pas.frac = faits / total
 			task.wait(0.1)
 		end
@@ -690,7 +697,7 @@ local function charger(id: number)
 		-- 5. lumières et ambiance de la grotte appliquées (fondu de 1,6 s d'AmbianceGrotte)
 		definirPas(0.88, 1, th.lumieres)
 		debutPas = os.clock()
-		while not stop() and not tard() and not Lighting:GetAttribute("GrotteActive") and os.clock() - debutPas < 4 do
+		while not stop() and not tard() and not Lighting:GetAttribute("GrotteActive") and os.clock() - debutPas < 10 do
 			task.wait(0.1)
 		end
 		local debutFondu = os.clock()

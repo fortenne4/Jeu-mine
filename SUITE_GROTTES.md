@@ -1,35 +1,39 @@
-# Grottes coop : niveaux 9 et 10 (cahier des charges validé le 01/12/2026)
+# Grottes coop : niveaux 9 et 10
 
-À lire avant de continuer ce chantier. **Rien n'est encore construit en jeu**, à part les modèles et animations des mobs
-(`src/partage/MobsVoxels/`, pas encore utilisés). Supprimer ce fichier quand tout est livré et décrit dans le README.
+**État au 01/12/2026 : les deux niveaux sont construits et décrits dans le README** (décor, dangers, mécaniques, mobs, boss,
+menu, écrans de chargement). Testés en solo dans Studio, plus la génération de plans aléatoires à 1 et 4 joueurs.
+Supprimer ce fichier quand les minerais seront faits.
 
-## Ordre de travail
+## Reste à faire
 
-1. Niveau 9 complet : agencement, décor, danger, mécanique, boss, tests. L'ajouter au menu, puis commit + push.
-2. Niveau 10 complet, de la même façon (s'il reste au moins 50 % de la limite de 5 h, sinon attendre la suivante).
-3. Saphir, Mithril et leur équipement. Changer la répartition des minerais de **tous** les niveaux en même temps
-   (aucun minerai ne doit disparaître des grottes entre-temps). D'ici là, les niveaux 9 et 10 utilisent leurs minerais
-   définitifs, déjà présents dans le jeu, et les niveaux 1 à 8 ne changent pas.
+1. **Minerais** : les niveaux 9 et 10 n'en ont **aucun** (`minerais = {}`), les niveaux 1 à 8 ne changent pas. Une **nouvelle
+   répartition sera donnée** : ne pas appliquer le tableau « Minerais » plus bas, ni créer le Saphir et le Mithril, avant.
+2. Butins : pièces seulement pour l'instant (boss 4000 / 6000, trésors 1500 / 2200). À revoir avec les minerais.
+3. Noms des mines proposés, faciles à changer (`Grottes.lua`, `ChargementGrotteThemes.lua`).
+4. À tester à plusieurs : vrai combat à 4 (équilibrage, vagues de la foreuse), téléphone et fluidité.
 
-Un niveau reste **hors du menu et refusé par le serveur** tant qu'il n'est pas fini et testé (Rojo envoie les fichiers en
-direct dans la place commune). Attention : `Grottes.NIVEAUX` sert à la fois au menu, au serveur (`Grottes.niveau`) et aux
-gemmes de l'arche ; ajouter une entrée suffit à ouvrir le niveau. Faire un commit + push après chaque grosse étape.
+Le reste de ce fichier est le cahier des charges d'origine, gardé pour l'historique.
 
 ## Les deux mines
 
-Maquettes validées : `previews/grottes/mine_soleil.jpg` et `mine_tempetes.jpg` (script `blender/grottes_mines.py`, qui utilise
+**Décision finale sur le plan (remplace l'agencement des maquettes) : il est aléatoire, jamais prédéfini.** Les deux niveaux
+utilisent le générateur actuel (`GrotteGenerateur`), comme les autres grottes : salles, galeries et hauteurs changent à chaque
+expédition. **Ne pas construire** le puits à gradins, la faille à deux rives, le viaduc imposé, la fosse ni l'éperon du boss, ni
+les plans dessinés en bas des planches. On garde les **mécaniques**, les dangers et l'ambiance de mine.
+
+Maquettes (**pour l'ambiance, le décor et les mécaniques seulement, pas pour le plan**) : `previews/grottes/mine_soleil.jpg` et `mine_tempetes.jpg` (script `blender/grottes_mines.py`, qui utilise
 `grottes_apercu.py`). `soleil.jpg` et `tempetes.jpg` (temple et château) sont la version **refusée** : « ce n'est plus vraiment
 une mine ». Rester dans l'esprit des grottes existantes (roche naturelle, cadres en bois, rails, lanternes, stalactites,
-cristaux) avec seulement un peu du thème. Les deux niveaux doivent différer par l'agencement **et** la mécanique.
+cristaux) avec seulement un peu du thème. Les deux niveaux diffèrent par leur mécanique, leur danger et leur décor.
 
 | | Niveau 9 (−1 500 m) | Niveau 10 (−1 900 m) |
 |---|---|---|
 | Nom proposé (à confirmer) | La mine du Soleil enfoui (avant : Tombeau du Soleil) | La faille des Tempêtes (avant : Citadelle des Tempêtes) |
-| Agencement | Puits à 3 gradins qui descend par des rampes jusqu'au tombeau ; poudrière et éboulement sur les côtés | Deux rives à des hauteurs différentes, viaduc de rails et passerelle ; choix du chemin |
-| Galerie | Étroite, ensablée, mur du tombeau percé | Large, deux voies dont une électrifiée, abri en bois |
+| Plan | Aléatoire (générateur actuel) | Aléatoire (générateur actuel) |
+| Décor des galeries | Sable, cadres en bois, rails, ruines du tombeau prises dans la roche | Câbles de cuivre, cristaux chargés, rails (certains électrifiés), abris en bois |
 | Danger | Coulées de sable qui ralentissent et repoussent | Décharges annoncées sur les rails : changer de voie ou s'abriter |
 | Mécanique | Porter des barils de poudre à l'éboulement, allumer la mèche, s'éloigner ; trésor derrière | Défendre une foreuse contre des vagues ; trésor dans la paroi de cristaux |
-| Salle du boss | Fosse ronde, rebord et rampes | Long éperon au-dessus du vide, 4 plateformes pour s'abriter |
+| Salle du boss | Celle du générateur, décorée : disque solaire fendu, étais | Celle du générateur, décorée : géode, cristaux chargés |
 | Taille (par rapport aux autres) | +10 % | +15 % |
 | Difficulté affichée | Légendaire | Apocalypse |
 | Conseil pioche / épée / défense | 12 / 680 / 310 | 12 / 800 / 380 |
@@ -37,10 +41,13 @@ cristaux) avec seulement un peu du thème. Les deux niveaux doivent différer pa
 
 - Les mécaniques restent faisables en solo (moins de barils, vagues plus petites) ; mêmes multiplicateurs de groupe qu'aujourd'hui.
 - Accès par les deux cercles actuels : deux lignes de plus dans le menu, pas de nouvelle arche.
-- `GrotteGenerateur` n'a qu'un type de plan : ajouter un agencement « descente » et un agencement « deux rives ». Les grandes
-  zones gardent leur forme, les galeries et petits détails varient.
-- À vérifier : profondeur du puits et de la faille dans le bloc de roche, retour au bord après une chute (`DangersGrotte`),
-  taille à 4 joueurs (grottes espacées de 700 studs), plafond des galeries (≥ 11), nombre de pièces et de lumières, téléphone.
+- Les mécaniques s'adaptent au plan tiré : choisir par le code des salles qui conviennent (assez grandes, accessibles, hors arrivée,
+  boss et gisements), comme les thèmes actuels. Niveau 9 : poudrière et éboulement dans deux endroits différents, avec un chemin
+  praticable entre les deux. Niveau 10 : foreuse contre une paroi, avec de la place autour pour les vagues ; rails électrifiés
+  posés le long de galeries tirées au hasard, avec toujours un moyen de s'abriter.
+- Les deux mécaniques doivent exister à chaque partie : tester plusieurs graines, à 1 et à 4 joueurs. Le trésor reste inaccessible
+  avant la réussite, et la mécanique ne bloque jamais le chemin vers le boss.
+- À vérifier : taille à 4 joueurs (grottes espacées de 700 studs), plafond des galeries (≥ 11), nombre de pièces et de lumières, téléphone.
 - Prévoir aussi : ambiance (`AmbianceGrotte`), sons, écran de chargement (`ChargementGrotteThemes`), libellés de difficulté
   (`LIBELLES_NIVEAU` dans `InterfaceGrottes`), README.
 
@@ -59,9 +66,9 @@ cristaux) avec seulement un peu du thème. Les deux niveaux doivent différer pa
   `MULT_PV_MOBS` (×1,6). Les dégâts montent peu : vérifier les PV des joueurs (`Vie.server.lua`) avant de les fixer.
 - Butin de boss, par joueur présent (proposé avant la nouvelle répartition, **à confirmer**) : niveau 9, 1 diamant, 1 orichalque
   et 4 000 pièces ; niveau 10, 6 000 pièces, 1 néantite et 1 fulgurite. La fulgurite est abandonnée : son remplaçant est à choisir.
-- Pas encore testé : vrai combat, plusieurs mobs à la fois, fluidité sur PC et téléphone.
+- Pas encore testé : combat à plusieurs joueurs, fluidité sur PC et téléphone.
 
-## Minerais
+## Minerais (ancienne répartition, EN ATTENTE : ne pas appliquer)
 
 | Niveau | Minerais (validés pour 6 à 10) |
 |---|---|

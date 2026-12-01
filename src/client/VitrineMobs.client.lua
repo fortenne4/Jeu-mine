@@ -19,6 +19,16 @@ local NOMS = {
 	RoiDechu = "Le Roi déchu",
 	LeviathanAbysses = "Le Léviathan des abysses",
 	GardienAstres = "Le Gardien des astres",
+	MomieRoyale = "Momie royale",
+	ScarabeeSolaire = "Scarabée solaire",
+	GardienChacal = "Gardien chacal",
+	EspritSolaire = "Esprit solaire",
+	PharaonSoleil = "Le Pharaon du Soleil",
+	ChevalierFoudroye = "Chevalier foudroyé",
+	SpectreOrage = "Spectre d'orage",
+	GolemTonnerre = "Golem du tonnerre",
+	WyverneOrage = "Wyverne d'orage",
+	RoiTempetes = "Le Roi des Tempêtes",
 }
 local ECART, PORTEE = 6, 300
 

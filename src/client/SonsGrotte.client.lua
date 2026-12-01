@@ -31,6 +31,7 @@ local ALIAS = {
 	Vide = "Abysse", Coeur = "Drone",
 	LacGele = "Lac", Aurore = "Mystere", Givre = "Drone", -- palier 6 (GrotteGlace)
 	Gouffre = "Abysse", Cite = "Mystere", Recif = "Lac", Leviathan = "Drone", -- palier 7 (GrotteAbysses)
+	Poudriere = "Drone", Eboulement9 = "Mystere", Pharaon = "Drone", Foreuse = "Drone", RoiTempetes = "Abysse", -- paliers 9 et 10
 	Meteore = "Drone", Autel = "Drone", -- palier 8 (GrotteAstres) ; « Puits » est déjà relié à Abysse
 }
 local FEU = {id = "rbxassetid://2787093357", volume = 0.45} -- feu de camp (au camp seulement)

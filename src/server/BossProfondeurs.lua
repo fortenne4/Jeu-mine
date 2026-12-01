@@ -64,7 +64,21 @@ local BOSS: {[string]: Config} = {
 		impacts = {clip = "Invocation", prepa = 1.6, nombre = 8, rayon = 4.5, ecart = 0.16, degats = 300, genre = "etoile",
 			couleur = Color3.fromRGB(170, 140, 255)},
 	},
+	PharaonSoleil = {
+		onde = {clip = "OndeSable", prepa = 1.2, rayon = 24, duree = 0.9, epaisseur = 2.8, degats = 390, declenche = 17,
+			couleur = Color3.fromRGB(255, 196, 96)},
+		impacts = {clip = "RayonsSolaires", prepa = 1.6, nombre = 8, rayon = 4.5, ecart = 0.16, degats = 345, genre = "rayon",
+			couleur = Color3.fromRGB(255, 190, 80)},
+	},
+	RoiTempetes = {
+		onde = {clip = "Tonnerre", prepa = 1.2, rayon = 25, duree = 0.8, epaisseur = 2.8, degats = 440, declenche = 17,
+			couleur = Color3.fromRGB(90, 215, 255)},
+		impacts = {clip = "PluieEclairs", prepa = 1.6, nombre = 10, rayon = 4.5, ecart = 0.14, degats = 390, genre = "rayon",
+			couleur = Color3.fromRGB(120, 225, 255)},
+	},
 }
+-- Boss des niveaux 9 et 10 : seulement des pièces pour l'instant (la répartition des minerais reste à décider)
+local PIECES_BOSS = {PharaonSoleil = 4000, RoiTempetes = 6000} :: {[string]: number}
 
 local remote = ReplicatedStorage:FindFirstChild("BossProfondeurs")
 if not remote then
@@ -227,6 +241,13 @@ local function effetImpact(e, pos: Vector3, c)
 		end)
 		Debris:AddItem(p, 1.4)
 		Debris:AddItem(pointe, 1.4)
+	elseif c.genre == "rayon" then -- colonne de lumière (rayon de soleil, éclair)
+		local p = piece(e, "RayonBoss", Vector3.new(1.6, 30, 1.6), CFrame.new(pos + Vector3.new(0, 15, 0)), c.couleur, Enum.Material.Neon, 0.1)
+		local l = Instance.new("PointLight")
+		l.Color, l.Brightness, l.Range, l.Shadows = c.couleur, 3, 16, false
+		l.Parent = p
+		TweenService:Create(p, TweenInfo.new(0.45), {Size = Vector3.new(c.rayon * 1.6, 30, c.rayon * 1.6), Transparency = 1}):Play()
+		Debris:AddItem(p, 0.6)
 	else
 		local etoile = piece(e, "EtoileBoss", Vector3.new(1.3, 1.3, 1.3), CFrame.new(pos + Vector3.new(0, 26, 0)) * CFrame.Angles(0, 0, math.rad(45)),
 			Color3.fromRGB(255, 240, 190), Enum.Material.Neon, 0)
@@ -370,7 +391,10 @@ end
 
 local function recompenser(e, id: string)
 	for _, j in presents(e) do
-		if id == "LeviathanAbysses" then
+		if PIECES_BOSS[id] then
+			CarteNaine.crediter(j, PIECES_BOSS[id])
+			remote:FireClient(j, "Butin", {boss = id, minerais = {}, pieces = PIECES_BOSS[id]})
+		elseif id == "LeviathanAbysses" then
 			local donnes = donnerMinerais(j, BUTIN_LEVIATHAN)
 			CarteNaine.crediter(j, PIECES_LEVIATHAN)
 			remote:FireClient(j, "Butin", {boss = id, minerais = donnes, pieces = PIECES_LEVIATHAN})

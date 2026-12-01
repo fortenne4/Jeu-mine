@@ -859,7 +859,7 @@ Le cercle « Sortie » derrière le point d'apparition ramène le joueur devant 
 
 Dans la grande salle de la caverne, à droite du Tunnel VI, se trouvent le panneau « Grottes profondes » et **deux grands cercles lumineux « 0/4 »**
 côte à côte devant l'arche (anneau épais, liseré, lueur au sol ; halo animé côté client par `src/client/HalosGrottes.client.lua` : couronne qui respire, ondes, orbes qui tournent, étincelles, doré dès qu'un joueur attend). Le premier joueur qui entre dans un cercle devient le **chef** de ce groupe :
-l'interface de choix de profondeur s'ouvre. Très peu de texte : seulement les niveaux (−50 m … −1200 m) et une
+l'interface de choix de profondeur s'ouvre. Très peu de texte : seulement les niveaux (−50 m … −1900 m) et une
 **barre de difficulté** calculée selon SON équipement (pioche, épée, défense casque + plastron + jambières), et à droite
 les **minerais du palier** : petites pastilles 3D (les vrais modèles de minerai) qui se chevauchent, générées depuis
 `Grottes.NIVEAUX`, **du plus fréquent au plus rare** (estimation `Grottes.partsMinerais`). Un minerai que le joueur n'a
@@ -889,7 +889,8 @@ quand plus personne n'est dedans (sortie, mort ou départ du jeu).
 
 La plateforme d'entrée est générée au démarrage dans `Workspace.EntreeGrottes`. Une dalle commune porte les deux cercles et trois marches jointives mènent au seuil. Les rails, traverses et runes sont décoratifs.
 
-8 paliers (réglages dans `src/partage/Grottes.lua`) : plus on descend, plus les minerais sont **rares et résistants**
+10 paliers (réglages dans `src/partage/Grottes.lua` ; `DERNIER_OUVERT` = dernier niveau ouvert aux joueurs, les suivants
+n'existent que dans Studio ; `taille` agrandit la grotte d'un niveau) : plus on descend, plus les minerais sont **rares et résistants**
 (du charbon à −50 m jusqu'à surtout de l'or à −500 m) et plus les **mobs** sont dangereux (chauves-souris, zombies,
 rampants, brutes, et l'Exécuteur maudit en boss à −500 m ; au-delà, mobs recolorés et bien plus forts). Tous les paliers
 sont sélectionnables (pas de déverrouillage progressif). Chaque palier a un équipement **conseillé** :
@@ -904,8 +905,10 @@ sont sélectionnables (pas de déverrouillage progressif). Chaque palier a un é
 | −700 m Glacier éternel | 10 | 310 | 140 |
 | −900 m Abysses engloutis | 12 | 420 | 190 |
 | −1200 m Néant étoilé | 12 | 560 | 250 |
+| −1500 m Mine du Soleil enfoui | 12 | 680 | 310 |
+| −1900 m Faille des Tempêtes | 12 | 800 | 380 |
 
-Les paliers 6 à 8 dépassent l'équipement forgeable actuel : prévus pour de futures recettes de forge avec les nouveaux minerais
+Les paliers 6 à 10 dépassent l'équipement forgeable actuel : prévus pour de futures recettes de forge avec les nouveaux minerais
 (premières recettes : Lame / Heaume des marées, lunarite + magmaïte, butin du Léviathan des abysses).
 
 Combat : les mobs (sans Humanoid, déplacés par le serveur) se battent à l'épée ; la défense réduit les dégâts reçus
@@ -938,6 +941,7 @@ ne domine jamais un gisement : il reste rare.
 | −700 m | Givrite ~34 %, Argent ~30 %, Obsidienne ~30 %, Émeraude ~6 % |
 | −900 m | Émeraude ~32 %, Rubis ~32 %, Lunarite ~31 %, Magmaïte ~5 % |
 | −1200 m | Diamant ~47 %, Orichalque ~45 %, Néantite ~8 % |
+| −1500 m et −1900 m | **Aucun pour l'instant** (nouvelle répartition à venir ; `minerais = {}`) |
 
 **Minerais découverts** : profil `mineraisDecouverts = {[id] = true}` (`src/server/Donnees.lua`, champ ajouté sans
 changer de version ; ancien profil → déduit du sac et des objets forgés). Mis à vrai par le serveur à chaque minerai
@@ -976,6 +980,10 @@ le serveur pose `CoupDirection` puis `DernierCoup` sur le mob (avant `PV`) et le
 | −700 m | Zombie mutant 2400 / 120, zombie à lame 1900 / 105, brute 3800 / 150, chauve-souris 700 / 60 (teintes de glace) + boss Titan de givre 15000 / 240 | 12–14 |
 | −900 m | Crabe des abysses 3200 / 150, spectre 2600 / 140, rampant 3000 / 145, zombie mutant 4200 / 170 + boss **Léviathan des abysses** 24000 / 320 | 12–14 |
 | −1200 m | Spectre 4200 / 210, zombie à lame 5200 / 230, brute 8500 / 300, chauve-souris 1600 / 130 + boss **Gardien des astres** 36000 / 420 | 13–15 |
+| −1500 m | Momie royale, scarabée solaire, gardien chacal, esprit solaire + boss **Pharaon du Soleil** 83200 | voir `Grottes.lua` |
+| −1900 m | Chevalier foudroyé, spectre d'orage, golem de tonnerre, wyverne d'orage + boss **Roi des Tempêtes** 120000 | voir `Grottes.lua` |
+
+(Niveaux 9 et 10 : PV en jeu, ×1,6 inclus. Leurs mobs ont leurs propres modèles.)
 
 Les mobs des paliers 6 à 8 réutilisent les modèles existants, recolorés par `teinte` / `teinteForce` / `lueur` (pièces néon)
 et renommés par `nom` (attribut `Nom`, affiché sur la barre du boss) dans `Grottes.NIVEAUX` (`MobsGrotte.creerMob`).
@@ -1104,8 +1112,22 @@ pose ses zones d'ambiance (musique de `SonsGrotte` par alias) et le dossier `Gui
 | −700 m | `GrotteGlace.lua` « Les Cavernes de glace éternelle » | Bivouac gelé (tente, feu, traîneau), **lac gelé** (sol de glace glissant, poissons pris dans la glace, fissures), **aurores** sous les voûtes hautes, cristaux de givre, congères, nains gelés, neige, **Cathédrale de givre** (salle du boss : piliers de glace, lustre, nains agenouillés), **salle scellée** au trésor derrière une porte de glace (3 leviers gelés). Idées d'événements : blizzard, glace qui craque, nain qui dégèle |
 | −900 m | `GrotteAbysses.lua` « La Cité engloutie » | Cloche de plongée, **Gouffre abyssal** (eau au fond, statue du dieu-poisson, méduses géantes), **cité engloutie** (colonnes, arches, escaliers, amphores), **récif** (coraux, anémones, algues, bénitiers), sources chaudes, plancton, **Sanctuaire du Léviathan** (squelette géant, perle sur l'autel). Idées : marée montante, courant, perle à rapporter |
 | −1200 m | `GrotteAstres.lua` « L'Observatoire des astres » | Seuil aux pierres levées (lunette, table des cartes), voûtes étoilées, **Puits des étoiles** (nébuleuse, **planétaire** qui tourne, étoiles tombées), **météore** tombé, constellations aux parois, cristaux du néant, **Autel des constellations** (salle du boss : anneau-portail, 12 obélisques). Idées : pluie d'étoiles, gravité faible, constellation à reformer |
+| −1500 m | `GrotteSoleil.lua` « La Mine du Soleil enfoui » | Mine de grès : cadres en bois, rails, wagonnets, sable, ruines d'un tombeau prises dans la roche, cristaux d'ambre et de lune, salle du boss au disque solaire fendu |
+| −1900 m | `GrotteTempetes.lua` « La Faille des Tempêtes » | Mine d'ardoise : cadres en bois, câbles de cuivre, cristaux chargés reliés par la foudre, rails électrifiés et abris, salle du boss à la géode et aux pylônes |
 
-- **Écran de chargement** (`src/client/ChargementGrotte.client.lua` + `src/client/ChargementGrotteThemes.lua`) : au départ, le serveur pose l'attribut joueur `GrotteDepart` (id du palier, effacé à la sortie de la grotte) ; l'écran reste tant que la grotte n'est pas prête chez le joueur (arrivée dans la boîte de la grotte, streaming et sol autour de l'arrivée, modèle stable, textures et particules préchargées, ambiance de `AmbianceGrotte` appliquée ; entre 1,5 s et 20 s), contrôles coupés et personnage ancré. Un fond d'écran dessiné par palier (lac et champignons lumineux, galeries boisées et améthyste, engrenages et creuset, trône et rivière de lave, cœur de cristal enchaîné, aurores et lac gelé, cité engloutie et méduses, planétaire et nébuleuses), avec parallaxe et particules ; nom, profondeur et astuce du palier ; la barre est une veine de roche qu'une pioche mine en rythme (éclats, étincelles, son).
+**Niveaux 9 et 10** : plan toujours **aléatoire** ; outils communs dans `GrotteMineKit.lua` (cadres, rails, camp, trésor).
+Mécaniques et dangers côté serveur dans `src/server/MecaniquesMines.lua` (réglages en tête), jouables en solo :
+- **Niveau 9** : porter des **barils de poudre** (2 en solo, jusqu'à 5 à quatre) de la poudrière à l'éboulement, allumer la
+  mèche (6 s), s'éloigner (70 dégâts à moins de 15 studs). Danger : **coulées de sable** annoncées par un cercle orange, qui
+  ralentissent et repoussent.
+- **Niveau 10** : démarrer la **foreuse** et la défendre 60 s contre des vagues. Les monstres à moins de 13 studs l'abîment ;
+  en panne, ou sans défenseur pendant 12 s, elle perd la moitié de sa progression. Danger : **rails électrifiés** qui clignotent
+  2 s avant la décharge (35 dégâts) ; on s'écarte ou on va sous un abri.
+- Le **trésor** (1500 / 2200 pièces, une fois par joueur et par expédition) n'a d'invite qu'après la réussite. La mécanique est
+  placée d'abord dans les salles du chemin principal, contre une paroi. Sans assez de roche pour une niche, le coffre est devant
+  la paroi, caché par l'éboulement.
+
+- **Écran de chargement** (`src/client/ChargementGrotte.client.lua` + `src/client/ChargementGrotteThemes.lua`) : au départ, le serveur pose l'attribut joueur `GrotteDepart` (id du palier, effacé à la sortie de la grotte) ; l'écran reste tant que la grotte n'est pas prête chez le joueur (arrivée dans la boîte de la grotte, streaming et sol autour de l'arrivée, modèle stable, textures et particules préchargées, ambiance de `AmbianceGrotte` appliquée ; au moins 1,5 s, sans durée fixe, avec une sécurité de 60 s), contrôles coupés et personnage ancré. Un fond d'écran dessiné par palier (lac et champignons lumineux, galeries boisées et améthyste, engrenages et creuset, trône et rivière de lave, cœur de cristal enchaîné, aurores et lac gelé, cité engloutie et méduses, planétaire et nébuleuses, mine au disque solaire fendu, mine sous l'orage), avec parallaxe et particules ; nom, profondeur et astuce du palier ; la barre est une veine de roche qu'une pioche mine en rythme (éclats, étincelles, son).
 - **Dangers** (`src/server/DangersGrotte.server.lua`) : on tombe dans un gouffre → ramené au bord (−15 PV) ;
   la lave (tag « Lave ») brûle (−10 PV / 0,4 s) ; les geysers (tag « Geyser ») jaillissent toutes les 6 à 9 s
   (fumée d'avertissement, puis −18 PV et projection).
@@ -1169,7 +1191,7 @@ pose ses zones d'ambiance (musique de `SonsGrotte` par alias) et le dossier `Gui
     salle est ouverte à toute l'expédition. Marqueurs : leviers (30 studs) et porte (45 studs).
   - Test depuis Studio : attribut `ForcerCrue = true` sur le lac (tag « LaveMontante ») pour déclencher une crue.
 
-**Boss des grottes profondes (paliers 7 et 8)** — `src/server/BossProfondeurs.lua` (appelé par `Grottes.server.lua`
+**Boss des grottes profondes (paliers 7 à 10)** — `src/server/BossProfondeurs.lua` (appelé par `Grottes.server.lua`
 après `TroneLave.preparer`) + `src/client/BossProfondeurs.client.lua` (pop-ups). Le boss naît dans la salle du boss
 (Sanctuaire du Léviathan / Autel des constellations) ; IA et coups d'épée de `MobsGrotte`. Toutes les 9 s (6 s après
 avoir pris une cible), une **attaque spéciale** annoncée par une animation et une zone rouge au sol, validée par le
@@ -1187,6 +1209,9 @@ serveur, visant seulement les joueurs à moins de 60 studs du boss (pendant l'at
     pop-up « ÉPÉE DES ASTRES OBTENUE ». Une seule par joueur : marque `EpeeAstres` dans `profil.fragments` (comme
     `MagmaForge`), posée avant l'objet. Déjà obtenue, ou coffre d'équipement plein (200 objets) : **consolation**
     2 lunarites + 2 magmaïtes + 5000 pièces (pop-up « Trésor des astres »).
+  - **Pharaon du Soleil** (−1500 m) : onde de sable (390) et rayons solaires (8 cercles, 345). **Roi des Tempêtes** (−1900 m) :
+    tonnerre (440) et pluie d'éclairs (10 cercles, 390). Butin : des **pièces seulement** pour l'instant (4000 / 6000,
+    `PIECES_BOSS`), en attendant la nouvelle répartition des minerais.
   - Modèle de l'épée : `src/partage/ArmesVoxels/EpeeDesAstres.lua` est **provisoire** (lame bleu nuit, étoiles et fil
     en néon, garde en croissant d'or). Pour le vrai modèle : remplacer ce fichier (même format que `EpeeFer.lua`) ou
     importer `ReplicatedStorage.EpeesMesh.EpeeDesAstres` (+ entrée dans `EpeesMeshMateriaux`), pris en priorité.
@@ -1214,13 +1239,15 @@ serveur, visant seulement les joueurs à moins de 60 studs du boss (pendant l'at
 | `src/server/SecretsGrotte.server.lua` | Énigme des pierres runiques, porte de la salle secrète, récompense des cristaux de lueur (palier 1). |
 | `src/client/SonsGrotte.client.lua` | Ambiance sonore et musique par zone de la grotte −50 m. |
 | `src/server/EvenementsGrotte.lua` + `src/client/EvenementsGrotte.client.lua` | Événements aléatoires du palier 1 (pluie de cristaux, nuée, éboulement, luciole dorée). |
-| `blender/mobs/mobs_soleil.py`, `mobs_tempetes.py`, `mobs_clips.py` → `src/partage/MobsVoxels/` | Mobs prévus pour les niveaux 9 et 10 (**modèles et animations prêts, pas encore utilisés en jeu**) : `MomieRoyale`, `ScarabeeSolaire`, `GardienChacal`, `EspritSolaire`, boss `PharaonSoleil` (spéciales `OndeSable`, `RayonsSolaires`) ; `ChevalierFoudroye`, `SpectreOrage`, `GolemTonnerre`, `WyverneOrage`, boss `RoiTempetes` (spéciales `Tonnerre`, `PluieEclairs`). Export et vidéos : `exporte_nouveaux.py` ; planches : `apercu_mobs.py` (sans pack externe), résultats dans `previews/mobs/nouveaux/`. Ne pas modifier les `.lua` générés. Taille finale déjà incluse (`ECHELLE` dans l'export) : laisser `echelle` à 1 dans `Grottes.lua`. `preparation` à régler : 0,6 s pour les colosses (chacal, golem), 0,8 s pour les boss ; `prepa` des spéciales : 1,2 s (`OndeSable`, `Tonnerre`) et 1,6 s (les deux autres). `vole = true` pour l'esprit, le spectre et la wyverne. |
+| `blender/mobs/mobs_soleil.py`, `mobs_tempetes.py`, `mobs_clips.py` → `src/partage/MobsVoxels/` | Mobs et boss des niveaux 9 et 10 : `MomieRoyale`, `ScarabeeSolaire`, `GardienChacal`, `EspritSolaire`, boss `PharaonSoleil` (spéciales `OndeSable`, `RayonsSolaires`) ; `ChevalierFoudroye`, `SpectreOrage`, `GolemTonnerre`, `WyverneOrage`, boss `RoiTempetes` (spéciales `Tonnerre`, `PluieEclairs`). Export et vidéos : `exporte_nouveaux.py` ; planches : `apercu_mobs.py` (sans pack externe), résultats dans `previews/mobs/nouveaux/`. Ne pas modifier les `.lua` générés. Taille finale déjà incluse (`ECHELLE` dans l'export) : laisser `echelle` à 1 dans `Grottes.lua`. `preparation` à régler : 0,6 s pour les colosses (chacal, golem), 0,8 s pour les boss ; `prepa` des spéciales : 1,2 s (`OndeSable`, `Tonnerre`) et 1,6 s (les deux autres). `vole = true` pour l'esprit, le spectre et la wyverne. |
 | `src/partage/MobsKit.lua` + `src/partage/MobsVoxels/GolemChampignon.lua`, `CrabeLueur.lua`, `SpectreNain.lua` | Atelier pour écrire un mob en Luau ; les 3 mobs à thème du palier 1. |
 | `src/partage/Peche.lua` + `src/server/PecheGrotte.server.lua` + `src/client/PecheGrotte.client.lua` | Pêche dans les lacs du palier 1 : poissons, mini-jeu, carnet de pêche. |
 | `src/server/ArenaTemple.lua` + `src/client/ArenaTemple.client.lua` | Arène du temple (gong, 8 vagues, record). |
 | `src/monde/GrotteTheme.lua` | Outils communs des thèmes de grottes (fosse à ponts, éclairage, zones, veines, guide). |
 | `src/monde/GrotteMine.lua`, `GrotteFonderie.lua`, `GrotteLave.lua`, `GrotteCoeur.lua` | Thèmes des paliers −100, −200, −350 et −500 m. |
 | `src/monde/GrotteGlace.lua`, `GrotteAbysses.lua`, `GrotteAstres.lua` | Thèmes des paliers −700, −900 et −1200 m (glace, cité engloutie, observatoire des astres). |
+| `src/monde/GrotteMineKit.lua`, `GrotteSoleil.lua`, `GrotteTempetes.lua` | Outils communs et thèmes des mines −1500 et −1900 m. |
+| `src/server/MecaniquesMines.lua` | Barils de poudre, coulées de sable, foreuse, rails électrifiés et trésors (niveaux 9 et 10). |
 | `src/server/DangersGrotte.server.lua` + `src/client/MachinesGrotte.client.lua` | Gouffres, lave, geysers ; rouages qui tournent. |
 | `src/server/MecaniquesGrotte.server.lua` + `src/client/MecaniquesGrotte.client.lua` | Mécaniques signature : wagonnet, ascenseur, creuset, rouages et coffre de l'Abîme, lave montante, phases du Cœur maudit. |
 | `src/client/PopupCoffre.lua` | Pop-up d'ouverture de coffre (coffre dessiné qui tremble et s'ouvre, rayons, étincelles, récompenses en cartes avec minerais 3D) : coffres du sanctuaire et de l'Abîme, lingot royal. |

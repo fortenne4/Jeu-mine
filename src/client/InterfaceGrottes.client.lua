@@ -828,7 +828,7 @@ local function survoler(l: Ligne, actif: boolean)
 	end
 end
 
-local LIBELLES_NIVEAU = {"Facile", "Modéré", "Difficile", "Extrême", "Impossible", "Infernal", "Abyssal", "Cauchemar"}
+local LIBELLES_NIVEAU = {"Facile", "Modéré", "Difficile", "Extrême", "Impossible", "Infernal", "Abyssal", "Cauchemar", "Légendaire", "Apocalypse"}
 
 -- Barres de difficulté : niveau N = N / (nombre de paliers) de la jauge, du vert (1) au rouge (5) ; la ligne d'info du survol
 -- garde le danger selon l'équipement (recalculée quand l'équipement change)

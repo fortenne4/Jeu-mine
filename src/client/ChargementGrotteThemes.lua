@@ -2101,6 +2101,172 @@ end
 -- ================= Thèmes =================
 -- couleurs : fond (haut / milieu / bas), roche de la veine, tunnel creusé, lueur du tunnel, minerais de la veine,
 -- éclats de roche, étincelles, fer et bois de la pioche.
+-- ================= Palier 9 : La Mine du Soleil enfoui =================
+-- Disque solaire fendu pris dans la roche : rayons de pierre, couronne d'or, cœur d'ambre ; renvoie l'échelle du halo
+local function disqueSolaire(parent: Instance, x: number, y: number, h: number, rng: Random): UIScale
+	local g = K.groupe(parent, x, y, h, h, Vector2.new(0.5, 0.5))
+	local _, halo = K.lueur(g, 0.5, 0.5, 1.7, rgb(255, 170, 60), 0.8, nil, 6)
+	for k = 0, 15 do
+		if k ~= 3 and k ~= 4 and k ~= 11 then -- rayons brisés
+			local a = k * math.pi / 8
+			local r = if k % 2 == 0 then 0.5 else 0.43
+			K.seg(g, 0.5 + math.cos(a) * 0.3, 0.5 + math.sin(a) * 0.3, 0.5 + math.cos(a) * r, 0.5 + math.sin(a) * r, 0.045, rgb(150, 108, 62))
+		end
+	end
+	K.disque(g, 0.5, 0.5, 0.68, rgb(110, 78, 48))
+	K.disque(g, 0.5, 0.5, 0.6, rgb(214, 158, 62))
+	K.disque(g, 0.5, 0.5, 0.5, rgb(126, 84, 44))
+	K.disque(g, 0.5, 0.5, 0.42, rgb(255, 176, 66))
+	K.disque(g, 0.5, 0.5, 0.28, rgb(255, 226, 150))
+	for k = 0, 11 do
+		local a = k * math.pi / 6
+		K.rivet(g, 0.5 + math.cos(a) * 0.275, 0.5 + math.sin(a) * 0.275, 0.03, rgb(44, 88, 180))
+	end
+	K.fissure(g, 0.62, 0.2, 1.9, 0.3, 0.02, 1, rng, rgb(50, 32, 20))
+	return halo
+end
+
+local function decorSoleil(c, rng: Random): (number) -> ()
+	local loin, milieu, proche = c.loin, c.milieu, c.proche
+	local BOIS, GRES, SABLE = rgb(112, 74, 46), rgb(116, 84, 56), rgb(206, 166, 104)
+	-- parois de grès en strates
+	for _, cote in {0, 1} do
+		local g = K.groupe(loin, cote, 1, 0.95, 1, Vector2.new(cote, 1))
+		K.bloc(g, cote, 0.5, 1, 1, rgb(52, 34, 22), {AnchorPoint = Vector2.new(cote, 0.5)}, {K.degrade(nil, nil, if cote == 0 then 0 else 180, K.transp({{0, 0}, {0.7, 0.4}, {1, 1}}))})
+		for k = 1, 9 do
+			local y = k / 10 + rng:NextNumber(-0.02, 0.02)
+			local x0 = if cote == 0 then 0 else 1
+			local x1 = if cote == 0 then rng:NextNumber(0.3, 0.6) else 1 - rng:NextNumber(0.3, 0.6)
+			K.seg(g, x0, y, x1, y + rng:NextNumber(-0.02, 0.02), 0.006, GRES, 0.45)
+		end
+	end
+	K.rangee(loin, rng, 11, rgb(60, 40, 26), 0.06, 0.18, 0.05, 0.1, true, 0)
+	-- le soleil enfoui au bout de la galerie, entre les cadres
+	local halo = disqueSolaire(loin, 0.5, 0.5, 0.36, rng)
+	for k, h in {0.5, 0.68} do
+		K.cadreMine(loin, 0.5, 0.74 + 0.07 * k, h * 1.25, h, BOIS:Lerp(NOIR, 0.5 - k * 0.16), rng, 2)
+	end
+	voie(loin, rng)
+	-- ruines du tombeau, cristaux d'ambre et de lune
+	K.colonne(milieu, 0.13, 0.96, 0.09, 0.5, GRES:Lerp(SABLE, 0.2), true)
+	K.colonne(milieu, 0.89, 0.97, 0.08, 0.36, GRES:Lerp(SABLE, 0.1), true)
+	wagonnet(milieu, 0.25, 0.97, 0.14, rng)
+	local amasA = K.amas(milieu, 0.8, 0.99, 0.2, rgb(255, 214, 130), rgb(190, 96, 20), rng, rgb(70, 48, 32))
+	local amasB = K.amas(milieu, 0.05, 0.99, 0.14, rgb(190, 228, 255), rgb(60, 110, 190), rng, rgb(70, 48, 32))
+	-- filets de sable qui tombent du plafond, sur leurs tas
+	local grains = {}
+	for _, x in {0.36, 0.68} do
+		K.seg(milieu, x, 0, x, 0.93, 0.006, SABLE, 0.55)
+		for k = 0, 3 do
+			K.ellipse(milieu, x, 0.955 - k * 0.012, 0.16 - k * 0.04, 0.035, SABLE:Lerp(GRES, 0.5 - k * 0.12))
+		end
+		for k = 1, 7 do
+			table.insert(grains, {K.disque(milieu, x + rng:NextNumber(-0.005, 0.005), 0, rng:NextNumber(0.005, 0.01), SABLE, 0.2), x, k / 7 + rng:NextNumber(0, 0.1)})
+		end
+	end
+	-- barils de poudre
+	for k, x in {0.71, 0.755} do
+		local g = K.groupe(proche, x, 0.985, 0.075, 0.1, BAS)
+		K.bloc(g, 0.5, 0.5, 0.86, 1, rgb(158, 52, 44):Lerp(NOIR, 0.1 * k), nil, {coin(0.2), K.degrade(nil, K.relief(rgb(190, 150, 140)), 0)})
+		for _, y in {0.2, 0.8} do K.bloc(g, 0.5, y, 0.92, 0.1, rgb(60, 58, 64)) end
+	end
+	for _, cote in {0, 1} do
+		K.poutre(K.groupe(proche, if cote == 0 then 0.03 else 0.97, 1.02, 0.1, 1.06, BAS), 0, 0, 1, 1, BOIS, rng, 3)
+	end
+	K.poutre(K.groupe(proche, 0.5, 0, 2.6, 0.08, HAUT), 0, 0, 1, 1, BOIS:Lerp(NOIR, 0.06), rng, 2)
+	local lanternes = {K.lanterne(proche, 0.2, 0.07, 0.22, rng), K.lanterne(proche, 0.8, 0.07, 0.22, rng)}
+	K.sol(proche, rng, rgb(66, 46, 30), 0.96, nil, SABLE)
+	return function(t: number)
+		halo.Scale = 1 + 0.06 * math.sin(t * 0.9)
+		amasA.Scale = 1 + 0.06 * math.sin(t * 1.3)
+		amasB.Scale = 1 + 0.06 * math.sin(t * 1.1 + 2)
+		for _, l in lanternes do l(t) end
+		for _, e in grains do
+			e[1].Position = UDim2.fromScale(e[2], ((t * 0.55 + e[3]) % 1) * 0.93)
+		end
+	end
+end
+
+-- ================= Palier 10 : La Faille des Tempêtes =================
+-- Éclair brisé entre deux points : segments cyan et cœur blanc, renvoyés pour clignoter
+local function eclairBrise(parent: Instance, ax: number, ay: number, bx: number, by: number, n: number, rng: Random): {Frame}
+	local segments = {}
+	local px, py = ax, ay
+	for k = 1, n do
+		local f = k / n
+		local qx = ax + (bx - ax) * f + (if k < n then rng:NextNumber(-0.022, 0.022) else 0)
+		local qy = ay + (by - ay) * f + (if k < n then rng:NextNumber(-0.022, 0.022) else 0)
+		table.insert(segments, K.seg(parent, px, py, qx, qy, 0.009, rgb(80, 200, 255), 0.35))
+		table.insert(segments, K.seg(parent, px, py, qx, qy, 0.003, rgb(230, 250, 255)))
+		px, py = qx, qy
+	end
+	return segments
+end
+
+local function decorTempetes(c, rng: Random): (number) -> ()
+	local loin, milieu, proche = c.loin, c.milieu, c.proche
+	local BOIS, ARDOISE, CUIVRE = rgb(92, 68, 54), rgb(58, 66, 90), rgb(190, 112, 62)
+	-- parois d'ardoise fissurées de lumière
+	for _, cote in {0, 1} do
+		local g = K.groupe(loin, cote, 1, 0.95, 1, Vector2.new(cote, 1))
+		K.bloc(g, cote, 0.5, 1, 1, rgb(20, 24, 40), {AnchorPoint = Vector2.new(cote, 0.5)}, {K.degrade(nil, nil, if cote == 0 then 0 else 180, K.transp({{0, 0}, {0.7, 0.4}, {1, 1}}))})
+		for k = 1, 8 do
+			local x0 = if cote == 0 then 0 else 1
+			local x1 = if cote == 0 then rng:NextNumber(0.3, 0.55) else 1 - rng:NextNumber(0.3, 0.55)
+			K.seg(g, x0, k / 9, x1, k / 9 + rng:NextNumber(0.02, 0.09), 0.005, ARDOISE, 0.4)
+		end
+		K.fissure(g, if cote == 0 then 0.22 else 0.78, rng:NextNumber(0.3, 0.6), rng:NextNumber(0, 6.28), 0.2, 0.006, 1, rng, rgb(120, 110, 255))
+	end
+	K.rangee(loin, rng, 13, rgb(30, 36, 56), 0.08, 0.24, 0.04, 0.08, true, 0)
+	-- orage au bout de la galerie
+	local _, flashS = K.lueur(loin, 0.5, 0.4, 0.75, rgb(110, 150, 255), 0.8, nil, 6)
+	local foudre = {
+		eclairBrise(loin, 0.5, 0.04, 0.46, 0.72, 8, rng),
+		eclairBrise(loin, 0.53, 0.06, 0.6, 0.68, 7, rng),
+		eclairBrise(loin, 0.47, 0.1, 0.38, 0.6, 6, rng),
+	}
+	for k, h in {0.46, 0.66} do
+		K.cadreMine(loin, 0.5, 0.74 + 0.07 * k, h * 1.3, h, BOIS:Lerp(NOIR, 0.5 - k * 0.16), rng, 2)
+	end
+	voie(loin, rng)
+	-- cristaux chargés, reliés par un arc
+	local amas = {
+		K.amas(milieu, 0.16, 0.98, 0.36, rgb(190, 246, 255), rgb(20, 110, 190), rng, rgb(36, 42, 62)),
+		K.amas(milieu, 0.84, 0.98, 0.4, rgb(216, 180, 255), rgb(90, 50, 190), rng, rgb(36, 42, 62)),
+		K.amas(milieu, 0.67, 0.99, 0.14, rgb(190, 246, 255), rgb(20, 110, 190), rng, rgb(36, 42, 62)),
+	}
+	table.insert(foudre, eclairBrise(milieu, 0.17, 0.64, 0.83, 0.6, 12, rng))
+	wagonnet(milieu, 0.31, 0.97, 0.13, rng)
+	-- câbles de cuivre et grand cadre au premier plan
+	for _, e in {{0.09, 0.14}, {0.12, 0.19}} do
+		local px, py = 0, e[1]
+		for k = 1, 10 do
+			local qx = k / 10
+			local qy = e[1] + (e[2] - e[1]) * math.sin(qx * math.pi)
+			K.seg(proche, px, py, qx, qy, 0.007, CUIVRE:Lerp(NOIR, 0.15))
+			px, py = qx, qy
+		end
+	end
+	for _, cote in {0, 1} do
+		K.poutre(K.groupe(proche, if cote == 0 then 0.03 else 0.97, 1.02, 0.1, 1.06, BAS), 0, 0, 1, 1, BOIS, rng, 3)
+	end
+	K.poutre(K.groupe(proche, 0.5, 0, 2.6, 0.08, HAUT), 0, 0, 1, 1, BOIS:Lerp(NOIR, 0.06), rng, 2)
+	local lanternes = {K.lanterne(proche, 0.24, 0.07, 0.2, rng), K.lanterne(proche, 0.76, 0.07, 0.2, rng)}
+	K.sol(proche, rng, rgb(26, 30, 46), 0.96, nil, rgb(90, 110, 160))
+	return function(t: number)
+		for _, l in lanternes do l(t) end
+		for k, a in amas do a.Scale = 1 + 0.06 * math.sin(t * 1.4 + k * 2) end
+		flashS.Scale = 1 + 0.08 * math.sin(t * 1.7)
+		-- chaque éclair apparaît doucement puis s'efface, l'un après l'autre (pas de clignotement brutal)
+		for k, segments in foudre do
+			local force = math.max(0, math.sin(t * 1.5 + k * math.pi / 2))
+			for i, s in segments do
+				s.BackgroundTransparency = 1 - force * (if i % 2 == 1 then 0.55 else 0.95)
+			end
+		end
+	end
+end
+
 local THEMES = {
 	[1] = {
 		titre = "Le Lac des Lueurs",
@@ -2233,6 +2399,40 @@ local THEMES = {
 			"Le Gardien des astres garde l'Épée des astres sur l'Autel des constellations.",
 		},
 		construire = decorAstres,
+	},
+	[9] = {
+		titre = "La Mine du Soleil enfoui",
+		couleurs = {fondHaut = rgb(24, 14, 8), fondMilieu = rgb(92, 56, 26), fondBas = rgb(22, 13, 8), roche = rgb(136, 102, 68),
+			creuse = rgb(30, 20, 12), accent = rgb(255, 184, 84), minerai = rgb(150, 208, 255), eclat = rgb(176, 136, 90),
+			etincelle = rgb(255, 224, 150), fer = rgb(150, 144, 140), bois = rgb(136, 92, 54)},
+		particules = {
+			{nombre = 26, couleurs = {rgb(226, 188, 126), rgb(255, 190, 90)}, taille = {0.003, 0.007}, vitesse = {0.012, 0.03}, sens = 1, transp = 0.3, amplitude = 0.03},
+		},
+		lumieres = "Le soleil enfoui s'éveille…",
+		astuces = {
+			"Prends les barils à la poudrière et porte-les jusqu'à l'éboulement.",
+			"Une fois la mèche allumée, éloigne-toi vite : l'explosion blesse.",
+			"Un cercle orange au sol annonce une coulée de sable : elle te repousse.",
+			"Le camp de l'arrivée est un refuge : les mobs n'y entrent jamais.",
+		},
+		construire = decorSoleil,
+	},
+	[10] = {
+		titre = "La Faille des Tempêtes",
+		couleurs = {fondHaut = rgb(6, 8, 20), fondMilieu = rgb(30, 38, 84), fondBas = rgb(6, 8, 18), roche = rgb(76, 86, 116),
+			creuse = rgb(10, 12, 24), accent = rgb(100, 216, 255), minerai = rgb(176, 124, 255), eclat = rgb(104, 116, 150),
+			etincelle = rgb(214, 246, 255), fer = rgb(140, 150, 176), bois = rgb(112, 82, 62)},
+		particules = {
+			{nombre = 26, couleurs = {rgb(120, 224, 255), rgb(190, 150, 255)}, taille = {0.003, 0.008}, vitesse = {0.012, 0.035}, sens = -1, transp = 0.2, amplitude = 0.03},
+		},
+		lumieres = "L'orage gronde au loin…",
+		astuces = {
+			"Démarre la foreuse et reste près d'elle : elle s'arrête si personne ne la protège.",
+			"Les monstres proches abîment la foreuse : repousse chaque vague.",
+			"Quand les rails clignotent, écarte-toi de la voie ou va sous un abri de bois.",
+			"Le camp de l'arrivée est un refuge : les mobs n'y entrent jamais.",
+		},
+		construire = decorTempetes,
 	},
 }
 

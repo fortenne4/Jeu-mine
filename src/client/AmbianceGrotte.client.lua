@@ -67,6 +67,21 @@ local THEMES = {
 		eau = {},
 		ambiance = Color3.fromRGB(120, 130, 220),
 	},
+	[9] = { -- « La Mine du Soleil enfoui » : grès brun et sable
+		materiaux = {
+			[Enum.Material.Sandstone] = Color3.fromRGB(122, 94, 66),
+			[Enum.Material.Sand] = Color3.fromRGB(186, 148, 94),
+		},
+		eau = {},
+		ambiance = Color3.fromRGB(176, 136, 92),
+	},
+	[10] = { -- « La Faille des Tempêtes » : ardoise bleutée
+		materiaux = {
+			[Enum.Material.Slate] = Color3.fromRGB(66, 74, 98),
+		},
+		eau = {},
+		ambiance = Color3.fromRGB(104, 126, 190),
+	},
 }
 
 local sauvegarde = nil -- valeurs d'origine pendant qu'on est sous terre
