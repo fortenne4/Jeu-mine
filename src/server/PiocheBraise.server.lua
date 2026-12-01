@@ -26,6 +26,7 @@ local AurasPioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForCh
 -- Paliers : quelle pioche ouvre quelle couche / quel minerai de la mine privée
 local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CouchesMine"))
 local SonsMinage = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SonsMinage"))
+local Grottes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Grottes"))
 local AuraPioche = require(script.Parent:WaitForChild("AuraPioche"))
 -- Modèles 3D Blender des pioches
 local PiochesModeles = require(script.Parent:WaitForChild("PiochesModeles"))
@@ -366,7 +367,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			end
 		end
 		if minerai and minerai:GetAttribute("Proprietaire") then minerai = nil end -- nœud privé : jamais via la zone
-		if noeudVise and joueur and (noeudVise:GetAttribute("Proprietaire") == joueur.UserId or noeudVise:GetAttribute("Invite") == joueur.UserId) then
+		if noeudVise and joueur and Grottes.estMembre(noeudVise, joueur.UserId) then
 			minerai = noeudVise -- seul le propriétaire de la mine (ou son invité dans une grotte) peut le casser
 		end
 

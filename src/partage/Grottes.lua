@@ -1,5 +1,5 @@
 --!strict
--- Grottes profondes (ReplicatedStorage › Partage › Grottes) : expéditions à 1 ou 2 joueurs dans une grotte
+-- Grottes profondes (ReplicatedStorage › Partage › Grottes) : expéditions de 1 à 4 joueurs dans une grotte
 -- générée au hasard. Le joueur choisit sa profondeur ; plus on descend, plus les minerais sont rares et
 -- résistants et plus les mobs sont dangereux. Source unique des réglages : le serveur (Grottes.server,
 -- GrotteGenerateur, MobsGrotte) fait foi, le client (InterfaceGrottes) ne s'en sert que pour l'affichage.
@@ -10,7 +10,43 @@
 
 local Grottes = {}
 
-Grottes.MAX_JOUEURS = 2
+Grottes.MAX_JOUEURS = 4
+-- Difficulté selon la taille de l'expédition (choisie par le chef, validée par Grottes.server) : multiplicateurs des
+-- PV et dégâts de TOUS les monstres (boss compris), du nombre de monstres (départ et renforts), du nombre de minerais
+-- et taille de la grotte (x / z du bloc et du plan ; + salles et galeries ; hauteurs inchangées).
+-- Lus par MobsGrotte (attribut TailleExpedition du modèle de grotte) et GrotteGenerateur.
+Grottes.ATTRIBUT_TAILLE = "TailleExpedition"
+Grottes.DIFFICULTE_TAILLE = {
+	[1] = {pv = 1,   degats = 1,    nombre = 1,   minerais = 1,   taille = 1},
+	[2] = {pv = 1.5, degats = 1.15, nombre = 1.4, minerais = 1.6, taille = 1.1},
+	[3] = {pv = 1.9, degats = 1.25, nombre = 1.7, minerais = 2.1, taille = 1.2},
+	[4] = {pv = 2.3, degats = 1.35, nombre = 2,   minerais = 2.6, taille = 1.3},
+}
+
+function Grottes.difficulte(taille: any): {pv: number, degats: number, nombre: number, minerais: number, taille: number}
+	local n = if type(taille) == "number" then math.clamp(math.floor(taille), 1, Grottes.MAX_JOUEURS) else 1
+	return Grottes.DIFFICULTE_TAILLE[n] or Grottes.DIFFICULTE_TAILLE[1]
+end
+
+-- Texte court pour l'interface, ex. « Expédition à 3 · Monstres ×1.9 PV »
+function Grottes.libelleTaille(taille: number): string
+	local d = Grottes.difficulte(taille)
+	if d.pv == 1 then return "Expédition solo" end
+	return string.format("Expédition à %d · Monstres ×%s PV", taille, tostring(d.pv))
+end
+
+-- Le joueur fait-il partie de l'expédition de cette grotte (ou d'un de ses nœuds) ? Proprietaire / Invite (2e membre)
+-- ou liste « Membres » (",id1,id2,id3,id4,") posée sur le modèle de grotte, cherchée en remontant les parents.
+function Grottes.estMembre(inst: Instance?, userId: number): boolean
+	local i = inst
+	while i and i ~= workspace do
+		if i:GetAttribute("Proprietaire") == userId or i:GetAttribute("Invite") == userId then return true end
+		local liste = i:GetAttribute("Membres")
+		if type(liste) == "string" then return string.find(liste, "," .. userId .. ",", 1, true) ~= nil end
+		i = i.Parent
+	end
+	return false
+end
 Grottes.RAYON_CERCLE = 5.5 * 1.25 -- 1,25 × le cercle des tunnels privés (CercleLumineux.RAYON)
 -- Zone sûre autour de l'arrivée dans la grotte (studs) : aucun minerai, aucun mob n'y apparaît
 -- (≥ vue des mobs 45 + errance 8 ; 0,7 × si la grotte manque de place). Refuge : les mobs n'y entrent jamais.
@@ -383,8 +419,10 @@ Grottes.REMOTES = {
 	"Invitation",   -- serveur → client : (chefUserId, chefNom) invitation reçue
 	"Repondre",     -- client → serveur : (chefUserId, accepte: boolean)
 	"Message",      -- serveur → client : (texte) petite notification
+	"Taille",       -- client → serveur : (n) le chef choisit la taille de l'expédition (1 à MAX_JOUEURS)
 }
--- etat envoyé par « Ouvrir » : {chef = userId, membres = {{userId, nom}}, invites = {userId...}, estChef = bool}
+-- etat envoyé par « Ouvrir » : {chef = userId, membres = {{userId, nom}}, invites = {userId...}, estChef = bool,
+--   taille = n (taille de l'expédition), tailleChoisie = bool (false : la taille suit le nombre de membres)}
 -- Stats d'équipement du joueur pour la barre : attributs joueur « StatPioche », « StatEpee », « StatDefense »
 -- (posés par Grottes.server, mis à jour à chaque changement d'équipement).
 

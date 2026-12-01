@@ -4,6 +4,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local monde = ServerStorage:WaitForChild("Monde")
 local Disposition = require(monde:WaitForChild("Disposition"))
+local Grottes = require(game:GetService("ReplicatedStorage"):WaitForChild("Partage"):WaitForChild("Grottes")) -- estMembre (expéditions jusqu'à 4)
 local MursInvisibles = require(monde:WaitForChild("MursInvisibles"))
 local limitesMine = require(monde:WaitForChild("MinePrivee")).LIMITES
 
@@ -22,11 +23,9 @@ local function zoneJouable(joueur: Player, p: Vector3, carte: Instance): Instanc
 	local grottes = workspace:FindFirstChild("Grottes")
 	if grottes then
 		for _, grotte in grottes:GetChildren() do
-			local proprietaire = grotte:GetAttribute("Proprietaire")
-			local invite = grotte:GetAttribute("Invite")
 			local centre, demi = grotte:GetAttribute("Centre"), grotte:GetAttribute("DemiTaille")
 			if
-				(proprietaire == joueur.UserId or invite == joueur.UserId)
+				Grottes.estMembre(grotte, joueur.UserId)
 				and typeof(centre) == "Vector3"
 				and typeof(demi) == "Vector3"
 			then

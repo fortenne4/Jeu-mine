@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local CasqueMagma = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CasqueMagma"))
+local Grottes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Grottes"))
 
 local joueur = Players.LocalPlayer
 local uid = joueur.UserId
@@ -437,7 +438,7 @@ local function trouverGrotte(): Model?
 		return nil
 	end
 	for _, g in dossier:GetChildren() do
-		if g:IsA("Model") and (g:GetAttribute("Proprietaire") == uid or g:GetAttribute("Invite") == uid) then
+		if g:IsA("Model") and Grottes.estMembre(g, uid) then
 			return g
 		end
 	end

@@ -15,6 +15,7 @@ local CarteNaine = require(script.Parent:WaitForChild("CarteNaine"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Carnet = require(script.Parent:WaitForChild("Carnet")) -- XP du carnet saisonnier
 local CarnetSaison = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CarnetSaison"))
+local Grottes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Grottes"))
 
 local CHANCE_COFFRET = {berge = 0.03, ilot = 0.06} -- « caverne » (coin pêche public) : jamais de fragment
 local RECHARGE = 2 -- s entre deux parties
@@ -73,7 +74,7 @@ ProximityPromptService.PromptTriggered:Connect(function(invite: ProximityPrompt,
 	if not (bout and bout:IsA("BasePart") and (grotte or libre) and r) then
 		return
 	end
-	if grotte and joueur.UserId ~= grotte:GetAttribute("Proprietaire") and joueur.UserId ~= grotte:GetAttribute("Invite") then
+	if grotte and not Grottes.estMembre(grotte, joueur.UserId) then
 		return
 	end
 	if (r.Position - bout.Position).Magnitude > invite.MaxActivationDistance + 4 then

@@ -32,8 +32,8 @@ local CarteNaine = require(script.Parent.CarteNaine)
 local TroneLave = {}
 
 -- ===== Réglages =====
-local PV_BASE = 5000 -- seul (épée conseillée du palier : 124) ; à deux : × (1 + BONUS_PV_JOUEUR)
-local BONUS_PV_JOUEUR = 0.7
+local PV_BASE = 5000 -- seul (épée conseillée du palier : 124) ; à plusieurs : MobsGrotte applique Grottes.DIFFICULTE_TAILLE
+local BONUS_PV_JOUEUR = 0 -- remplacé par la difficulté selon la taille de l'expédition
 local DEGATS = 60 -- par coup, avant la défense, puis réduit par la résistance au feu (casque magmatique)
 local BRULURE = 3 -- s de brûlure par coup (Brulure.DEGATS = 3 PV toutes les 0,5 s)
 local PORTEE = 7
@@ -270,11 +270,12 @@ local function solSous(p: Vector3, haut: number): Vector3?
 end
 
 -- dégâts de feu d'une spéciale : défense, puis résistance au feu, puis brûlure
-local function brulerJoueur(j: Player, degats: number)
+local function brulerJoueur(j: Player, degats: number, mult: number)
 	local _, hum = vivant(j)
 	if not hum then
 		return
 	end
+	degats *= mult
 	local defense = j:GetAttribute("StatDefense")
 	hum:TakeDamage(Brulure.degatsFeu(j, degats * Grottes.reductionDefense(if type(defense) == "number" then defense else 0)))
 	Brulure.appliquer(j, SPECIALE_BRULURE)
@@ -374,7 +375,7 @@ local function onde(e, m)
 				local v = c.hrp.Position - centre
 				if math.abs(plat(v).Magnitude - r) < ONDE_EPAISSEUR and math.abs(v.Y) < 8 and not enLAir(c.hrp, c.hum) then
 					touches[c.j] = true
-					brulerJoueur(c.j, ONDE_DEGATS)
+					brulerJoueur(c.j, ONDE_DEGATS, e.exp.mobs.multDegats or 1)
 				end
 			end
 		end
@@ -424,7 +425,7 @@ local function charge(e, m, cible)
 				local v = c.hrp.Position - m.pos
 				if plat(v).Magnitude < CHARGE_LARGEUR / 2 + 1.5 and math.abs(v.Y) < 7 then
 					touches[c.j] = true
-					brulerJoueur(c.j, CHARGE_DEGATS)
+					brulerJoueur(c.j, CHARGE_DEGATS, e.exp.mobs.multDegats or 1)
 				end
 			end
 		end
@@ -478,7 +479,7 @@ local function meteores(e, m)
 		for _, c in cibles(e) do
 			local v = c.hrp.Position - im.pos
 			if plat(v).Magnitude < METEORE_RAYON + 0.5 and v.Y > -3 and v.Y < 9 then
-				brulerJoueur(c.j, METEORE_DEGATS)
+				brulerJoueur(c.j, METEORE_DEGATS, e.exp.mobs.multDegats or 1)
 			end
 		end
 	end
@@ -548,11 +549,11 @@ local function combat(e, assis: Player)
 	e.phase = "intro"
 	invite(e, false, "Trône du Roi déchu")
 
-	-- combattants : le joueur assis + au plus un allié présent dans la salle
+	-- combattants : le joueur assis + ses alliés présents dans la salle (jusqu'à Grottes.MAX_JOUEURS)
 	local combattants = {assis}
 	for _, j in exp.joueurs do
 		local hrp = vivant(j)
-		if j ~= assis and hrp and #combattants < 2 and typeof(centre) == "Vector3" then
+		if j ~= assis and hrp and #combattants < Grottes.MAX_JOUEURS and typeof(centre) == "Vector3" then
 			local v = hrp.Position - centre
 			if Vector3.new(v.X, 0, v.Z).Magnitude < rayon + MARGE_SALLE and math.abs(v.Y) < 30 then
 				table.insert(combattants, j)

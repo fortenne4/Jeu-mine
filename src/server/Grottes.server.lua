@@ -1,7 +1,10 @@
 -- Grottes profondes · SCRIPT SERVEUR
--- Deux grands cercles indépendants (un groupe de 1 à 2 joueurs chacun) devant l'entrée de la caverne.
--- Le premier joueur qui entre dans le cercle devient le chef : il choisit la profondeur (InterfaceGrottes.client)
--- et peut inviter un joueur (amis en premier côté client). Un 2e joueur peut aussi simplement entrer dans le cercle.
+-- Deux grands cercles indépendants (un groupe de 1 à Grottes.MAX_JOUEURS = 4 joueurs chacun) devant l'entrée de la caverne.
+-- Le premier joueur qui entre dans le cercle devient le chef : il choisit la profondeur (InterfaceGrottes.client),
+-- la taille de l'expédition (1 à 4) et peut inviter des joueurs (amis en premier côté client). Les autres peuvent aussi
+-- simplement entrer dans le cercle. Tant que le chef n'a pas choisi de taille, elle suit le nombre de membres ; une fois
+-- choisie, le groupe ne la dépasse plus et le départ exige exactement ce nombre de membres (difficulté :
+-- Grottes.DIFFICULTE_TAILLE, attribut TailleExpedition sur la grotte).
 -- Au départ, une grotte aléatoire est générée (Monde › GrotteGenerateur), peuplée de mobs (MobsGrotte), et le
 -- groupe y est téléporté. Le cercle « Sortie » de la grotte ramène devant l'entrée. La grotte est détruite quand
 -- plus personne n'est dedans (sortie, mort, départ du jeu).
@@ -214,7 +217,7 @@ local function construireEntree()
 		B.suspension(f, L(x, Y_ARC + 5.2, A - 2.4).Position, 2.6, BRAISE, 16)
 	end
 	local plaque = O.decor(O.bloc(f, Vector3.new(6, 1.4, 0.25), L(0, Y_ARC + 2.2, A - 2.4), C.BoisFonce, M.Planches, "Plaque"))
-	O.texte(plaque, Enum.NormalId.Front, "1 à 2 mineurs", {lumiere = 0})
+	O.texte(plaque, Enum.NormalId.Front, "1 à " .. Grottes.MAX_JOUEURS .. " mineurs", {lumiere = 0})
 	for _, x in {-2.4, 2.4} do
 		O.decor(O.bloc(f, Vector3.new(0.15, Y_ARC + 6.2 - (Y_ARC + 2.9), 0.15), L(x, (Y_ARC + 6.2 + Y_ARC + 2.9) / 2, A - 2.4), C.Fer, M.Metal, "Chaine"))
 	end
@@ -277,7 +280,7 @@ local function construireEntree()
 
 	for i, teleporteur in teleporteurs do
 		local cf = cadreCercle(i)
-		teleporteur.cercle = Cercle.construire(f, cf, "Teleporteur_Grottes_" .. i, {rayon = RAYON, texte = "0/2", grand = true, segments = 64})
+		teleporteur.cercle = Cercle.construire(f, cf, "Teleporteur_Grottes_" .. i, {rayon = RAYON, texte = "0/" .. Grottes.MAX_JOUEURS, grand = true, segments = 64})
 		O.tag(teleporteur.cercle, "CercleGrotte")
 		local centre = teleporteur.cercle:GetAttribute("Centre")
 		teleporteur.centre = centre
@@ -306,11 +309,16 @@ local function dedans(centre: Vector3, p: Vector3, rayon: number)
 	return d.Y > -1 and d.Y < 8 and d.X * d.X + d.Z * d.Z < rayon * rayon
 end
 
+-- Places du groupe : la taille choisie par le chef, sinon le maximum (la taille suit alors le nombre de membres)
+local function places(groupe): number
+	return if groupe.tailleChoisie then groupe.taille else Grottes.MAX_JOUEURS
+end
+
 local function compteur(teleporteur)
 	local cercle, groupe = teleporteur.cercle, teleporteur.groupe
 	if not cercle or not cercle.Parent then return end
 	local n = if groupe then #groupe.membres else 0
-	cercle:SetAttribute("Texte", n .. "/" .. Grottes.MAX_JOUEURS)
+	cercle:SetAttribute("Texte", n .. "/" .. (if groupe then places(groupe) else Grottes.MAX_JOUEURS))
 	Cercle.etat(cercle, n > 0)
 end
 
@@ -319,7 +327,8 @@ local function etatGroupe(groupe, pour: Player)
 	for _, j in groupe.membres do table.insert(membres, {userId = j.UserId, nom = j.DisplayName}) end
 	local invites = {}
 	for userId in groupe.invites do table.insert(invites, userId) end
-	return {chef = groupe.chef.UserId, membres = membres, invites = invites, estChef = pour == groupe.chef}
+	return {chef = groupe.chef.UserId, membres = membres, invites = invites, estChef = pour == groupe.chef,
+		taille = groupe.taille, tailleChoisie = groupe.tailleChoisie}
 end
 
 local function diffuser(teleporteur)
@@ -357,6 +366,7 @@ local function retirerDuGroupe(j: Player)
 	end
 	groupesJoueurs[j] = nil
 	table.remove(groupe.membres, table.find(groupe.membres, j))
+	if not groupe.tailleChoisie then groupe.taille = math.max(1, #groupe.membres) end
 	if j.Parent == Players then
 		R.Fermer:FireClient(j)
 		derniers[j] = os.clock()
@@ -372,6 +382,7 @@ local function rejoindre(teleporteur, joueur: Player)
 	groupesJoueurs[joueur] = teleporteur
 	table.insert(groupe.membres, joueur)
 	groupe.invites[joueur.UserId] = nil
+	if not groupe.tailleChoisie then groupe.taille = #groupe.membres end
 	diffuser(teleporteur)
 end
 
@@ -474,7 +485,10 @@ local function lancer(teleporteur, niveau)
 	while occupes[index] do index += 1 end
 	occupes[index] = true
 	local invite = g.membres[2]
-	local ok, grotte = pcall(Generateur.construire, niveau, index, os.time() * 7919 + math.random(1, 1e6), g.chef.UserId, invite and invite.UserId)
+	local ids = {}
+	for _, j in g.membres do table.insert(ids, j.UserId) end
+	local options = {taille = g.taille, membres = "," .. table.concat(ids, ",") .. ","}
+	local ok, grotte = pcall(Generateur.construire, niveau, index, os.time() * 7919 + math.random(1, 1e6), g.chef.UserId, invite and invite.UserId, nil, options)
 	construction = false
 	if not ok then
 		pcall(Generateur.detruire, {base = Generateur.emplacement(index)}) -- remet à l'air la roche déjà posée
@@ -544,7 +558,26 @@ R.Choisir.OnServerEvent:Connect(function(joueur, niveauId)
 	if not niveau then return end
 	local _, racine = vivant(joueur)
 	if not racine or not dedans(teleporteur.centre, racine.Position, RAYON + 1) then return end
+	-- départ seulement avec EXACTEMENT la taille d'expédition choisie
+	if #groupe.membres ~= groupe.taille then
+		R.Message:FireClient(joueur, "Il faut " .. groupe.taille .. " joueurs dans le groupe")
+		return
+	end
 	lancer(teleporteur, niveau)
+end)
+
+R.Taille.OnServerEvent:Connect(function(joueur, n)
+	if not limite(joueur, "Taille", 0.25) then return end
+	local teleporteur = groupesJoueurs[joueur]
+	local groupe = teleporteur and teleporteur.groupe
+	if not groupe or groupe.chef ~= joueur or groupe.depart then return end
+	if type(n) ~= "number" or n ~= math.floor(n) or n < 1 or n > Grottes.MAX_JOUEURS then return end
+	if n < #groupe.membres then
+		R.Message:FireClient(joueur, "Le groupe compte déjà " .. #groupe.membres .. " joueurs")
+		return
+	end
+	groupe.taille, groupe.tailleChoisie = n, true
+	diffuser(teleporteur)
 end)
 
 R.Quitter.OnServerEvent:Connect(function(joueur)
@@ -557,7 +590,10 @@ R.Inviter.OnServerEvent:Connect(function(joueur, userId)
 	local teleporteur = groupesJoueurs[joueur]
 	local groupe = teleporteur and teleporteur.groupe
 	if not groupe or groupe.chef ~= joueur or groupe.depart or type(userId) ~= "number" then return end
-	if #groupe.membres >= Grottes.MAX_JOUEURS then return end
+	if #groupe.membres >= places(groupe) then
+		R.Message:FireClient(joueur, "Le groupe est complet (" .. places(groupe) .. " joueurs)")
+		return
+	end
 	local cible = Players:GetPlayerByUserId(userId)
 	if not cible or cible == joueur then return end
 	if groupesJoueurs[cible] then
@@ -591,7 +627,7 @@ R.Repondre.OnServerEvent:Connect(function(joueur, chefId, accepte)
 		diffuser(teleporteur)
 		return
 	end
-	if #groupe.membres >= Grottes.MAX_JOUEURS or groupesJoueurs[joueur] or expeditions[joueur] or not vivant(joueur) then
+	if #groupe.membres >= places(groupe) or groupesJoueurs[joueur] or expeditions[joueur] or not vivant(joueur) then
 		R.Message:FireClient(joueur, "Ce groupe n'est plus disponible")
 		diffuser(teleporteur)
 		return
@@ -680,10 +716,10 @@ local function examiner(joueur: Player, maintenant: number)
 		if not dedans(teleporteur.centre, p, RAYON) then continue end
 		local groupe = teleporteur.groupe
 		if not groupe then
-			teleporteur.groupe = {chef = joueur, membres = {}, invites = {}, depart = false}
+			teleporteur.groupe = {chef = joueur, membres = {}, invites = {}, depart = false, taille = 1, tailleChoisie = false}
 			Cercle.activer(teleporteur.cercle)
 			rejoindre(teleporteur, joueur)
-		elseif not groupe.depart and #groupe.membres < Grottes.MAX_JOUEURS then
+		elseif not groupe.depart and #groupe.membres < places(groupe) then
 			rejoindre(teleporteur, joueur)
 		end
 		return

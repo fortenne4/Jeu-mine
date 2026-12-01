@@ -3,7 +3,8 @@
 -- 1. Choix de la profondeur (ouvert par le serveur quand le chef entre dans le cercle) : 8 paliers, une barre de
 --    danger chacun (selon l'équipement du joueur), les minerais du palier en pastilles 3D qui se chevauchent
 --    (générées depuis Grottes.NIVEAUX, du plus fréquent au plus rare ; silhouette noire « ??? » tant que le
---    joueur n'a jamais miné ce minerai), agrandissement au survol, bloc « Groupe » avec invitation.
+--    joueur n'a jamais miné ce minerai), agrandissement au survol, bloc « Groupe » (taille de l'expédition 1 à 4,
+--    difficulté, jusqu'à 4 ronds de membres) avec invitation.
 -- 2. Carte d'invitation (Accepter / Refuser, 20 s) et petites notifications.
 -- Le serveur (Grottes.server.lua) fait foi : ici on affiche et on demande, rien de plus.
 
@@ -28,6 +29,7 @@ local function remote(nom: string): RemoteEvent
 end
 local evOuvrir, evFermer, evChoisir, evQuitter = remote("Ouvrir"), remote("Fermer"), remote("Choisir"), remote("Quitter")
 local evInviter, evInvitation, evRepondre, evMessage = remote("Inviter"), remote("Invitation"), remote("Repondre"), remote("Message")
+local evTaille = remote("Taille")
 
 local LARGEUR = 640 -- taille de conception (mise à l'échelle par UIScale) ; le panneau « Groupe » est collé à droite
 -- hauteur fixe : 5 paliers visibles, les plus profonds apparaissent en faisant défiler la liste
@@ -47,6 +49,8 @@ local ouverte = false
 local estChef = false
 local chefId = 0
 local membres: {{userId: number, nom: string}} = {}
+local tailleExp = 1 -- taille de l'expédition (serveur)
+local tailleChoisie = false -- false : la taille suit le nombre de membres
 local invitesServeur: {[number]: boolean} = {}
 local invitesLocales: {[number]: number} = {} -- invitation envoyée, pas encore confirmée par le serveur
 local attente = false -- le chef a choisi, on attend le départ
@@ -70,6 +74,11 @@ local function estMembre(userId: number): boolean
 		end
 	end
 	return false
+end
+
+-- places du groupe : la taille choisie, sinon le maximum (même règle que Grottes.server)
+local function placesGroupe(): number
+	return if tailleChoisie then tailleExp else Grottes.MAX_JOUEURS
 end
 
 local function estInvite(userId: number): boolean
@@ -843,18 +852,21 @@ local function majBarres(depuisZero: boolean)
 end
 
 local function majVerrous()
+	-- chef dont le groupe n'a pas la taille choisie : départ impossible, paliers voilés
+	local incomplet = estChef and #membres ~= tailleExp
 	for _, l in lignes do
 		local sombre = attente and choisiId ~= l.niveau.id
-		TweenService:Create(l.assombri, FAST, {BackgroundTransparency = if sombre then 0.45 else 1}):Play()
+		TweenService:Create(l.assombri, FAST, {BackgroundTransparency = if sombre then 0.45 elseif incomplet then 0.6 else 1}):Play()
 	end
 end
 
 -- ================= Panneau « Groupe » (collé à droite de la fenêtre, hors du cadre) =================
--- Deux ronds empilés : 1 = le chef (couronne), 2 = le partenaire. Chez le chef, le rond 2 vide est un gros « + »
--- qui pulse (clic = liste d'invitation) ; invité en attente = avatar voilé + arc qui tourne ; partenaire = son avatar.
+-- En haut : sélecteur de taille de l'expédition (1 à 4, tailles impossibles grisées) + difficulté. Dessous, 4 ronds
+-- empilés : 1 = le chef (couronne), puis les membres. Chez le chef, un rond vide est un gros « + » (clic = liste
+-- d'invitation) ; invité en attente = avatar voilé + arc qui tourne ; place au-delà de la taille choisie = rond éteint.
 -- Enfant de « corps » : il suit l'animation d'ouverture/fermeture et l'échelle de la fenêtre.
-local L_PANNEAU, H_PANNEAU, ECART_PANNEAU, D_ROND = 108, 244, 14, 76
-local Y_ROND1, Y_ROND2 = 22, 138
+local L_PANNEAU, H_PANNEAU, ECART_PANNEAU, D_ROND = 128, 500, 14, 56
+local Y_RONDS = {150, 238, 326, 414}
 creer("Frame", {Name = "OmbreGroupe", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, ECART_PANNEAU + 6, 0.5, 10),
 	Size = UDim2.fromOffset(L_PANNEAU, H_PANNEAU), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, ZIndex = 0, Parent = corps},
 	{arrondi(16)})
@@ -878,7 +890,7 @@ local function creerRond(y: number): Rond
 	local cercle, image, bord = medaillon(b, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1)},
 		T.Gris, 4)
 	bord.Thickness = 3
-	local plus = texte({Text = "+", Font = Enum.Font.GothamBlack, TextColor3 = CRISTAL, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = cercle}, 54)
+	local plus = texte({Text = "+", Font = Enum.Font.GothamBlack, TextColor3 = CRISTAL, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = cercle}, 42)
 	creer("UIStroke", {Thickness = 2, Color = ENCRE, Transparency = 0.3, Parent = plus})
 	-- « + » immobile (demande du joueur) : il grossit seulement au survol du rond
 	-- onde qui s'élargit autour du rond libre (appel à inviter)
@@ -922,14 +934,82 @@ local function creerRond(y: number): Rond
 		couronne = couronne, nom = nom, userId = nil}
 end
 
-local rondChef, rondPartenaire = creerRond(Y_ROND1), creerRond(Y_ROND2)
+local ronds: {Rond} = {}
+for i = 1, Grottes.MAX_JOUEURS do
+	ronds[i] = creerRond(Y_RONDS[i] or Y_RONDS[#Y_RONDS])
+end
+local rondChef = ronds[1]
 local basculerListe: () -> () = function() end
-rondPartenaire.bouton.Activated:Connect(function()
-	if estChef and #membres < Grottes.MAX_JOUEURS then
-		jouer("clic")
-		basculerListe()
+for i = 2, #ronds do
+	ronds[i].bouton.Activated:Connect(function()
+		if estChef and #membres < placesGroupe() then
+			jouer("clic")
+			basculerListe()
+		end
+	end)
+end
+
+-- ===== Sélecteur de taille de l'expédition (chef) =====
+local titreTaille = texte({Text = "EXPÉDITION", Font = Enum.Font.Fantasy, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12),
+	Size = UDim2.fromOffset(L_PANNEAU - 20, 18), ZIndex = 4, Parent = panneauGroupe}, 18)
+UI.dore(titreTaille, 1.5)
+type PastilleTaille = {bouton: TextButton, bord: UIStroke, chiffre: TextLabel}
+local pastillesTaille: {PastilleTaille} = {}
+for n = 1, Grottes.MAX_JOUEURS do
+	local col, rang = (n - 1) % 2, (n - 1) // 2
+	local b = creer("TextButton", {Name = "Taille" .. n, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(12 + col * 56, 36 + rang * 36),
+		Size = UDim2.fromOffset(48, 30), BackgroundColor3 = T.BoisSombre, ZIndex = 4, Parent = panneauGroupe},
+		{coin(0.5), UI.degrade(Color3.fromRGB(255, 244, 230), Color3.fromRGB(150, 135, 125))})
+	local bord = trait(T.FerSombre, 2)
+	bord.Parent = b
+	local chiffre = texte({Text = if n == 1 then "SOLO" else tostring(n), Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.62), ZIndex = 5, Parent = b},
+		if n == 1 then 13 else 18)
+	creer("UIStroke", {Thickness = 1.5, Color = ENCRE, Transparency = 0.3, Parent = chiffre})
+	UI.reactif(b, 1.08)
+	b.Activated:Connect(function()
+		if not estChef or attente then
+			return
+		end
+		if n < #membres then
+			UI.secouer(b, 4)
+			jouer("clic", 0.7)
+			return
+		end
+		if n ~= tailleExp or not tailleChoisie then
+			jouer("metal")
+			UI.pop(b, 0.75)
+			evTaille:FireServer(n) -- le serveur valide et renvoie l'état
+		end
+	end)
+	pastillesTaille[n] = {bouton = b, bord = bord, chiffre = chiffre}
+end
+local libelleTaille = texte({RichText = true, Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 108), Size = UDim2.fromOffset(L_PANNEAU - 14, 34), TextWrapped = true, ZIndex = 4, Parent = panneauGroupe}, 12)
+creer("UIStroke", {Thickness = 1.5, Color = ENCRE, Transparency = 0.3, Parent = libelleTaille})
+
+local function majTaille()
+	for n, p in pastillesTaille do
+		local choisie = n == tailleExp
+		local possible = n >= #membres
+		p.bouton.BackgroundColor3 = if choisie then T.Or elseif possible then BOUTON_BLEU else T.Inactif
+		p.bord.Color = if choisie then ENCRE elseif possible then CRISTAL else T.FerSombre
+		p.bord.Transparency = if possible or choisie then 0 else 0.5
+		p.chiffre.TextColor3 = if choisie then ENCRE elseif possible then BLANC else T.Gris
+		p.chiffre.TextTransparency = if possible or choisie then 0 else 0.4
+		p.bouton.Active = estChef and possible
 	end
-end)
+	local d = Grottes.difficulte(tailleExp)
+	if estChef and #membres ~= tailleExp then
+		libelleTaille.Text = string.format('<font color="#%s">Il faut %d joueurs</font><br/>%d/%d dans le groupe',
+			T.Rouge:ToHex(), tailleExp, #membres, tailleExp)
+	elseif d.pv == 1 then
+		libelleTaille.Text = "Expédition solo<br/>Difficulté normale"
+	else
+		libelleTaille.Text = string.format('Expédition à %d<br/><font color="#%s">Monstres ×%s PV</font>', tailleExp,
+			T.Or:ToHex(), tostring(d.pv))
+	end
+end
 
 local function tronquer(s: string, n: number): string
 	local longueur = utf8.len(s)
@@ -964,19 +1044,18 @@ local function afficherMembre(r: Rond, userId: number, nom: string, estLeChef: b
 end
 
 local function majGroupe()
-	-- rond 1 = le chef, rond 2 = l'autre membre (chez un non-chef : soi-même)
+	-- rond 1 = le chef ; puis les autres membres, les invités en attente (chez le chef) et les places libres
 	local chef: {userId: number, nom: string}? = nil
-	local autre: {userId: number, nom: string}? = nil
+	local autres: {{userId: number, nom: string}} = {}
 	for _, m in membres do
 		if m.userId == chefId and not chef then
 			chef = m
-		elseif not autre then
-			autre = m
+		else
+			table.insert(autres, m)
 		end
 	end
 	if not chef then
-		chef = autre or {userId = joueur.UserId, nom = joueur.DisplayName}
-		autre = if autre and membres[2] then membres[2] else nil
+		chef = table.remove(autres, 1) or {userId = joueur.UserId, nom = joueur.DisplayName}
 	end
 	local c = chef :: {userId: number, nom: string}
 	afficherMembre(rondChef, c.userId, c.nom, true)
@@ -985,38 +1064,60 @@ local function majGroupe()
 		UI.pop(rondChef.cercle, 0.6)
 	end
 
-	local r = rondPartenaire
-	local enAttente = if estChef then premierInvite() else nil
-	if autre then
-		afficherMembre(r, autre.userId, autre.nom, false)
-		if r.userId ~= autre.userId then
-			r.userId = autre.userId
-			UI.pop(r.cercle, 0.6)
-			if ouverte and estChef then
-				-- le partenaire vient de rejoindre
-				UI.gerbe(panneauGroupe, CRISTAL, 14, Vector2.new(0.5, (Y_ROND2 + D_ROND / 2) / H_PANNEAU))
-				jouer("succes", 1.15)
+	local attentes: {number} = {}
+	if estChef then
+		for userId in invitesServeur do
+			table.insert(attentes, userId)
+		end
+		for userId in invitesLocales do
+			if estInvite(userId) and not invitesServeur[userId] then
+				table.insert(attentes, userId)
 			end
 		end
-	elseif enAttente then
-		local cible = Players:GetPlayerByUserId(enAttente)
-		r.image.Visible, r.plus.Visible, r.appel.Visible, r.attente.Visible, r.couronne.Visible = true, false, false, true, false
-		r.image.ImageTransparency = 0.5
-		avatar(enAttente, r.image)
-		r.bord.Color, r.bord.Transparency = CRISTAL, 0.4
-		r.nom.Text, r.nom.TextColor3 = tronquer(if cible then cible.DisplayName else "…", 9), T.Gris
-		r.userId = nil
-	else
-		r.image.Visible, r.attente.Visible, r.couronne.Visible = false, false, false
-		r.plus.Visible, r.appel.Visible = estChef, estChef
-		r.bord.Color, r.bord.Transparency = if estChef then CRISTAL else T.Gris, if estChef then 0.2 else 0.5
-		r.nom.Text = ""
-		r.userId = nil
 	end
-	r.bouton.Active = estChef and #membres < Grottes.MAX_JOUEURS
-	if not r.bouton.Active then
-		TweenService:Create(r.lueur, FAST, {BackgroundTransparency = 1}):Play()
+	local places = placesGroupe()
+	for i = 2, #ronds do
+		local r = ronds[i]
+		local autre = autres[i - 1]
+		local enAttente = if autre then nil else attentes[i - 1 - #autres]
+		if autre then
+			afficherMembre(r, autre.userId, autre.nom, false)
+			if r.userId ~= autre.userId then
+				r.userId = autre.userId
+				UI.pop(r.cercle, 0.6)
+				if ouverte and estChef then
+					-- le partenaire vient de rejoindre
+					UI.gerbe(panneauGroupe, CRISTAL, 14, Vector2.new(0.5, ((Y_RONDS[i] or 0) + D_ROND / 2) / H_PANNEAU))
+					jouer("succes", 1.15)
+				end
+			end
+		elseif enAttente then
+			local cible = Players:GetPlayerByUserId(enAttente)
+			r.image.Visible, r.plus.Visible, r.appel.Visible, r.attente.Visible, r.couronne.Visible = true, false, false, true, false
+			r.image.ImageTransparency = 0.5
+			avatar(enAttente, r.image)
+			r.bord.Color, r.bord.Transparency = CRISTAL, 0.4
+			r.nom.Text, r.nom.TextColor3 = tronquer(if cible then cible.DisplayName else "…", 9), T.Gris
+			r.userId = nil
+		elseif i <= places then
+			r.image.Visible, r.attente.Visible, r.couronne.Visible = false, false, false
+			r.plus.Visible, r.appel.Visible = estChef, estChef
+			r.bord.Color, r.bord.Transparency = if estChef then CRISTAL else T.Gris, if estChef then 0.2 else 0.5
+			r.nom.Text = ""
+			r.userId = nil
+		else
+			-- place fermée : au-delà de la taille d'expédition choisie
+			r.image.Visible, r.attente.Visible, r.couronne.Visible, r.plus.Visible, r.appel.Visible = false, false, false, false, false
+			r.bord.Color, r.bord.Transparency = T.Gris, 0.8
+			r.nom.Text = ""
+			r.userId = nil
+		end
+		r.bouton.Active = estChef and #membres < places and i <= places
+		if not r.bouton.Active then
+			TweenService:Create(r.lueur, FAST, {BackgroundTransparency = 1}):Play()
+		end
 	end
+	majTaille()
 end
 
 -- ================= Liste d'invitation =================
@@ -1107,7 +1208,7 @@ local function creerRangee(p: Player): Rangee
 		TweenService:Create(UI.echelle(pastille), SURVOL, {Scale = 1}):Play()
 	end)
 	b.Activated:Connect(function()
-		if not estChef or #membres >= Grottes.MAX_JOUEURS then
+		if not estChef or #membres >= placesGroupe() then
 			return
 		end
 		if estInvite(userId) then
@@ -1197,7 +1298,7 @@ basculerListe = function()
 		cacherListe()
 		return
 	end
-	if not estChef or #membres >= Grottes.MAX_JOUEURS then
+	if not estChef or #membres >= placesGroupe() then
 		return
 	end
 	liste.Visible = true
@@ -1220,7 +1321,7 @@ Players.PlayerRemoving:Connect(function(p)
 end)
 
 local function majRoles()
-	local plein = #membres >= Grottes.MAX_JOUEURS
+	local plein = #membres >= placesGroupe()
 	if not estChef or plein then
 		cacherListe()
 	end
@@ -1247,6 +1348,13 @@ local function choisir(l: Ligne)
 		for _, autre in lignes do
 			survoler(autre, autre == l)
 		end
+		return
+	end
+	if #membres ~= tailleExp then
+		-- le serveur refuse aussi : il faut exactement la taille d'expédition choisie
+		UI.secouer(l.conteneur, 5)
+		UI.pop(libelleTaille, 0.7)
+		evChoisir:FireServer(l.niveau.id) -- le serveur refuse et envoie le message « Il faut N joueurs »
 		return
 	end
 	attente, choisiId = true, l.niveau.id
@@ -1710,6 +1818,8 @@ local function appliquerEtat(e: any)
 			end
 		end
 	end
+	tailleExp = if type(e.taille) == "number" then math.clamp(math.floor(e.taille), 1, Grottes.MAX_JOUEURS) else math.max(1, #membres)
+	tailleChoisie = e.tailleChoisie == true
 	invitesServeur = {}
 	if type(e.invites) == "table" then
 		for _, userId in e.invites do
@@ -1725,8 +1835,8 @@ local function appliquerEtat(e: any)
 	end
 	if attente then
 		attente, choisiId = false, nil
-		majVerrous()
 	end
+	majVerrous()
 	majGroupe()
 	majRoles()
 	rafraichirListe()

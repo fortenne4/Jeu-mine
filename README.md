@@ -416,13 +416,11 @@ traverse les vieilles couches de plus en plus vite.
   grand anneau doré fin avec deux éclats dorés à 4 branches au cœur orange (qui scintille), petites pointes sur le
   cercle ; longue barre de PV rouge « verre » (reflet clair en haut, sombre en bas, bouts arrondis) dans un cadre doré
   à pointe effilée ; dessous, la stamina bleue (≈ 2/3 de la longueur). Valeurs chiffrées discrètes à droite des barres.
-- **Portrait** dans l'anneau (« photo de profil » du mineur) : le perso n'est pas un avatar classique (rig R15 invisible +
-  MeshParts de `TenueMineur3D` soudées dessus, cf. `TenueMineur3D.lua`). Le portrait copie donc toutes les pièces VISIBLES
-  autour de la tête et des épaules (skin 3D, casque de base, `ArmureCasque`, `ArmurePlastron`…), sauf pioches / outils,
-  dans des ViewportFrames découpés en rond par 18 tranches horizontales (pas de CanvasGroup : rendu noir), de face ; le recul suit la hauteur tête + casque (rien de coupé en haut).
-  Éclairage fort et chaud + lueur claire derrière la tête ; le métal passe en plastique lisse (sinon noir en Viewport).
-  Reconstruit au respawn et quand une armure change ; grisé à la mort. Repli (et `warn` « [Hud] portrait : … » dans
-  l'Output) : vignette Roblox du joueur.
+- **Portrait** dans l'anneau (« photo de profil » du mineur) : comme le personnage du sac (`Sac.client.lua`, `recloner`),
+  clone complet du perso (rig R15 + tenue 3D `TenueMineur3D` + armures, casque compris ; outils, pioches et épées retirés)
+  dans un ViewportFrame + WorldModel, rond (CanvasGroup), de face, cadré tête + épaules ; le recul suit la hauteur tête +
+  casque (rien de coupé en haut). Lumière claire de face sur fond noir. Reconstruit au respawn et quand une armure change ;
+  grisé à la mort. Ligne « [Hud] portrait : N pièces…, mode=3D / vignette » dans l'Output ; repli : vignette Roblox.
 - Habillage : anneau d'or poli dont le reflet tourne, double filet doré, rubis haut / bas, aura chaude qui respire, ombre
   portée ; éclats avec rayons diagonaux et reflet en croix ; barres avec arête lumineuse, reflet de verre, bande de
   lumière qui balaie le remplissage, front lumineux au bout ; braises qui montent des éclats et gerbe rouge à chaque coup.
@@ -430,8 +428,8 @@ traverse les vieilles couches de plus en plus vite.
   portrait qui rougit et anneau qui sursaute à chaque coup ; sous 25 % de PV, lueur rouge pulsée autour de la barre et
   des éclats. Stamina : lueur bleue pendant la course, « ÉPUISÉ » en gris clignotant. La touche Maj / L3 suit la
   pointe de la stamina (cachée sur mobile, où le bouton « Courir » reste).
-- Taille : 68 % de la largeur de l'écran (80 % sous 900 px), HUD très allongé (barre de PV ≈ 76 % de sa longueur).
-  Portrait : personnage éclairé en lumière blanche, SurfaceAppearance remplacées par leur texture couleur, sur fond noir.
+- Taille : 27 % de la largeur de l'écran (48 % sous 900 px), soit ~520 × 75 px en 1080p (AspectType ScaleWithParentSize).
+  Portrait : personnage éclairé en lumière claire de face sur fond noir ; ligne « [Hud] portrait : … » dans l'Output.
 
 ### Rail repliable et sons de minage (30/11)
 
@@ -854,9 +852,9 @@ Le cercle « Sortie » derrière le point d'apparition ramène le joueur devant 
 | `src/monde/Mine.lua` | Portes encastrées et parvis ; `preparerPortes` met à jour les cartes figées. |
 | `src/monde/CaverneDecor.lua` | Mise en scène de la caverne (pont suspendu, cascade, rayons, frise, sanctuaire du cristal…), sans collision sur les passages. |
 
-## Grottes profondes (expéditions à 1 ou 2)
+## Grottes profondes (expéditions de 1 à 4)
 
-Dans la grande salle de la caverne, à droite du Tunnel VI, se trouvent le panneau « Grottes profondes » et **deux grands cercles lumineux « 0/2 »**
+Dans la grande salle de la caverne, à droite du Tunnel VI, se trouvent le panneau « Grottes profondes » et **deux grands cercles lumineux « 0/4 »**
 côte à côte devant l'arche (anneau épais, liseré, lueur au sol ; halo animé côté client par `src/client/HalosGrottes.client.lua` : couronne qui respire, ondes, orbes qui tournent, étincelles, doré dès qu'un joueur attend). Le premier joueur qui entre dans un cercle devient le **chef** de ce groupe :
 l'interface de choix de profondeur s'ouvre. Très peu de texte : seulement les niveaux (−50 m … −1200 m) et une
 **barre de difficulté** calculée selon SON équipement (pioche, épée, défense casque + plastron + jambières), et à droite
@@ -864,8 +862,26 @@ les **minerais du palier** : petites pastilles 3D (les vrais modèles de minerai
 `Grottes.NIVEAUX`, **du plus fréquent au plus rare** (estimation `Grottes.partsMinerais`). Un minerai que le joueur n'a
 **jamais miné** reste une **silhouette noire** avec un « ? » (infobulle « ??? ») ; dès qu'il en casse un (mine publique,
 tunnel privé ou grotte), il apparaît en couleurs avec son nom (Charbon, Cuivre, Fer, Or) et sa fréquence. Au survol,
-le niveau s'agrandit, la pile s'écarte et les rochers tournent. Le chef peut **inviter** un joueur (amis en premier dans la liste) ; un 2e joueur peut aussi
-simplement entrer dans le même cercle (« 2/2 »). Un joueur peut appartenir à un seul groupe à la fois. Quand un chef choisit un niveau, le serveur génère une **grotte aléatoire** réservée à son équipe. Les deux équipes peuvent se former en parallèle et partir vers des grottes distinctes. Le cercle « Sortie » de la grotte ramène devant le cercle de départ. La grotte est détruite
+le niveau s'agrandit, la pile s'écarte et les rochers tournent. Le chef peut **inviter** des joueurs (amis en premier dans la liste) ; les autres peuvent aussi
+simplement entrer dans le même cercle (« 2/4 »…).
+
+**Taille de l'expédition (1 à 4 joueurs)** : en haut du panneau Groupe, le chef choisit **Solo, 2, 3 ou 4** (tailles plus petites que le
+groupe actuel grisées ; souris, tactile et manette). Tant qu'il n'a rien choisi, la taille suit le nombre de membres ; une fois choisie,
+le cercle affiche « n/taille » et personne ne peut plus entrer ni accepter une invitation au-delà. Le départ n'est possible
+qu'avec **exactement** ce nombre de membres (vérifié par le serveur, message « Il faut 4 joueurs dans le groupe » ; paliers voilés
+tant que ce n'est pas le cas). Le panneau affiche « Expédition à 3 · Monstres ×1,9 PV ». La difficulté suit la taille
+(`Grottes.DIFFICULTE_TAILLE`, attribut `TailleExpedition` sur la grotte, `Membres` = liste des joueurs autorisés) :
+
+| Taille | PV des monstres | Dégâts | Nombre de monstres | Minerais | Taille de la grotte (x/z) |
+|---|---|---|---|---|---|
+| Solo | ×1 | ×1 | ×1 | ×1 | ×1 |
+| 2 | ×1,5 | ×1,15 | ×1,4 | ×1,6 | ×1,1 |
+| 3 | ×1,9 | ×1,25 | ×1,7 | ×2,1 | ×1,2 (+1 salle sur la chaîne) |
+| 4 | ×2,3 | ×1,35 | ×2 | ×2,6 | ×1,3 (+1 salle, +2 salles annexes et galeries) |
+
+PV et dégâts s'appliquent à tous les monstres de la grotte (gardes, renforts, événements, arène, boss : Exécuteur, Titan, Roi déchu,
+Léviathan, Gardien des astres, y compris leurs attaques spéciales). Récompenses inchangées (chacun garde ses minerais ; butins de boss
+par joueur). Un joueur peut appartenir à un seul groupe à la fois. Quand un chef choisit un niveau, le serveur génère une **grotte aléatoire** réservée à son équipe. Les deux équipes peuvent se former en parallèle et partir vers des grottes distinctes. Le cercle « Sortie » de la grotte ramène devant le cercle de départ. La grotte est détruite
 quand plus personne n'est dedans (sortie, mort ou départ du jeu).
 
 La plateforme d'entrée est générée au démarrage dans `Workspace.EntreeGrottes`. Une dalle commune porte les deux cercles et trois marches jointives mènent au seuil. Les rails, traverses et runes sont décoratifs.
@@ -891,7 +907,7 @@ Les paliers 6 à 8 dépassent l'équipement forgeable actuel : prévus pour de f
 
 Combat : les mobs (sans Humanoid, déplacés par le serveur) se battent à l'épée ; la défense réduit les dégâts reçus
 (`défense / (défense + 150)`, réduction plafonnée à 75 % : `Grottes.DEFENSE_MOITIE`, `Grottes.REDUCTION_MAX`). Coup reçu : le mob flashe orange et lâche quelques éclats
-(`src/client/EffetCoupMob.client.lua`, déclenché par l'attribut `DernierCoup` posé par le serveur). Les nœuds de minerai se cassent à la pioche, par le chef ou son invité.
+(`src/client/EffetCoupMob.client.lua`, déclenché par l'attribut `DernierCoup` posé par le serveur). Les nœuds de minerai se cassent à la pioche, par n'importe quel membre de l'expédition.
 
 **Relief** : les salles sont à des hauteurs très différentes (jusqu'à ~36 studs d'écart), reliées par des pentes
 (≤ ~32°) ou des galeries en marches de 2 studs ; certaines salles sont hautes, certains passages bas (plafond ≥ 11) ;
@@ -1103,7 +1119,7 @@ pose ses zones d'ambiance (musique de `SonsGrotte` par alias) et le dossier `Gui
     monte, le **Roi déchu** surgit de la lave, rugit, titre « LE ROI DÉCHU »), puis combat contre le joueur assis
     + au plus un allié présent dans la salle. Roi déchu (`src/partage/MobsVoxels/RoiDechu.lua`, écrit avec MobsKit :
     couronne noircie à pointe brisée en flammes, cape en lambeaux, armure noire et rouge, yeux brûlants, épée de feu,
-    aura de braises ; clips Idle, Walk, Run, Attack, Hurt, Roar, Death) : PV 5000 seul, 8500 à deux ; coups de 60
+    aura de braises ; clips Idle, Walk, Run, Attack, Hurt, Roar, Death) : PV 5000 (× la difficulté de l'expédition) ; coups de 60
     (avant défense, puis résistance au feu) + **brûlure** 3 s (`Brulure.lua`). Il ne lâche jamais sa cible et la
     suit à **90 % de sa vitesse** (marche 16 → 14,4 ; course 29,6 → 26,6, mesurée côté serveur) : on peut le fuir,
     jamais le semer. Victoire : 250 pièces + 3 Or par joueur (pop-up « Trésor du Roi déchu »), une fois par
@@ -1167,7 +1183,7 @@ serveur, visant seulement les joueurs à moins de 60 studs du boss (pendant l'at
 | Fichier | Rôle |
 |---|---|
 | `src/partage/Grottes.lua` | Paliers, équipement conseillé, calcul du danger, noms des RemoteEvents. |
-| `src/server/Grottes.server.lua` | Entrée (panneau + 2 grands cercles 0/2), groupe, invitations, lancement, sortie, nettoyage ; stats d'équipement (`StatPioche`, `StatEpee`, `StatDefense`). |
+| `src/server/Grottes.server.lua` | Entrée (panneau + 2 grands cercles 0/4), groupe, taille d'expédition (remote `Taille`, départ à taille exacte), invitations, lancement, sortie, nettoyage ; stats d'équipement (`StatPioche`, `StatEpee`, `StatDefense`). |
 | `src/monde/GrotteGenerateur.lua` | Grotte aléatoire en terrain (galeries, salles, décor, minerais, cercle de sortie). |
 | `src/monde/GrotteLueurs.lua` + `blender/grotte_lueurs.py` | Thème du palier 1 « Le Lac des Lueurs » (lacs, cascade, forêt de champignons, ruines naines, statues, temple). |
 | `src/monde/GrotteDecor.lua` + `blender/grotte_decor.py` | Décor des grottes (modèles 3D, eau, mousse, restes de mine, salle du boss). |
@@ -1194,7 +1210,7 @@ serveur, visant seulement les joueurs à moins de 60 studs du boss (pendant l'at
 | `src/client/BoussoleFeux.client.lua` | Boussole des feux follets (touche F) vers la cachette de fragment la plus proche (palier 1). |
 | `src/server/MobsGrotte.lua` + `src/client/MobsGrotte.client.lua` | IA des mobs, coups d'épée, renforts, boss ; animations et barres de vie. |
 | `src/server/TroneLave.lua` + `src/client/TroneRoi.client.lua` + `src/partage/MobsVoxels/RoiDechu.lua` | Trône de magma (−350 m) : réveil du Roi déchu, cinématique, combat, récompense. |
-| `src/client/InterfaceGrottes.client.lua` | Choix de profondeur (barre, minerais du palier en silhouettes / couleurs), groupe, invitations. |
+| `src/client/InterfaceGrottes.client.lua` | Choix de profondeur (barre, minerais du palier en silhouettes / couleurs), sélecteur de taille d'expédition + difficulté, groupe (4 ronds), invitations. |
 
 ## Boss du village (événement de groupe)
 

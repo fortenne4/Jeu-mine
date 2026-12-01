@@ -200,7 +200,7 @@ local function onde(e, m, c)
 				local v = cb.hrp.Position - centre
 				if math.abs(plat(v).Magnitude - r) < c.epaisseur and math.abs(v.Y) < 8 and not enLAir(e, cb.hrp, cb.hum) then
 					touches[cb.j] = true
-					blesser(cb.j, cb.hum, c.degats)
+					blesser(cb.j, cb.hum, c.degats * (e.exp.mobs.multDegats or 1))
 				end
 			end
 		end
@@ -283,7 +283,7 @@ local function impacts(e, m, c)
 		for _, cb in cibles(e) do
 			local v = cb.hrp.Position - im.pos
 			if plat(v).Magnitude < c.rayon + 0.5 and v.Y > -3 and v.Y < 9 then
-				blesser(cb.j, cb.hum, c.degats)
+				blesser(cb.j, cb.hum, c.degats * (e.exp.mobs.multDegats or 1))
 			end
 		end
 	end

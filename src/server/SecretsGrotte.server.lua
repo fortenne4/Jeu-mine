@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local CarteNaine = require(script.Parent:WaitForChild("CarteNaine"))
+local Grottes = require(game:GetService("ReplicatedStorage"):WaitForChild("Partage"):WaitForChild("Grottes")) -- estMembre (expéditions jusqu'à 4)
 
 local PIECES_CRISTAL = 4
 local CHANCE_FRAGMENT_CRISTAL = 0.12
@@ -32,7 +33,7 @@ end
 local function joueursDe(grotte: Model): {Player}
 	local t = {}
 	for _, j in Players:GetPlayers() do
-		if j.UserId == grotte:GetAttribute("Proprietaire") or j.UserId == grotte:GetAttribute("Invite") then
+		if Grottes.estMembre(grotte, j.UserId) then
 			table.insert(t, j)
 		end
 	end
@@ -136,7 +137,7 @@ ProximityPromptService.PromptTriggered:Connect(function(invite: ProximityPrompt,
 	if not (stele and stele:IsA("BasePart") and pierre and grotte and r) then
 		return
 	end
-	if joueur.UserId ~= grotte:GetAttribute("Proprietaire") and joueur.UserId ~= grotte:GetAttribute("Invite") then
+	if not Grottes.estMembre(grotte, joueur.UserId) then
 		return
 	end
 	if (r.Position - stele.Position).Magnitude > invite.MaxActivationDistance + 4 or grotte:GetAttribute("PorteOuverte") then

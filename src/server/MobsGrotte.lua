@@ -282,11 +282,12 @@ local function creerMob(h, def, point: Vector3, boss: boolean?, garde: Vector3?)
 		end
 	end
 	if def.nom then modele:SetAttribute("Nom", def.nom) end
+	local pv = math.floor(def.pv * (h.multPV or 1) + 0.5) -- taille de l'expédition (Grottes.DIFFICULTE_TAILLE)
 	local taille = modele:GetExtentsSize()
 	modele.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	modele:SetAttribute("MobId", def.id)
-	modele:SetAttribute("PV", def.pv)
-	modele:SetAttribute("PVMax", def.pv)
+	modele:SetAttribute("PV", pv)
+	modele:SetAttribute("PVMax", pv)
 	modele:SetAttribute("Etat", "Idle")
 	modele:SetAttribute("Boss", boss == true)
 	modele:SetAttribute("Coup", 0)
@@ -298,7 +299,7 @@ local function creerMob(h, def, point: Vector3, boss: boolean?, garde: Vector3?)
 		modele = modele, root = modele.PrimaryPart, def = def, boss = boss == true,
 		vole = def.vole == true or def.id == "ChauveSourisCave", echelle = echelle, hauteur = hauteur,
 		rayon = def.rayon or math.clamp(math.max(taille.X, taille.Z) * 0.3, 1, 4),
-		pv = def.pv, pvMax = def.pv, etat = "Idle", allure = 1,
+		pv = pv, pvMax = pv, etat = "Idle", allure = 1,
 		origine = pos, pos = pos, yaw = yaw, yawCible = yaw, phase = rng:NextNumber(0, 2 * math.pi), cote = 1,
 		cible = nil, vuA = 0, prochaineAttaque = 0, prep = nil, finAction = 0,
 		errance = nil, finErrance = 0, prochaineErrance = os.clock() + rng:NextNumber(1, 4),
@@ -328,7 +329,7 @@ local function frapper(h, m, maintenant: number)
 	if d > 1.5 and devant:Dot(vers.Unit) < 0.35 then return end -- esquivé sur le côté
 	local defense = joueur:GetAttribute("StatDefense")
 	if type(defense) ~= "number" then defense = 0 end
-	local degats = m.def.degats * Grottes.reductionDefense(defense)
+	local degats = m.def.degats * (h.multDegats or 1) * Grottes.reductionDefense(defense)
 	-- Parade à l'épée (Parade.lua) : coup frontal paré ; parfaite = 100 % + mob (hors boss) étourdi.
 	-- def.toucher (feu du Roi déchu) : seul le coup est réduit, la brûlure reste appliquée.
 	local reduction, parfaite = Parade.bloque(joueur, m.pos, "melee")
@@ -740,6 +741,9 @@ function MobsGrotte.peupler(grotte, niveau, joueurs)
 		params = params, joueurs = {}, mobs = {}, points = grotte.pointsMobs or {},
 		nombreDepart = 0, prochainRenfort = os.clock() + niveau.renfortSecondes, surMort = nil, refuges = {},
 	}
+	-- difficulté selon la taille de l'expédition (attribut posé par GrotteGenerateur ; absent = solo)
+	local diff = Grottes.difficulte(grotte.modele:GetAttribute(Grottes.ATTRIBUT_TAILLE))
+	h.multPV, h.multDegats = diff.pv, diff.degats
 	for _, a in grotte.apparitions or {} do table.insert(h.refuges, a.Position) end
 	for k, v in joueurs or {} do
 		local j = if typeof(k) == "Instance" then k else v
@@ -764,7 +768,7 @@ function MobsGrotte.peupler(grotte, niveau, joueurs)
 
 	-- 1. Un groupe de 2-3 gardes par gisement ; 2. le reste par groupes de 2-3, loin des gisements
 	-- grotte.sansGroupes : aucun groupe de départ (arène du boss du village : le boss seul, renforts à la main)
-	local n = rng:NextInteger(niveau.nombreMobs[1], niveau.nombreMobs[2])
+	local n = math.floor(rng:NextInteger(niveau.nombreMobs[1], niveau.nombreMobs[2]) * diff.nombre + 0.5)
 	local poses = 0
 	local gisements = {}
 	for _, g in grotte.gisements or {} do

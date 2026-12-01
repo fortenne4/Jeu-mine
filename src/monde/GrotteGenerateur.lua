@@ -36,9 +36,19 @@ local Generateur = {}
 local terrain = workspace.Terrain
 local AIR = Enum.Material.Air
 -- Grottes 1,5 × (salles, galeries, chaîne, bloc) ; hauteurs de marche / pentes / corniches inchangées
-local TAILLE_BOITE = Vector3.new(360, 190, 360) -- bloc de roche (repère : base = sol ≈ 0)
+local BOITE_BASE = Vector3.new(360, 190, 360)  -- bloc de roche (repère : base = sol ≈ 0) pour une expédition solo
 local CENTRE_BOITE = Vector3.new(0, 20, 0)     -- y de -75 à +115
-local LIMITE = 147                             -- |x|, |z| max d'un point de galerie (parois ≥ 18 studs)
+local LIMITE_BASE = 147                        -- |x|, |z| max d'un point de galerie (parois ≥ 18 studs)
+-- Taille de la grotte selon l'expédition (Grottes.DIFFICULTE_TAILLE[n].taille) : x / z du bloc, du plan et des limites
+-- multipliés par ECH (hauteurs inchangées). Réglé au début de construire (une génération à la fois, Grottes.server).
+local ECH = 1
+local TAILLE_BOITE = BOITE_BASE
+local LIMITE = LIMITE_BASE
+local BOITE_MAX = (function()
+	local e = 1
+	for _, d in Grottes.DIFFICULTE_TAILLE do e = math.max(e, d.taille or 1) end
+	return Vector3.new(BOITE_BASE.X * e, BOITE_BASE.Y, BOITE_BASE.Z * e)
+end)()
 local Y_MIN, Y_MAX = -24, 30                   -- sols des salles (départ à 0)
 local PENTE = 0.42                             -- dénivelé max / longueur d'une galerie (pente moyenne ≤ ~23°)
 local MARCHE = 2                               -- hauteur des marches (galeries en escalier)
@@ -167,18 +177,20 @@ local function trace(base, a, b, ra, rb, r, rng)
 end
 
 local function planifier(base, rng)
-	local depart = {p = base + Vector3.new(0, 0, 120), r = 24, depart = true}
+	local depart = {p = base + Vector3.new(0, 0, 120 * ECH), r = 24, depart = true}
 	local salles = {depart}
 	local liens = {} -- {sa, sb}
+	-- grande expédition (ECH > 1) : salles annexes, galeries et (dès 1,2) une salle de chaîne en plus
+	local plus = math.floor((ECH - 1) * 7 + 0.5)
 	-- Chaîne principale : départ → 2-3 salles (alternées gauche / droite) → boss au fond (-Z)
-	local nChaine = rng:NextInteger(2, 3)
+	local nChaine = rng:NextInteger(2, 3) + (if ECH >= 1.2 then 1 else 0)
 	local prec = depart
 	local signe = if rng:NextNumber() < 0.5 then -1 else 1
 	for i = 1, nChaine + 1 do
 		local boss = i == nChaine + 1
 		local r = if boss then 30 else rng:NextNumber(21, 27)
-		local x = if boss then rng:NextNumber(-60, 60) else signe * rng:NextNumber(33, LIMITE - r - 9)
-		local z = if boss then -123 else 120 - 243 * i / (nChaine + 1) + rng:NextNumber(-9, 9)
+		local x = if boss then rng:NextNumber(-60, 60) * ECH else signe * rng:NextNumber(33, LIMITE - r - 9)
+		local z = if boss then -123 * ECH else (120 - 243 * i / (nChaine + 1)) * ECH + rng:NextNumber(-9, 9)
 		local p = base + Vector3.new(x, 0, z)
 		local y = hauteurVers(base, prec.p.Y, ecartEntre(prec.p, p, prec.r, r), rng)
 		local s = {p = Vector3.new(p.X, y, p.Z), r = r, boss = boss}
@@ -190,11 +202,11 @@ local function planifier(base, rng)
 	local boss = prec
 	local distBoss = plat(boss.p - depart.p).Magnitude
 	-- Salles annexes (3 à 5 salles larges en tout hors départ / boss), reliées à la salle la plus proche
-	local nSalles = rng:NextInteger(3, 5)
+	local nSalles = rng:NextInteger(3, 5) + plus
 	for _ = 1, 40 do
 		if #salles - 2 >= nSalles then break end
 		local r = rng:NextNumber(21, 30)
-		local p = base + Vector3.new(rng:NextNumber(-(LIMITE - r), LIMITE - r), 0, rng:NextNumber(-105, 90))
+		local p = base + Vector3.new(rng:NextNumber(-(LIMITE - r), LIMITE - r), 0, rng:NextNumber(-105, 90) * ECH)
 		local ok = plat(p - depart.p).Magnitude < distBoss - 15
 		local proche, dProche = nil, math.huge
 		for _, s in salles do
@@ -211,7 +223,7 @@ local function planifier(base, rng)
 		end
 	end
 	-- Boucles et culs-de-sac jusqu'à 6-9 galeries
-	local cible = rng:NextInteger(6, 9)
+	local cible = rng:NextInteger(6, 9) + plus
 	local alcoves = {}
 	local function relie(a, b)
 		for _, l in liens do
@@ -225,7 +237,7 @@ local function planifier(base, rng)
 			local a, b = salles[rng:NextInteger(2, #salles)], salles[rng:NextInteger(2, #salles)]
 			local d = plat(b.p - a.p).Magnitude
 			local ecart = ecartEntre(a.p, b.p, a.r, b.r)
-			if a ~= b and not relie(a, b) and d < 210 and ecart > 12 and math.abs(a.p.Y - b.p.Y) <= PENTE * ecart
+			if a ~= b and not relie(a, b) and d < 210 * ECH and ecart > 12 and math.abs(a.p.Y - b.p.Y) <= PENTE * ecart
 				and libre(salles, a.p, b.p, a, b) and not coupe(liens, a.p, b.p, a, b) then
 				table.insert(liens, {a, b})
 			end
@@ -553,7 +565,8 @@ end
 
 -- ================= Construction =================
 
-function Generateur.construire(niveau, index, graine, proprietaire, invite, essai)
+-- options (Grottes.server) : {taille = taille de l'expédition (1 à 4), membres = ",id1,id2,…,"}
+function Generateur.construire(niveau, index, graine, proprietaire, invite, essai, options)
 	local rng = Random.new(graine)
 	local base = Generateur.emplacement(index)
 	local roche = O.materiau(niveau.ambiance.materiau, Enum.Material.Slate)
@@ -566,6 +579,12 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 	m.Name = "Grotte_" .. tostring(proprietaire)
 	m:SetAttribute("Proprietaire", proprietaire)
 	if invite then m:SetAttribute("Invite", invite) end
+	local taille = if options and type(options.taille) == "number" then options.taille else 1
+	ECH = Grottes.difficulte(taille).taille or 1
+	TAILLE_BOITE = Vector3.new(BOITE_BASE.X * ECH, BOITE_BASE.Y, BOITE_BASE.Z * ECH)
+	LIMITE = LIMITE_BASE * ECH
+	m:SetAttribute(Grottes.ATTRIBUT_TAILLE, taille) -- difficulté (MobsGrotte, Grottes.DIFFICULTE_TAILLE)
+	if options and type(options.membres) == "string" then m:SetAttribute("Membres", options.membres) end -- Grottes.estMembre
 	m:SetAttribute("Niveau", niveau.id)
 	m:SetAttribute("Emplacement", index)
 	O.atomique(m)
@@ -630,7 +649,7 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 	if bouchee and (essai or 0) < 2 then
 		m:Destroy()
 		terrain:FillBlock(CFrame.new(base + CENTRE_BOITE), TAILLE_BOITE + Vector3.new(8, 8, 8), AIR)
-		return Generateur.construire(niveau, index, graine + 7, proprietaire, invite, (essai or 0) + 1)
+		return Generateur.construire(niveau, index, graine + 7, proprietaire, invite, (essai or 0) + 1, options)
 	elseif bouchee then
 		warn("[Grottes] chemin départ → boss peut-être bouché (graine " .. tostring(graine) .. ")")
 	end
@@ -640,7 +659,7 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 	local versSalle = if salles[2] then plat(salles[2].p - depart.p) else Vector3.new(0, 0, -1)
 	versSalle = if versSalle.Magnitude > 1e-3 then versSalle.Unit else Vector3.new(0, 0, -1)
 	local apparitions = {}
-	for _, dx in {-3, 3} do
+	for _, dx in {-3, 3, -6, 6} do -- une place par joueur (Grottes.MAX_JOUEURS)
 		local hit = solSous(depart.p + Vector3.new(dx, 0, -1))
 		local pos = if hit then hit.Position else depart.p + Vector3.new(dx, 0, -1)
 		table.insert(apparitions, CFrame.lookAt(pos, pos + versSalle))
@@ -721,7 +740,7 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 	end
 	melanger(sites, rng)
 	table.insert(sites, boss)
-	local total = rng:NextInteger(niveau.nombreMinerais[1], niveau.nombreMinerais[2])
+	local total = math.floor(rng:NextInteger(niveau.nombreMinerais[1], niveau.nombreMinerais[2]) * Grottes.difficulte(taille).minerais + 0.5)
 	local listeGisements = gisements(ctx, sites, interdits, total)
 
 	-- 6. Décor (GrotteDecor.lua) : stalactites/stalagmites/colonnes/cristaux modélisés, bassins, mousse,
@@ -782,7 +801,8 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 		gisements = listeGisements, -- {{centre, rayon}} : gardés par un groupe de mobs (MobsGrotte)
 		salleBoss = salleBoss,
 		centre = base + CENTRE_BOITE,
-		rayon = 195,
+		rayon = 195 * ECH,
+		boite = TAILLE_BOITE, -- taille du bloc de cette grotte (detruire)
 	}
 end
 
@@ -792,7 +812,7 @@ function Generateur.detruire(grotte)
 	grotte.detruite = true
 	if grotte.modele then grotte.modele:Destroy() end
 	if grotte.base then
-		terrain:FillBlock(CFrame.new(grotte.base + CENTRE_BOITE), TAILLE_BOITE + Vector3.new(8, 8, 8), AIR)
+		terrain:FillBlock(CFrame.new(grotte.base + CENTRE_BOITE), (grotte.boite or BOITE_MAX) + Vector3.new(8, 8, 8), AIR)
 	end
 end
 

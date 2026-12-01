@@ -93,8 +93,9 @@ local function grotteDe(objet: Instance): Model?
 	return if m and m:IsA("Model") then m else nil
 end
 
+local Grottes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Grottes"))
 local function membre(grotte: Model, joueur: Player): boolean
-	return joueur.UserId == grotte:GetAttribute("Proprietaire") or joueur.UserId == grotte:GetAttribute("Invite")
+	return Grottes.estMembre(grotte, joueur.UserId) -- propriétaire, invité ou membre (expéditions jusqu'à 4)
 end
 
 local function racine(joueur: Player): BasePart?
