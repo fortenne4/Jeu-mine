@@ -315,7 +315,7 @@ local Donnees = require(script.Parent:WaitForChild("Donnees"))
 -- (Mythique / Divin), le temps de la cinématique où il ramasse le minerai et le lève.
 -- Minerais de test (attribut « TestDecouverte », Studio) : animation rejouée à chaque fois (« DecouverteTest »).
 local DUREE_FIGE = 0.5
-local DUREE_FIGE_CINEMATIQUE = 12.6 -- = durée de CinematiqueMinerai (client, 12 s) + marge
+local DUREE_FIGE_CINEMATIQUE = 16.0 -- = durée de CinematiqueMinerai (client, ≤ 15,7 s avec la préparation du décor) + marge
 local decouverteTest = Instance.new("RemoteEvent")
 decouverteTest.Name = "DecouverteTest"
 decouverteTest.Parent = game:GetService("ReplicatedStorage")

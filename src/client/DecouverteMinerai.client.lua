@@ -87,7 +87,7 @@ local function popup(id: string, surCinematique: boolean?)
 	local nomRarete, rang, couleur = PrixMinerais.rarete(id)
 	local divin = rang >= 7
 	-- durée pendant laquelle le minerai reste à l'écran
-	local tenue = if surCinematique then Cinematique.DUREE - Cinematique.T_CLIMAX - 0.9 else 1.4 + rang * 0.28
+	local tenue = if surCinematique then Cinematique.DUREE - Cinematique.T_CLIMAX + 0.5 else 1.4 + rang * 0.28
 
 	local racine = creer("Frame", {Name = "Decouverte", Size = UDim2.fromScale(1, 1), BackgroundColor3 = NOIR, BackgroundTransparency = 1,
 		Active = false, ZIndex = 1, Parent = gui})
@@ -107,7 +107,10 @@ local function popup(id: string, surCinematique: boolean?)
 	-- flash d'apparition : teinté, puis blanc plein écran pour Mythique / Divin
 	local flash = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = if rang >= 6 then BLANC else couleur:Lerp(BLANC, 0.5),
 		BackgroundTransparency = if rang >= 6 then 0 elseif rang >= 3 then 0.45 else 0.75, BorderSizePixel = 0, ZIndex = 20, Parent = racine})
-	tween(flash, 0.35 + rang * 0.05, {BackgroundTransparency = 1})
+	if surCinematique then
+		flash.BackgroundTransparency = 0.6 -- sur la cinématique : flash court et léger, l'image reste lisible
+	end
+	tween(flash, if surCinematique then 0.2 else 0.35 + rang * 0.05, {BackgroundTransparency = 1})
 
 	-- halo derrière le minerai
 	local halo = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0, 0),
@@ -285,23 +288,14 @@ local function popup(id: string, surCinematique: boolean?)
 	racine:Destroy()
 end
 
--- Les 3 minerais les plus rares (Mythique, Divin) : cinématique, puis le popup par-dessus quand le minerai est levé
+-- Les 3 minerais les plus rares (Mythique, Divin) : cinématique, qui affiche elle-même le grand titre final
 local function jouer(id: string)
 	local _, rang, couleur = PrixMinerais.rarete(id)
 	if rang < 6 then
 		popup(id)
 		return
 	end
-	local popupFini = false
-	Cinematique.jouer(id, couleur, function()
-		local ok, err = pcall(popup, id, true)
-		if not ok then warn("[DecouverteMinerai] " .. tostring(err)) end
-		popupFini = true
-	end)
-	local debut = os.clock()
-	while not popupFini and os.clock() - debut < 5 do
-		task.wait()
-	end
+	Cinematique.jouer(id, couleur)
 end
 
 -- ================= Joueur figé =================
@@ -367,6 +361,7 @@ local function lire(): {[string]: boolean}?
 end
 
 local connus = lire() -- nil tant que le profil n'est pas chargé : le premier remplissage ne déclenche rien
+local dejaJoues: {[string]: boolean} = {}
 joueur:GetAttributeChangedSignal("MineraisDecouverts"):Connect(function()
 	local vus = lire()
 	if not vus then return end
@@ -384,7 +379,10 @@ joueur:GetAttributeChangedSignal("MineraisDecouverts"):Connect(function()
 			return ra < rb
 		end)
 		for _, id in nouveaux do
-			table.insert(file, id)
+			if not dejaJoues[id] then -- jamais deux fois dans la session, même si l'attribut est republié
+				dejaJoues[id] = true
+				table.insert(file, id)
+			end
 		end
 		lancer()
 	end
