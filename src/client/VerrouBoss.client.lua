@@ -316,13 +316,16 @@ local function suivre(dt: number)
 	local point = vital(m)
 	local focus = camera.Focus.Position
 	local zoom = (camera.CFrame.Position - focus).Magnitude
-	local vers = point - focus
+	-- grande cible (boss plus haut que le joueur) : la caméra vise bas, à peine au-dessus des yeux du joueur,
+	-- sinon elle se lève vers le torse du boss, plonge dans le sol derrière le joueur et cache ses attaques
+	local visee = Vector3.new(point.X, math.min(point.Y, focus.Y + 1.5), point.Z)
+	local vers = visee - focus
 	local plat = Vector3.new(vers.X, 0, vers.Z)
 	if plat.Magnitude < 1.5 then return end -- collé à la cible : on ne force rien
 	local yaw = math.atan2(-plat.X, -plat.Z)
 	local pitch = math.atan2(vers.Y, plat.Magnitude)
 	if zoom >= 1 then
-		pitch = math.clamp(pitch - 0.2, -1.1, 0.45) -- caméra un peu au-dessus de l'épaule
+		pitch = math.clamp(pitch - 0.2, -1.1, 0.12) -- caméra un peu au-dessus de l'épaule, jamais dans le sol
 	else
 		pitch = math.clamp(pitch, -1.3, 1.3)
 	end

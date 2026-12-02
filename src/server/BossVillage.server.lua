@@ -8,7 +8,8 @@
 -- en 3 phases (66 % / 33 % : enrage) → « Fin » (bannière) → « Resultats » (classement) → « Retour » (fondu) au village.
 -- Le boss réutilise MobsGrotte (IA, PV, coups d'épée, effets client) + des attaques de zone télégraphiées ici
 -- (cercle / anneau / cône rouge qui se remplit avant l'impact). Victoire : pièces au prorata des dégâts + bonus.
--- Mort : écran K.O., réapparition au village, retour possible par le cercle. Tous morts / temps écoulé : échec.
+-- Mort : choix « Retourner au lobby » (réapparition au village, retour possible par le cercle) ou « Regarder le
+-- combat » depuis la galerie des spectateurs (BossSpectateurs.lua). Tous morts / temps écoulé : échec.
 -- Serveur autoritaire : PV, dégâts, récompenses, téléportations et gel des joueurs sont ici ; le client affiche.
 -- Contrat des événements : voir le bas de Partage › BossVillage.
 local Debris = game:GetService("Debris")
@@ -25,6 +26,7 @@ local Forge = require(Partage:WaitForChild("Forge"))
 local MobsVoxels = require(Partage:WaitForChild("MobsVoxels"))
 local MobsGrotte = require(script.Parent:WaitForChild("MobsGrotte"))
 local Parade = require(script.Parent:WaitForChild("Parade"))
+local Spectateurs = require(script.Parent:WaitForChild("BossSpectateurs"))
 local AurasMobs = require(Partage:WaitForChild("AurasMobs"))
 
 local monde = ServerStorage:WaitForChild("Monde")
@@ -963,6 +965,7 @@ local function renvoyer(j: Player, i: number)
 		j:SetAttribute("DansArene", nil)
 	end)
 end
+Spectateurs.init({evenement = evenement, Config = Config, vivant = vivant, poser = poser, renvoyer = renvoyer})
 
 local function fermer(c)
 	if c.ferme then return end
@@ -975,6 +978,7 @@ local function fermer(c)
 			renvoyer(j, i)
 		end
 	end
+	i = Spectateurs.fermer(c, i) -- les spectateurs de la galerie rentrent avec eux
 	table.clear(c.joueurs)
 	-- le boss et les effets disparaissent sous le fondu noir
 	task.delay(Config.FONDU + 0.3, function()
@@ -1321,8 +1325,10 @@ local function lancer(partants: {Player})
 end
 
 local function majCombat(c, maintenant: number)
+	Spectateurs.maj(c)
 	if c.fini then return end
 	local debout = 0
+	local tombes = {}
 	for j in c.joueurs do
 		if not j.Parent then
 			retirer(c, j)
@@ -1332,7 +1338,7 @@ local function majCombat(c, maintenant: number)
 		if not perso then
 			local arrive = c.arrives[j]
 			retirer(c, j) -- mort : il réapparaît au village, exclu du combat (il peut revenir par le cercle)
-			evenement:FireClient(j, if arrive then "KO" else "Annule", {nom = c.def.nom})
+			if arrive then table.insert(tombes, j) else evenement:FireClient(j, "Annule", {}) end
 		elseif c.arrives[j] then
 			debout += 1
 			local p = racine.Position
@@ -1348,7 +1354,12 @@ local function majCombat(c, maintenant: number)
 		dossier:SetAttribute("Debout", debout)
 	end
 	if next(c.joueurs) == nil then
-		terminer(c, false, "Plus aucun mineur debout.")
+		terminer(c, false, "Plus aucun mineur debout.") -- dernier mort : seulement la bannière ÉCHEC, pas de choix
+	elseif #tombes > 0 then -- un seul écran de mort : « Retourner au lobby » ou « Regarder le combat »
+		for _, j in tombes do Spectateurs.proposer(c, j) end
+	end
+	if c.fini then
+		return
 	elseif maintenant > c.fin then
 		terminer(c, false, "Le temps est écoulé.")
 	elseif c.boss and not c.boss.mort then
@@ -1371,6 +1382,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 		c.inscrits[joueur] = nil
 		c.arrives[joueur] = nil
 		c.degats[joueur] = nil
+		Spectateurs.oublier(c, joueur)
 	end
 end)
 
@@ -1395,9 +1407,10 @@ local function rejoindre(joueur: Player)
 	perso:PivotTo(CFrame.lookAt(cible, Vector3.new(centreCercle.X, cible.Y, centreCercle.Z)))
 end
 
--- Retour anticipé au village depuis l'écran de résultats (combat fini, joueur encore dans l'arène)
+-- Retour anticipé au village depuis l'écran de résultats (combat fini, joueur encore dans l'arène) ;
+-- « Regarder » / « Lobby » : choix à la mort et sortie de la galerie des spectateurs (validés par BossSpectateurs)
 action.OnServerEvent:Connect(function(joueur, type_)
-	if type_ ~= "Retour" and type_ ~= "Rejoindre" then return end
+	if type_ ~= "Retour" and type_ ~= "Rejoindre" and type_ ~= "Regarder" and type_ ~= "Lobby" then return end
 	local t = os.clock()
 	if t - (derniereAction[joueur] or 0) < 1 then return end
 	derniereAction[joueur] = t
@@ -1406,6 +1419,13 @@ action.OnServerEvent:Connect(function(joueur, type_)
 		return
 	end
 	local c = combat
+	if type_ == "Regarder" then
+		Spectateurs.demander(c, joueur)
+		return
+	elseif type_ == "Lobby" or (c and Spectateurs.est(c, joueur)) then -- spectateur : au village quand il veut
+		Spectateurs.quitter(c, joueur, rng:NextInteger(1, 10))
+		return
+	end
 	if not c or not c.fini or c.ferme or not c.joueurs[joueur] then return end
 	c.joueurs[joueur] = nil
 	pcall(MobsGrotte.retirerJoueur, c.h, joueur)

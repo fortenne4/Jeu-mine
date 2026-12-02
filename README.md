@@ -258,7 +258,7 @@ Ancienne note — régénérer `assets/Pioches.fbx` contient les 11 pioches Blen
 1. Studio › **Importer 3D** › `assets/Pioches.fbx`, décocher **Importer comme maillage unique**, Importer.
 2. Glisser le modèle importé dans `ServerStorage › Modeles3D`, sauvegarder.
 3. Play : l'aperçu de la boutique et la pioche en main utilisent les modèles 3D.
-| `src/server/Boutique.server.lua` | Bouton « Voir les pioches » sur Liesel, achats validés par le serveur (distance, argent, ordre). |
+| `src/server/Boutique.server.lua` | Bouton « Voir les pioches » sur Liesel (ouvre le dialogue de Liesel, puis « Acheter une pioche »), achats validés par le serveur (distance, argent, ordre). |
 | `src/client/Boutique.client.lua` | Le HUD : liste, aperçu 3D qui tourne, stats, bouton Acheter / Équiper. |
 
 ### Auras des pioches
@@ -336,9 +336,11 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   l'achat ni pour les améliorations. Prix recalculés avec le simulateur : Silex 50, Cuivre 310, Fer 1 500, Quartz 5 400,
   Givre 15 200, Volcan 48 000, Céleste 125 000, Démon 261 000, Néant 661 000, Légende 1 322 000 (même rythme qu'avant :
   Silex ≈ 1 min, Légende ≈ 100 h). Sac : 150 / 1 200 / 8 000 / 30 000 / 120 000 / 400 000.
-- **Minerais par paliers de rareté** (`PrixMinerais.RARETE`) : Commun 4-5 (Charbon, Soufre), Peu commun 10-12 (Bronze,
-  Quartz), Rare 25-35 (Fer, Argent, Obsidienne), Épique 50-80 (Givrite, Émeraude, Rubis, Saphir), Légendaire 100-120 (Gold,
-  Mithril, Lunarite, Magmaïte), Mythique 180-220 (Diamant, Orichalque), Divin 320 (Néantite). XP de carnet par minerai : 1 + prix / 40.
+- **Minerais par paliers de rareté** (`PrixMinerais.RARETE`, mêmes paliers que la forge depuis le 02/12) : Commun gris
+  (Charbon, Soufre, Quartz), Peu commun vert (Bronze, Argent, Fer), Rare bleu (Obsidienne, Givrite, Or), Épique violet
+  (Émeraude, Rubis, Saphir), Légendaire orange (Mithril, Lunarite, Magmaïte), Mythique rouge (Diamant, Orichalque), Divin
+  jaune (Néantite). Prix inchangés. Le sac, le comptoir de Gaspard et la forge rangent les minerais dans cet ordre
+  (`Forge.ORDRE_RARETE`). XP de carnet par minerai : 1 + prix / 40.
 - **Grotte 1** : le coffre du sanctuaire ne s'ouvre qu'une fois par joueur, pour toujours (`Donnees.faits.coffreSanctuaire`) ;
   l'arène du temple est rejouable et payée toutes les 10 minutes par joueur (`RECHARGE_JOUEUR`, `Donnees.faits.arene`) ;
   un joueur encore en recharge peut combattre mais n'est pas payé. Nouveau champ de sauvegarde `faits` (clé → os.time).
@@ -466,11 +468,16 @@ traverse les vieilles couches de plus en plus vite.
 - **Usure** (`src/server/UsureOutils.lua`) : pioches (sauf celle du Bûcheron) et épées forgées s'usent : 6 000 coups de pioche
   (roche ou minerai) et 2 500 coups d'épée pour un outil neuf. À 0 % l'outil frappe à 50 % de sa force jusqu'à réparation.
   Avis à 20 % et à 0 %. Réparation chez Liesel (pioche, 70 à 420 pièces selon la pioche) et chez Brom (épée, ≈ ses dégâts en pièces).
-- **Améliorations +1 à +5** : +8 % de force par niveau, sans échec. Pioche : 15 / 30 / 50 / 80 / 120 % de son prix
-  + la moitié de ses minerais × niveau ; épée : dégâts × 12 / 25 / 50 / 90 / 150 pièces + 2 × niveau de chacun de ses minerais.
-  Une amélioration remet l'outil à neuf ; le niveau s'affiche dans le nom de l'épée (« +2 »).
-- **Invites** (`OutilsAtelier.server.lua`) : « Réparer » (R) et « Améliorer » (F) chez Liesel et Brom, coût affiché pour chaque
-  joueur ; plaque « Pioche 87 % +2 · Épée 64 % » au-dessus de la barre d'outils (`OutilsEtat.client.lua`).
+- **Améliorations retirées (02/12)** : ni les épées ni les pioches ne s'améliorent plus (le serveur refuse). Un outil déjà
+  amélioré garde son bonus (+8 % de force par niveau) et son « +n » dans le nom.
+- **Dialogue de Brom et Liesel** (`src/client/DialoguePNJ.lua`, 02/12) : parler à Brom ou à Liesel (E / X / toucher) ouvre une
+  bulle façon guide (portrait 3D, nom, texte qui s'écrit, réplique tirée au hasard) puis des choix : Brom « Forger » (ouvre la forge)
+  · « Réparer mon épée » · « Non, rien, c'est bon » ; Liesel « Acheter une pioche » (ouvre la boutique) · « Réparer ma pioche »
+  · « Non, rien, c'est bon ». Coût affiché sous chaque choix (grisé si rien à faire), réponse dite
+  par le PNJ. Souris / tactile, manette (premier choix sélectionné, B = rien), clavier 1-4, Échap = rien ; on s'éloigne = fermé.
+  Serveur : `OutilsAtelier.server.lua` (plus d'invites R / F) reçoit `Outils:FireServer(genre, action)` et revérifie tout
+  (Pioche/Reparer, Epee/Reparer seulement, distance 16, cadence 0,8 s). Plaque « Pioche 87 % +2 · Épée 64 % »
+  au-dessus de la barre d'outils (`OutilsEtat.client.lua`).
 - Branchements : `PiocheBraise.server.lua` (dégâts × attribut joueur `MultPioche`, usure à chaque coup), `Epee.server.lua`
   (dégâts de l'épée × multiplicateur, usure à chaque coup). Données : `profil.outils` (`Donnees.lua`).
 
@@ -600,7 +607,7 @@ Rubis **20**, Lunarite **28**, Magmaïte **32**, Diamant **45**, Orichalque **55
 chez Gaspard et **se forgent chez Brom** (`Forge.ORDRE_FORGE`, force dans `Forge.FORGEABLES_PROFONDS`) : voir « Casques et épées
 des minerais de la mine privée » plus bas. La **lunarite** et la **magmaïte** ensemble (butin du Léviathan des abysses) forgent
 la **Lame des marées** (épée, 315 dégâts à 1 + 1, jusqu'à 425) et le **Heaume des marées** (casque, défense 190, jusqu'à 256),
-rareté Divin, sans modèle 3D dédié pour l'instant (épée de fer / casque générique teintés ; modèles `EpeeMarees` / `CasqueMarees` à créer).
+rareté Légendaire (modèle `CasqueMarees` depuis le 02/12, épée de fer teintée en attendant `EpeeMarees`).
 
 Le comptoir : touche **E** (manette X, mobile : toucher l'invite) près de Gaspard. À gauche, les minerais du sac
 (modèle 3D, rareté, stock, prix à l'unité, valeur totale) ; à droite, le minerai choisi avec le choix de la quantité
@@ -618,7 +625,7 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
 
 ## Forge de Brom : épées et casques
 
-Tout joueur reçoit l'**épée de base** (`EpeeFer`, 6 dégâts). Chez Brom (touche **E**), il forge de meilleures épées
+Tout joueur reçoit l'**épée de base** (`EpeeFer`, 6 dégâts). Chez Brom (touche **E**, puis choix « Forger » du dialogue), il forge de meilleures épées
 avec ses minerais (+ des Pièces). Une épée forgée **équipée dans le sac** (case Épée)
 remplace l'épée de base dans la main ; on la retire → retour à l'épée de base.
 
@@ -684,6 +691,13 @@ diamant, orichalque et néantite passent au-dessus des marées. Le **rang** affi
 | Néantite | 347 | 576 | Divin |
 
 Valeurs de base ; plafond = base × 1,35 sans atteindre le palier suivant (néantite : 468 / 777, sous l'Épée des astres 900).
+**Mélanges de 2 minerais de la même rareté (02/12)** : 6 + 6 minerais pour un casque, qui vaut un cran au-dessus du plus fort
+des deux (charbon + soufre 15, charbon + quartz 21, soufre + quartz 21, bronze + argent 29, argent + fer 29, bronze + fer 40,
+obsidienne + givrite 55, obsidienne + or 75, givrite + or 75, émeraude + rubis / saphir, rubis + saphir 102, mithril + lunarite 138,
+mithril + magmaïte 190, lunarite + magmaïte 190, diamant + orichalque 257, sous la néantite). Plastrons et jambières de 2 minerais
+prennent eux aussi leur modèle mélange (valeur de l'alliage libre). Modèles `ArmuresVoxels/<Type><A><B>` générés par
+`blender/armes/armures_melanges.py` (sans Blender) : forme du minerai le plus rare, une partie des couleurs repeinte avec l'autre.
+La rareté d'un casque ou d'une épée de l'échelle = celle de son minerai le plus rare.
 Plastrons et jambières acceptent aussi ces minerais (alliages libres, force 2,5 pour le soufre … 29 pour la néantite).
 Forgés avec **un seul** de ces minerais, ils prennent leur modèle 3D assorti au casque et à l'épée (`ArmuresVoxels/Plastron<Minerai>`,
 `Jambieres<Minerai>`, générés par `blender/armes/armures_minerais.py`, aperçus `previews/armes/sets_minerais/`) ; même valeur que l'alliage libre.
@@ -1389,8 +1403,23 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
   éclat rouge sur les bords de l'écran quand tu es touché.
 - **Dégâts** : chaque coup du boss (corps à corps ou zone) fait `COUP_BOSS` = 80 avant armure : un débutant (150 PV) survit au 1er coup et meurt au 2e.
 - **Régénération des joueurs** (`src/server/Vie.server.lua`, remplace celle de Roblox) : 0,5 % des PV max/s en combat, 2,5 %/s après 5 s sans dégât (~40 s pour tout remonter).
-- **Mort** : écran « K.O. — Retourne au cercle pour rejoindre le combat », réapparition au village ; le cercle
-  renvoie dans l'arène (chargement court, sans intro) tant qu'il y a moins de 20 joueurs dedans.
+- **Mort** : un seul écran « **VOUS ÊTES MORT** » (l'ancien écran K.O. est retiré ; `src/client/BossSpectateur.lua`)
+  avec deux grands choix : **REGARDER LE COMBAT** (R, croix haut / Y à la manette) ou **RETOURNER AU LOBBY** (X, croix
+  bas / B), clic ou appui tactile. Sans choix au bout de 12 s (`CHOIX_MORT`), retour au lobby : réapparition au
+  village, et le cercle renvoie dans l'arène (chargement court, sans intro) tant qu'il y a moins de 20 joueurs dedans.
+  Si le dernier combattant meurt, pas de choix : seulement la bannière ÉCHEC.
+- **Galerie des spectateurs** (`src/monde/GalerieSpectateurs.lua`, construite en code autour de chaque arène) : un
+  couloir circulaire en hauteur qui fait tout le tour du cercle de combat (r 75 → 82, plancher 22 studs au-dessus du
+  sol) : dalles de pierre et plancher de bois, garde-corps côté arène (main courante, barreaux de fer), parapet de
+  pierre côté extérieur, 16 piliers qui plongent dans le vide avec jambes de force, bannières aux couleurs de
+  l'arène tournées vers le combat, 16 lanternes suspendues (8 lumières faibles), bancs ; murs invisibles des deux
+  côtés (on ne tombe pas dans l'arène). « Regarder le combat » : à la réapparition, fondu au noir et pose sur la
+  galerie (`src/server/BossSpectateurs.lua`), où l'on marche librement avec la barre de PV du boss, la musique et
+  l'ambiance de l'arène. Panneau « SPECTATEUR » à gauche avec **RETOURNER AU LOBBY** (X / croix bas), toujours
+  disponible. Serveur autoritaire : un spectateur n'est ni dans les combattants ni dans les cibles du boss (aucune
+  attaque, aucun dégât infligé, ne compte pas dans « mineurs debout »), il porte un bouclier invisible
+  (ForceField) et il est reposé sur la galerie s'il en sort. Fin du combat : bannière, résultats et récompenses
+  habituels (selon les dégâts faits avant sa mort), retour au village avec les autres.
 - **Fin** : victoire → 150 pièces à chaque joueur qui a touché le boss + sa part d'un pot de 450 × participants
   (au prorata des dégâts) ; le boss meurt au ralenti, grosse secousse, bannière **VICTOIRE** (confettis) 2 s, puis
   **écran de résultats** 10 s : temps du combat, **MVP** (couronne), classement des dégâts de tous les participants
@@ -1413,7 +1442,10 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
 | `src/client/BossAttente.lua` | Puce en haut d'écran, chevrons de guidage au sol, panneau « PRÊT AU COMBAT ». |
 | `src/client/BossCinematique.lua` | Fondus, écran de chargement, intro du boss (caméra, carte de nom), retour au village. |
 | `src/client/BossEntrees.lua` | Entrée en scène propre à chaque boss pendant l'intro (statue, descente au fil, portail de feu), en local. |
-| `src/client/BossCombat.lua` | Bandeau de phase, secousses, éclat rouge (touché), « mineurs debout », écran K.O. |
+| `src/client/BossCombat.lua` | Bandeau de phase, secousses, éclat rouge (touché), « mineurs debout ». |
+| `src/client/BossSpectateur.lua` | Écran « Vous êtes mort » (regarder le combat / retourner au lobby, compte à rebours), fondu vers la galerie, panneau du spectateur. |
+| `src/server/BossSpectateurs.lua` | Choix à la mort validé, pose sur la galerie, protection et maintien des spectateurs, retour au village. |
+| `src/monde/GalerieSpectateurs.lua` | Galerie circulaire des spectateurs autour de chaque arène (appelée par `AreneBoss.construire`). |
 | `src/client/BossResultats.lua` | Bannière VICTOIRE / ÉCHEC, écran de résultats (MVP, classement, retour). |
 | `src/client/BossOutils.lua` | Sons, secousse de caméra, blocage des contrôles, avatars, icônes dessinées. |
 
@@ -1453,6 +1485,13 @@ Réglages qui allègent le rendu chez tous les joueurs, sans perte visible :
   rideau plein ; gouttelettes ×3 (au lieu de ×8) ; éclaboussures 24/s (au lieu de 50).
 - **Lanternes** (`Lampadaires.lua`) : plus d'ombre de lumière. Ne gardent leurs ombres que la forge, le clocher, le cristal de la mine,
   les projecteurs des grottes et les cinématiques.
+- **Lumières du village selon la densité** (`src/client/LumieresVillage.client.lua`) : chaque lumière du village (lanternes,
+  décor posé dans Studio compris) compte ses voisines à moins de 16 studs (pondérées par la distance et la puissance) et
+  éclaire moins là où elles sont nombreuses : facteur 1 / (1 + 0,45 × voisines), au moins 0,4 ; une lanterne isolée garde sa
+  valeur. Le néon de la lanterne baisse un peu avec. Valeur d'origine dans l'attribut `LuminositeOrigine`, facteur dans
+  `FacteurDensite` (repris par le scintillement d'`Animations.client.lua`) ; attribut `SansDensite` pour exclure une lumière.
+  Ambiance plus douce : exposition 0,05 (au lieu de 0,22), halo (Bloom) 0,5 seuil 2. Les armures exposées n'ont plus de
+  reflet (le diamant ne vire plus au blanc devant le feu de la forge). Grottes, mine, PNJ, boss et armes non concernés.
 - **Petits décors sans ombre** (`src/server/Fluidite.server.lua`) : toute pièce dont la plus grande dimension fait 2 studs
   ou moins ne projette plus d'ombre (`CastShadow`), dans la carte, les grottes et les mines privées (aussi pour ce qui est posé
   après coup). Les lanternes d'une carte figée perdent aussi leur ombre de lumière.

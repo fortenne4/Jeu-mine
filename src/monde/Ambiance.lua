@@ -6,7 +6,7 @@ local Ambiance = {}
 local HEURE_CREPUSCULE = 17.75 -- fin de journée dorée : le soleil rase encore les falaises (détails des roches lisibles)
 local OMBRE_FROIDE = Color3.fromRGB(47, 40, 61)
 local LUMIERE_AMBIANTE = Color3.fromRGB(124, 108, 138) -- un peu plus claire : les falaises ne tombent plus dans le noir
-local INTENSITE_BLOOM = 0.85
+local INTENSITE_BLOOM = 0.5
 
 local function nouveau(classe, props)
 	local i: any = Instance.new(classe)
@@ -26,7 +26,7 @@ function Ambiance.appliquer()
 	Lighting.ColorShift_Top = Color3.fromRGB(255, 196, 150)
 	Lighting.EnvironmentDiffuseScale = 0.55
 	Lighting.EnvironmentSpecularScale = 0.8
-	Lighting.ExposureCompensation = 0.22
+	Lighting.ExposureCompensation = 0.05
 	Lighting.ShadowSoftness = 0.25
 	Lighting.GlobalShadows = true
 
@@ -45,7 +45,7 @@ function Ambiance.appliquer()
 		Glare = 0.5,
 		Haze = 1.6,
 	})
-	nouveau("BloomEffect", {Intensity = INTENSITE_BLOOM, Size = 28, Threshold = 1.4})
+	nouveau("BloomEffect", {Intensity = INTENSITE_BLOOM, Size = 28, Threshold = 2})
 	nouveau("SunRaysEffect", {Intensity = 0.07, Spread = 0.75})
 	nouveau("ColorCorrectionEffect", {
 		Brightness = 0.02,

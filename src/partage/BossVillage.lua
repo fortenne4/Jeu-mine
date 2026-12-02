@@ -18,6 +18,7 @@ BossVillage.ANNONCE = 60            -- s avant le boss : bandeau + puce en haut 
 -- sont posés, CHARGEMENT s après le départ (au plus ATTENTE_ARRIVEE s d'attente). Intro : boss invulnérable et
 -- immobile, joueurs gelés.
 BossVillage.FONDU = 0.6
+BossVillage.CHOIX_MORT = 12         -- s pour choisir « Regarder le combat » à la mort (sinon : retour au lobby)
 BossVillage.DELAI_DEPART = 0.8
 BossVillage.CHARGEMENT = 5          -- fondu + écran de chargement, du départ au début de l'intro
 BossVillage.CHARGEMENT_FIN = 0.5    -- dont la fin de jauge (« Arène prête ! ») une fois l'intro reçue
@@ -94,7 +95,7 @@ BossVillage.ASTUCES = {
 	"Le 3e coup d'un enchaînement d'épée frappe 1,5 fois plus fort.",
 	"Une bonne armure réduit les dégâts de chaque coup du boss.",
 	"À 66 % puis 33 % de PV, le boss s'enrage : attaques plus rapides, plus larges, plus fortes, et nouvelles attaques.",
-	"K.O. ? Retourne dans le cercle du village pour rejoindre le combat.",
+	"Mort ? Regarde la fin depuis la galerie des spectateurs, ou repasse par le cercle du village pour revenir.",
 	"Le meilleur combattant est sacré MVP et touche la plus grosse part du pot.",
 	"Le cercle de l'arène accueille jusqu'à 20 mineurs.",
 }
@@ -160,16 +161,20 @@ BossVillage.SBIRES_MAX = 6
 --     "Annule" {}                                        départ annulé (mort, erreur) : fin du chargement
 --     "Phase" {phase, nom, couleur}                      changement de phase (bannière, secousse)
 --     "Impact" (position, rayon)                         attaque de zone tombée (secousse si proche)
---     "KO" {nom}                                         mort dans l'arène (écran K.O.)
+--     "Mort" {nom, couleur, choix, galerie}              mort dans l'arène : « Regarder le combat » / « Retourner au lobby »
+--     "Spectateur" {nom}                                 choix « Regarder » accepté : fondu, pose sur la galerie
+--     "SpectateurAnnule" {}                              pose sur la galerie impossible (combat fini…) : fin du fondu
 --     "Fin" {victoire, nom, couleur}                     bannière VICTOIRE / ÉCHEC
 --     "Resultats" {victoire, nom, titre, couleur, duree, mvp, retour, lignes = {{id, nom, degats, pieces, rang}}, moi?}
 --     "Retour" {}                                        fondu noir : le serveur téléporte au village FONDU s après
---   RemoteEvent « Action » : client → serveur ("Retour") : retour anticipé au village après la fin (validé, 1/s)
+--   RemoteEvent « Action » : client → serveur ("Retour") : retour anticipé au village après la fin (validé, 1/s) ;
+--     "Rejoindre" (portail), "Regarder" (choix à la mort), "Lobby" (spectateur → village)
 --   attributs : Etat ("Attente"/"Depart"/"Combat"), Index, Nom, Titre, Couleur, PV, PVMax, FinCombat (temps serveur),
 --     Prochain (index du boss suivant), DebutBoss (temps serveur du prochain départ), File (UserId du cercle, ordre
 --     d'arrivée, séparés par des virgules), Phase (1..3), Debout (mineurs debout dans l'arène), Intro (bool),
 --     Cercle / RayonCercle (cercle du village), MineMin / MineMax (zone de la mine : guide masqué dedans)
--- Attribut joueur « DansArene » = true pendant le combat (barre de PV, ambiance d'arène).
+-- Attribut joueur « DansArene » = true pendant le combat (barre de PV, ambiance d'arène), aussi sur la galerie ;
+-- « Spectateur » = true sur la galerie des spectateurs (protégé, hors du combat).
 BossVillage.DOSSIER = "BossVillage"
 
 function BossVillage.cycle(studio: boolean): number

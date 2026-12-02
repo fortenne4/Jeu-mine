@@ -19,6 +19,7 @@ local DecorPioches = require(script.Parent:WaitForChild("DecorPioches"))
 local IconesCarnet = require(script.Parent:WaitForChild("IconesCarnet"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
+local DialoguePNJ = require(script.Parent:WaitForChild("DialoguePNJ")) -- Liesel parle avant d'ouvrir la boutique (02/12)
 local evOuvrir = ReplicatedStorage:WaitForChild("BoutiqueOuvrir") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("BoutiqueAction") :: RemoteFunction
 
@@ -881,10 +882,40 @@ local function ouvrirBoutique(nouvelEtat: Etat, position: Vector3)
 	end)
 end
 
+-- 02/12 : parler à Liesel ouvre d'abord un petit dialogue (DialoguePNJ) ; « Acheter une pioche » ouvre la boutique
+-- ci-dessus, « Réparer » / « Améliorer » (pioche équipée) passent par OutilsAtelier.server.
+local REPLIQUES_LIESEL = {
+	"Bienvenue à l'atelier ! Qu'est-ce qui t'amène, mineur ?",
+	"Tiens, un client ! Une pioche neuve, ou celle-ci a besoin d'un peu d'amour ?",
+	"Attention aux copeaux… Alors, qu'est-ce que je peux faire pour toi ?",
+	"Toutes mes pioches sont faites main. Tu viens en acheter une, ou tu as un outil à soigner ?",
+}
+
+local function parlerALiesel(e: Etat, position: Vector3)
+	local point = workspace:FindFirstChild("InteractionLiesel")
+	local invite = point and point:FindFirstChild("PromptBoutique")
+	DialoguePNJ.ouvrir({service = "Outils", nom = "Liesel", role = "Fabricante d'outils", repliques = REPLIQUES_LIESEL,
+		position = position, invite = if invite and invite:IsA("ProximityPrompt") then invite else nil,
+		choix = function()
+			return {
+				{texte = "Acheter une pioche", detail = "Voir les pioches de l'atelier", ferme = true, agir = function()
+					ouvrirBoutique(e, position)
+					return nil
+				end},
+				DialoguePNJ.choixReparer("Pioche"),
+				DialoguePNJ.choixRien(),
+			}
+		end})
+end
+
 evOuvrir.OnClientEvent:Connect(function(nouvelEtat: any, position: any)
 	local e = validerEtat(nouvelEtat)
 	if e and typeof(position) == "Vector3" then
-		ouvrirBoutique(e, position)
+		if F.estOuverte() then
+			ouvrirBoutique(e, position) -- déjà ouverte : simple mise à jour, comme avant
+		elseif not DialoguePNJ.estOuvert() then
+			parlerALiesel(e, position)
+		end
 	end
 end)
 

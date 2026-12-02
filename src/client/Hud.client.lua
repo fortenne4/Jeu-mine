@@ -499,7 +499,7 @@ end
 local function majTextePV()
 	local h = humanoid
 	if h and h.Health <= 0 then
-		barrePV.valeur.Text = "K.O."
+		barrePV.valeur.Text = string.format("0 / %d", math.floor(pvMax + 0.5)) -- pas de « K.O. » : un seul message de mort
 	else
 		barrePV.valeur.Text = string.format("%d / %d", math.ceil(pvActuel), math.floor(pvMax + 0.5))
 	end

@@ -28,10 +28,10 @@ MineraisModeles.VISUEL = {
 	Bronze = {rarete = "Peu commun", taille = 1.05, couleur = Color3.fromRGB(180, 98, 44), couleur2 = Color3.fromRGB(140, 72, 32),
 		materiau = Enum.Material.Metal, reflet = 0.1, cristal = Color3.fromRGB(255, 140, 50), cristalMat = Enum.Material.Neon,
 		cristaux = 5, amas = 2, veines = 5, veine = Color3.fromRGB(255, 160, 70)},
-	Fer = {rarete = "Rare", taille = 1.1, couleur = Color3.fromRGB(152, 158, 170), couleur2 = Color3.fromRGB(112, 118, 130),
+	Fer = {rarete = "Peu commun", taille = 1.1, couleur = Color3.fromRGB(152, 158, 170), couleur2 = Color3.fromRGB(112, 118, 130),
 		materiau = Enum.Material.Metal, reflet = 0.25, cristal = Color3.fromRGB(175, 215, 255), cristalMat = Enum.Material.Glass,
 		cristaux = 6, amas = 2, veines = 5, veine = Color3.fromRGB(160, 215, 255)},
-	Gold = {rarete = "Légendaire", taille = 1.2, couleur = Color3.fromRGB(255, 196, 48), couleur2 = Color3.fromRGB(232, 160, 30),
+	Gold = {rarete = "Rare", taille = 1.2, couleur = Color3.fromRGB(255, 196, 48), couleur2 = Color3.fromRGB(232, 160, 30),
 		materiau = Enum.Material.Foil, reflet = 0.2, cristal = Color3.fromRGB(255, 226, 120), cristalMat = Enum.Material.Neon,
 		cristaux = 8, amas = 3, veines = 6, veine = Color3.fromRGB(255, 245, 190)},
 } :: {[string]: Visuel}

@@ -29,7 +29,7 @@ Guide.SCENES = {
 	}},
 	usure = {pnj = "Outils", nom = "Liesel", role = "Forgeronne de pioches", repliques = {
 		"Ton outil s'use à force de cogner la roche. Cassé, il ne vaut plus grand-chose !",
-		"Passe à mon atelier : je le répare (touche R), et je peux même l'améliorer (touche F).",
+		"Viens me parler à mon atelier : je répare ta pioche. Pour l'épée, vois Brom.",
 	}},
 	carnet = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
 		"Ton carnet de saison vient de monter d'un niveau ! Tout ce que tu fais le remplit : miner, combattre, forger, pêcher.",

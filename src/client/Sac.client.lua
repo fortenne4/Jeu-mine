@@ -59,7 +59,7 @@ local CATEGORIE_TYPE = {Epee = "arme", Casque = "armure", Plastron = "armure", J
 -- + « Céleste » : au-dessus de tout, réservée à l'Épée des astres (butin du Gardien des astres, palier 8)
 local NIVEAUX: {[string]: number} = {Commun = 1, ["Peu commun"] = 2, Rare = 3, ["Épique"] = 4, ["Légendaire"] = 5, Mythique = 6, Divin = 7, ["Céleste"] = 8}
 local COULEURS_RARETE: {[string]: Color3} = table.clone(Pioches.RARETES)
-COULEURS_RARETE["Épique"] = COULEURS_RARETE["Épique"] or Color3.fromRGB(236, 96, 200)
+COULEURS_RARETE["Épique"] = COULEURS_RARETE["Épique"] or Color3.fromRGB(179, 92, 255)
 COULEURS_RARETE["Céleste"] = Color3.fromRGB(120, 170, 255)
 local NIVEAU_LUEUR = 4 -- lueur animée à partir d'Épique
 
@@ -111,8 +111,10 @@ local function rarete(nom: any): (string, Color3, number)
 end
 
 local function rareteMinerai(id: string): (string, Color3, number)
+	-- paliers de rareté de l'économie (PrixMinerais.RARETE) en priorité, sinon ceux du modèle 3D
+	local r = (PrixMinerais :: any).RARETE and (PrixMinerais :: any).RARETE[id]
 	local v = MineraisModeles.VISUEL[id]
-	return rarete(v and v.rarete)
+	return rarete(r or (v and v.rarete))
 end
 
 -- Rareté d'un objet forgé = celle de son rang (échelle de la forge), sinon de son minerai le plus rare
@@ -876,7 +878,7 @@ local function rafraichirGrille()
 				end, true)
 				table.insert(nouvelles, c)
 			end
-			c.ordre, c.q = i, q
+			c.ordre, c.q = c.niveau * 100 + i, q -- minerais classés par rareté (gris → jaune), puis dans l'ordre du sac
 			local l = c.quantite
 			local txt = "×" .. abrege(q)
 			if l and l.Text ~= txt then

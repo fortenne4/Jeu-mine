@@ -1,11 +1,10 @@
 -- Usure et amélioration des outils · SCRIPT CLIENT (refonte de l'économie, phase 2b)
--- Serveur : UsureOutils.lua (attributs joueur) et OutilsAtelier.server.lua (invites, RemoteEvent « Outils »).
+-- Serveur : UsureOutils.lua (attributs joueur) et OutilsAtelier.server.lua (RemoteEvent « Outils »).
 -- * petite plaque au-dessus de la barre d'outils : état de la pioche et de l'épée (« Pioche 87 % +2 ») ;
--- * avis quand un outil est bientôt cassé (20 %) ou cassé (attribut « AlerteUsure ») et réponses de Liesel / Brom ;
--- * texte des invites « Réparer » / « Améliorer » ajusté au coût pour ce joueur.
+-- * avis quand un outil est bientôt cassé (20 %) ou cassé (attribut « AlerteUsure »).
+-- Réparer / améliorer : choix du dialogue de Liesel et Brom (DialoguePNJ.lua), qui affiche aussi leur réponse (02/12).
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 
@@ -73,60 +72,3 @@ joueur:GetAttributeChangedSignal("AlerteUsure"):Connect(function()
 		toast(nom .. " est usée (20 %). Pense à la faire réparer chez " .. chez .. ".", false, "info")
 	end
 end)
-
-task.spawn(function()
-	local ev = ReplicatedStorage:WaitForChild("Outils", 60)
-	if ev and ev:IsA("RemoteEvent") then
-		ev.OnClientEvent:Connect(function(r)
-			if type(r) == "table" then
-				toast(tostring(r.message or ""), r.ok == true)
-			end
-		end)
-	end
-end)
-
--- ===== Invites de Liesel et Brom : coût pour ce joueur =====
-local invites: {ProximityPrompt} = {}
-local function majInvite(prompt: ProximityPrompt)
-	local genre, action = prompt:GetAttribute("Outil"), prompt:GetAttribute("Action")
-	local objet = if genre == "Pioche" then "ma pioche" else "mon épée"
-	if action == "Reparer" then
-		local cout = joueur:GetAttribute("Reparation" .. tostring(genre))
-		prompt.ActionText = "Réparer " .. objet
-		prompt.ObjectText = if type(cout) == "number" and cout > 0 then UI.milliers(cout) .. " pièces" else "Comme neuve"
-		prompt.Enabled = type(cout) == "number" and cout > 0
-	else
-		local cout = joueur:GetAttribute("Amelioration" .. tostring(genre))
-		local n = (joueur:GetAttribute("Niveau" .. tostring(genre)) or 0) + 1
-		prompt.ActionText = string.format("Améliorer %s (+%d)", objet, n)
-		prompt.ObjectText = if type(cout) == "string" then cout else ""
-		prompt.Enabled = type(cout) == "string" and cout ~= ""
-	end
-end
-local function majInvites()
-	for _, p in invites do
-		if p.Parent then majInvite(p) end
-	end
-end
-for _, a in {"ReparationPioche", "ReparationEpee", "AmeliorationPioche", "AmeliorationEpee", "NiveauPioche", "NiveauEpee"} do
-	joueur:GetAttributeChangedSignal(a):Connect(majInvites)
-end
-task.spawn(function()
-	local debut = os.clock()
-	while #invites < 4 and os.clock() - debut < 180 do
-		table.clear(invites)
-		for _, nom in {"InteractionLiesel", "InteractionForge"} do
-			local point = workspace:FindFirstChild(nom, true)
-			if point then
-				for _, p in point:GetChildren() do
-					if p:IsA("ProximityPrompt") and p:GetAttribute("Outil") then
-						table.insert(invites, p)
-					end
-				end
-			end
-		end
-		if #invites < 4 then task.wait(2) end
-	end
-	majInvites()
-end)
-

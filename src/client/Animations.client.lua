@@ -96,7 +96,7 @@ RunService.RenderStepped:Connect(function(dt)
 		for lumiere, phase in lanternes do
 			local parent = lumiere.Parent
 			if parent and parent:IsA("BasePart") and loin(parent.Position, DISTANCE_LANTERNE) then continue end
-			lumiere.Brightness = 2.2 + 0.32 * math.noise((t + phase) * 1.8) + 0.12 * math.noise((t + phase) * 4)
+			lumiere.Brightness = (2.2 + 0.32 * math.noise((t + phase) * 1.8) + 0.12 * math.noise((t + phase) * 4)) * (lumiere:GetAttribute("FacteurDensite") or 1)
 		end
 	end
 

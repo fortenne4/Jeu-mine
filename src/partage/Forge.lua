@@ -65,6 +65,36 @@ for _, id in Forge.ORDRE_SAC do
 	end
 end
 
+-- 02/12 : ordre de rareté des minerais (sac, comptoir de Gaspard, forge) ; rang = position dans cet ordre.
+-- Commun : charbon, soufre, quartz · Peu commun : bronze, argent, fer · Rare : obsidienne, givrite, or ·
+-- Épique : émeraude, rubis, saphir · Légendaire : mithril, lunarite, magmaïte · Mythique : diamant, orichalque · Divin : néantite
+Forge.ORDRE_RARETE = {
+	"Charbon", "Soufre", "Quartz", "Bronze", "Argent", "Fer", "Obsidienne", "Givrite", "Gold",
+	"Emeraude", "Rubis", "Saphir", "Mithril", "Lunarite", "Magmaite", "Diamant", "Orichalque", "Neantite",
+}
+do
+	local pos: {[string]: number} = {}
+	for i, id in Forge.ORDRE_RARETE do
+		pos[id] = i
+	end
+	local function trier(t: {string})
+		local avant: {[string]: number} = {}
+		for i, id in t do
+			avant[id] = i
+		end
+		table.sort(t, function(a, b)
+			return (pos[a] or 900 + avant[a]) < (pos[b] or 900 + avant[b])
+		end)
+	end
+	trier(Forge.ORDRE_SAC)
+	trier(Forge.ORDRE_FORGE)
+	for id, m in Forge.MINERAIS do
+		if pos[id] then
+			m.rang = pos[id]
+		end
+	end
+end
+
 Forge.ORDRE_TYPES = {"Epee", "Casque", "Plastron", "Jambieres"}
 -- requis = quantité exacte de CHAQUE minerai de la composition. Le premier minerai est obligatoire, les autres
 -- (optionnels, jusqu'à MAX_MINERAIS) se posent dans la même quantité. Tous les minerais ont la même rareté.
@@ -122,6 +152,23 @@ Forge.ECHELLES = {
 		{minerais = {"Diamant"}, modele = "CasqueDiamant", nom = "Casque de diamant", base = 190, cout = 520, rarete = "Divin"},
 		{minerais = {"Orichalque"}, modele = "CasqueOrichalque", nom = "Casque d'orichalque", base = 257, cout = 650, rarete = "Divin"},
 		{minerais = {"Neantite"}, modele = "CasqueNeantite", nom = "Casque de néantite", base = 347, cout = 800, rarete = "Divin"},
+		-- 02/12 : mélanges de 2 minerais de la même rareté (6 + 6), un cran au-dessus du plus fort des deux.
+		-- Modèles : blender/armes/armures_melanges.py (casque du minerai le plus rare, aux couleurs des deux)
+		{minerais = {"Charbon", "Soufre"}, modele = "CasqueCharbonSoufre", nom = "Casque de charbon et soufre", base = 15, cout = 55, rarete = "Commun"},
+		{minerais = {"Charbon", "Quartz"}, modele = "CasqueCharbonQuartz", nom = "Casque de charbon et quartz", base = 21, cout = 80, rarete = "Commun"},
+		{minerais = {"Soufre", "Quartz"}, modele = "CasqueSoufreQuartz", nom = "Casque de soufre et quartz", base = 21, cout = 80, rarete = "Commun"},
+		{minerais = {"Bronze", "Argent"}, modele = "CasqueBronzeArgent", nom = "Casque de bronze et argent", base = 29, cout = 110, rarete = "Peu commun"},
+		{minerais = {"Argent", "Fer"}, modele = "CasqueArgentFer", nom = "Casque d'argent et fer", base = 29, cout = 110, rarete = "Peu commun"},
+		{minerais = {"Obsidienne", "Givrite"}, modele = "CasqueObsidienneGivrite", nom = "Casque d'obsidienne et givrite", base = 55, cout = 200, rarete = "Rare"},
+		{minerais = {"Obsidienne", "Gold"}, modele = "CasqueObsidienneOr", nom = "Casque d'obsidienne et or", base = 75, cout = 260, rarete = "Rare"},
+		{minerais = {"Givrite", "Gold"}, modele = "CasqueGivriteOr", nom = "Casque de givrite et or", base = 75, cout = 260, rarete = "Rare"},
+		{minerais = {"Emeraude", "Rubis"}, modele = "CasqueEmeraudeRubis", nom = "Casque d'émeraude et rubis", base = 102, cout = 330, rarete = "Épique"},
+		{minerais = {"Emeraude", "Saphir"}, modele = "CasqueEmeraudeSaphir", nom = "Casque d'émeraude et saphir", base = 102, cout = 330, rarete = "Épique"},
+		{minerais = {"Rubis", "Saphir"}, modele = "CasqueRubisSaphir", nom = "Casque de rubis et saphir", base = 102, cout = 330, rarete = "Épique"},
+		{minerais = {"Mithril", "Lunarite"}, modele = "CasqueMithrilLunarite", nom = "Casque de mithril et lunarite", base = 138, cout = 420, rarete = "Légendaire"},
+		{minerais = {"Mithril", "Magmaite"}, modele = "CasqueMithrilMagmaite", nom = "Casque de mithril et magmaïte", base = 190, cout = 520, rarete = "Légendaire"},
+		-- diamant + orichalque reste sous la néantite (base de l'orichalque, bonus de quantité en plus)
+		{minerais = {"Diamant", "Orichalque"}, modele = "CasqueDiamantOrichalque", nom = "Casque de diamant et orichalque", base = 257, cout = 650, rarete = "Mythique"},
 	},
 	-- Charbon + Bronze : deux modèles selon le minerai dominant (voir Forge.dominant)
 	Epee = {
@@ -155,6 +202,23 @@ Forge.ECHELLES = {
 		{minerais = {"Neantite"}, modele = "EpeeNeantite", nom = "Épée de néantite", base = 576, cout = 900, rarete = "Divin"},
 	},
 } :: any -- {[string]: {Palier}} (rang ajouté ci-dessous)
+
+-- 02/12 : rareté d'une pièce = rareté de son minerai le plus rare (mêmes couleurs que le sac)
+do
+	local NIV = {Commun = 1, ["Peu commun"] = 2, Rare = 3, ["Épique"] = 4, ["Légendaire"] = 5, Mythique = 6, Divin = 7}
+	for _, liste in Forge.ECHELLES do
+		for _, p in liste do
+			local meilleure: string? = nil
+			for _, id in p.minerais do
+				local r = Forge.rarete(id)
+				if not meilleure or (NIV[r] or 0) > (NIV[meilleure] or 0) then
+					meilleure = r
+				end
+			end
+			p.rarete = meilleure or p.rarete
+		end
+	end
+end
 
 -- Refonte de l'économie : le coût en pièces des épées et casques (« cout » ci-dessus, valeurs d'origine) est
 -- multiplié par COEF_COUT_PALIER (ex. Épée de néantite 900 → 7 200).
@@ -399,8 +463,19 @@ function Forge.calculer(typeId: any, composition: any): (Resultat?, string?)
 	-- Plastron / Jambières d'un seul minerai de la mine privée : modèle 3D assorti (ArmuresVoxels.Plastron<Minerai>,
 	-- Jambieres<Minerai>), même valeur que l'alliage libre. Sinon : modèle générique teinté.
 	local modele, nom = t.id, t.nom .. " en " .. mat
+	-- 02/12 : 2 minerais de la même rareté → modèle « mélange » (Plastron<A><B>, dans l'ordre de rareté, or = « Or »)
+	local idModele: string? = nil
 	if #liste == 1 and Forge.FORGEABLES_PROFONDS[liste[1][1]] then
-		local special = {modele = t.id .. liste[1][1], nom = nom} :: any
+		idModele = t.id .. liste[1][1]
+	elseif #liste == 2 then
+		local a, b = liste[1][1], liste[2][1]
+		if Forge.MINERAIS[a].rang > Forge.MINERAIS[b].rang then
+			a, b = b, a
+		end
+		idModele = t.id .. (if a == "Gold" then "Or" else a) .. (if b == "Gold" then "Or" else b)
+	end
+	if idModele then
+		local special = {modele = idModele, nom = nom} :: any
 		local armures = script.Parent:FindFirstChild("ArmuresVoxels")
 		local ok, existe = pcall(function()
 			return armures and require(armures :: any).existe(special.modele)

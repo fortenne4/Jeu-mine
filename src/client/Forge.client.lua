@@ -20,6 +20,7 @@ local ArmesVoxels = require(Partage:WaitForChild("ArmesVoxels"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local DecorForge = require(script.Parent:WaitForChild("DecorForge"))
+local DialoguePNJ = require(script.Parent:WaitForChild("DialoguePNJ")) -- Brom parle avant d'ouvrir la forge (02/12)
 local evOuvrir = ReplicatedStorage:WaitForChild("ForgeOuvrir") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("ForgeAction") :: RemoteFunction
 
@@ -921,10 +922,39 @@ local function ouvrirForge(nouvelEtat: Etat, part: BasePart)
 	decor.demarrer()
 end
 
+-- 02/12 : parler à Brom ouvre d'abord un petit dialogue (DialoguePNJ) ; « Forger » ouvre la forge ci-dessus,
+-- « Réparer mon épée » passe par OutilsAtelier.server. Plus d'amélioration d'épée.
+local REPLIQUES_BROM = {
+	"Alors, mineur, qu'est-ce qui t'amène à mon enclume ?",
+	"Ah, te voilà ! Le feu est chaud, l'enclume aussi. Qu'est-ce que je peux faire pour toi ?",
+	"Approche, mais pas trop près des braises. Tu viens pour quoi, aujourd'hui ?",
+	"Une forge sans client, c'est une forge qui s'ennuie. Qu'est-ce qu'il te faut ?",
+	"Hmpf. Encore une lame à battre, ou une à rafistoler ?",
+}
+
+local function parlerABrom(nouvelEtat: Etat, part: BasePart)
+	DialoguePNJ.ouvrir({service = "Forge", nom = "Brom", role = "Maître forgeron", repliques = REPLIQUES_BROM,
+		position = part.Position, invite = part:FindFirstChildOfClass("ProximityPrompt"),
+		choix = function()
+			return {
+				{texte = "Forger", detail = "Épées et armures à l'enclume", ferme = true, agir = function()
+					ouvrirForge(nouvelEtat, part)
+					return nil
+				end},
+				DialoguePNJ.choixReparer("Epee"),
+				DialoguePNJ.choixRien(),
+			}
+		end})
+end
+
 evOuvrir.OnClientEvent:Connect(function(nouvelEtat: any, part: any)
 	if type(nouvelEtat) == "table" and type(nouvelEtat.minerais) == "table" and type(nouvelEtat.objets) == "table"
 		and typeof(part) == "Instance" and part:IsA("BasePart") then
-		ouvrirForge(nouvelEtat, part)
+		if F.estOuverte() then
+			ouvrirForge(nouvelEtat, part) -- déjà ouverte : simple mise à jour, comme avant
+		elseif not DialoguePNJ.estOuvert() then
+			parlerABrom(nouvelEtat, part)
+		end
 	end
 end)
 

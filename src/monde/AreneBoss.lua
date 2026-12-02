@@ -663,6 +663,9 @@ function AreneBoss.construire(id: string?): Model
 	m.Name = nom
 	CONSTRUCTEURS[cle]()(m, c, R)
 	mursInvisibles(m, c, R)
+	-- galerie des spectateurs (mineurs morts qui regardent la fin du combat) : jamais bloquante pour l'arène
+	local okGalerie, errGalerie = pcall(function() require(script.Parent.GalerieSpectateurs).construire(m, c, R, cle) end)
+	if not okGalerie then warn("[AreneBoss] Galerie des spectateurs non construite : " .. tostring(errGalerie)) end
 	m:SetAttribute("Centre", c)
 	m:SetAttribute("Rayon", R)
 	m:SetAttribute("Arene", cle)

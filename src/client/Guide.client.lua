@@ -73,7 +73,7 @@ local replique = UI.texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = 
 replique.TextScaled = false -- taille fixe : le texte ne rapetisse plus dans le panneau réduit
 replique.TextSize = 26
 creer("UIStroke", {Thickness = 1.5, Color = ENCRE, Transparency = 0.3, Parent = replique})
-local suite = UI.texte({Text = "Continuer ▸", Font = Enum.Font.Fantasy, TextColor3 = T.Or, AnchorPoint = Vector2.new(1, 1),
+local suite = UI.texte({Text = "Passer >>>", Font = Enum.Font.Fantasy, TextColor3 = T.Or, AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -16, 1, -8), Size = UDim2.fromOffset(200, 24), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6, Parent = panneau}, 20)
 TweenService:Create(suite, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {TextTransparency = 0.6}):Play()
 
@@ -85,7 +85,7 @@ local function ajuster()
 	plaqueNom.Position = UDim2.new(0, x, 0, -20)
 	replique.TextSize = if mobile then 20 else 26
 	replique.Position, replique.Size = UDim2.new(0, x + 4, 0, 26), UDim2.new(1, -(x + 22), 1, -58)
-	suite.Text = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "Touche pour continuer ▸" else "Continuer ▸"
+	suite.Text = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "Passer >>>" else "Passer >>>" -- même texte partout (demande joueur)
 end
 
 local avancer = Instance.new("BindableEvent")

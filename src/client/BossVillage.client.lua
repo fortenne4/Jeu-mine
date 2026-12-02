@@ -5,7 +5,8 @@
 -- 2. Bandeau d'annonce pour tous (boss qui arrive, victoire, échec).
 -- 3. Aiguillage des événements serveur vers les modules :
 --    BossAttente (puce, guide, file d'attente) · BossCinematique (fondu, chargement, intro, retour) ·
---    BossCombat (phases, secousses, touché, mineurs debout, K.O.) · BossResultats (bannière de fin, classement).
+--    BossCombat (phases, secousses, touché, mineurs debout) · BossResultats (bannière de fin, classement) ·
+--    BossSpectateur (écran « Vous êtes mort » : regarder le combat / retourner au lobby, galerie des spectateurs).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -22,7 +23,7 @@ local action = dossier:WaitForChild("Action")
 
 local gui = creer("ScreenGui", {Name = "BossVillage", ResetOnSpawn = false, DisplayOrder = 4,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui})
--- écran plein (fondus, chargement, intro, K.O., résultats) au-dessus du reste de l'interface
+-- écran plein (fondus, chargement, intro, mort, résultats) au-dessus du reste de l'interface
 local cinema = creer("ScreenGui", {Name = "BossVillageCinema", ResetOnSpawn = false, DisplayOrder = 30, IgnoreGuiInset = true,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui})
 local etat = {cinematique = false} -- partagé avec les modules
@@ -172,6 +173,7 @@ local Attente = require(script.Parent:WaitForChild("BossAttente"))
 local Cinematique = require(script.Parent:WaitForChild("BossCinematique"))
 local Combat = require(script.Parent:WaitForChild("BossCombat"))
 local Resultats = require(script.Parent:WaitForChild("BossResultats"))
+local Spectateur = require(script.Parent:WaitForChild("BossSpectateur"))
 
 local ctx = {gui = gui, cinema = cinema, dossier = dossier, evenement = evenement, action = action, Config = Config, joueur = joueur, etat = etat}
 local attente, combat, resultats
@@ -183,6 +185,7 @@ end
 attente = Attente.init(ctx)
 combat = Combat.init(ctx)
 resultats = Resultats.init(ctx)
+local spectateur = Spectateur.init(ctx)
 ctx.puceRetour = attente.puceRetour
 ctx.fermerResultats = resultats.fermer
 local cinematique = Cinematique.init(ctx)
@@ -206,9 +209,14 @@ evenement.OnClientEvent:Connect(function(type_, donnees, extra)
 		combat.phase(donnees)
 	elseif type_ == "Impact" and typeof(donnees) == "Vector3" then
 		combat.impact(donnees, tonumber(extra) or 8)
-	elseif type_ == "KO" then
-		combat.ko(donnees)
+	elseif type_ == "Mort" then
+		spectateur.mort(donnees)
+	elseif type_ == "Spectateur" then
+		spectateur.entrer(donnees)
+	elseif type_ == "SpectateurAnnule" then
+		spectateur.annule()
 	elseif type_ == "Fin" then
+		spectateur.fermerChoix() -- combat fini pendant le choix : place à la bannière et aux résultats
 		resultats.fin(donnees)
 	elseif type_ == "Resultats" then
 		resultats.afficher(donnees)

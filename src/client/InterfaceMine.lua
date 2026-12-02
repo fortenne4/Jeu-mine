@@ -85,7 +85,8 @@ UI.BOUNCY = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 UI.DOUX = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local FAST, BOUNCY = UI.FAST, UI.BOUNCY
 
-UI.NIVEAUX = {Commun = 1, ["Peu commun"] = 2, Rare = 3, ["Légendaire"] = 4, Mythique = 5, Divin = 6}
+-- échelle des raretés : gris, vert, bleu, violet (Épique), orange (Légendaire), rouge (Mythique), jaune (Divin)
+UI.NIVEAUX = {Commun = 1, ["Peu commun"] = 2, Rare = 3, ["Épique"] = 4, ["Légendaire"] = 5, Mythique = 6, Divin = 7}
 
 -- ================= Outils =================
 function UI.creer(classe: string, props: {[string]: any}, enfants: {Instance}?): any

@@ -83,7 +83,7 @@ Propositions.VISUEL = {
 		materiau = M.Foil, reflet = 0.25, cristal = rgb(255, 170, 80), cristalMat = M.Neon,
 		cristaux = 9, amas = 3, veines = 8, veine = rgb(255, 220, 150),
 		speciaux = {geant = 2, eclats = 4, anneau = 14, lueur = 1.8, pulse = true, etincelles = {n = 26, mode = "monte"}}},
-	Neantite = {rarete = "Mythique", taille = 1.3, couleur = rgb(16, 10, 24), couleur2 = rgb(30, 16, 44),
+	Neantite = {rarete = "Divin", taille = 1.3, couleur = rgb(16, 10, 24), couleur2 = rgb(30, 16, 44),
 		materiau = M.Basalt, reflet = 0.05, cristal = rgb(190, 60, 255), cristalMat = M.Neon,
 		cristaux = 10, amas = 4, veines = 9, veine = rgb(230, 140, 255),
 		speciaux = {geant = 2, eclats = 7, anneau = 12, lueur = 2, pulse = true, etincelles = {n = 44, mode = "aspire"}}},

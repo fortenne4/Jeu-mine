@@ -1,20 +1,22 @@
 -- Réparer / améliorer ses outils · SCRIPT SERVEUR (refonte de l'économie, phase 2b ; règles : UsureOutils.lua)
--- Deux invites de plus chez Liesel (« InteractionLiesel », la pioche équipée) et chez Brom (« InteractionForge »,
--- l'épée forgée équipée) : « Réparer » (touche R) et « Améliorer » (touche F). Réponse : RemoteEvent « Outils »
--- {ok, message}. Le texte des invites (coût pour CE joueur) est ajusté côté client par OutilsEtat.client.lua.
+-- Depuis le 02/12, plus d'invites R / F : ce sont les choix du dialogue de Liesel (« InteractionLiesel », la pioche
+-- équipée) et de Brom (« InteractionForge », l'épée forgée équipée) qui demandent l'action (DialoguePNJ.lua côté client).
+-- RemoteEvent « Outils » : client → serveur (genre, action) ; serveur → client {ok, message}.
+-- Autorisé : Pioche/Reparer, Pioche/Ameliorer, Epee/Reparer. L'amélioration d'épée est refusée (et par UsureOutils).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UsureOutils = require(script.Parent:WaitForChild("UsureOutils"))
 
-local DISTANCE = 12
+local DISTANCE = 16 -- même distance que la fermeture des fenêtres de Liesel et Brom
 
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Outils"
 remote.Parent = ReplicatedStorage
 
 local derniers: {[Player]: number} = {}
+local points: {[string]: BasePart} = {} -- genre → point d'interaction du PNJ (Liesel : Pioche, Brom : Epee)
 
 local function agir(joueur: Player, point: BasePart, genre: string, action: string)
 	local t = os.clock()
@@ -32,26 +34,7 @@ local function agir(joueur: Player, point: BasePart, genre: string, action: stri
 	remote:FireClient(joueur, {ok = ok, message = message})
 end
 
-local function invite(point: BasePart, nom: string, texte: string, touche: Enum.KeyCode, manette: Enum.KeyCode, decalage: number,
-	genre: string, action: string)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = nom
-	prompt.ActionText = texte
-	prompt.KeyboardKeyCode = touche
-	prompt.GamepadKeyCode = manette
-	prompt.HoldDuration = 0.5
-	prompt.MaxActivationDistance = 10
-	prompt.RequiresLineOfSight = false
-	prompt.UIOffset = Vector2.new(0, decalage)
-	prompt:SetAttribute("Outil", genre)
-	prompt:SetAttribute("Action", action)
-	prompt.Parent = point
-	prompt.Triggered:Connect(function(joueur)
-		agir(joueur, point, genre, action)
-	end)
-end
-
-local function installer(nomPoint: string, genre: string, objet: string)
+local function installer(nomPoint: string, genre: string)
 	task.spawn(function()
 		local debut = os.clock()
 		local point = workspace:FindFirstChild(nomPoint, true)
@@ -63,13 +46,28 @@ local function installer(nomPoint: string, genre: string, objet: string)
 			warn("[Outils] " .. nomPoint .. " introuvable : pas de réparation ni d'amélioration ici.")
 			return
 		end
-		invite(point, "PromptReparer" .. genre, "Réparer " .. objet, Enum.KeyCode.R, Enum.KeyCode.ButtonB, -40, genre, "Reparer")
-		invite(point, "PromptAmeliorer" .. genre, "Améliorer " .. objet, Enum.KeyCode.F, Enum.KeyCode.ButtonY, 35, genre, "Ameliorer")
+		points[genre] = point
 	end)
 end
 
-installer("InteractionLiesel", "Pioche", "ma pioche")
-installer("InteractionForge", "Epee", "mon épée")
+installer("InteractionLiesel", "Pioche")
+installer("InteractionForge", "Epee")
+
+-- Demande venue du dialogue (choix « Réparer » / « Améliorer ») : tout est revérifié ici
+remote.OnServerEvent:Connect(function(joueur: Player, genre: any, action: any)
+	if genre ~= "Pioche" and genre ~= "Epee" then return end
+	-- 02/12 : plus aucune amélioration (ni épée ni pioche), seulement la réparation
+	if action ~= "Reparer" then
+		if action == "Ameliorer" then
+			remote:FireClient(joueur, {ok = false, message = "Les outils ne s'améliorent plus."})
+		end
+		return
+	end
+	local point = points[genre]
+	if point and point.Parent then
+		agir(joueur, point, genre, action)
+	end
+end)
 
 -- la pioche équipée change (achat, choix chez Liesel) : force et coûts à republier
 local function surJoueur(joueur: Player)

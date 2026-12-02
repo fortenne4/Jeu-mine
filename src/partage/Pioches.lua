@@ -22,9 +22,10 @@ local Pioches = {}
 
 Pioches.RARETES = {
 	Commun = Color3.fromRGB(184, 188, 198),
-	["Peu commun"] = Color3.fromRGB(255, 154, 60),
+	["Peu commun"] = Color3.fromRGB(86, 200, 92),
 	Rare = Color3.fromRGB(79, 141, 255),
-	["Légendaire"] = Color3.fromRGB(179, 92, 255),
+	["Épique"] = Color3.fromRGB(179, 92, 255),
+	["Légendaire"] = Color3.fromRGB(255, 154, 60),
 	Mythique = Color3.fromRGB(255, 72, 96),
 	Divin = Color3.fromRGB(255, 206, 72),
 }

@@ -3,7 +3,7 @@
 -- « Impact » : secousse légère si une attaque de zone tombe près de moi (dosée selon la distance).
 -- Touché     : éclat rouge sur les bords de l'écran (selon la part de PV perdue), seulement dans l'arène.
 -- Indicateur discret sous la barre du boss : « 6 mineurs debout » (attribut Debout du dossier).
--- « KO »     : écran « K.O. — Retourne au cercle pour rejoindre le combat » jusqu'à la réapparition (+ quelques s).
+-- (Écran K.O. retiré : la mort affiche un seul écran, « Vous êtes mort », dans BossSpectateur.lua.)
 local TweenService = game:GetService("TweenService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
@@ -154,58 +154,6 @@ function Combat.init(ctx)
 		if d > rayon + marge then return end
 		local k = 1 - math.clamp((d - rayon) / marge, 0, 1)
 		Outils.secouer(0.12 + 0.3 * k)
-	end
-
-	-- ================= Écran K.O. =================
-	local ko = creer("CanvasGroup", {Name = "KO", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, ZIndex = 5,
-		Parent = cinema})
-	creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(30, 2, 2), BackgroundTransparency = 0.45, BorderSizePixel = 0, Parent = ko},
-		{creer("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.5, 0.75),
-			NumberSequenceKeypoint.new(1, 0.2)})})})
-	local koTitre = texte({Text = "K.O.", Font = Enum.Font.Fantasy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4),
-		Size = UDim2.fromScale(0.5, 0.18), Parent = ko}, 140)
-	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 180)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 50, 40)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 10, 8))}), Parent = koTitre})
-	creer("UIStroke", {Thickness = 4, Color = Color3.fromRGB(20, 2, 2), Parent = koTitre})
-	local koSous = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53),
-		Size = UDim2.fromScale(0.7, 0.05), Parent = ko}, 32)
-	creer("UIStroke", {Thickness = 2, Color = Color3.fromRGB(20, 2, 2), Parent = koSous})
-	texte({Text = "Retourne au cercle de l'arène, au bout de la rue du sud, pour rejoindre le combat.", Font = Enum.Font.GothamBold,
-		TextColor3 = T.Gris, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.59), Size = UDim2.fromScale(0.6, 0.032), Parent = ko}, 22)
-	Outils.epees(ko, T.Rouge, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.27), Size = UDim2.fromScale(0.07, 0.07)})
-	local numeroKO = 0
-
-	local function cacherKO(n: number)
-		if numeroKO ~= n or not ko.Visible then return end
-		local t = TweenService:Create(ko, TweenInfo.new(0.6), {GroupTransparency = 1})
-		t.Completed:Once(function()
-			if numeroKO == n then ko.Visible = false end
-		end)
-		t:Play()
-	end
-
-	function api.ko(d)
-		numeroKO += 1
-		local n = numeroKO
-		koSous.Text = "Retourne au cercle pour rejoindre le combat"
-		if type(d) == "table" and d.nom then koSous.Text = tostring(d.nom) .. " t'a mis à terre · retourne au cercle pour rejoindre le combat" end
-		ko.Visible = true
-		ko.GroupTransparency = 1
-		TweenService:Create(ko, TweenInfo.new(0.5), {GroupTransparency = 0}):Play()
-		local e = UI.echelle(koTitre)
-		e.Scale = 1.8
-		TweenService:Create(e, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
-		Outils.jouer("grondement", 0.4, 0.5)
-		-- jusqu'à la réapparition (+ 3,5 s pour lire), 12 s au plus
-		local connexion
-		connexion = joueur.CharacterAdded:Connect(function()
-			connexion:Disconnect()
-			task.delay(3.5, cacherKO, n)
-		end)
-		task.delay(12, function()
-			if connexion.Connected then connexion:Disconnect() end
-			cacherKO(n)
-		end)
 	end
 
 	function api.maj()

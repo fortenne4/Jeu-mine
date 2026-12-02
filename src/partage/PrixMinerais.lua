@@ -10,11 +10,12 @@ local PrixMinerais = {}
 -- Paliers de rareté (28/11) : plus un minerai est rare, plus il vaut cher. Fourchettes de prix :
 -- Commun 4-5 · Peu commun 10-12 · Rare 25-35 · Épique 50-80 · Légendaire 100-120 · Mythique 180-220 · Divin 320.
 PrixMinerais.RARETE = {
-	Charbon = "Commun", Soufre = "Commun",
-	Bronze = "Peu commun", Quartz = "Peu commun",
-	Fer = "Rare", Argent = "Rare", Obsidienne = "Rare",
-	Givrite = "Épique", Emeraude = "Épique", Rubis = "Épique", Saphir = "Épique",
-	Gold = "Légendaire", Mithril = "Légendaire", Lunarite = "Légendaire", Magmaite = "Légendaire",
+	-- 02/12 : mêmes paliers que la forge (MineraisModeles / MineraisPropositions) ; prix inchangés
+	Charbon = "Commun", Soufre = "Commun", Quartz = "Commun",
+	Bronze = "Peu commun", Argent = "Peu commun", Fer = "Peu commun",
+	Obsidienne = "Rare", Givrite = "Rare", Gold = "Rare",
+	Emeraude = "Épique", Rubis = "Épique", Saphir = "Épique",
+	Mithril = "Légendaire", Lunarite = "Légendaire", Magmaite = "Légendaire",
 	Diamant = "Mythique", Orichalque = "Mythique",
 	Neantite = "Divin",
 } :: {[string]: string}

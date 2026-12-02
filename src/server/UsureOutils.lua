@@ -3,9 +3,10 @@
 -- Pioches (sauf celle du Bûcheron) et épées forgées s'usent : 1 = neuve … 0 = cassée. Cassé, l'outil garde sa place mais
 -- ne frappe plus qu'à MALUS_CASSE de sa force, jusqu'à réparation (Liesel pour les pioches, Brom pour les épées).
 -- Améliorations +1 à +5 : +BONUS_NIVEAU de force par niveau, payées en pièces et en minerais, sans échec.
+-- Depuis le 02/12, seules les PIOCHES s'améliorent ; une épée déjà améliorée garde son bonus mais n'en gagne plus.
 -- Données : profil.outils[cle] = {u = usure, n = niveau}, cle = « Pioche:<id> » ou « Epee:<id objet> » (Donnees.lua).
 -- Branché sur : PiocheBraise.server (attribut joueur « MultPioche » + UsureOutils.user), Epee.server (dégâts de l'épée
--- × multiplicateur, usure à chaque coup), OutilsAtelier.server (invites Réparer / Améliorer).
+-- × multiplicateur, usure à chaque coup), OutilsAtelier.server (choix « Réparer » / « Améliorer » du dialogue de Liesel et Brom).
 -- Attributs joueur publiés : UsurePioche / UsureEpee (0-100), NiveauPioche / NiveauEpee, MultPioche,
 -- ReparationPioche / ReparationEpee (pièces, 0 = rien à réparer), AmeliorationPioche / AmeliorationEpee (texte du coût, "" = max).
 
@@ -29,9 +30,8 @@ local REPARATION_PIOCHE = {
 	Pierre = 15, Cuivre = 40, Fer = 90, Quartz = 200, Givre = 300, Volcan = 380,
 	Celeste = 420, Demon = 420, Neant = 380, Legende = 340,
 } :: {[string]: number}
--- Amélioration : part du prix de la pioche (niveau 1 à 5) ; épée : multiple de ses dégâts
+-- Amélioration : part du prix de la pioche (niveau 1 à 5) ; les épées ne s'améliorent plus (02/12)
 local FACTEUR_PIOCHE = {0.15, 0.3, 0.5, 0.8, 1.2}
-local FACTEUR_EPEE = {12, 25, 50, 90, 150}
 local PRIX_BOIS = {15, 40, 90, 200, 400} -- premières améliorations quasi immédiates
 
 type Outil = {genre: string, cle: string, nom: string, pioche: any?, objet: any?}
@@ -99,11 +99,8 @@ local function coutAmelioration(o: Outil, e: {u: number, n: number}): (number?, 
 		end
 		return pieces, mats
 	end
-	local o2 = o.objet
-	for _, c in o2.composition do
-		mats[c[1]] = (mats[c[1]] or 0) + 2 * n
-	end
-	return math.floor(o2.valeur * FACTEUR_EPEE[n] / 10 + 0.5) * 10, mats
+	-- épée : plus d'amélioration depuis le 02/12 (AmeliorationEpee publié vide)
+	return nil, nil
 end
 
 local function texteCout(pieces: number, mats: {[string]: number}): string
@@ -206,6 +203,9 @@ function UsureOutils.reparerTout(joueur: Player): boolean
 end
 
 function UsureOutils.ameliorer(joueur: Player, genre: string): (boolean, string)
+	-- 02/12 : les épées ne s'améliorent plus (les niveaux déjà acquis gardent leur bonus, voir multiplicateur)
+	if genre ~= "Pioche" then return false, "Les épées ne s'améliorent plus : Brom les forge, il ne les renforce pas" end
+	if true then return false, "Les pioches ne s'améliorent plus : Liesel les vend et les répare" end -- 02/12 (bonus déjà acquis gardés)
 	local p = Donnees.profil(joueur)
 	if not p then return false, "Patiente un instant…" end
 	local o = outilEquipe(p, genre, joueur)
