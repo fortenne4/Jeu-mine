@@ -9,6 +9,7 @@
 --   * Néantite   : « Le Néant » — île de basalte qui flotte dans l'espace, rochers en orbite, anneaux violets, étoiles.
 -- Renvoie le modèle, l'éclairage à appliquer (Lighting) et la position du minerai.
 
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Themes = {}
@@ -25,7 +26,7 @@ export type Etat = {ts: number, dts: number, mineur: Vector3, minerai: Vector3, 
 export type Musique = {son: string, base: number, gamme: {number}, tempo: number, basse: string, hauteurBasse: number, accord: {number},
 	drone: string, hauteurDrone: number, volumeDrone: number, pas: number, couche: string?, hauteurCouche: number}
 export type Monde = {modele: Model, eclairage: Eclairage, minerai: Vector3, depart: CFrame, couleur: Color3, nom: string, devise: string,
-	musique: Musique, animer: (Etat) -> (), evenement: (string, Etat) -> ()}
+	musique: Musique, animer: (Etat) -> (), evenement: (string, Etat) -> (), activer: () -> (), retirer: () -> ()}
 
 local V = Vector3.new
 local rgb = Color3.fromRGB
@@ -33,7 +34,10 @@ local M = Enum.Material
 local TEX_ETINCELLE = "rbxasset://textures/particles/sparkles_main.dds"
 local TEX_FUMEE = "rbxasset://textures/particles/smoke_main.dds"
 
-type Ctx = {modele: Model, o: CFrame, rng: Random, animer: ((Etat) -> ())?, evenement: ((string, Etat) -> ())?}
+local BUDGET = 0.002
+local PIECES_PAR_LOT = 24
+type Ctx = {lots: {Folder}, nombre: number, limite: number, flottements: {Tween},
+	o: CFrame, rng: Random, animer: ((Etat) -> ())?, evenement: ((string, Etat) -> ())?}
 
 -- Sons intégrés de Roblox (aucun asset importé)
 local SON = {
@@ -55,6 +59,16 @@ local function rebond(u: number): number -- sortie « Back » : dépasse un peu 
 end
 
 local function bloc(c: Ctx, taille: Vector3, cf: CFrame, couleur: Color3, mat: Enum.Material, opts: {[string]: any}?): Part
+	if os.clock() >= c.limite then
+		RunService.Heartbeat:Wait()
+		c.limite = os.clock() + BUDGET
+	end
+	if c.nombre % PIECES_PAR_LOT == 0 then
+		local lot = Instance.new("Folder")
+		lot.Name = "Decor"
+		table.insert(c.lots, lot)
+	end
+	c.nombre += 1
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -72,7 +86,7 @@ local function bloc(c: Ctx, taille: Vector3, cf: CFrame, couleur: Color3, mat: E
 			(p :: any)[k] = v
 		end
 	end
-	p.Parent = c.modele
+	p.Parent = c.lots[#c.lots]
 	return p
 end
 
@@ -91,7 +105,7 @@ local function lumiere(parent: Instance, couleur: Color3, portee: number, eclat:
 	local l = Instance.new("PointLight")
 	l.Color = couleur
 	l.Range = portee
-	l.Brightness = eclat
+	l.Brightness = eclat * 0.5
 	l.Shadows = false
 	l.Parent = parent
 end
@@ -332,7 +346,7 @@ local function diamant(c: Ctx): (Eclairage, Color3)
 	vivantDiamant(c, chantants, GLACE)
 	return {
 		ClockTime = 0, Brightness = 0, Ambient = rgb(40, 52, 70), OutdoorAmbient = rgb(30, 40, 56),
-		FogColor = rgb(14, 26, 44), FogStart = 25, FogEnd = 150, ExposureCompensation = 0, Remplissage = 0,
+		FogColor = rgb(14, 26, 44), FogStart = 25, FogEnd = 150, ExposureCompensation = -1, Remplissage = 0,
 	}, GLACE
 end
 
@@ -692,7 +706,7 @@ local function orichalque(c: Ctx): (Eclairage, Color3)
 	socle(c, rgb(190, 150, 90), M.Sandstone, OR)
 	return {
 		ClockTime = 17.4, Brightness = 1.3, Ambient = rgb(90, 70, 52), OutdoorAmbient = rgb(115, 90, 65),
-		FogColor = rgb(205, 155, 110), FogStart = 70, FogEnd = 380, ExposureCompensation = -0.45, Remplissage = 0,
+		FogColor = rgb(205, 155, 110), FogStart = 70, FogEnd = 380, ExposureCompensation = -0.9, Remplissage = 0,
 	}, OR
 end
 
@@ -723,6 +737,13 @@ local function vivantNeantite(c: Ctx, fissures: {Part}, VIOLET: Color3, ROSE: Co
 			phase = rng:NextNumber(0, math.pi * 2), vit = rng:NextNumber(0.7, 1.3)})
 	end
 	local bulle = bloc(c, Vector3.one * 3, CFrame.new(0, -60, 0), VIOLET, M.ForceField, {Shape = Enum.PartType.Ball, CastShadow = false, Transparency = 1})
+	-- Ces pièces de décor locales n'ont aucun auditeur de Position/Orientation.
+	local pieces: {BasePart} = {}
+	for _, an in anneaux do
+		for _, p in an.blocs do table.insert(pieces, p) end
+	end
+	for _, ec in eclats do table.insert(pieces, ec.p) end
+	local positions: {CFrame} = table.create(#pieces)
 	local reveleT, priseT, climaxT = -1, -1, -1
 	local tours = 0
 	c.animer = function(e: Etat)
@@ -730,12 +751,14 @@ local function vivantNeantite(c: Ctx, fissures: {Part}, VIOLET: Color3, ROSE: Co
 		local vit = 0.35 + 1.6 * e.proximite
 		if climaxT >= 0 then vit += 4 * math.exp(-(ts - climaxT) * 1.3) end
 		local gonfle = if climaxT >= 0 then 1 + 0.5 * math.exp(-(ts - climaxT) * 2) else 1
+		local index = 0
 		for _, an in anneaux do
 			an.angle += vit * an.sens * dts
 			local n = #an.blocs
-			for k, b in an.blocs do
+			for k = 1, n do
 				local a = an.angle + k / n * math.pi * 2
-				b.CFrame = CFrame.new(axe + V(math.cos(a) * an.rayon * gonfle, an.y, math.sin(a) * an.rayon * gonfle)) * CFrame.Angles(0, -a, 0)
+				index += 1
+				positions[index] = CFrame.new(axe + V(math.cos(a) * an.rayon * gonfle, an.y, math.sin(a) * an.rayon * gonfle)) * CFrame.Angles(0, -a, 0)
 			end
 		end
 		tours += dts * (0.6 + 1.4 * e.proximite)
@@ -745,9 +768,11 @@ local function vivantNeantite(c: Ctx, fissures: {Part}, VIOLET: Color3, ROSE: Co
 		for _, ec in eclats do
 			local r = ec.r + (1 - ec.r) * serre * 0.82 + souffle
 			local a = ec.phase + tours * ec.vit * (1 + 2.5 * serre)
-			ec.p.CFrame = CFrame.new(centre) * ec.incl * CFrame.new(math.cos(a) * r, 0, math.sin(a) * r) * CFrame.Angles(a, a * 0.7, 0)
+			index += 1
+			positions[index] = CFrame.new(centre) * ec.incl * CFrame.new(math.cos(a) * r, 0, math.sin(a) * r) * CFrame.Angles(a, a * 0.7, 0)
 			if climaxT >= 0 then ec.p.Transparency = math.min(1, (ts - climaxT) * 0.9) end
 		end
+		workspace:BulkMoveTo(pieces, positions, Enum.BulkMoveMode.FireCFrameChanged)
 		if reveleT >= 0 then
 			local taille = 3.2 + 0.35 * math.sin(ts * 3)
 			local tr = 1 - 0.75 * lisse((ts - reveleT) / 1)
@@ -826,8 +851,9 @@ local function neantite(c: Ctx): (Eclairage, Color3)
 		local t = rng:NextNumber(2, 9)
 		local p = bloc(c, V(t, t * 0.8, t * 1.1), CFrame.new(math.cos(a) * r, rng:NextNumber(-25, 40), 6 + math.sin(a) * r)
 			* CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6)), BASALTE, M.Basalt)
-		TweenService:Create(p, TweenInfo.new(rng:NextNumber(3, 6), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{CFrame = p.CFrame * CFrame.new(0, rng:NextNumber(1.5, 4), 0) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0)}):Play()
+		local tween = TweenService:Create(p, TweenInfo.new(rng:NextNumber(3, 6), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{CFrame = p.CFrame * CFrame.new(0, rng:NextNumber(1.5, 4), 0) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0)})
+		table.insert(c.flottements, tween)
 	end
 	-- grands anneaux de lumière dans le ciel
 	for ia, anneau in {{r = 70, y = 30, incl = 0.35, couleur = VIOLET}, {r = 95, y = 10, incl = -0.2, couleur = ROSE}} do
@@ -866,7 +892,7 @@ local function neantite(c: Ctx): (Eclairage, Color3)
 	vivantNeantite(c, fissures, VIOLET, ROSE, BASALTE)
 	return {
 		ClockTime = 0, Brightness = 0, Ambient = rgb(144, 115, 184), OutdoorAmbient = rgb(121, 98, 167),
-		FogColor = rgb(22, 10, 42), FogStart = 80, FogEnd = 420, ExposureCompensation = 0.1, Remplissage = 1.15,
+		FogColor = rgb(22, 10, 42), FogStart = 80, FogEnd = 420, ExposureCompensation = -0.5, Remplissage = 0.6,
 	}, VIOLET
 end
 
@@ -893,16 +919,55 @@ function Themes.existe(id: string): boolean
 	return BATISSEURS[id] ~= nil
 end
 
-function Themes.construire(id: string, origine: CFrame): Monde?
+function Themes.preparer(id: string, origine: CFrame): Monde?
 	local f = BATISSEURS[id]
 	if not f then return nil end
 	local modele = Instance.new("Model")
 	modele.Name = "MondeDecouverte_" .. id
-	local c: Ctx = {modele = modele, o = origine, rng = Random.new(1234), animer = nil, evenement = nil}
+	local c: Ctx = {lots = {}, nombre = 0, limite = os.clock() + BUDGET, flottements = {},
+		o = origine, rng = Random.new(1234), animer = nil, evenement = nil}
 	local eclairage, couleur = f(c)
-	modele.Parent = workspace
+	local activation, actif, retire = false, false, false
+	local function activer()
+		if activation then
+			while not actif and not retire do RunService.Heartbeat:Wait() end
+			return
+		end
+		if retire then return end
+		activation = true
+		modele.Parent = workspace
+		local limite = os.clock() + BUDGET
+		for i, lot in c.lots do
+			if i > 1 and (os.clock() >= limite or (i - 1) % 4 == 0) then
+				RunService.Heartbeat:Wait()
+				if retire then return end
+				limite = os.clock() + BUDGET
+			end
+			lot.Parent = modele
+		end
+		for _, tween in c.flottements do tween:Play() end
+		actif = true
+	end
+	local function retirer()
+		if retire then return end
+		retire = true
+		for _, tween in c.flottements do tween:Destroy() end
+		table.clear(c.flottements)
+		local limite = os.clock() + BUDGET
+		for i, lot in c.lots do
+			if i > 1 and (os.clock() >= limite or (i - 1) % 4 == 0) then
+				RunService.Heartbeat:Wait()
+				limite = os.clock() + BUDGET
+			end
+			lot:Destroy()
+		end
+		table.clear(c.lots)
+		modele:Destroy()
+	end
 	return {
 		modele = modele,
+		activer = activer,
+		retirer = retirer,
 		eclairage = eclairage,
 		minerai = (origine * CFrame.new(0, SOCLE_HAUT, 0)).Position, -- dessus du piédestal
 		depart = origine * CFrame.new(0, 3.2, 27),

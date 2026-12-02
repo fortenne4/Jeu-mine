@@ -73,6 +73,10 @@ local ARC_EN_CIEL = ColorSequence.new({
 -- ================= Outils =================
 local function tourner(j: IK.Joint?, rot: CFrame)
 	if not j or not IK.jointValide(j) then return end
+	if j.moteur:IsA("AnimationConstraint") then
+		(j.moteur :: AnimationConstraint).Transform *= rot
+		return
+	end
 	local cadre = j.cadre
 	if cadre:IsA("Motor6D") then cadre.C0 = j.c0Origine * rot else (cadre :: Attachment).CFrame = j.c0Origine * rot end
 end
@@ -86,6 +90,52 @@ local function idAnimation(perso: Model, dossier: string, nom: string, defaut: s
 	end
 	return defaut
 end
+
+-- Charger le contenu lui-même une fois, avant que la première découverte ait besoin des voix ou des pistes.
+local ressourcesDemandees: {[string]: boolean} = {}
+local function precharger(classe: string, ressources: {string})
+	local nouvelles: {Instance} = {}
+	local ids: {string} = {}
+	for _, id in ressources do
+		if not ressourcesDemandees[id] then
+			ressourcesDemandees[id] = true
+			local objet = Instance.new(classe)
+			if objet:IsA("Sound") then objet.SoundId = id
+			elseif objet:IsA("Animation") then objet.AnimationId = id
+			elseif objet:IsA("ParticleEmitter") then objet.Texture = id end
+			table.insert(nouvelles, objet)
+			table.insert(ids, id)
+		end
+	end
+	if #nouvelles == 0 then return end
+	task.defer(function()
+		local ok = pcall(function()
+			ContentProvider:PreloadAsync(nouvelles, function(id, resultat)
+				if resultat ~= Enum.AssetFetchStatus.Success then ressourcesDemandees[id] = nil end
+			end)
+		end)
+		if not ok then
+			for _, id in ids do ressourcesDemandees[id] = nil end
+		end
+		for _, objet in nouvelles do objet:Destroy() end
+	end)
+end
+
+local sons = {SON_PAS}
+for _, son in SON do table.insert(sons, son) end
+precharger("Sound", sons)
+precharger("ParticleEmitter", {TEX_ETINCELLE, "rbxasset://textures/particles/smoke_main.dds"})
+precharger("Animation", {ANIM_MARCHE, ANIM_REPOS})
+
+local function prechargerPersonnage(perso: Model)
+	task.defer(function()
+		perso:WaitForChild("Animate", 10)
+		if perso ~= joueur.Character then return end
+		precharger("Animation", {idAnimation(perso, "walk", "WalkAnim", ANIM_MARCHE), idAnimation(perso, "idle", "Animation1", ANIM_REPOS)})
+	end)
+end
+joueur.CharacterAdded:Connect(prechargerPersonnage)
+if joueur.Character then prechargerPersonnage(joueur.Character) end
 
 local function piste(animator: Animator, id: string, priorite: Enum.AnimationPriority): AnimationTrack?
 	local a = Instance.new("Animation")
@@ -103,12 +153,23 @@ end
 
 -- Copie du personnage : sans scripts, outils ni étiquettes ; racine ancrée, le reste suit par les articulations
 local function cloner(perso: Model): Model?
+	-- L'outil équipé peut contenir des milliers de pièces. Il est absent du film.
+	-- Clone respecte Archivable ; restaurer les valeurs avant toute suspension.
+	local exclus: {Instance} = {}
+	for _, enfant in perso:GetChildren() do
+		if enfant.Archivable and (enfant:IsA("Tool") or enfant:IsA("LuaSourceContainer")
+			or enfant:IsA("ForceField") or enfant:IsA("BillboardGui") or enfant:IsA("Highlight")) then
+			enfant.Archivable = false
+			table.insert(exclus, enfant)
+		end
+	end
 	local avant = perso.Archivable
 	perso.Archivable = true
 	local ok, copie = pcall(function()
 		return perso:Clone()
 	end)
 	perso.Archivable = avant
+	for _, enfant in exclus do enfant.Archivable = true end
 	if not ok or not copie then return nil end
 	local c = copie :: Model
 	for _, d in c:GetDescendants() do
@@ -119,6 +180,11 @@ local function cloner(perso: Model): Model?
 			d.CanCollide = false
 			d.CanQuery = false
 			d.CanTouch = false
+		elseif d:IsA("Attachment") or d:IsA("Motor6D") then
+			local origine = d:GetAttribute("C0Origine")
+			if typeof(origine) == "CFrame" then
+				if d:IsA("Motor6D") then d.C0 = origine else (d :: Attachment).CFrame = origine end
+			end
 		end
 	end
 	c.Name = "MineurDecouverte"
@@ -126,14 +192,16 @@ local function cloner(perso: Model): Model?
 end
 
 local function appliquer(e: Themes.Eclairage)
-	Lighting.ClockTime = e.ClockTime
-	Lighting.Brightness = e.Brightness
-	Lighting.Ambient = e.Ambient
-	Lighting.OutdoorAmbient = e.OutdoorAmbient
-	Lighting.FogColor = e.FogColor
-	Lighting.FogStart = e.FogStart
-	Lighting.FogEnd = e.FogEnd
-	Lighting.ExposureCompensation = e.ExposureCompensation
+	if math.abs(Lighting.ClockTime - e.ClockTime) > 0.0001 then Lighting.ClockTime = e.ClockTime end
+	if math.abs(Lighting.Brightness - e.Brightness) > 0.0001 then Lighting.Brightness = e.Brightness end
+	if Lighting.Ambient ~= e.Ambient then Lighting.Ambient = e.Ambient end
+	if Lighting.OutdoorAmbient ~= e.OutdoorAmbient then Lighting.OutdoorAmbient = e.OutdoorAmbient end
+	if Lighting.FogColor ~= e.FogColor then Lighting.FogColor = e.FogColor end
+	if Lighting.FogStart ~= e.FogStart then Lighting.FogStart = e.FogStart end
+	if Lighting.FogEnd ~= e.FogEnd then Lighting.FogEnd = e.FogEnd end
+	if math.abs(Lighting.ExposureCompensation - e.ExposureCompensation) > 0.0001 then
+		Lighting.ExposureCompensation = e.ExposureCompensation
+	end
 end
 
 local function vitesseScene(ts: number): number
@@ -167,7 +235,7 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 	-- ===== écran : voile, bandes de cinéma, titre du lieu, bouton « Passer », grand titre final =====
 	local ecran = creer("ScreenGui", {Name = "CinematiqueMineraiEcran", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 60},
 		joueur:WaitForChild("PlayerGui"))
-	local voile = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 10}, ecran)
+	local voile = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(18, 20, 28), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 10}, ecran)
 	local bandes = {}
 	for _, s in {0, 1} do
 		table.insert(bandes, creer("Frame", {AnchorPoint = Vector2.new(0, s), Position = UDim2.fromScale(0, s), Size = UDim2.fromScale(1, 0),
@@ -220,7 +288,11 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 	creer("UIStroke", {Thickness = 1.5, Color = ENCRE, Transparency = 0.3}, devise)
 
 	TweenService:Create(voile, TweenInfo.new(0.35), {BackgroundTransparency = 0}):Play()
-	task.wait(0.38)
+	local debutFondu = os.clock()
+	local monde = Themes.preparer(id, ORIGINE) :: Themes.Monde
+	local resteFondu = 0.38 - (os.clock() - debutFondu)
+	if resteFondu > 0 then task.wait(resteFondu) end
+	local debutPrep = os.clock()
 
 	-- interface du jeu masquée (sauf le popup de découverte)
 	local guis: {ScreenGui} = {}
@@ -260,14 +332,14 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 	local nuages = workspace.Terrain:FindFirstChildOfClass("Clouds")
 	local nuagesActifs = nuages and nuages.Enabled
 	if nuages then nuages.Enabled = false end
-	local bloom = creer("BloomEffect", {Intensity = 0.25, Size = 22, Threshold = 2.2}, Lighting)
+	local bloom = creer("BloomEffect", {Intensity = 0.08, Size = 22, Threshold = 2.8}, Lighting)
 	local cc = creer("ColorCorrectionEffect", {Contrast = 0.1}, Lighting)
 	local flou = creer("DepthOfFieldEffect", {FarIntensity = 0.3, NearIntensity = 0, FocusDistance = 20, InFocusRadius = 8}, Lighting) :: DepthOfFieldEffect
 
 	-- ===== son : groupes traités, voix réutilisées =====
 	local nettoyerSons: {Instance} = {}
 	local function groupe(nom: string, effets: {any}): SoundGroup
-		local g = creer("SoundGroup", {Name = "CineMinerai_" .. nom, Volume = 1}, SoundService)
+		local g = creer("SoundGroup", {Name = "CineMinerai_" .. nom, Volume = 0.25}, SoundService)
 		for _, ef in effets do
 			creer(ef[1], ef[2], g)
 		end
@@ -334,7 +406,10 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 	end
 
 	-- monde, copie du mineur, minerai
-	local monde = Themes.construire(id, ORIGINE) :: Themes.Monde
+	lieu.Text = monde.nom
+	TweenService:Create(lieu, TweenInfo.new(0.4), {TextTransparency = 0}):Play()
+	TweenService:Create(traitLieu, TweenInfo.new(0.4), {Transparency = 0.1}):Play()
+	monde.activer()
 	appliquer(monde.eclairage)
 	local AV = ORIGINE:VectorToWorldSpace(V(0, 0, -1))
 	local DR = ORIGINE:VectorToWorldSpace(V(1, 0, 0))
@@ -344,18 +419,24 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 	devise.Text = monde.devise
 	reserve(SON_PAS, gPas)
 	if couche then reserve(couche, gPas) end
+	local debutLot = os.clock()
 	for _, s in SON do
 		reserve(s, gFx)
+		if os.clock() - debutLot >= 0.002 then
+			RunService.Heartbeat:Wait()
+			debutLot = os.clock()
+		end
 	end
 	reserve(SON.impact, gChoc)
 	reserve(musique.basse, gChoc)
 	reserve(musique.son, gMusique)
 
+	RunService.Heartbeat:Wait()
 	local acteur = cloner(vraiPerso)
 	local humain = acteur and acteur:FindFirstChildOfClass("Humanoid")
 	local racine = acteur and acteur:FindFirstChild("HumanoidRootPart")
 	local torseP = acteur and acteur:FindFirstChild("UpperTorso")
-	local nettoyer: {Instance} = {ecran, monde.modele, bloom, cc, flou}
+	local nettoyer: {Instance} = {bloom, cc, flou}
 	local fini = false
 	local climaxFait = false
 
@@ -382,8 +463,8 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 		local marche = piste(animator, idAnimation(vraiPerso, "walk", "WalkAnim", ANIM_MARCHE), Enum.AnimationPriority.Movement)
 		local repos = piste(animator, idAnimation(vraiPerso, "idle", "Animation1", ANIM_REPOS), Enum.AnimationPriority.Idle)
 
-		local droit = IK.preparerBras(acteur, "Right")
-		local gauche = IK.preparerBras(acteur, "Left")
+		local droit = IK.preparerBras(acteur, "Right", true)
+		local gauche = IK.preparerBras(acteur, "Left", true)
 		IK.relacherBras(droit)
 		IK.relacherBras(gauche)
 		local cou = IK.trouverJoint(acteur, "Neck")
@@ -626,12 +707,21 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 			-- bras : main droite hésitante, puis les deux mains le prennent et le suivent jusqu'au-dessus de la tête
 			centre = cheminMinerai(ts)
 			local wTend = if ts >= T.tend then lisse((ts - T.tend) / (T.prise - T.tend)) else 0
-			local wHesite = if ts >= T.doute + 0.2 then 0.5 * lisse((ts - (T.doute + 0.2)) / 0.4) - 0.28 * lisse((ts - (T.doute + 0.65)) / 0.3) else 0
-			poseD = poserBras(droit, centre + DR * demi, V(1, -0.2, 0.5), math.max(wHesite, wTend), tc, poseD)
-			poseG = poserBras(gauche, centre - DR * demi, V(-1, -0.2, 0.5), wTend, tc, poseG)
+			local wHesite = 0.22 * lisse((ts - (T.doute + 0.2)) / 0.75)
 			if droit and IK.brasValide(droit) then
 				IK.poserTaille(droit, penche, yaw * 0.3)
+				local taille = droit.taille
+				if taille and taille.moteur:IsA("AnimationConstraint") then
+					local joint = taille.moteur :: AnimationConstraint
+					local a, b = joint.Attachment0, joint.Attachment1
+					if a and b and a.Parent:IsA("BasePart") then
+						local bas = cfRac * rac.CFrame:ToObjectSpace((a.Parent :: BasePart).CFrame)
+						tc = bas * a.CFrame * joint.Transform * b.CFrame:Inverse()
+					end
+				end
 			end
+			poseD = poserBras(droit, centre + DR * demi, V(1, -0.2, 0.5), math.max(wHesite, wTend), tc, poseD)
+			poseG = poserBras(gauche, centre - DR * demi, V(-1, -0.2, 0.5), wTend, tc, poseG)
 			tourner(cou, CFrame.Angles(pitchTete, yaw, roulis))
 		end
 
@@ -645,6 +735,27 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 		end
 
 		-- ===== après la physique : minerai, monde vivant, sons, effets, caméra =====
+		local tweensTitre: {Tween} = {}
+		local function ajouterTweenTitre(objet: Instance, info: TweenInfo, buts: {[string]: any})
+			table.insert(tweensTitre, TweenService:Create(objet, info, buts))
+		end
+		ajouterTweenTitre(entete, TweenInfo.new(0.35), {TextTransparency = 0})
+		ajouterTweenTitre(echelleTitre, TweenInfo.new(0.5, Enum.EasingStyle.Back), {Scale = 1})
+		ajouterTweenTitre(degrade, TweenInfo.new(1.6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Offset = Vector2.new(1, 0)})
+		ajouterTweenTitre(souligne, TweenInfo.new(0.6, Enum.EasingStyle.Quart), {Size = UDim2.new(0.38, 0, 0, 4)})
+		ajouterTweenTitre(echellePlaque, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.3), {Scale = 1})
+		ajouterTweenTitre(reflet, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, false, 0.8), {Position = UDim2.fromScale(1.3, 0.5)})
+		ajouterTweenTitre(devise, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.6), {TextTransparency = 0.05})
+		for k, g in gemmes do
+			ajouterTweenTitre(g, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4), {BackgroundTransparency = 0})
+			ajouterTweenTitre(g:FindFirstChildOfClass("UIStroke") :: UIStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4),
+				{Transparency = 0})
+			ajouterTweenTitre(g, TweenInfo.new(2.4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Rotation = 45 + (if k == 1 then -360 else 360)})
+		end
+		for _, b in bandes do
+			ajouterTweenTitre(b, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {Size = UDim2.fromScale(1, 0.12)})
+		end
+
 		local function rendre(dt: number)
 			local dts = dt * vitesse
 			local cfRac = rac.CFrame
@@ -664,7 +775,9 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 			end
 			local vrot = if ts >= T.haut then 1.6 elseif ts >= T.souleve then 0.5 elseif ts >= T.prise then 0 elseif ts >= T.revele then 0.4 + 2.6 * proximite else 0
 			rotMinerai += dts * vrot
-			modele:PivotTo(CFrame.new(cm) * CFrame.Angles(0, rotMinerai, 0) * rotRepere * CFrame.new(-decal))
+			if ts >= T.revele then
+				modele:PivotTo(CFrame.new(cm) * CFrame.Angles(0, rotMinerai, 0) * rotRepere * CFrame.new(-decal))
+			end
 
 			-- monde vivant
 			etat.ts, etat.dts, etat.mineur, etat.minerai, etat.proximite = ts, dts, pos, cm, proximite
@@ -807,22 +920,7 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 				plus_tard(0.1, SON.ping, 1.5, 0.14, gFx)
 				plus_tard(0.22, SON.ping, 2.0, 0.1, gFx)
 				finale.Visible = true
-				TweenService:Create(entete, TweenInfo.new(0.35), {TextTransparency = 0}):Play()
-				TweenService:Create(echelleTitre, TweenInfo.new(0.5, Enum.EasingStyle.Back), {Scale = 1}):Play()
-				TweenService:Create(degrade, TweenInfo.new(1.6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Offset = Vector2.new(1, 0)}):Play()
-				TweenService:Create(souligne, TweenInfo.new(0.6, Enum.EasingStyle.Quart), {Size = UDim2.new(0.38, 0, 0, 4)}):Play()
-				TweenService:Create(echellePlaque, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.3), {Scale = 1}):Play()
-				TweenService:Create(reflet, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, false, 0.8), {Position = UDim2.fromScale(1.3, 0.5)}):Play()
-				TweenService:Create(devise, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.6), {TextTransparency = 0.05}):Play()
-				for k, g in gemmes do
-					TweenService:Create(g, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4), {BackgroundTransparency = 0}):Play()
-					TweenService:Create(g:FindFirstChildOfClass("UIStroke") :: UIStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4),
-						{Transparency = 0}):Play()
-					TweenService:Create(g, TweenInfo.new(2.4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Rotation = 45 + (if k == 1 then -360 else 360)}):Play()
-				end
-				for _, b in bandes do
-					TweenService:Create(b, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {Size = UDim2.fromScale(1, 0.12)}):Play()
-				end
+				for _, tween in tweensTitre do tween:Play() end
 			end
 			if faits.titre then
 				local n = utf8.len(titre.Text) or #titre.Text
@@ -942,20 +1040,10 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 
 		-- préparation, écran couvert : titre du lieu sur le fondu, assets chargés, lumières actives quelques instants,
 		-- caméra déjà sur le premier plan ; la chronologie (marche, caméra, musique) ne part qu'à l'ouverture
-		lieu.Text = monde.nom
-		TweenService:Create(lieu, TweenInfo.new(0.4), {TextTransparency = 0}):Play()
-		TweenService:Create(traitLieu, TweenInfo.new(0.4), {Transparency = 0.1}):Play()
-		local debutPrep = os.clock()
 		local charge = false
 		task.spawn(function()
-			local sons = {}
-			for _, l in voix do
-				for _, liste in l do
-					table.insert(sons, liste[1])
-				end
-			end
-			table.insert(sons, nappe)
-			pcall(ContentProvider.PreloadAsync, ContentProvider, {monde.modele, acteur, table.unpack(sons)})
+			-- Les accessoires et vêtements dépendent de la tenue actuelle. Le décor est procédural.
+			pcall(ContentProvider.PreloadAsync, ContentProvider, {acteur})
 			charge = true
 		end)
 		local images = 0
@@ -996,8 +1084,9 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 	-- ===== retour à la mine =====
 	if not climaxFait and auClimax then task.spawn(auClimax) end
 	voile.BackgroundTransparency = 0
+	task.defer(monde.retirer)
 	for _, i in nettoyer do
-		if i ~= ecran then i:Destroy() end
+		i:Destroy()
 	end
 	for _, s in nettoyerSons do
 		Debris:AddItem(s, 3)

@@ -4,7 +4,7 @@
 
 local V = Vector3.new
 
-export type Joint = {moteur: Instance, cadre: Instance, c0Origine: CFrame, rotC0Inv: CFrame, c1Rot: CFrame}
+export type Joint = {moteur: Instance, cadre: Instance, c0Origine: CFrame, rotC0Inv: CFrame, c1Rot: CFrame, parTransform: boolean?}
 export type Bras = {
 	epaule: Joint, coude: Joint, poignet: Joint?, taille: Joint?,
 	torse: BasePart, main: BasePart, att: string, l1: number, l2: number,
@@ -82,6 +82,10 @@ function M.jointValide(j: Joint?): boolean
 end
 
 local function ecrire(j: Joint, cf: CFrame)
+	if j.parTransform then
+		(j.moteur :: any).Transform = cf
+		return
+	end
 	ecrireC0(j.cadre, j.c0Origine * cf * (j.moteur :: any).Transform:Inverse())
 end
 
@@ -112,7 +116,7 @@ function M.priseMain(main: BasePart, nom: string): CFrame
 end
 
 -- cote = "Right" ou "Left" ; la taille (Waist) n'est rattachée qu'au bras droit
-function M.preparerBras(perso: Model, cote: string): Bras?
+function M.preparerBras(perso: Model, cote: string, parTransform: boolean?): Bras?
 	local epaule = M.trouverJoint(perso, cote .. "Shoulder")
 	local coude = M.trouverJoint(perso, cote .. "Elbow")
 	local poignet = M.trouverJoint(perso, cote .. "Wrist")
@@ -126,9 +130,16 @@ function M.preparerBras(perso: Model, cote: string): Bras?
 	local u = coude.c0Origine.Position - lireC1(epaule.moteur).Position
 	local mainAvantBras = if poignet then poignet.c0Origine * lireC1(poignet.moteur):Inverse() * prise else CFrame.new(0, -1, 0)
 	local v = mainAvantBras.Position - lireC1(coude.moteur).Position
+	if parTransform then
+		for _, j in {epaule, coude, poignet} do
+			j.parTransform = true
+		end
+	end
+	local taille = if cote == "Right" then M.trouverJoint(perso, "Waist") else nil
+	if taille then taille.parTransform = parTransform end
 	return {
 		epaule = epaule, coude = coude, poignet = poignet,
-		taille = if cote == "Right" then M.trouverJoint(perso, "Waist") else nil,
+		taille = taille,
 		torse = torse, main = main, att = nom, l1 = u.Magnitude, l2 = v.Magnitude,
 		qHautInv = rotationDepuisBas(u):Inverse(), qBasInv = rotationDepuisBas(v):Inverse(),
 		priseInv = prise.Rotation:Inverse(),
