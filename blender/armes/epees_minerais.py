@@ -431,6 +431,76 @@ def rubis():
     return e
 
 
+# ============================================================ SAPHIR (grottes de −1 200 m)
+@epee
+def saphir():
+    e = Epee('EpeeSaphir', 'Épée de saphir')
+    e.coul('saphir', 'Glass', (30, 54, 150), 0.1)
+    e.coul('saphirC', 'Glass', (60, 100, 210), 0.1)
+    e.coul('saphirF', 'Glass', (18, 30, 96), 0)
+    e.coul('arete', 'SmoothPlastic', (170, 200, 255), 0)
+    e.coul('or', 'Metal', (206, 166, 78), 0.15)
+    e.coul('orF', 'Metal', (150, 112, 48), 0.1)
+    e.coul('cuir', 'Fabric', (40, 36, 60), 0)
+    e.coul('lien', 'Fabric', (196, 160, 80), 0)
+    e.coul('gemme', 'Neon', (60, 130, 255), 0)
+    ep = 0.16
+    # lame de saphir droite et large, pointe taillée en facettes
+    e.facettes_lame(0.6, 0.7, 2.6, ep, 'saphir', 'saphirC', 'arete')
+    e.pointe('Pointe', 'saphirC', 'saphir', 0.6, 2.6, 0.72, ep)
+    e.seg('Facette', 'saphirF', -0.2, 1.1, 0.2, 1.4, 0.03, ep + 0.03)
+    e.seg('Facette', 'saphirF', 0.2, 1.9, -0.2, 2.2, 0.03, ep + 0.03)
+    # garde d'or droite, bouts relevés en pointes
+    i = len(e.pieces)
+    x, y = e.bras('Garde', 'or', 0.18, 0.5, 0.46, 0, 0.22, 0.28, bout=False)
+    e.bras('Garde', 'or', x - 0.04, y, 0.22, 35, 0.18, 0.26, cle_bout='gemme')
+    e.box('Garde', 'orF', 0.44, 0.05, 0.3, 0.38, 0.62)
+    e.miroir(i)
+    e.losange('Garde', 'or', 'or', 0, 0.56, 0.62, 0.42, 0.3, 0.32)
+    e.losange('Gemme', 'gemme', 'gemme', 0, 0.56, 0.32, 0.16, 0.12, 0.36)
+    e.poignee('cuir', 'lien', -0.42, 0.34)
+    e.box('Pommeau', 'orF', 0.28, 0.08, 0.28, 0, -0.46)
+    e.losange('Gemme', 'saphirC', 'saphir', 0, -0.66, 0.38, 0.12, 0.3, 0.26, milieu=0.06)
+    e.lueur = ((60, 130, 255), 5, 1.1)
+    e.trail = (0.8, 3.3)
+    return e
+
+
+# ============================================================ MITHRIL (grottes de −1 200 m)
+@epee
+def mithril():
+    e = Epee('EpeeMithril', 'Épée de mithril')
+    e.coul('mithril', 'Metal', (212, 224, 240), 0.35)
+    e.coul('mithrilC', 'Metal', (226, 234, 244), 0.4)
+    e.coul('acier', 'Metal', (72, 92, 132), 0.15)
+    e.coul('fil', 'Neon', (150, 232, 255), 0)
+    e.coul('cuir', 'Fabric', (66, 78, 98), 0)
+    e.coul('lien', 'Fabric', (176, 190, 210), 0)
+    e.coul('gemme', 'Neon', (190, 240, 255), 0)
+    ep = 0.13
+    # lame en feuille : fine au talon, plus large vers le haut, longue pointe
+    e.facettes_lame(0.46, 0.7, 1.5, ep, 'mithril', 'mithrilC')
+    e.facettes_lame(0.6, 1.5, 2.45, ep, 'mithril', 'mithrilC')
+    e.pointe('Pointe', 'mithrilC', 'mithril', 0.6, 2.45, 0.95, ep)
+    e.box('Fil', 'fil', 0.05, 2.15, ep + 0.04, 0, 1.75)
+    # garde en ailes de plumes qui retombent
+    i = len(e.pieces)
+    x, y = e.bras('Garde', 'mithrilC', 0.16, 0.52, 0.3, 10, 0.2, 0.24, bout=False)
+    x, y = e.bras('Garde', 'mithril', x - 0.03, y, 0.3, -20, 0.17, 0.22, bout=False)
+    e.bras('Garde', 'mithrilC', x - 0.03, y, 0.24, -50, 0.13, 0.2, cle_bout='fil')
+    e.box('Garde', 'acier', 0.3, 0.05, 0.26, 0.32, 0.45)
+    e.miroir(i)
+    e.box('Garde', 'acier', 0.4, 0.4, 0.28, 0, 0.55, 0, 45)
+    e.boule('Cristal', 'gemme', 0.3, 0, 0.55)
+    e.poignee('cuir', 'lien', -0.42, 0.32)
+    e.box('Pommeau', 'acier', 0.24, 0.1, 0.24, 0, -0.46)
+    e.losange('Pommeau', 'mithrilC', 'mithril', 0, -0.62, 0.3, 0.12, 0.2, 0.24)
+    e.boule('Orbe', 'gemme', 0.16, 0, -0.62)
+    e.lueur = ((150, 232, 255), 6, 1.3)
+    e.trail = (0.8, 3.35)
+    return e
+
+
 # ============================================================ 8. LUNARITE
 @epee
 def lunarite():

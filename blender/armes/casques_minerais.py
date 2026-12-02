@@ -664,6 +664,54 @@ def Rubis():
             cristal('Cristaux', 'rubis', pm(s * (th - 15), 0.4, 0.02), normale(s * (th + 75), 12), L, 0.26, cle2='rubis2')
 
 
+# ------------------------------------------------------------------ Saphir
+@casque("Casque de Saphir", ((60, 130, 255), 6, 0.9))
+def Saphir():
+    M = {'saphir': ('SmoothPlastic', (36, 56, 128), 0.15, 0, 0.25, 0), 'saphir2': ('SmoothPlastic', (26, 42, 102), 0.15, 0, 0.3, 0),
+         'saphir3': ('SmoothPlastic', (52, 82, 166), 0.18, 0, 0.2, 0),
+         'or': ('Metal', (206, 166, 78), 0.15, 0.85, 0.3, 0),
+         'gemme': ('Neon', (60, 130, 255), 0, 0, 0.3, 2.5), 'gemme2': ('Neon', (150, 190, 255), 0, 0, 0.3, 3)}
+    sa = alterne('saphir', 'saphir2', 'saphir3')
+    corinthien(sa, 'or', ['saphir', 'saphir2', 'saphir3'], lames_fn=sa, v=0.12)
+    gemme_longue('or', 'gemme', pm(0, 0.43, 0.15), V(0, 0.25, -1), 0.5, 0.26, cle_gemme2='gemme2')
+    # couronne de prismes de saphir sur le front, le plus haut au centre
+    for th, L in ((0, 0.62), (24, 0.46), (-24, 0.46), (46, 0.34), (-46, 0.34)):
+        cristal('Cristaux', 'saphir3' if th == 0 else RND.choice(['saphir', 'saphir3']), pd(th, 38, -0.06),
+                normale(th, 62), L, 0.2 if th == 0 else 0.16, tour=0, cle2='gemme2')
+    # bandeau d'or sur le sommet, d'avant en arrière
+    for ph in range(50, 151, 20):
+        a, b = pd(0, ph - 10, 0.04), pd(0, ph + 10, 0.04)
+        if ph > 90:
+            a, b = pd(180, 180 - (ph - 10), 0.04), pd(180, 180 - (ph + 10), 0.04)
+        barre('Crete', 'or', a, b, 0.12, 0.08, (a + b) / 2 - V(CX, CY, CZ), ext=0.02)
+
+
+# ------------------------------------------------------------------ Mithril
+@casque("Casque de Mithril", ((150, 232, 255), 7, 1.0))
+def Mithril():
+    M = {'mithril': ('Metal', (212, 224, 240), 0.3, 0.95, 0.2, 0), 'mithril2': ('Metal', (186, 202, 226), 0.25, 0.95, 0.25, 0),
+         'mithril3': ('Metal', (236, 244, 252), 0.35, 0.95, 0.15, 0), 'acier': ('Metal', (72, 92, 132), 0.15, 0.9, 0.3, 0),
+         'veine': ('Neon', (150, 232, 255), 0, 0, 0.3, 3), 'gemme': ('Neon', (190, 240, 255), 0, 0, 0.3, 3)}
+    mi = alterne('mithril', 'mithril2', 'mithril3')
+    corinthien(mi, 'acier', ['mithril', 'mithril3'], lames_fn=mi, v=0.14, cle_v='veine')
+    gemme('acier', 'gemme', pm(0, 0.33, 0.15), V(0, 0.15, -1), 0.22, 0.08)
+    # ailes de plumes de mithril sur les tempes, couchées vers l'arrière
+    for s in (1, -1):
+        for k, (th, y, L) in enumerate(((80, 0.44, 0.8), (88, 0.3, 0.66), (96, 0.16, 0.52))):
+            tente('Ailes', 'mithril3' if k == 0 else 'mithril', pm(s * th, y, 0.04), V(s * 0.5, 0.6 - k * 0.12, 1), L,
+                  0.06, 0.26, V(0, 1, 0))
+        barre('Filets', 'veine', pm(s * 70, 0.36, 0.06), pm(s * 108, 0.36, 0.06), 0.035, 0.04, normale(s * 90))
+    # crête en aileron sur le sommet, d'avant en arrière, bord lumineux
+    def mer(u, dr):
+        return V(CX, CY + (RY + dr) * math.sin(u), CZ - (RZ + dr) * math.cos(u))
+    N = 8
+    for kk in range(N):
+        u0, u1 = math.radians(40 + kk * 15), math.radians(40 + (kk + 1) * 15)
+        h = 0.08 + 0.12 * math.sin(math.pi * (kk + 0.5) / N)
+        barre('Crete', 'mithril3', mer(u0, h / 2 - 0.02), mer(u1, h / 2 - 0.02), h, 0.07, V(1, 0, 0), ext=0.02)
+        barre('Crete', 'veine', mer(u0, h), mer(u1, h), 0.04, 0.08, V(1, 0, 0), ext=0.02)
+
+
 # ------------------------------------------------------------------ Lunarite
 @casque("Casque de Lunarite", ((200, 170, 255), 6, 0.8))
 def Lunarite():

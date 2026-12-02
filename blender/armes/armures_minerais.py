@@ -29,7 +29,7 @@ D_PNG = {'Plastron': os.path.join(JEU, 'previews', 'armes', 'plastrons_minerais'
          'Set': os.path.join(JEU, 'previews', 'armes', 'sets_minerais')}
 
 # ordre de rareté (Forge.lua)
-LISTE = ['Soufre', 'Quartz', 'Argent', 'Obsidienne', 'Givrite', 'Emeraude', 'Rubis', 'Lunarite',
+LISTE = ['Soufre', 'Quartz', 'Argent', 'Obsidienne', 'Givrite', 'Emeraude', 'Rubis', 'Saphir', 'Mithril', 'Lunarite',
          'Magmaite', 'Diamant', 'Orichalque', 'Neantite']
 
 import bpy, bmesh
@@ -608,6 +608,84 @@ def Rubis(t):
                 piece('Ecailles', rb(), (0.38, 0.28, 0.06), cuisse(dx, y, 0.0)[0], jit(E(rx=12), 3))
         gemme_longue('bronze', 'gemme', V(CJ, 0.02, -0.74), V(0, 0, -1), 0.3, 0.16, nom='Genouillere', tag=None)
         cristal('Cristaux', 'rubis', cote(0.1, -0.2, -0.04)[0], V(1, 0.8, 0.4), 0.38, 0.18, cle2='rubis2')
+    return M
+
+
+# ------------------------------------------------------------------ Saphir (grottes de −1 200 m)
+@armure("Plastron de saphir", "Jambières de saphir", lumP=((60, 130, 255), 5, 0.9))
+def Saphir(t):
+    M = {'saphir': ('SmoothPlastic', (36, 56, 128), 0.15, 0, 0.25, 0), 'saphir2': ('SmoothPlastic', (26, 42, 102), 0.15, 0, 0.3, 0),
+         'saphir3': ('SmoothPlastic', (52, 82, 166), 0.18, 0, 0.2, 0),
+         'or': ('Metal', (206, 166, 78), 0.15, 0.85, 0.3, 0), 'or2': ('Metal', (168, 128, 56), 0.1, 0.8, 0.4, 0),
+         'gemme': ('Neon', (60, 130, 255), 0, 0, 0.3, 2.5), 'gemme2': ('Neon', (150, 190, 255), 0, 0, 0.3, 3),
+         'cuir': ('Fabric', (58, 50, 70), 0, 0, 0.9, 0)}
+    sa = alterne('saphir', 'saphir2', 'saphir3')
+    k = dict(plaque=sa, plaque2=sa, cadre='or', dessous='cuir', ceinture='or2', boucle='gemme2')
+    if t == 'Plastron':
+        plastron_base(k, j=1, faulds=True)
+        # grand saphir taillé au centre, serti d'or, et deux petits sur les lames
+        gemme_longue('or', 'gemme', V(0, 0.42, -0.86), V(0, 0, -1), 0.6, 0.34, cle_gemme2='gemme2')
+        for s in (1, -1):
+            c, n = ventre(s * 0.55, 1, 0.0, 0.0)
+            gemme_longue('or', 'gemme', c, n, 0.2, 0.14, cadre=0.03, nom='Gemmes')
+            # liseré d'or le long des lames
+            a, n = ventre(s * 0.04, 0, 0.13, 0.0)
+            b, _ = ventre(s * 0.96, 0, 0.13, 0.0)
+            barre('Liseré', 'or', a, b, 0.05, 0.05, n)
+            # couronne de prismes de saphir sur l'épaulière, pointés vers l'extérieur
+            for tt, z, d, L, w in ((0.05, -0.3, V(s * 0.7, 1, -0.3), 0.5, 0.2), (0.15, 0.05, V(s * 0.8, 1, 0), 0.62, 0.24),
+                                   (0.05, 0.38, V(s * 0.7, 1, 0.35), 0.46, 0.2)):
+                cristal('Cristaux', RND.choice(['saphir3', 'saphir']), epaule(s, tt, z, -0.08)[0], d, L, w, tour=0,
+                        cle2='gemme2')
+            # rivets d'or en étoile sur les plaques de poitrine
+            for y in (0.66, 0.1):
+                c, n = poitrine(s * 0.86, y, 0.0)
+                rivet('or', c, n, 0.09)
+    else:
+        jambe_base(k, j=1)
+        gemme_longue('or', 'gemme', V(CJ, 0.02, -0.74), V(0, 0, -1), 0.34, 0.2, nom='Genouillere', cle_gemme2='gemme2')
+        barre('Liseré', 'or', cuisse(-0.42, 0.3, 0.0)[0], cuisse(0.42, 0.3, 0.0)[0], 0.05, 0.05, V(0, 0, -1))
+        barre('Liseré', 'or', greve(-0.42, -0.22, 0.0)[0], greve(0.42, -0.22, 0.0)[0], 0.05, 0.05, V(0, 0, -1))
+        c, n = greve(0, -0.56, 0.0)
+        gemme_longue('or', 'gemme', c, n, 0.2, 0.14, cadre=0.03, nom='Gemmes')
+        cristal('Cristaux', 'saphir3', cote(0.55, 0.0, -0.04)[0], V(1, 0.8, 0.1), 0.38, 0.17, tour=0, cle2='gemme2')
+    return M
+
+
+# ------------------------------------------------------------------ Mithril (grottes de −1 200 m)
+@armure("Plastron de mithril", "Jambières de mithril", lumP=((150, 232, 255), 6, 1.0), lumJ=((150, 232, 255), 3, 0.5))
+def Mithril(t):
+    M = {'mithril': ('Metal', (212, 224, 240), 0.3, 0.95, 0.2, 0), 'mithril2': ('Metal', (186, 202, 226), 0.25, 0.95, 0.25, 0),
+         'mithril3': ('Metal', (236, 244, 252), 0.35, 0.95, 0.15, 0),
+         'acier': ('Metal', (72, 92, 132), 0.15, 0.9, 0.3, 0),
+         'veine': ('Neon', (150, 232, 255), 0, 0, 0.3, 3), 'gemme': ('Neon', (190, 240, 255), 0, 0, 0.3, 3),
+         'cuir': ('Fabric', (66, 78, 98), 0, 0, 0.9, 0)}
+    mi = alterne('mithril', 'mithril2', 'mithril3')
+    k = dict(plaque=mi, plaque2=mi, cadre='acier', dessous='cuir', ceinture='acier', boucle='mithril3')
+    if t == 'Plastron':
+        plastron_base(k, j=0, faulds=True)
+        gemme_longue('acier', 'gemme', V(0, 0.44, -0.86), V(0, 0, -1), 0.5, 0.24)
+        for s in (1, -1):
+            # filets lumineux qui courent sur la poitrine et les lames
+            c, n = poitrine(s * 0.62, 0.5, 0.0)
+            veine('veine', c, n, 0.44, s * 25)
+            for i in (0, 2):
+                a, n = ventre(s * 0.1, i, 0.0, 0.0)
+                b, _ = ventre(s * 0.9, i, 0.0, 0.0)
+                barre('Filets', 'veine', a, b, 0.035, 0.04, n)
+            # épaulière en plumes de mithril couchées vers l'arrière, la plus longue au centre
+            for tt, z, L in ((0.0, -0.3, 0.5), (0.12, 0.0, 0.66), (0.22, 0.3, 0.56)):
+                tente('Plumes', RND.choice(['mithril3', 'mithril']), epaule(s, tt, z, -0.06)[0], V(s * 0.6, 0.7, 0.6), L,
+                      0.07, 0.24, V(0, 1, -0.6))
+            c, n = epaule(s, 0.3, -0.42, 0.0)
+            barre('Filets', 'veine', c, c + V(0, 0, 0.84), 0.035, 0.04, n)
+    else:
+        jambe_base(k, j=0)
+        gemme_longue('acier', 'gemme', V(CJ, 0.02, -0.74), V(0, 0, -1), 0.3, 0.16, nom='Genouillere')
+        veine('veine', cuisse(0.1, 0.55, 0.0)[0], V(0, 0, -1), 0.38, 20)
+        veine('veine', greve(-0.1, -0.5, 0.0)[0], V(0, 0, -1), 0.4, -20)
+        # aileron de mithril sur le côté du genou
+        tente('Plumes', 'mithril3', cote(0.15, 0.1, -0.04)[0], V(1, 0.7, 0.6), 0.42, 0.06, 0.18, V(0, 1, -0.6))
     return M
 
 
@@ -1261,7 +1339,7 @@ def planche(sc, co, soleils, chemin, elements, cols, cw, ch, res, cible_y, oeil=
 
 
 NOMS = {'Soufre': 'Soufre', 'Quartz': 'Quartz', 'Argent': 'Argent', 'Obsidienne': 'Obsidienne', 'Givrite': 'Givrite',
-        'Emeraude': 'Émeraude', 'Rubis': 'Rubis', 'Lunarite': 'Lunarite', 'Magmaite': 'Magmaïte', 'Diamant': 'Diamant',
+        'Emeraude': 'Émeraude', 'Rubis': 'Rubis', 'Saphir': 'Saphir', 'Mithril': 'Mithril', 'Lunarite': 'Lunarite', 'Magmaite': 'Magmaïte', 'Diamant': 'Diamant',
         'Orichalque': 'Orichalque', 'Neantite': 'Néantite'}
 
 

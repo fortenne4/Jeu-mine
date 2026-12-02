@@ -337,8 +337,8 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   Givre 15 200, Volcan 48 000, Céleste 125 000, Démon 261 000, Néant 661 000, Légende 1 322 000 (même rythme qu'avant :
   Silex ≈ 1 min, Légende ≈ 100 h). Sac : 150 / 1 200 / 8 000 / 30 000 / 120 000 / 400 000.
 - **Minerais par paliers de rareté** (`PrixMinerais.RARETE`) : Commun 4-5 (Charbon, Soufre), Peu commun 10-12 (Bronze,
-  Quartz), Rare 25-35 (Fer, Argent, Obsidienne), Épique 50-65 (Givrite, Émeraude, Rubis), Légendaire 100-120 (Gold,
-  Lunarite, Magmaïte), Mythique 180-220 (Diamant, Orichalque), Divin 320 (Néantite). XP de carnet par minerai : 1 + prix / 40.
+  Quartz), Rare 25-35 (Fer, Argent, Obsidienne), Épique 50-80 (Givrite, Émeraude, Rubis, Saphir), Légendaire 100-120 (Gold,
+  Mithril, Lunarite, Magmaïte), Mythique 180-220 (Diamant, Orichalque), Divin 320 (Néantite). XP de carnet par minerai : 1 + prix / 40.
 - **Grotte 1** : le coffre du sanctuaire ne s'ouvre qu'une fois par joueur, pour toujours (`Donnees.faits.coffreSanctuaire`) ;
   l'arène du temple est rejouable et payée toutes les 10 minutes par joueur (`RECHARGE_JOUEUR`, `Donnees.faits.arene`) ;
   un joueur encore en recharge peut combattre mais n'est pas payé. Nouveau champ de sauvegarde `faits` (clé → os.time).
@@ -663,6 +663,8 @@ diamant, orichalque et néantite passent au-dessus des marées. Le **rang** affi
 | Givrite | 40 | 67 | Rare |
 | Émeraude | 55 | 91 | Légendaire |
 | Rubis | 75 | 124 | Légendaire |
+| Saphir (grottes −1 200 m) | 75 | 124 | Légendaire |
+| Mithril (grottes −1 200 m) | 102 | 169 | Mythique |
 | Lunarite | 102 | 169 | Mythique |
 | Magmaïte | 138 | 230 | Divin |
 | Diamant | 190 | 315 | Divin |
@@ -938,10 +940,19 @@ ne domine jamais un gisement : il reste rare.
 | −200 m | Fer ~37 %, Or ~34 %, Cuivre ~29 % |
 | −350 m | Fer ~51 %, Or ~49 % |
 | −500 m | Or ~56 %, Fer ~44 % |
-| −700 m | Givrite ~34 %, Argent ~30 %, Obsidienne ~30 %, Émeraude ~6 % |
-| −900 m | Émeraude ~32 %, Rubis ~32 %, Lunarite ~31 %, Magmaïte ~5 % |
-| −1200 m | Diamant ~47 %, Orichalque ~45 %, Néantite ~8 % |
-| −1500 m et −1900 m | **Aucun pour l'instant** (nouvelle répartition à venir ; `minerais = {}`) |
+| −700 m | Givrite ~35 %, Argent ~32 %, Obsidienne ~32 % |
+| −900 m | Émeraude ~50 %, Rubis ~50 % |
+| −1200 m | Saphir ~52 %, Mithril ~48 % (seulement ici) |
+| −1500 m | Lunarite ~52 %, Magmaïte ~48 % |
+| −1900 m | Diamant ~47 %, Orichalque ~45 %, Néantite ~8 % |
+
+Répartition du 02/12 (couches 6 à 10). Les trésors, salles scellées et butins de boss peuvent donner d'autres minerais
+en bonus. **Saphir** (Épique, 80 pièces, 190 PV) et **Mithril** (Légendaire, 100 pièces, 210 PV) : au sac, vendables chez
+Gaspard, exposés dans la vitrine, et **forgeables chez Brom** (force 14,5 / 15,5) : épée et casque aux bases du rubis
+(124 / 75) et de la lunarite (169 / 102), plastron et jambières avec leurs modèles assortis (`CasqueSaphir`, `PlastronSaphir`,
+`JambieresSaphir`, `EpeeSaphir`, idem Mithril ; aperçus `previews/armes/sets_minerais/`). Saphir : plaques bleu nuit cerclées
+d'or, grand saphir taillé, prismes sur les épaules et couronne de prismes sur le casque. Mithril : métal argent bleuté, filets
+cyan lumineux, épaulières en plumes, casque ailé à crête lumineuse, épée en feuille.
 
 **Minerais découverts** : profil `mineraisDecouverts = {[id] = true}` (`src/server/Donnees.lua`, champ ajouté sans
 changer de version ; ancien profil → déduit du sac et des objets forgés). Mis à vrai par le serveur à chaque minerai
@@ -1112,7 +1123,7 @@ pose ses zones d'ambiance (musique de `SonsGrotte` par alias) et le dossier `Gui
 | −700 m | `GrotteGlace.lua` « Les Cavernes de glace éternelle » | Bivouac gelé (tente, feu, traîneau), **lac gelé** (sol de glace glissant, poissons pris dans la glace, fissures), **aurores** sous les voûtes hautes, cristaux de givre, congères, nains gelés, neige, **Cathédrale de givre** (salle du boss : piliers de glace, lustre, nains agenouillés), **salle scellée** au trésor derrière une porte de glace (3 leviers gelés). Idées d'événements : blizzard, glace qui craque, nain qui dégèle |
 | −900 m | `GrotteAbysses.lua` « La Cité engloutie » | Cloche de plongée, **Gouffre abyssal** (eau au fond, statue du dieu-poisson, méduses géantes), **cité engloutie** (colonnes, arches, escaliers, amphores), **récif** (coraux, anémones, algues, bénitiers), sources chaudes, plancton, **Sanctuaire du Léviathan** (squelette géant, perle sur l'autel). Idées : marée montante, courant, perle à rapporter |
 | −1200 m | `GrotteAstres.lua` « L'Observatoire des astres » | Seuil aux pierres levées (lunette, table des cartes), voûtes étoilées, **Puits des étoiles** (nébuleuse, **planétaire** qui tourne, étoiles tombées), **météore** tombé, constellations aux parois, cristaux du néant, **Autel des constellations** (salle du boss : anneau-portail, 12 obélisques). Idées : pluie d'étoiles, gravité faible, constellation à reformer |
-| −1500 m | `GrotteSoleil.lua` « La Mine du Soleil enfoui » | Mine de grès : cadres en bois, rails, wagonnets, sable, ruines d'un tombeau prises dans la roche, cristaux d'ambre et de lune, salle du boss au disque solaire fendu |
+| −1500 m | `GrotteSoleil.lua` « La Mine du Soleil enfoui » | Mine de grès : cadres en bois (au moins 30 studs entre deux, sans les étais génériques), rails, wagonnets, sable, ruines d'un tombeau prises dans la roche, cristaux d'ambre et de lune, salle du boss au disque solaire fendu |
 | −1900 m | `GrotteTempetes.lua` « La Faille des Tempêtes » | Mine d'ardoise : cadres en bois, câbles de cuivre, cristaux chargés reliés par la foudre, rails électrifiés et abris, salle du boss à la géode et aux pylônes |
 
 **Niveaux 9 et 10** : plan toujours **aléatoire** ; outils communs dans `GrotteMineKit.lua` (cadres, rails, camp, trésor).
@@ -1127,7 +1138,7 @@ Mécaniques et dangers côté serveur dans `src/server/MecaniquesMines.lua` (ré
   placée d'abord dans les salles du chemin principal, contre une paroi. Sans assez de roche pour une niche, le coffre est devant
   la paroi, caché par l'éboulement.
 
-- **Écran de chargement** (`src/client/ChargementGrotte.client.lua` + `src/client/ChargementGrotteThemes.lua`) : au départ, le serveur pose l'attribut joueur `GrotteDepart` (id du palier, effacé à la sortie de la grotte) ; l'écran reste tant que la grotte n'est pas prête chez le joueur (arrivée dans la boîte de la grotte, streaming et sol autour de l'arrivée, modèle stable, textures et particules préchargées, ambiance de `AmbianceGrotte` appliquée ; au moins 1,5 s, sans durée fixe, avec une sécurité de 60 s), contrôles coupés et personnage ancré. Un fond d'écran dessiné par palier (lac et champignons lumineux, galeries boisées et améthyste, engrenages et creuset, trône et rivière de lave, cœur de cristal enchaîné, aurores et lac gelé, cité engloutie et méduses, planétaire et nébuleuses, mine au disque solaire fendu, mine sous l'orage), avec parallaxe et particules ; nom, profondeur et astuce du palier ; la barre est une veine de roche qu'une pioche mine en rythme (éclats, étincelles, son).
+- **Écran de chargement** (`src/client/ChargementGrotte.client.lua` + `src/client/ChargementGrotteThemes.lua`) : au départ, le serveur pose l'attribut joueur `GrotteDepart` (id du palier, effacé à la sortie de la grotte) ; l'écran reste tant que la grotte n'est pas prête chez le joueur (arrivée dans la boîte de la grotte, streaming et sol autour de l'arrivée, modèle stable, textures et particules préchargées, ambiance de `AmbianceGrotte` appliquée ; au moins 1,5 s, sans durée fixe, avec une sécurité de 60 s), contrôles coupés et personnage ancré. Un fond d'écran dessiné par palier (lac et champignons lumineux, galeries boisées et améthyste, engrenages et creuset, trône et rivière de lave, cœur de cristal enchaîné, aurores et lac gelé, cité engloutie et méduses, planétaire et nébuleuses ; paliers 9 et 10, chacun avec sa propre scène aux couleurs de sa grotte : tombeau de grès avec deux pylônes à hiéroglyphes qui respirent, échafaudage des mineurs, soleil fendu à demi enfoui dans les dunes, rayons de lumière et poussière qui y danse, cascades de sable, braseros, jarres funéraires, trésor d'or, colonnes brisées, lampions sur cordes, barils de poudre, outils, scarabées qui trottent ; Faille des Tempêtes avec la crevasse pleine d'éclairs, rochers chargés qui flottent, stalactites de cristal, pont sur tréteaux à rail électrifié où une onde court et où passe une draisine chargée de cristaux, pylônes de cuivre avec panneaux « foudre » et câbles, gouttes qui tombent, abri de bois, dynamo dont la roue tourne, paratonnerre et son arc, flaques qui reflètent les éclairs), avec parallaxe et particules ; nom, profondeur et astuce du palier ; la barre est une veine de roche qu'une pioche mine en rythme (éclats, étincelles, son).
 - **Dangers** (`src/server/DangersGrotte.server.lua`) : on tombe dans un gouffre → ramené au bord (−15 PV) ;
   la lave (tag « Lave ») brûle (−10 PV / 0,4 s) ; les geysers (tag « Geyser ») jaillissent toutes les 6 à 9 s
   (fumée d'avertissement, puis −18 PV et projection).

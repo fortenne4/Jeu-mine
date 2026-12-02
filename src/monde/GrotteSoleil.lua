@@ -95,7 +95,8 @@ function GrotteSoleil.decorer(ctx, infos, outils)
 	end
 
 	-- ===== Galeries : cadres, rails, sable, ruines =====
-	K.cadres(26)
+	-- (un cadre tous les 30 studs au plus près ; les étais et vieux rails du décor générique sont coupés plus bas : mine = false)
+	K.cadres(30)
 	K.rails()
 	K.wagonnets(3)
 	local nRuines = 0
@@ -189,7 +190,7 @@ function GrotteSoleil.decorer(ctx, infos, outils)
 
 	-- ===== Décor générique, poussière, veines, éclairage, guide =====
 	T.decorGenerique({cristaux = false, bassins = false, torches = false, poussieres = false, boss = false, champignons = false, humide = false,
-		mine = true, racines = false, couleurs = {Roche = {P.roche, GRES}, Goutte = {P.sable, M.Verre, 0.4}, Lueur = {P.ambre, M.Neon}}})
+		mine = false, racines = false, couleurs = {Roche = {P.roche, GRES}, Goutte = {P.sable, M.Verre, 0.4}, Lueur = {P.ambre, M.Neon}}})
 	for _, s in T.salles do
 		T.particulesSalle(s, {Name = "Poussiere", Texture = GT.TEX_ETINCELLE, Color = ColorSequence.new(P.sable, P.ambre), LightEmission = 0.4,
 			Size = NumberSequence.new(0.12), Transparency = NumberSequence.new({T.kp(0, 1), T.kp(0.5, 0.35), T.kp(1, 1)}),

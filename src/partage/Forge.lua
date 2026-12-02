@@ -54,7 +54,7 @@ end
 -- Épée / Casque : seulement par leur échelle (2 du même minerai, ou lunarite + magmaïte) ; Plastron / Jambières : alliages libres.
 Forge.FORGEABLES_PROFONDS = {
 	Soufre = 2.5, Quartz = 4.5, Argent = 8, Obsidienne = 9, Givrite = 10, Emeraude = 12.5,
-	Rubis = 13.5, Lunarite = 16, Magmaite = 19, Diamant = 23, Orichalque = 26, Neantite = 29,
+	Rubis = 13.5, Saphir = 14.5, Mithril = 15.5, Lunarite = 16, Magmaite = 19, Diamant = 23, Orichalque = 26, Neantite = 29,
 } :: {[string]: number}
 Forge.ORDRE_FORGE = table.clone(Forge.ORDRE_MINERAIS)
 for _, id in Forge.ORDRE_SAC do
@@ -115,6 +115,8 @@ Forge.ECHELLES = {
 		{minerais = {"Givrite"}, modele = "CasqueGivrite", nom = "Casque de givrite", base = 40, cout = 150, rarete = "Rare"},
 		{minerais = {"Emeraude"}, modele = "CasqueEmeraude", nom = "Casque d'émeraude", base = 55, cout = 200, rarete = "Légendaire"},
 		{minerais = {"Rubis"}, modele = "CasqueRubis", nom = "Casque de rubis", base = 75, cout = 260, rarete = "Légendaire"},
+		{minerais = {"Saphir"}, modele = "CasqueSaphir", nom = "Casque de saphir", base = 75, cout = 260, rarete = "Légendaire"},
+		{minerais = {"Mithril"}, modele = "CasqueMithril", nom = "Casque de mithril", base = 102, cout = 330, rarete = "Mythique"},
 		{minerais = {"Lunarite"}, modele = "CasqueLunarite", nom = "Casque de lunarite", base = 102, cout = 330, rarete = "Mythique"},
 		{minerais = {"Magmaite"}, modele = "CasqueMagmaite", nom = "Casque de magmaïte", base = 138, cout = 420, rarete = "Divin"},
 		{minerais = {"Diamant"}, modele = "CasqueDiamant", nom = "Casque de diamant", base = 190, cout = 520, rarete = "Divin"},
@@ -144,6 +146,8 @@ Forge.ECHELLES = {
 		{minerais = {"Givrite"}, modele = "EpeeGivrite", nom = "Épée de givrite", base = 67, cout = 175, rarete = "Rare"},
 		{minerais = {"Emeraude"}, modele = "EpeeEmeraude", nom = "Épée d'émeraude", base = 91, cout = 230, rarete = "Légendaire"},
 		{minerais = {"Rubis"}, modele = "EpeeRubis", nom = "Épée de rubis", base = 124, cout = 300, rarete = "Légendaire"},
+		{minerais = {"Saphir"}, modele = "EpeeSaphir", nom = "Épée de saphir", base = 124, cout = 300, rarete = "Légendaire"},
+		{minerais = {"Mithril"}, modele = "EpeeMithril", nom = "Épée de mithril", base = 169, cout = 380, rarete = "Mythique"},
 		{minerais = {"Lunarite"}, modele = "EpeeLunarite", nom = "Épée de lunarite", base = 169, cout = 380, rarete = "Mythique"},
 		{minerais = {"Magmaite"}, modele = "EpeeMagmaite", nom = "Épée de magmaïte", base = 230, cout = 480, rarete = "Divin"},
 		{minerais = {"Diamant"}, modele = "EpeeDiamant", nom = "Épée de diamant", base = 315, cout = 600, rarete = "Divin"},

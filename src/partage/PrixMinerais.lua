@@ -8,13 +8,13 @@
 local PrixMinerais = {}
 
 -- Paliers de rareté (28/11) : plus un minerai est rare, plus il vaut cher. Fourchettes de prix :
--- Commun 4-5 · Peu commun 10-12 · Rare 25-35 · Épique 50-65 · Légendaire 100-120 · Mythique 180-220 · Divin 320.
+-- Commun 4-5 · Peu commun 10-12 · Rare 25-35 · Épique 50-80 · Légendaire 100-120 · Mythique 180-220 · Divin 320.
 PrixMinerais.RARETE = {
 	Charbon = "Commun", Soufre = "Commun",
 	Bronze = "Peu commun", Quartz = "Peu commun",
 	Fer = "Rare", Argent = "Rare", Obsidienne = "Rare",
-	Givrite = "Épique", Emeraude = "Épique", Rubis = "Épique",
-	Gold = "Légendaire", Lunarite = "Légendaire", Magmaite = "Légendaire",
+	Givrite = "Épique", Emeraude = "Épique", Rubis = "Épique", Saphir = "Épique",
+	Gold = "Légendaire", Mithril = "Légendaire", Lunarite = "Légendaire", Magmaite = "Légendaire",
 	Diamant = "Mythique", Orichalque = "Mythique",
 	Neantite = "Divin",
 } :: {[string]: string}
@@ -33,6 +33,8 @@ PrixMinerais.PRIX = {
 	Givrite = 50,
 	Emeraude = 60,
 	Rubis = 65,
+	Saphir = 80, -- grottes de −1 200 m seulement
+	Mithril = 100, -- grottes de −1 200 m seulement
 	Lunarite = 110,
 	Magmaite = 120,
 	Diamant = 180,

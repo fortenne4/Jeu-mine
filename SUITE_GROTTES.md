@@ -1,13 +1,13 @@
 # Grottes coop : niveaux 9 et 10
 
-**État au 01/12/2026 : les deux niveaux sont construits et décrits dans le README** (décor, dangers, mécaniques, mobs, boss,
+**État au 02/12/2026 : les deux niveaux sont construits et décrits dans le README** (décor, dangers, mécaniques, mobs, boss,
 menu, écrans de chargement). Testés en solo dans Studio, plus la génération de plans aléatoires à 1 et 4 joueurs.
-Supprimer ce fichier quand les minerais seront faits.
+**Minerais faits le 02/12** (répartition des couches 6 à 10 ci-dessous, Saphir et Mithril créés, forgeables, armures validées).
+Supprimer ce fichier quand les points restants seront réglés.
 
 ## Reste à faire
 
-1. **Minerais** : les niveaux 9 et 10 n'en ont **aucun** (`minerais = {}`), les niveaux 1 à 8 ne changent pas. Une **nouvelle
-   répartition sera donnée** : ne pas appliquer le tableau « Minerais » plus bas, ni créer le Saphir et le Mithril, avant.
+1. ~~Minerais~~ : fait (voir le tableau des minerais par profondeur dans le README).
 2. Butins : pièces seulement pour l'instant (boss 4000 / 6000, trésors 1500 / 2200). À revoir avec les minerais.
 3. Noms des mines proposés, faciles à changer (`Grottes.lua`, `ChargementGrotteThemes.lua`).
 4. À tester à plusieurs : vrai combat à 4 (équilibrage, vagues de la foreuse), téléphone et fluidité.

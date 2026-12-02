@@ -10,7 +10,7 @@ local M = Enum.Material
 local Propositions = {}
 
 Propositions.ORDRE = {
-	"Soufre", "Quartz", "Argent", "Obsidienne", "Givrite", "Emeraude", "Rubis",
+	"Soufre", "Quartz", "Argent", "Obsidienne", "Givrite", "Emeraude", "Rubis", "Saphir", "Mithril",
 	"Lunarite", "Magmaite", "Diamant", "Orichalque", "Neantite",
 }
 
@@ -18,7 +18,7 @@ Propositions.ORDRE = {
 Propositions.NOMS = {
 	Charbon = "Charbon", Bronze = "Cuivre", Fer = "Fer", Gold = "Or",
 	Soufre = "Soufre", Quartz = "Quartz", Argent = "Argent", Obsidienne = "Obsidienne",
-	Givrite = "Givrite", Emeraude = "Émeraude", Rubis = "Rubis",
+	Givrite = "Givrite", Emeraude = "Émeraude", Rubis = "Rubis", Saphir = "Saphir", Mithril = "Mithril",
 	Lunarite = "Lunarite", Magmaite = "Magmaïte", Diamant = "Diamant", Orichalque = "Orichalque", Neantite = "Néantite",
 }
 
@@ -58,6 +58,15 @@ Propositions.VISUEL = {
 		materiau = M.Basalt, reflet = 0.1, cristal = rgb(235, 30, 60), cristalMat = M.Glass,
 		cristaux = 7, amas = 3, veines = 3, veine = rgb(255, 90, 110),
 		speciaux = {geant = 1, etincelles = {n = 16, mode = "scintille"}}},
+	-- Saphir et Mithril (02/12) : seulement dans les grottes de −1 200 m (palier 8)
+	Saphir = {rarete = "Épique", taille = 1.15, couleur = rgb(30, 36, 64), couleur2 = rgb(20, 24, 46),
+		materiau = M.Slate, reflet = 0.1, cristal = rgb(40, 110, 255), cristalMat = M.Glass,
+		cristaux = 8, amas = 3, veines = 4, veine = rgb(120, 170, 255),
+		speciaux = {geant = 1, etincelles = {n = 18, mode = "scintille"}}},
+	Mithril = {rarete = "Légendaire", taille = 1.2, couleur = rgb(176, 190, 210), couleur2 = rgb(138, 152, 178),
+		materiau = M.Metal, reflet = 0.45, cristal = rgb(170, 222, 255), cristalMat = M.Neon,
+		cristaux = 6, amas = 3, veines = 8, veine = rgb(150, 232, 255),
+		speciaux = {geant = 1, eclats = 4, lueur = 1.4, etincelles = {n = 20, mode = "monte"}}},
 	Lunarite = {rarete = "Légendaire", taille = 1.2, couleur = rgb(225, 225, 235), couleur2 = rgb(195, 195, 212),
 		materiau = M.Marble, reflet = 0.2, cristal = rgb(190, 205, 255), cristalMat = M.Neon,
 		cristaux = 6, amas = 3, veines = 6, veine = rgb(235, 240, 255),

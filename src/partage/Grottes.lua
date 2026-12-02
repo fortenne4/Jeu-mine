@@ -203,12 +203,11 @@ Grottes.NIVEAUX = {
 	{
 		id = 6, nom = "Glacier éternel", profondeur = 700, difficulte = 6,
 		conseil = {pioche = 10, epee = 310, defense = 140},
-		-- Givrite, argent et obsidienne (≈ 34 / 30 / 30 %), un peu d'émeraude prise dans la glace (≈ 6 %)
+		-- Givrite, argent et obsidienne (répartition du 02/12 : couche 6)
 		minerais = {
 			{id = "Givrite", poids = 40, pv = 110},
-			{id = "Argent", poids = 25, pv = 95},
-			{id = "Obsidienne", poids = 25, pv = 120},
-			{id = "Emeraude", poids = 20, pv = 140, dominant = false},
+			{id = "Argent", poids = 30, pv = 95},
+			{id = "Obsidienne", poids = 30, pv = 120},
 		},
 		nombreMinerais = {11, 13},
 		-- Mutants, lames et brutes gelés, chauves-souris de givre + boss (Titan de givre)
@@ -230,12 +229,10 @@ Grottes.NIVEAUX = {
 	{
 		id = 7, nom = "Abysses engloutis", profondeur = 900, difficulte = 7,
 		conseil = {pioche = 12, epee = 420, defense = 190},
-		-- Émeraude, rubis et lunarite (≈ 32 / 32 / 31 %), magmaïte des sources chaudes (≈ 5 %)
+		-- Émeraude et rubis (couche 7)
 		minerais = {
-			{id = "Emeraude", poids = 35, pv = 150},
-			{id = "Rubis", poids = 35, pv = 160},
-			{id = "Lunarite", poids = 30, pv = 180},
-			{id = "Magmaite", poids = 20, pv = 200, dominant = false},
+			{id = "Emeraude", poids = 50, pv = 150},
+			{id = "Rubis", poids = 50, pv = 160},
 		},
 		nombreMinerais = {11, 13},
 		-- Crabes géants, noyés (spectres), rampants des récifs, mutants noyés + boss (Léviathan des abysses, BossProfondeurs)
@@ -258,11 +255,10 @@ Grottes.NIVEAUX = {
 	{
 		id = 8, nom = "Néant étoilé", profondeur = 1200, difficulte = 8,
 		conseil = {pioche = 12, epee = 560, defense = 250},
-		-- Diamant et orichalque (≈ 47 / 45 %), néantite très rare (≈ 8 %)
+		-- Saphir et mithril (couche 8) : on ne les trouve que dans ces grottes
 		minerais = {
-			{id = "Diamant", poids = 40, pv = 230},
-			{id = "Orichalque", poids = 35, pv = 250},
-			{id = "Neantite", poids = 25, pv = 290, dominant = false},
+			{id = "Saphir", poids = 55, pv = 190},
+			{id = "Mithril", poids = 45, pv = 210},
 		},
 		nombreMinerais = {11, 13},
 		-- Spectres astraux (volants), lames du néant, colosses stellaires, chauves-souris d'étoiles + boss (Gardien des astres, BossProfondeurs)
@@ -282,13 +278,17 @@ Grottes.NIVEAUX = {
 			recharge = 2.2, echelle = 1.1, rayon = 5, preparation = 0.8},
 		ambiance = {roche = Color3.fromRGB(34, 34, 60), lumiere = Color3.fromRGB(255, 210, 120), brouillard = Color3.fromRGB(6, 6, 18), materiau = "Asphalt"},
 	},
-	-- ===== Niveaux 9 et 10 : plans aléatoires, mobs et boss propres (blender/mobs). PAS ENCORE DE MINERAIS (liste vide) :
-	-- l'équipe doit d'abord décider de la nouvelle répartition. « echelle » reste à 1 (taille déjà dans les modèles). =====
+	-- ===== Niveaux 9 et 10 : plans aléatoires, mobs et boss propres (blender/mobs). « echelle » reste à 1 (taille déjà
+	-- dans les modèles). =====
 	{
 		id = 9, nom = "Mine du Soleil enfoui", profondeur = 1500, difficulte = 9, taille = 1.1,
 		conseil = {pioche = 12, epee = 680, defense = 310},
-		minerais = {},
-		nombreMinerais = {0, 0},
+		-- Lunarite et magmaïte (couche 9)
+		minerais = {
+			{id = "Lunarite", poids = 55, pv = 230},
+			{id = "Magmaite", poids = 45, pv = 250},
+		},
+		nombreMinerais = {12, 14},
 		mobs = {
 			{id = "MomieRoyale", poids = 3, pv = 6800, degats = 260, vitesse = 13, portee = 6, recharge = 1.2, echelle = 1},
 			{id = "ScarabeeSolaire", poids = 3, pv = 5400, degats = 230, vitesse = 15, portee = 6, recharge = 1.1, echelle = 1},
@@ -303,8 +303,13 @@ Grottes.NIVEAUX = {
 	{
 		id = 10, nom = "Faille des Tempêtes", profondeur = 1900, difficulte = 10, taille = 1.15,
 		conseil = {pioche = 12, epee = 800, defense = 380},
-		minerais = {},
-		nombreMinerais = {0, 0},
+		-- Diamant et orichalque, néantite très rare (couche 10)
+		minerais = {
+			{id = "Diamant", poids = 40, pv = 290},
+			{id = "Orichalque", poids = 35, pv = 310},
+			{id = "Neantite", poids = 25, pv = 350, dominant = false},
+		},
+		nombreMinerais = {12, 14},
 		mobs = {
 			{id = "ChevalierFoudroye", poids = 3, pv = 8800, degats = 300, vitesse = 14, portee = 7, recharge = 1.2, echelle = 1},
 			{id = "SpectreOrage", poids = 2, pv = 6400, degats = 280, vitesse = 14, portee = 6, recharge = 1.3, echelle = 1, vole = true},
@@ -434,7 +439,7 @@ end
 -- Nom des minerais pour le joueur (l'id « Bronze » s'affiche « Cuivre », « Gold » → « Or »)
 Grottes.NOMS_MINERAIS = {Charbon = "Charbon", Bronze = "Cuivre", Fer = "Fer", Gold = "Or",
 	Soufre = "Soufre", Quartz = "Quartz", Argent = "Argent", Obsidienne = "Obsidienne", Givrite = "Givrite", Emeraude = "Émeraude",
-	Rubis = "Rubis", Lunarite = "Lunarite", Magmaite = "Magmaïte", Diamant = "Diamant", Orichalque = "Orichalque", Neantite = "Néantite"} :: {[string]: string}
+	Rubis = "Rubis", Saphir = "Saphir", Mithril = "Mithril", Lunarite = "Lunarite", Magmaite = "Magmaïte", Diamant = "Diamant", Orichalque = "Orichalque", Neantite = "Néantite"} :: {[string]: string}
 
 -- Minerais déjà minés au moins une fois (n'importe où) : attribut joueur posé par le serveur (Donnees),
 -- ids séparés par des virgules, ex. "Charbon,Bronze". Le client n'en fait qu'un affichage (silhouettes).

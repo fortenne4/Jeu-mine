@@ -64,21 +64,25 @@ function Kit.nouveau(T, P)
 		end
 	end
 
-	-- cadres de soutènement le long des galeries ; surCadre(cf, g1, g2, h) ajoute un détail (câble…)
+	-- cadres de soutènement le long des galeries ; surCadre(cf, g1, g2, h) ajoute un détail (câble…).
+	-- Écart d'au moins « pas » entre deux cadres, même d'une galerie à l'autre (sinon ils s'entassent aux croisements).
 	function K.cadres(pas: number, surCadre: ((CFrame, number, number, number) -> ())?)
 		local n = 0
+		local poses: {Vector3} = {}
 		for _, g in T.galeries do
-			local dernier: Vector3? = nil
 			for i = 2, #g.pts - 1 do
 				local pt = g.pts[i]
-				local ok = (not dernier or (pt.p - dernier).Magnitude > pas) and (pt.p - T.depart.p).Magnitude > 24
+				local ok = (pt.p - T.depart.p).Magnitude > 24
+				for _, q in poses do
+					if ok and plat(pt.p - q).Magnitude < pas then ok = false end
+				end
 				for _, s in T.salles do
 					if ok and plat(pt.p - s.p).Magnitude < s.r * 0.95 then ok = false end
 				end
 				local sol = ok and T.solEn(pt.p)
 				local haut = sol and T.plafondEn(sol.Position + Y, 60)
 				if sol and haut then
-					dernier = pt.p
+					table.insert(poses, pt.p)
 					local y0 = sol.Position.Y
 					local h = math.clamp(haut.Position.Y - y0 - 0.6, 8, 11)
 					local t = unite(plat(pt.t), Vector3.zAxis)
