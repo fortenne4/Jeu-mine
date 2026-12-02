@@ -958,10 +958,11 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 				voulu = pos - AV * 4.2 + DR * 1.8 + HAUT * 2.1
 				vise, fov, net, rayonNet, loin, pres = cm + HAUT * 0.2, 46, cm, 6, 0.35, 0.5
 			elseif ts < T.tend then
-				plan = 5 -- gros plan visage derrière le minerai flou : émerveillement
+				plan = 5 -- émerveillement : joueur et minerai dans le décor
 				local u = lisse((ts - T.doute) / (T.tend - T.doute))
-				voulu = tp + AV * (2.7 - 0.4 * u) + DR * 0.8 - HAUT * 0.3
-				vise, fov, net, rayonNet, loin, pres = tp, 40, tp, 1.8, 0.6, 0.6
+				local cadre = tp:Lerp(cm, 0.35)
+				voulu = tp + AV * (6.5 - 0.4 * u) + DR * 2 + HAUT * 0.5
+				vise, fov, net, rayonNet, loin, pres = cadre, 50, cadre, 6, 0.3, 0.1
 			elseif ts < 7.5 then
 				plan = 6 -- de profil : il tend les bras
 				local u = lisse((ts - T.tend) / 0.7)
