@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
 local IK = require(script.Parent:WaitForChild("RigIK"))
+-- Traînée et particules propres à chaque pioche (02/12)
+local TraineesPioches = require(script.Parent:WaitForChild("TraineesPioches"))
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local remote = ReplicatedStorage:WaitForChild("CoupPioche") :: RemoteEvent
 local joueur = Players.LocalPlayer
@@ -60,6 +62,7 @@ type Etat = {
 	perso: Model, bras: IK.Bras?, gauche: IK.Bras?, outil: Instance?, actif: boolean, t: number, duree: number,
 	poids: number, poidsDepart: number, p0: Vector3, th0: number, pitch: number, yaw: number, pitch0: number, yaw0: number,
 	impP: Vector3, impTh: number, yawT: number, grip: CFrame, trail: Trail?, trailOn: boolean, variante: number,
+	vfx: TraineesPioches.Etat?, impactFait: boolean,
 }
 
 local etats: {[Model]: Etat} = {}
@@ -70,7 +73,7 @@ local function etatDe(perso: Model): Etat
 		e = {
 			perso = perso, bras = nil, gauche = nil, outil = nil, actif = false, t = 0, duree = DUREE_MIN,
 			poids = 0, poidsDepart = 0, p0 = GARDE_P, th0 = GARDE_TH, pitch = 0, yaw = 0, pitch0 = 0, yaw0 = 0,
-			impP = GARDE_P, impTh = GARDE_TH, yawT = 0, grip = CFrame.identity, trail = nil, trailOn = false,
+			impP = GARDE_P, impTh = GARDE_TH, yawT = 0, grip = CFrame.identity, trail = nil, trailOn = false, vfx = nil, impactFait = false,
 			variante = #VARIANTES,
 		}
 		etats[perso] = e
@@ -95,6 +98,7 @@ local function trainee(e: Etat, on: boolean)
 		if tr and tr.Parent then
 			tr.Enabled = on
 		end
+		TraineesPioches.activer(e.vfx, on)
 	end
 end
 
@@ -151,6 +155,12 @@ local function demarrer(e: Etat, outil: Instance)
 	end
 	local tr = outil:FindFirstChild("TraineePioche", true)
 	e.trail = if tr and tr:IsA("Trail") then tr else nil
+	-- traînée propre à la pioche : remplace la traînée simple du serveur
+	e.vfx = TraineesPioches.preparer(outil)
+	if e.vfx then
+		e.trail = nil
+	end
+	e.impactFait = false
 	e.grip = (outil :: Tool).Grip.Rotation
 	e.outil = outil
 	local S, L = b.epaule.c0Origine.Position, b.l1 + b.l2
@@ -247,6 +257,15 @@ local function avancer(e: Etat, dt: number)
 		return
 	end
 	trainee(e, t >= T_HAUT and t <= T_FIGE + 0.03)
+	if e.vfx then
+		if e.trailOn then
+			TraineesPioches.suivre(e.vfx, dt)
+		end
+		if not e.impactFait and t >= T_IMPACT then
+			e.impactFait = true
+			TraineesPioches.impact(e.vfx, e.perso)
+		end
+	end
 
 	local w = e.poidsDepart + (1 - e.poidsDepart) * lisse(t / 0.06)
 	local v = VARIANTES[e.variante] or VARIANTES[1]

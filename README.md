@@ -274,6 +274,16 @@ Les réglages faits dans l'Atelier sont enregistrés dans sa base. Pour les repo
 de relire l'Atelier : il met à jour `AurasPioches.lua`. Comme dans l'Atelier, chaque pièce est doublée de coques lumineuses
 (matériau ForceField : liseré, halo, langues). Bois et Pierre n'ont pas d'aura.
 
+### Traînées des pioches (02/12)
+
+À chaque coup, une petite traînée au bout du fer (0,12 à 0,2 s, 2 ou 3 couches : bande, cœur lumineux, fil fin) et
+une gerbe de particules tirées des détails du modèle : herbe, feuilles et fleurs (Bûcheron), éclats de silex et étincelles
+(Silex), écailles de vert-de-gris (Cuivre), limaille (Fer), éclats roses (Quartz), glace et flocons (Givre), gouttes de lave
+et braises (Volcan), plumes et paillettes d'or (Céleste), flammes et cendres (Démon), éclats violets et anneau rose (Néant),
+gemmes et étoiles (Légende). Les particules sont de petits blocs construits en jeu (aucun asset importé).
+Réglages : `STYLES` dans `src/client/TraineesPioches.lua`, mêmes chiffres que la maquette (pixels, 1 stud ≈ 36 px) ;
+appelé par `PiocheAnimation.client.lua` (début de la frappe, impact à 0,2 s). Remplace la traînée simple du serveur.
+
 Il faut acheter les pioches dans l'ordre. La pioche achetée remplace la précédente dans le sac (stats et couleurs).
 Test en Studio : chaque Play donne d'office **5 000 000 Pièces** (`ARGENT_TEST_STUDIO` dans `src/server/Donnees.lua`, 0 pour couper).
 Cette partie de test n'est pas sauvegardée : ni l'argent ni les achats ne touchent à la vraie sauvegarde.
