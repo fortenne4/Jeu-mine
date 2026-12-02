@@ -449,6 +449,18 @@ traverse les vieilles couches de plus en plus vite.
   autres, une dalle par couche (série de 6 coups qui montent) et les sons des minerais. Les réglages se changent dans
   `SonsMinage.lua` (id, volume, hauteur, délai) et s'écoutent aussitôt.
 
+### Sons du boss, de la forge et de la roche ; trempe au seau (02/12)
+
+- **Roche minée** : « Dirt Impacts 9 » (gravillons, volume 0,4) pour toutes les couches, en bruit de fond ; la hauteur
+  varie de ±8 % au hasard (`SonsMinage.hauteurRoche`) au lieu de monter pendant la série. Les sons des minerais ne changent pas.
+- **Annonce du boss** (`BossAnnonce.lua`) : cloche d'alarme « Church Bell Tolling 1 » à l'arrivée de la carte, coupée à 5 s.
+- **Forge** (`ForgeCinematique.client.lua`, `SONS_MARTEAU`) : un coup d'enclume par pièce (épée claire + « shing » final,
+  casque sourd, plastron grave doublé, jambières « Blacksmith Anvil Hammer Hits 1 »).
+- **Trempe de l'épée et du casque** : la pièce apparaît rouge sur l'enclume, plan au seau `Forge_SeauEau` où Brom la
+  plonge aux tenailles (bras gauche en IK, comme les armures) ; son et vapeur quand elle entre dans l'eau, puis retour
+  à la présentation. Sans seau trouvé, déroulé d'origine.
+- **Banc d'écoute** : cinq rangées de propositions (annonce boss, apparition boss, enclume, forge par pièce, roche).
+
 ### Refonte de l'économie (phase 2b)
 
 - **Usure** (`src/server/UsureOutils.lua`) : pioches (sauf celle du Bûcheron) et épées forgées s'usent : 6 000 coups de pioche

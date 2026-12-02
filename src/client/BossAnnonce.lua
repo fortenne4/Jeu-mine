@@ -545,6 +545,10 @@ function Annonce.init(ctx)
 	local traitEclair = creer("UIStroke", {Thickness = 40, Color = T.Or, Transparency = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = eclair})
 	local debutEntree = -math.huge -- pour l'éclat des halos et la révélation du nom
+	-- Church Bell Tolling 1 (Pro Sound Effects) : son de l'arrivée de l'annonce
+	local CLOCHE_VOLUME = 0.5
+	local cloche = creer("Sound", {Name = "AnnonceBossCloche", SoundId = "rbxassetid://9113804436", Volume = CLOCHE_VOLUME,
+		PlaybackSpeed = 0.9, Parent = game:GetService("SoundService")}) :: Sound
 	local function effetsEntree(complet: boolean)
 		debutEntree = os.clock()
 		-- la carte claque : flash blanc, petit zoom, onde de choc depuis l'emblème, étincelles
@@ -575,7 +579,20 @@ function Annonce.init(ctx)
 			local fondu = TweenService:Create(traitEclair, TweenInfo.new(0.9, Enum.EasingStyle.Quad), {Transparency = 1})
 			fondu.Completed:Once(function() eclair.Visible = false end)
 			fondu:Play()
-			Outils.jouer("grondement", 0.8, 0.45)
+			-- cloche d'alarme (« A1 » du banc d'écoute), raccourcie à 5 s : fondu sur la dernière demi-seconde
+			if cloche.IsPlaying then cloche:Stop() end
+			cloche.Volume = CLOCHE_VOLUME
+			cloche:Play()
+			local n = os.clock()
+			cloche:SetAttribute("Depart", n)
+			task.delay(4.5, function()
+				if cloche:GetAttribute("Depart") ~= n then return end
+				local f = TweenService:Create(cloche, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {Volume = 0})
+				f.Completed:Once(function()
+					if cloche:GetAttribute("Depart") == n then cloche:Stop() end
+				end)
+				f:Play()
+			end)
 		else
 			Outils.jouer("souffle", 1.1, 0.35)
 		end

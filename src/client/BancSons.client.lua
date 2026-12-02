@@ -224,6 +224,103 @@ for i, s in SEULS do
 		{{id, 0.7, 1}}, s[2] :: string, tostring(id))
 end
 
+-- ================= Propositions du 02/12 : boss, forge, minage (rangées derrière la rangée « en jeu ») =================
+-- Pro Sound Effects uniquement (bibliothèque offerte par Roblox : marche chez tous les collaborateurs).
+do
+	-- série de coups pour la forge (marteau régulier) et le minage (coups enchaînés, hauteur qui varie un peu)
+	local function repete(couches: {Couche}, n: number, ecart: number, hauteurs: {number}?): {Couche}
+		local r = {}
+		for k = 0, n - 1 do
+			local h = if hauteurs then hauteurs[k % #hauteurs + 1] else 1
+			for _, c in couches do
+				table.insert(r, {c[1], c[2], c[3] * h, (c[4] or 0) + k * ecart})
+			end
+		end
+		return r
+	end
+	local VARIE = {1, 0.94, 1.05, 0.97, 1.08, 0.92}
+
+	local GROUPES: {{titre: string, sous: string, dalles: {Dalle}}} = {
+		{titre = "ANNONCE DU BOSS (la carte arrive en haut de l'écran)", sous = "annonce boss", dalles = {
+			{nom = "A1. Cloche d'alarme", couleur = Color3.fromRGB(220, 180, 90), couches = {{9113804436, 0.5, 0.9}}},
+			{nom = "A2. Cor grave", couleur = Color3.fromRGB(200, 90, 60), couches = {{9125544480, 0.5, 1}}},
+			{nom = "A3. Boum lointain", couleur = Color3.fromRGB(110, 90, 140), couches = {{9125484367, 0.6, 1}}},
+			{nom = "A4. Coup tonal", couleur = Color3.fromRGB(90, 140, 200), couches = {{9120113574, 0.6, 1}}},
+			{nom = "A5. Cloche + boum", couleur = Color3.fromRGB(230, 150, 80),
+				couches = {{9113804573, 0.45, 0.95}, {9125484743, 0.45, 1, 0.02}}},
+			{nom = "A6. Cor + coup tonal", couleur = Color3.fromRGB(190, 70, 70),
+				couches = {{9125544481, 0.45, 1}, {9120113588, 0.5, 1, 0.05}}},
+			{nom = "A7. Éclat magique", couleur = Color3.fromRGB(170, 110, 230), couches = {{9116384799, 0.5, 0.9}}},
+		}},
+		{titre = "APPARITION DU BOSS (entrée dans l'arène)", sous = "apparition boss", dalles = {
+			{nom = "B1. Explosion + rugissement", couleur = Color3.fromRGB(220, 90, 40),
+				couches = {{9117876774, 0.5, 0.9}, {9113987603, 0.6, 0.85, 0.3}}},
+			{nom = "B2. Boum + éboulement", couleur = Color3.fromRGB(140, 120, 100),
+				couches = {{9125484700, 0.7, 1}, {9125869797, 0.6, 0.9, 0.1}, {9125885005, 0.4, 1, 0.3}}},
+			{nom = "B3. Souffle + impact", couleur = Color3.fromRGB(90, 120, 170),
+				couches = {{9120734333, 0.7, 0.9}, {9125484367, 0.5, 1, 0.05}}},
+			{nom = "B4. Rugissement géant", couleur = Color3.fromRGB(150, 60, 50), couches = {{9113980319, 0.7, 0.8}}},
+			{nom = "B5. Cor puis explosion", couleur = Color3.fromRGB(200, 70, 50),
+				couches = {{9125544480, 0.5, 0.9}, {9117876720, 0.5, 0.9, 0.6}}},
+			{nom = "B6. Sol qui tremble + cri", couleur = Color3.fromRGB(120, 100, 80),
+				couches = {{9114664564, 0.7, 0.7}, {9119050286, 0.6, 0.9, 0.05}, {9113980680, 0.5, 0.85, 0.4}}},
+		}},
+		{titre = "FORGE : COUPS D'ENCLUME SEULS (même famille)", sous = "enclume", dalles = {
+			{nom = "F1. Enclume claire", couleur = Color3.fromRGB(200, 200, 215), couches = {{9113133597, 0.55, 1}}},
+			{nom = "F2. Enclume sourde", couleur = Color3.fromRGB(150, 150, 165), couches = {{9125362690, 0.55, 1}}},
+			{nom = "F3. Marteau forgeron 1", couleur = Color3.fromRGB(180, 140, 100), couches = {{9113445305, 0.55, 1}}},
+			{nom = "F4. Marteau forgeron 13", couleur = Color3.fromRGB(170, 130, 90), couches = {{9113447191, 0.55, 1}}},
+			{nom = "F5. Marteau forgeron 16", couleur = Color3.fromRGB(160, 120, 80), couches = {{9113447467, 0.55, 1}}},
+			{nom = "F6. Enclume dehors", couleur = Color3.fromRGB(140, 150, 170), couches = {{9113131247, 0.55, 1}}},
+			{nom = "F7. Tintement qui rebondit", couleur = Color3.fromRGB(210, 210, 230), couches = {{9113132724, 0.5, 1}}},
+			{nom = "F8. Enclume qui sonne", couleur = Color3.fromRGB(230, 220, 200), couches = {{9125361455, 0.55, 1}}},
+		}},
+		{titre = "FORGE : SÉRIES PAR PIÈCE (3 coups + finition)", sous = "forge", dalles = {
+			{nom = "Épée", couleur = Color3.fromRGB(200, 210, 230),
+				couches = (function()
+					local r = repete({{9113133597, 0.5, 1.05}}, 3, 0.45, {1, 1.04, 1.08})
+					table.insert(r, {9119076604, 0.4, 1, 1.45}) -- « shing » de la lame finie
+					return r
+				end)()},
+			{nom = "Casque", couleur = Color3.fromRGB(170, 170, 185),
+				couches = repete({{9125362690, 0.55, 0.95}}, 3, 0.45, {1, 0.97, 1.02})},
+			{nom = "Plastron", couleur = Color3.fromRGB(150, 120, 90),
+				couches = repete({{9113447191, 0.55, 0.85}, {9113131247, 0.25, 0.8, 0.02}}, 3, 0.5, {1, 0.96, 1})},
+			{nom = "Jambières", couleur = Color3.fromRGB(140, 110, 85),
+				couches = repete({{9113445305, 0.55, 0.92}}, 3, 0.45, {1, 1.03, 0.97})},
+			{nom = "Trempe (eau)", couleur = Color3.fromRGB(110, 170, 210),
+				couches = {{9114542880, 0.5, 1}, {9113040409, 0.3, 1.1, 0.05}}},
+			{nom = "Coup + trempe", couleur = Color3.fromRGB(150, 180, 200),
+				couches = {{9125361455, 0.55, 1}, {9114542880, 0.45, 1, 0.5}}},
+		}},
+		{titre = "MINAGE DE LA ROCHE (série de 6 coups, discret)", sous = "minage roche", dalles = {
+			{nom = "M1. Gravillons", couleur = Color3.fromRGB(150, 140, 125),
+				couches = repete({{9114105633, 0.3, 1.3}}, 6, 0.35, VARIE)},
+			{nom = "M2. Roche sourde", couleur = Color3.fromRGB(120, 115, 110),
+				couches = repete({{9118616114, 0.35, 1.2}}, 6, 0.35, VARIE)},
+			{nom = "M3. Pioche dans la terre", couleur = Color3.fromRGB(130, 100, 75),
+				couches = repete({{9114084060, 0.3, 1.2}}, 6, 0.35, VARIE)},
+			{nom = "M4. Pioche qui tinte", couleur = Color3.fromRGB(160, 160, 170),
+				couches = repete({{9114084736, 0.25, 1.1}}, 6, 0.35, VARIE)},
+			{nom = "M5. Caillou sec", couleur = Color3.fromRGB(170, 165, 155),
+				couches = repete({{9118612665, 0.25, 1.4}}, 6, 0.35, VARIE)},
+			{nom = "M6. Schiste", couleur = Color3.fromRGB(100, 100, 110),
+				couches = repete({{9119041915, 0.3, 1.3}}, 6, 0.35, VARIE)},
+			{nom = "M7. Sourd + cailloux", couleur = Color3.fromRGB(135, 125, 115),
+				couches = repete({{9118616398, 0.3, 1.2}, {9117371791, 0.12, 1.4, 0.02}}, 6, 0.35, VARIE)},
+			{nom = "M8. Terre tapée", couleur = Color3.fromRGB(140, 110, 80),
+				couches = repete({{9118597103, 0.3, 1.3}}, 6, 0.35, VARIE)},
+		}},
+	}
+	for g, groupe in GROUPES do
+		local z = -36 - (g - 1) * 14
+		panneau(ORIGINE + Vector3.new(#groupe.dalles * 4.75 - 4.75, 4, z - 6), math.max(40, #groupe.dalles * 9.5), groupe.titre)
+		for i, d in groupe.dalles do
+			dalle(ORIGINE + Vector3.new((i - 1) * 9.5, 0, z), 8, d.couleur, d.couches, d.nom, groupe.sous)
+		end
+	end
+end
+
 -- Marcher sur une dalle : on joue son son une fois, puis il faut en sortir pour la rejouer
 RunService.Heartbeat:Connect(function()
 	local perso = joueur.Character

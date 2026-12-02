@@ -394,9 +394,9 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			-- nœuds de minerai restent et se cassent comme dans la mine publique)
 			local bloc, resiste, impossible, nombre = MinePrivee.creuser(joueur, racine, cible, origine)
 			if bloc then
-				-- son propre à la couche, qui monte pendant la série (Partage › SonsMinage)
+				-- son de roche discret, hauteur un peu au hasard (Partage › SonsMinage) ; le grondement suit la série
 				local hauteur = SonsMinage.hauteurSerie(serie)
-				melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.couche(bloc:GetAttribute("Palier")), hauteur))
+				melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.couche(bloc:GetAttribute("Palier")), SonsMinage.hauteurRoche()))
 				-- Surpuissance : un coup qui emporte beaucoup de roche gronde et secoue (effet fabriqué chez les clients)
 				if (nombre or 0) >= 8 then
 					melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.GRONDEMENT, hauteur, math.min(1.4, 0.6 + nombre / 30)))

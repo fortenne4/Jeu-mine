@@ -26,16 +26,20 @@ local CLOCHETTES = 9119448154 -- Sparkle Bell Tree Wind Chimes 2
 local DING = 9126073026 -- Synth Sparkle Bell Tone Ding
 local PIECE = 1169755927 -- Coin Collect (Everyedit, libre d'utilisation)
 
--- Bloc de roche cassé, par couche (index de CouchesMine.LISTE)
+-- Bloc de roche cassé, par couche (index de CouchesMine.LISTE).
+-- Choix du 02/12 : « M1 Gravillons » du banc d'écoute pour toutes les couches, bruit de fond discret façon jeu de
+-- blocs ; la hauteur varie un peu à chaque coup (hauteurRoche) au lieu de monter pendant la série.
+local GRAVILLONS = 9114105633 -- Dirt Impacts 9
+local ROCHE = {{GRAVILLONS, 0.4, 1.3}} -- volume 0,3 → 0,4 (+ un tiers, retour du 02/12)
 SonsMinage.COUCHES = {
-	{nom = "Terre battue", couches = {{POP_2, 0.5, 1.0}, {TERRE, 0.16, 1.15}}},
-	{nom = "Grès", couches = {{POP_2, 0.5, 0.92}, {CAILLOUX, 0.18, 1.1, 0.03}}},
-	{nom = "Roche grise", couches = {{POP_1, 0.5, 0.9}, {TAS, 0.14, 1.25, 0.02}}},
-	{nom = "Basalte", couches = {{POP_1, 0.52, 0.76}, {TERRE, 0.2, 0.8}}},
-	{nom = "Glacier", couches = {{POP_2, 0.45, 1.15}, {VERRE, 0.14, 1.3, 0.03}}},
-	{nom = "Cristaux", couches = {{POP_2, 0.45, 1.25}, {CARILLON, 0.1, 1.4, 0.04}}},
-	{nom = "Magma", couches = {{POP_1, 0.5, 0.66}, {CAILLOUX, 0.16, 0.7, 0.02}}},
-	{nom = "Néant", couches = {{POP_2, 0.45, 0.6}, {FEE, 0.12, 0.8, 0.05}}},
+	{nom = "Terre battue", couches = ROCHE},
+	{nom = "Grès", couches = ROCHE},
+	{nom = "Roche grise", couches = ROCHE},
+	{nom = "Basalte", couches = ROCHE},
+	{nom = "Glacier", couches = ROCHE},
+	{nom = "Cristaux", couches = ROCHE},
+	{nom = "Magma", couches = ROCHE},
+	{nom = "Néant", couches = ROCHE},
 } :: {{nom: string, couches: {Couche}}}
 
 -- Coup sur un minerai (avant qu'il casse) : « tink » doux pour les métaux, goutte sourde pour les autres
@@ -65,6 +69,11 @@ end
 function SonsMinage.hauteurSerie(serie: number): number
 	local montee = math.min(SonsMinage.MONTEE_MAX, math.max(0, serie - 1) * SonsMinage.MONTEE_SERIE)
 	return (1 + montee) * (1 + (math.random() * 2 - 1) * SonsMinage.VARIATION)
+end
+
+-- Hauteur d'un coup sur la roche : petite variation au hasard (± 8 %), sans montée, pour rester en fond
+function SonsMinage.hauteurRoche(): number
+	return 0.92 + math.random() * 0.16
 end
 
 function SonsMinage.couche(index: any): {Couche}
