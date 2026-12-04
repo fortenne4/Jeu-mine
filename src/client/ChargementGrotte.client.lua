@@ -739,3 +739,38 @@ joueur.CharacterRemoving:Connect(function()
 		task.spawn(cacher, true)
 	end
 end)
+
+-- ================= Sortie : voile pendant le retour du hall et du village =================
+-- En sortant d'une grotte, le hall et le village (≈ 26 000 objets) reviennent d'un coup par le streaming : 2 à 3 s
+-- d'images à 100-280 ms (mesuré dans Studio le 04/12/2026). Le serveur pose l'attribut joueur « SortieGrotte »
+-- pendant la sortie (Grottes.server.lua › sortir) ; un voile noir couvre le rechargement et se lève dès que le flux
+-- d'objets reçus se calme (au plus SORTIE_MAX s).
+local SORTIE_MAX = 6
+local SORTIE_CALME = 150 -- objets reçus par quart de seconde sous lequel le flux est calme
+local sortieEnCours = false
+joueur:GetAttributeChangedSignal("SortieGrotte"):Connect(function()
+	if not joueur:GetAttribute("SortieGrotte") or sortieEnCours or etat.actif then return end
+	sortieEnCours = true
+	local recus = 0
+	local flux = workspace.DescendantAdded:Connect(function()
+		recus += 1
+	end)
+	local debut = os.clock()
+	gui.Enabled = true
+	tween(voile, 0.25, {BackgroundTransparency = 0})
+	local calme = 0
+	while os.clock() - debut < SORTIE_MAX do
+		recus = 0
+		task.wait(0.25)
+		-- attendre la fin de la sortie (attribut effacé), puis deux quarts de seconde calmes
+		if not joueur:GetAttribute("SortieGrotte") then
+			calme = if recus < SORTIE_CALME then calme + 1 else 0
+			if calme >= 2 then break end
+		end
+	end
+	flux:Disconnect()
+	tween(voile, 0.6, {BackgroundTransparency = 1}, Enum.EasingStyle.Sine)
+	task.wait(0.6)
+	if not etat.visible and not etat.actif then gui.Enabled = false end
+	sortieEnCours = false
+end)

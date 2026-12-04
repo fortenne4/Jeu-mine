@@ -430,6 +430,8 @@ end
 local function sortir(joueur: Player, exp)
 	exp.enSortie[joueur] = true
 	Cercle.activer(exp.grotte.sortie)
+	-- voile noir chez le joueur (ChargementGrotte.client.lua) : le hall et le village reviennent d'un coup par le streaming
+	joueur:SetAttribute("SortieGrotte", true)
 	task.wait(0.35)
 	local perso, racine = vivant(joueur)
 	if perso and dedans(exp.grotte.centreSortie, racine.Position, Cercle.RAYON)
@@ -441,6 +443,7 @@ local function sortir(joueur: Player, exp)
 		end
 		quitterExpedition(joueur)
 	end
+	joueur:SetAttribute("SortieGrotte", nil)
 	exp.enSortie[joueur] = nil
 	derniers[joueur] = os.clock()
 end

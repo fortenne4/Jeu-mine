@@ -1233,6 +1233,7 @@ Mécaniques et dangers côté serveur dans `src/server/MecaniquesMines.lua` (ré
   la paroi, caché par l'éboulement.
 
 - **Écran de chargement** (`src/client/ChargementGrotte.client.lua` + `src/client/ChargementGrotteThemes.lua`) : au départ, le serveur pose l'attribut joueur `GrotteDepart` (id du palier, effacé à la sortie de la grotte) ; l'écran reste tant que la grotte n'est pas prête chez le joueur (arrivée dans la boîte de la grotte, streaming et sol autour de l'arrivée, modèle stable, textures et particules préchargées, ambiance de `AmbianceGrotte` appliquée ; au moins 1,5 s, sans durée fixe, avec une sécurité de 60 s), contrôles coupés et personnage ancré. Un fond d'écran dessiné par palier (lac et champignons lumineux, galeries boisées et améthyste, engrenages et creuset, trône et rivière de lave, cœur de cristal enchaîné, aurores et lac gelé, cité engloutie et méduses, planétaire et nébuleuses ; paliers 9 et 10, chacun avec sa propre scène aux couleurs de sa grotte : tombeau de grès avec deux pylônes à hiéroglyphes qui respirent, échafaudage des mineurs, soleil fendu à demi enfoui dans les dunes, rayons de lumière et poussière qui y danse, cascades de sable, braseros, jarres funéraires, trésor d'or, colonnes brisées, lampions sur cordes, barils de poudre, outils, scarabées qui trottent ; Faille des Tempêtes avec la crevasse pleine d'éclairs, rochers chargés qui flottent, stalactites de cristal, pont sur tréteaux à rail électrifié où une onde court et où passe une draisine chargée de cristaux, pylônes de cuivre avec panneaux « foudre » et câbles, gouttes qui tombent, abri de bois, dynamo dont la roue tourne, paratonnerre et son arc, flaques qui reflètent les éclairs), avec parallaxe et particules ; nom, profondeur et astuce du palier ; la barre est une veine de roche qu'une pioche mine en rythme (éclats, étincelles, son).
+- **Voile de sortie** (`src/client/ChargementGrotte.client.lua`) : en sortant par le cercle « Sortie », le serveur pose l'attribut joueur `SortieGrotte` le temps de la sortie (`Grottes.server.lua` › `sortir`). Un voile noir couvre le retour du hall et du village par le streaming (≈ 26 000 objets en 2 à 3 s, images de 100 à 280 ms) et se lève dès que le flux d'objets reçus se calme (moins de 150 par quart de seconde, au plus 6 s).
 - **Dangers** (`src/server/DangersGrotte.server.lua`) : on tombe dans un gouffre → ramené au bord (−15 PV) ;
   la lave (tag « Lave ») brûle (−10 PV / 0,4 s) ; les geysers (tag « Geyser ») jaillissent toutes les 6 à 9 s
   (fumée d'avertissement, puis −18 PV et projection).
@@ -1583,6 +1584,9 @@ mesurable : couper les ombres des 5 lumières à ombre du hall (cristal, 2 brase
 retirer l'ombre des 367 pièces enfouies hors de leur portée, couper les écrans d'interface un à un. La pioche voxel
 (≈ 400 blocs, déjà fusionnés par `exporte_blocs.py`) existe deux fois par joueur (en main + dans le dos, cachée) : piste
 si beaucoup de joueurs sont réunis.
+Grottes (mesuré le 04/12, paliers 1 à 10, 5 s à l'arrêt puis 20 s de marche) : 60 FPS partout, 5 à 8 ms CPU et
+4,5 à 6,5 ms GPU, pire image ≤ 30 ms en marchant. Les seuls gros à-coups venaient de la sortie (rechargement du hall et du
+village) : couverts par le voile de sortie.
 
 Mesuré dans Studio au point d'apparition : lumières à ombres 93 → 9, particules 11 030 → 3 984 par seconde (cascades
 10 391 → 3 467), pièces à ombre 18 900 → 11 041.
