@@ -113,40 +113,128 @@ local function nomCourt(outil: Tool): string
 	return outil.Name
 end
 
--- Aperçu 3D : copie des pièces visibles de l'outil (sans l'aura), cadrée de biais
+-- Boîte (min, max) des coins de pièces, dans le repère donné
+local function boite(pieces: {BasePart}, repere: CFrame): (Vector3, Vector3)
+	local mn, mx = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in pieces do
+		local cf = repere:ToObjectSpace(p.CFrame)
+		local d = p.Size / 2
+		for _, s in {Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1, 1), Vector3.new(1, -1, -1),
+			Vector3.new(-1, 1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, -1, -1)} do
+			local c = cf * (d * s)
+			mn, mx = mn:Min(c), mx:Max(c)
+		end
+	end
+	return mn, mx
+end
+
+-- Pose « de face » d'un outil, dans le repère de sa poignée : la plus grande longueur (manche, lame)
+-- monte en biais, la face la plus large (plat de la lame, profil de la pioche) regarde la caméra (+Z)
+-- et le côté qui dépasse le plus (le pic de la pioche) part à gauche.
+local AXES = {Vector3.xAxis, Vector3.yAxis, Vector3.zAxis}
+local function poseDeFace(mn: Vector3, mx: Vector3, inclinaison: number): CFrame
+	local taille = mx - mn
+	local ordreAxes = {1, 2, 3}
+	table.sort(ordreAxes, function(a, b)
+		local la, lb = taille:Dot(AXES[a]), taille:Dot(AXES[b])
+		if math.abs(la - lb) < 1e-3 then
+			return a == 2 -- à égalité, Y (axe du manche / de la lame) passe devant
+		end
+		return la > lb
+	end)
+	local function sens(i: number, parDefaut: number): Vector3
+		local a = AXES[i]
+		local haut, bas = mx:Dot(a), -mn:Dot(a)
+		if math.abs(haut - bas) < 0.05 * (haut + bas) then
+			return a * parDefaut
+		end
+		return if haut > bas then a else -a
+	end
+	local u = sens(ordreAxes[1], 1) -- vers la pointe de la lame / la tête de la pioche
+	local s = sens(ordreAxes[2], -1) -- vers le pic (à gauche à l'écran)
+	local versCamera = u:Cross(s)
+	-- u → +Y, s → -X, u × s → +Z
+	local inverse = CFrame.fromMatrix(Vector3.zero, -s, u, versCamera)
+	return CFrame.Angles(0, 0, math.rad(-inclinaison)) * inverse:Inverse()
+end
+
+-- Aperçu 3D : copie des pièces visibles de l'outil (sans l'aura), de face, inclinée et cadrée au plus près
 local function remplirApercu(vue: ViewportFrame, outil: Tool)
 	vue:ClearAllChildren()
 	local modele = Instance.new("Model")
 	local handle = outil:FindFirstChild("Handle") :: BasePart?
 	local repere = handle and handle.CFrame or CFrame.identity
+	local pieces: {BasePart} = {}
 	for _, p in outil:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 1 and not p:GetAttribute("Coque")
 			and not p:FindFirstAncestor("Aura") and p.Name ~= "Aura" then
-			local c = p:Clone()
-			c:ClearAllChildren()
-			c.Anchored = true
-			c.CFrame = repere:ToObjectSpace(p.CFrame)
-			c.Parent = modele
+			table.insert(pieces, p)
 		end
 	end
-	if #modele:GetChildren() == 0 then
+	if #pieces == 0 then
 		modele:Destroy()
 		local icone = creer("TextLabel", {Text = "⛏", TextScaled = true, BackgroundTransparency = 1, TextColor3 = T.Laiton,
 			Size = UDim2.fromScale(1, 1), Parent = vue})
 		icone.Name = "Icone"
 		return
 	end
-	modele.WorldPivot = CFrame.identity
-	modele:PivotTo(CFrame.Angles(0, 0, math.rad(-35)) * CFrame.Angles(0, math.rad(90), 0))
-	local cf, taille = modele:GetBoundingBox()
+	local mn, mx = boite(pieces, repere)
+	local pose = poseDeFace(mn, mx, if outil:GetAttribute("Epee") then 40 else 35)
+	local placees: {BasePart} = {}
+	for _, p in pieces do
+		local c = p:Clone()
+		c:ClearAllChildren()
+		c.Anchored = true
+		c.CFrame = pose * repere:ToObjectSpace(p.CFrame)
+		c.Parent = modele
+		table.insert(placees, c)
+	end
+	-- Cadrage : la boîte vue de face (largeur, hauteur) doit tenir dans le champ de la caméra
+	local bMn, bMx = boite(placees, CFrame.identity)
+	local centre, taille = (bMn + bMx) / 2, bMx - bMn
 	modele.Parent = vue
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30
-	local rayon = taille.Magnitude / 2
-	local distance = rayon / math.tan(math.rad(camera.FieldOfView / 2)) * 1.02
-	camera.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0, 0, distance), cf.Position)
+	local ratio = if vue.AbsoluteSize.Y > 0 then vue.AbsoluteSize.X / vue.AbsoluteSize.Y else 1
+	local tanV = math.tan(math.rad(camera.FieldOfView / 2))
+	local marge = 1.08
+	local distance = math.max(taille.Y / 2 / tanV, taille.X / 2 / (tanV * ratio)) * marge + taille.Z / 2
+	camera.CFrame = CFrame.lookAt(centre + Vector3.new(0, 0, distance), centre)
 	camera.Parent = vue
 	vue.CurrentCamera = camera
+end
+
+-- Refait l'aperçu quand les pièces de l'outil finissent d'arriver (gros modèles en blocs) ou changent
+local suiviOutils: {[ViewportFrame]: {RBXScriptConnection}} = {}
+local function suivreApercu(vue: ViewportFrame, outil: Tool?)
+	for _, c in suiviOutils[vue] or {} do
+		c:Disconnect()
+	end
+	suiviOutils[vue] = nil
+	if not outil then
+		vue:ClearAllChildren()
+		return
+	end
+	local prevu = false
+	local function refaire()
+		if prevu then return end
+		prevu = true
+		task.delay(0.2, function()
+			prevu = false
+			if outil.Parent then
+				remplirApercu(vue, outil)
+			end
+		end)
+	end
+	suiviOutils[vue] = {
+		outil.DescendantAdded:Connect(function(d)
+			if d:IsA("BasePart") then refaire() end
+		end),
+		outil.DescendantRemoving:Connect(function(d)
+			if d:IsA("BasePart") then refaire() end
+		end),
+	}
+	task.defer(remplirApercu, vue, outil) -- après que les pièces de l'outil sont arrivées
 end
 
 local function humanoide(): Humanoid?
@@ -195,10 +283,8 @@ local function majSlots()
 			s.outil = o
 			if o then
 				s.nom.Text = nomCourt(o)
-				task.defer(remplirApercu, s.vue, o) -- après que les pièces de l'outil sont arrivées
-			else
-				s.vue:ClearAllChildren()
 			end
+			suivreApercu(s.vue, o)
 		end
 		local actif = o ~= nil and o == enMain
 		local couleur = o and o:GetAttribute("Lueur")
