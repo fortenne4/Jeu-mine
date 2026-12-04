@@ -498,6 +498,21 @@ traverse les vieilles couches de plus en plus vite.
   Autumn Vale Records, enchaînées dans un ordre mélangé (volume 0,22, fondus). Coupée dans les grottes (leurs nappes) et l'arène
   du boss (sa musique).
 
+### Écran Paramètres : VFX et musique (04/12)
+
+Bouton roue dentée sur le bord droit de l'écran (coin haut droit, sous la barre Roblox). Il ouvre un panneau en
+bois et or :
+- **VFX** (interrupteur OUI / NON) : coupés, les particules, traînées et rayons du monde deviennent invisibles chez ce joueur
+  (Transparency 1, valeur d'origine rendue quand on les rallume). Les lumières et l'interface ne changent pas.
+- **Musique** (curseur 0-100 %, bouton muet) : toutes les musiques (sons de SoundService dont le nom commence par
+  « Musique » : ambiance, boss, grottes) passent par le SoundGroup « Musique ». Une nouvelle musique doit donc garder ce préfixe.
+
+| Fichier | Rôle |
+|---|---|
+| `src/client/ParametresEcran.client.lua` | Bouton et panneau. |
+| `src/client/Reglages.lua` | Applique les réglages (SoundGroup « Musique », effets coupés) ; `Reglages.vfx()`, `Reglages.musique()`, `Reglages.changer()`. |
+| `src/server/Parametres.server.lua` | Sauvegarde dans le profil (`faits.ParamVFX`, `faits.ParamMusique` : pas de changement de format), attributs du joueur au chargement. |
+
 ### Refonte de l'économie (phase 2b)
 
 - **Usure** (`src/server/UsureOutils.lua`) : pioches (sauf celle du Bûcheron) et épées forgées s'usent : 6 000 coups de pioche
