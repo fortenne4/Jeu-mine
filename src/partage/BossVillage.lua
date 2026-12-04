@@ -18,7 +18,7 @@ BossVillage.ANNONCE = 60            -- s avant le boss : bandeau + puce en haut 
 -- sont posés, CHARGEMENT s après le départ (au plus ATTENTE_ARRIVEE s d'attente). Intro : boss invulnérable et
 -- immobile, joueurs gelés.
 BossVillage.FONDU = 0.6
-BossVillage.CHOIX_MORT = 12         -- s pour choisir « Regarder le combat » à la mort (sinon : retour au lobby)
+BossVillage.CHOIX_MORT = 25         -- s pour choisir « Regarder le combat » à la mort (sinon : retour au lobby)
 BossVillage.DELAI_DEPART = 0.8
 BossVillage.CHARGEMENT = 5          -- fondu + écran de chargement, du départ au début de l'intro
 BossVillage.CHARGEMENT_FIN = 0.5    -- dont la fin de jauge (« Arène prête ! ») une fois l'intro reçue

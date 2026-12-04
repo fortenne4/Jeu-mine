@@ -32,8 +32,8 @@ Guide.SCENES = {
 		"Viens me parler à mon atelier : je répare ta pioche. Pour l'épée, vois Brom.",
 	}},
 	carnet = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
-		"Ton carnet de saison vient de monter d'un niveau ! Tout ce que tu fais le remplit : miner, combattre, forger, pêcher.",
-		"Ouvre-le avec le bouton Carnet et récupère tes récompenses avant la fin de la saison.",
+		"Ton Passe de combat du Mineur vient de monter d'un niveau ! Tout ce que tu fais le remplit : miner, combattre, forger, pêcher.",
+		"Ouvre-le avec le bouton Passe du Mineur et récupère tes récompenses avant la fin de la saison.",
 	}},
 	grotte = {pnj = "Forge", nom = "Brom", role = "Maître forgeron", repliques = {
 		"Les grottes regorgent de trésors… et de monstres qui n'aiment pas les visiteurs.",

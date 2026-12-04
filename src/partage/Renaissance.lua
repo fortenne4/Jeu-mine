@@ -12,7 +12,7 @@ Renaissance.MAX = 10 -- au-delà, plus de renaissance possible (+100 % au maximu
 
 Renaissance.PERDU = {"Toutes tes pièces", "Tes pioches (retour à la pioche en bois)", "Les minerais du sac",
 	"Les agrandissements du sac", "Les améliorations de tes pioches"}
-Renaissance.GARDE = {"Ton équipement forgé et tes épées", "Tes quêtes et ton rang de la Guilde", "Ton carnet de saison",
+Renaissance.GARDE = {"Ton équipement forgé et tes épées", "Tes quêtes et ton rang de la Guilde", "Ton Passe du Mineur",
 	"Ton carnet de pêche et tes fragments", "Ton record de l'arène"}
 
 function Renaissance.bonus(n: number): number

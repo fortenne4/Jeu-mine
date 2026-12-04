@@ -1,7 +1,7 @@
 -- Musique et cris des boss du village · SCRIPT CLIENT
 -- Dans l'arène (attribut joueur « DansArene ») : une musique d'action propre à chaque boss (fondu à l'entrée et à la
 -- sortie), un peu plus rapide et plus forte à chaque phase. Quand le boss perd des PV (attribut PV du dossier
--- ReplicatedStorage › BossVillage), il pousse un cri de douleur propre à son espèce (pas plus d'un toutes les 0,3 s).
+-- ReplicatedStorage › BossVillage), il pousse un cri de douleur propre à son espèce (au plus un toutes les 3,5 à 6 s, volume réduit).
 -- Sons : bibliothèque sous licence de Roblox (APM pour les musiques, Pro Sound Effects pour les cris).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,9 +13,9 @@ local Config = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("B
 local joueur = Players.LocalPlayer
 
 local MUSIQUES = {
-	TitanCristal = {id = "rbxassetid://9048541013", volume = 0.45}, -- « Battleground » (orchestre + percussions)
-	ReineAraignee = {id = "rbxassetid://9045719040", volume = 0.5}, -- « Impending Doom » (tension sombre)
-	SeigneurBraise = {id = "rbxassetid://9045721164", volume = 0.45}, -- « Belly Of The Beast » (percussions de guerre)
+	TitanCristal = {id = "rbxassetid://9048541013", volume = 0.27}, -- « Battleground » (orchestre + percussions)
+	ReineAraignee = {id = "rbxassetid://9045719040", volume = 0.3}, -- « Impending Doom » (tension sombre)
+	SeigneurBraise = {id = "rbxassetid://9045721164", volume = 0.27}, -- « Belly Of The Beast » (percussions de guerre)
 }
 
 -- Cris de douleur : {id, volume, vitesse de lecture}
@@ -39,8 +39,11 @@ local CRIS = {
 }
 
 local VITESSE_PHASE = {1, 1.04, 1.08}
-local VOLUME_PHASE = {1, 1.12, 1.25}
-local ECART_CRIS = 0.3
+local VOLUME_PHASE = {1, 1.08, 1.15}
+local ECART_CRIS = 3.5 -- s minimum entre deux cris (04/12 : avant 0,3 s, le boss grognait à chaque coup)
+local ECART_CRIS_HASARD = 2.5 -- + jusqu'à 2,5 s au hasard
+local VOLUME_CRIS = 0.55 -- cris plus discrets pendant le combat
+local prochainEcart = ECART_CRIS
 local FONDU = TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 
 local function son(nom: string, id: string, boucle: boolean): Sound
@@ -132,7 +135,7 @@ local function crier(id: string, force: number)
 	dernierIndex = k
 	local e = liste[k]
 	local s: Sound = e[1]
-	s.Volume = e[2] * force
+	s.Volume = e[2] * force * VOLUME_CRIS
 	s.PlaybackSpeed = e[3] * (0.92 + math.random() * 0.16)
 	s.TimePosition = 0
 	s:Play()
@@ -148,8 +151,9 @@ dossier:GetAttributeChangedSignal("PV"):Connect(function()
 	dernierPV = pv
 	if not avant or pv >= avant or not enCours then return end
 	local maintenant = os.clock()
-	if maintenant - dernierCri < ECART_CRIS then return end
+	if maintenant - dernierCri < prochainEcart then return end
 	dernierCri = maintenant
+	prochainEcart = ECART_CRIS + math.random() * ECART_CRIS_HASARD
 	-- gros coup (≥ 2 % des PV) : cri plus fort
 	local pvMax = dossier:GetAttribute("PVMax")
 	local part = if type(pvMax) == "number" and pvMax > 0 then (avant - pv) / pvMax else 0

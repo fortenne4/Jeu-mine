@@ -202,6 +202,63 @@ local function toucherCible(cible: Humanoid, modele: Model, degats: number): boo
 	return true
 end
 
+-- ================= Visée approximative des minerais (04/12) =================
+-- Le point visé n'a pas besoin de tomber pile sur le rocher : un minerai à TOLERANCE_VISEE studs du rayon
+-- tête → point visé (bord du rocher compris) est frappé. D'abord le rayon exact, puis le plus proche du rayon.
+local TOLERANCE_VISEE = 2.5
+
+local function coeurDe(partie: BasePart): BasePart?
+	if CollectionService:HasTag(partie, CONFIG.TAG_MINERAI) then return partie end
+	local m = partie.Parent
+	local coeur = m and m:IsA("Model") and m.PrimaryPart
+	if coeur and CollectionService:HasTag(coeur, CONFIG.TAG_MINERAI) then return coeur end
+	return nil
+end
+
+-- minerai qu'un joueur a le droit de frapper : mine publique, ou membre de la mine / grotte privée
+local function frappable(coeur: BasePart, joueur: Player?): boolean
+	if not coeur:GetAttribute("Proprietaire") then return true end
+	return joueur ~= nil and Grottes.estMembre(coeur, joueur.UserId)
+end
+
+local function mineraiVise(perso: Model, joueur: Player?, origine: Vector3, cible: Vector3): BasePart?
+	local trajet = cible - origine
+	if trajet.Magnitude < 0.1 then return nil end
+	local dir, longueur = trajet.Unit, trajet.Magnitude
+	-- 1. rayon exact
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = {perso}
+	local hit = workspace:Raycast(origine, dir * (longueur + 0.6), rp)
+	local exact = hit and hit.Instance:IsA("BasePart") and coeurDe(hit.Instance)
+	if exact and frappable(exact, joueur) then return exact end
+	-- 2. le minerai le plus proche du rayon, à la tolérance près
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Exclude
+	op.FilterDescendantsInstances = {perso}
+	local parties = workspace:GetPartBoundsInRadius(origine + dir * (longueur / 2), longueur / 2 + TOLERANCE_VISEE + 4, op)
+	local vus: {[BasePart]: boolean} = {}
+	local meilleur, score = nil, TOLERANCE_VISEE
+	for _, partie in parties do
+		local coeur = coeurDe(partie)
+		if coeur and not vus[coeur] then
+			vus[coeur] = true
+			if frappable(coeur, joueur) and (coeur:GetAttribute("PV") or 1) > 0 then
+				local modele = coeur.Parent
+				local etendue = if modele and modele:IsA("Model") then modele:GetExtentsSize() else coeur.Size
+				local rayon = math.max(etendue.X, etendue.Y, etendue.Z) / 2
+				local c = coeur.Position
+				local t = math.clamp((c - origine):Dot(dir), 0, longueur + 1)
+				local ecart = (c - (origine + dir * t)).Magnitude - rayon
+				if ecart < score and (c - origine).Magnitude - rayon <= VISEE_PORTEE + 1 then
+					meilleur, score = coeur, ecart
+				end
+			end
+		end
+	end
+	return meilleur
+end
+
 -- ================= L'outil =================
 
 local function creerPioche(def: Pioches.Pioche): Tool
@@ -348,29 +405,13 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			end
 		end
 
-		-- Mine privée : un nœud ne se frappe que s'il est touché par le rayon serveur tête → point visé
-		-- (≤ VISEE_PORTEE, comme le creusage) ; roche visée = on creuse. Mine publique : inchangée.
-		local noeudVise = nil
-		if cible and origine then
-			local rp = RaycastParams.new()
-			rp.FilterType = Enum.RaycastFilterType.Exclude
-			rp.FilterDescendantsInstances = {perso}
-			local trajet = cible - origine
-			local hit = if trajet.Magnitude > 0.1 then workspace:Raycast(origine, trajet.Unit * (trajet.Magnitude + 0.6), rp) else nil
-			local touche = hit and hit.Instance
-			if touche and not CollectionService:HasTag(touche, CONFIG.TAG_MINERAI) then
-				-- pièce d'un rocher (facette…) : on remonte à son cœur
-				local m = touche.Parent
-				local coeur = m and m:IsA("Model") and m.PrimaryPart
-				if coeur and CollectionService:HasTag(coeur, CONFIG.TAG_MINERAI) then touche = coeur end
-			end
-			if touche and CollectionService:HasTag(touche, CONFIG.TAG_MINERAI) and touche:GetAttribute("Proprietaire") then
-				noeudVise = touche
-			end
-		end
+		-- Mine privée : un nœud ne se frappe que par la visée (≤ VISEE_PORTEE, comme le creusage) ; roche visée = on creuse.
+		-- Visée approximative (mineraiVise) : un minerai près du viseur est frappé, même si on tape un peu à côté.
+		-- Mine publique : le minerai visé passe avant le plus proche de la zone.
+		local noeudVise = if cible and origine then mineraiVise(perso, joueur, origine, cible) else nil
 		if minerai and minerai:GetAttribute("Proprietaire") then minerai = nil end -- nœud privé : jamais via la zone
-		if noeudVise and joueur and Grottes.estMembre(noeudVise, joueur.UserId) then
-			minerai = noeudVise -- seul le propriétaire de la mine (ou son invité dans une grotte) peut le casser
+		if noeudVise then
+			minerai = noeudVise -- nœud privé : seul le propriétaire de la mine (ou son invité dans une grotte), vu par frappable
 		end
 
 		local aTouche = minerai ~= nil

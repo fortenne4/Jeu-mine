@@ -2,8 +2,10 @@
 -- Serveur : Quotidien.server.lua (« Quotidien », « QuotidienReclamer ») et Boosts.lua (attributs « BoostVente », « BoostVenteFin »).
 -- * fenêtre « Récompense du jour » à la connexion quand une récompense attend : calendrier de 7 jours (déjà pris,
 --   aujourd'hui en or, à venir), bouton « Récupérer », célébration ;
--- * bouton « Cadeau du jour » dans le rail du HUD tant qu'elle n'est pas prise ;
--- * pastille « VENTE ×2 · 9:41 » pendant un boost.
+-- * bouton « Cadeau du jour » toujours dans le rail du HUD (04/12) : « PRÊT ! » + pastille rouge quand il attend,
+--   sinon compte à rebours jusqu'au prochain ; la fenêtre s'ouvre à tout moment pour voir les jours à venir
+--   (carte « DEMAIN » en or, bouton « PROCHAIN DANS 5:12:03 ») ;
+-- * les boosts actifs (« VENTE ×2 ») s'affichent en bas à droite : BonusActifs.client.lua.
 -- Habillage (01/12) repris de la boutique Robux (StyleBoutique / StyleGloire) : cadre ornementé et ombre portée,
 -- bannière dorée, ruban de section, cartes à vitrine (socle lumineux, icône dessinée IconesCarnet), jour actuel
 -- qui pulse sous des rayons, sceau « pris », bouton lingot qui brille, pluie de pièces. Visuel seulement.
@@ -14,7 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain")) -- cadre nain commun (libère aussi la souris)
-local RailHUD = require(script.Parent:WaitForChild("RailHUD")) -- bouton « Cadeau du jour » et pastille de boost
+local RailHUD = require(script.Parent:WaitForChild("RailHUD")) -- bouton « Cadeau du jour »
 local IconesCarnet = require(script.Parent:WaitForChild("IconesCarnet"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
@@ -229,29 +231,40 @@ local railCadeau = RailHUD.bouton({nom = "Cadeau", ordre = 3, icone = "🎁", te
 	sousTitre = "Prends-le avant minuit"})
 railCadeau.visible(false)
 local cadeau = railCadeau.bouton
-local puce = RailHUD.puce({nom = "Boost", ordre = 5, couleur = Color3.fromRGB(140, 220, 255)})
+
+-- secondes avant le prochain cadeau : la série change de jour à 0 h UTC (Quotidien.server, os.time() // 86400)
+local function resteAvantDemain(): number
+	return 86400 - os.time() % 86400
+end
+local function chrono(r: number): string
+	return string.format("%d:%02d:%02d", r // 3600, (r // 60) % 60, r % 60)
+end
 
 -- ================= État =================
 local etat: any = nil
 local function majFenetre()
 	if not etat then return end
+	local reste = resteAvantDemain()
 	sousTitre.Text = if etat.disponible then string.format("Jour %d sur 7 : reviens chaque jour, la récompense grandit !", etat.jour)
-		else "Déjà pris aujourd'hui. Reviens demain pour le jour suivant !"
+		else string.format("Déjà pris aujourd'hui. Jour %d dans %d h %02d min !", etat.jour % 7 + 1, reste // 3600, (reste // 60) % 60)
+	local demain = if etat.disponible then 0 else etat.jour % 7 + 1
 	for jour, c in cases do
 		local r = etat.recompenses[jour]
 		c.montant.Text = if r then "+" .. UI.milliers(r.pieces) else ""
 		c.bonus.Text = if r and r.boost > 0 then string.format("VENTE ×2 · %d MIN", r.boost // 60) else (if r then "pièces" else "")
 		c.bonus.TextColor3 = if r and r.boost > 0 then Color3.fromRGB(220, 180, 255) else StyleGloire.SOUS_TITRE
+		-- série de 7 terminée aujourd'hui : demain on repart au jour 1, les 7 cartes restent « prises »
 		local pris = jour < etat.jour or (jour == etat.jour and not etat.disponible)
 		local actuel = jour == etat.jour and etat.disponible
+		local estDemain = jour == demain and not pris
 		c.voileSombre.Visible = pris
 		c.sceau.Visible = pris
 		c.roue.Visible = actuel
-		c.lisOr.Enabled = actuel or (jour == 7 and not pris)
+		c.lisOr.Enabled = actuel or estDemain or (jour == 7 and not pris)
 		c.lisCouleur.Enabled = not c.lisOr.Enabled
 		c.lisCouleur.Color = if pris then VERT_PRIS else c.accent
-		c.etiquette.BackgroundColor3 = if actuel then VERT elseif pris then VERT_PRIS:Lerp(NOIR, 0.3) else c.accent
-		c.texteEtiquette.Text = if actuel then "AUJOURD'HUI" elseif pris then "PRIS" else "JOUR " .. jour
+		c.etiquette.BackgroundColor3 = if actuel then VERT elseif estDemain then StyleGloire.OR_MOYEN elseif pris then VERT_PRIS:Lerp(NOIR, 0.3) else c.accent
+		c.texteEtiquette.Text = if actuel then "AUJOURD'HUI" elseif estDemain then "DEMAIN" elseif pris then "PRIS" else "JOUR " .. jour
 		if actuel and F.estOuverte() then
 			c.pulse:Play()
 		else
@@ -261,10 +274,12 @@ local function majFenetre()
 	end
 	bouton.Active = etat.disponible
 	bouton.BackgroundColor3 = if etat.disponible then VERT else T.Inactif
-	texteBouton.Text = if etat.disponible then "RÉCUPÉRER" else "REVIENS DEMAIN"
+	texteBouton.Text = if etat.disponible then "RÉCUPÉRER" else "PROCHAIN DANS " .. chrono(reste)
 	refletBouton.Visible = etat.disponible
 	anneau.Visible = etat.disponible
-	railCadeau.visible(etat.disponible and not voile.Visible)
+	railCadeau.definir(if etat.disponible then "CADEAU DU JOUR · PRÊT !" else "CADEAU DU JOUR · DANS " .. chrono(reste))
+	railCadeau.pastille(if etat.disponible then 1 else 0)
+	railCadeau.visible(not voile.Visible)
 end
 
 local function ouvrir()
@@ -333,18 +348,24 @@ task.spawn(function()
 	end
 end)
 
--- pastille de boost : compte à rebours
+-- compte à rebours du prochain cadeau (rail et fenêtre) ; à minuit UTC le cadeau suivant devient disponible
+-- (le serveur revérifie tout au moment de « Récupérer »)
 task.spawn(function()
+	local jourVu = os.time() // 86400
 	while true do
-		local fin = joueur:GetAttribute("BoostVenteFin")
-		local mult = joueur:GetAttribute("BoostVente")
-		if type(fin) == "number" and type(mult) == "number" then
-			local reste = math.max(0, fin - os.time())
-			puce.definir(string.format("VENTE ×%d · %d:%02d", mult, reste // 60, reste % 60))
-			puce.visible(reste > 0)
-		else
-			puce.visible(false)
-		end
 		task.wait(1)
+		if etat then
+			local j = os.time() // 86400
+			if j ~= jourVu then
+				jourVu = j
+				if not etat.disponible then
+					etat.jour = etat.jour % 7 + 1
+					etat.disponible = true
+				end
+			end
+			if not etat.disponible or not F.estOuverte() then
+				majFenetre()
+			end
+		end
 	end
 end)

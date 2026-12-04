@@ -298,6 +298,12 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
 - **Éclat parfait** : un minerai cassé d'une seule série (commencée sur le minerai intact, sans viser ailleurs)
   donne **+1 minerai** dans le sac. Seulement pour les minerais qui demandent au moins 3 coups.
 - Une jauge « Cadence » et la « Solidité » du minerai s'affichent au-dessus de la barre d'objets pendant la série.
+- **Visée (04/12)** : on mine là où vise le curseur. Caméra verrouillée : le centre de l'écran (on lève la caméra
+  pour viser haut). Caméra libre : toujours le centre, le rond du viseur ne suit pas la souris (`ViseurPioche.client`).
+  **Visée approximative** : un minerai à 2,5 studs du rayon visé est frappé, même si on tape un peu à côté
+  (`mineraiVise`, `TOLERANCE_VISEE` dans `PiocheBraise.server.lua`), dans la mine publique, la mine privée et les grottes.
+  **Plafond** dans la mine privée : viser vers le haut ne creuse qu'une rangée au-dessus du trou normal
+  (`PLAFOND_VISEE` dans `src/monde/MinePrivee.lua`) : on ne remonte pas en creusant.
 
 Réglages dans `CONFIG` de `src/server/PiocheBraise.server.lua` (`ACCEL_PAR_COUP`, `ACCEL_MAX`, `PAUSE_SERIE`,
 `BONUS_ECLAT`, `COUPS_MIN_ECLAT`). Affichage : `src/client/ComboMinage.client.lua`.
@@ -519,10 +525,19 @@ traverse les vieilles couches de plus en plus vite.
   jour 1), fenêtre à la connexion avec calendrier, bouton « Cadeau du jour » tant qu'elle n'est pas prise. Montant = 8 / 12 / 16 /
   20 / 25 / 30 / 45 min de gains du palier de la meilleure pioche possédée (utile du début à la fin) ; jours 3 et 7 : vente ×2
   pendant 10 / 30 min. Données : `profil.quotidien`.
+  Depuis le 04/12 : le bouton « Cadeau du jour » reste toujours dans le rail (« PRÊT ! » + pastille rouge, sinon le compte
+  à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
+  bouton « PROCHAIN DANS 5:12:03 »).
 - **Boosts** (`Boosts.lua`) : boosts temporaires sauvegardés (`profil.boosts`, le temps continue hors ligne) ; « vente » ×2 chez
-  Gaspard (`Marchand.server.lua`). Pastille « VENTE ×2 · 9:41 » à l'écran. Servira aussi aux produits Robux.
+  Gaspard (`Marchand.server.lua`). Servira aussi aux produits Robux.
+  Affichage (04/12, `BonusActifs.client.lua`) : en bas à droite, un médaillon par bonus actif (logo dessiné « vente ×2 »,
+  halo qui respire, compte à rebours blanc cerné de noir) ; plusieurs bonus s'empilent de bas en haut. Nouveau bonus : une
+  ligne dans `BONUS`.
 
-### Refonte de l'économie (phase 3b : carnet saisonnier)
+### Refonte de l'économie (phase 3b : carnet saisonnier, « Passe de combat du Mineur »)
+
+Depuis le 04/12, le carnet s'appelle **Passe de combat du Mineur** pour les joueurs (bouton « PASSE DU MINEUR · NIV n »,
+fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les noms internes (`Carnet`, `CarnetNiveau`…) ne changent pas.
 
 - **Saisons de 28 jours** (`Partage/CarnetSaison.lua`) : la saison 1 « Les Veines d'Ambre » a commencé le lundi 23 novembre 2026
   à 0 h UTC, les suivantes s'enchaînent seules (5 noms qui tournent). Nouvelle saison = carnet remis à zéro, et les récompenses
@@ -1103,6 +1118,15 @@ gisements ni à l'arrivée) :
   un ordre tiré au hasard (`OrdreRunes`, lu de gauche à droite). Il faut activer les 3 **pierres runiques** de la
   grotte dans cet ordre ; une erreur éteint tout. Réussi : la porte s'enfonce dans le sol et ouvre une **salle
   secrète** (2 Fer, 1 Or, une géode, un fragment de carte en plus des 5 cachettes).
+  Le couloir vers la salle fait 9 studs de large et 9 de haut, avec un sol plat, et la porte 8 × 9,5 (04/12) :
+  l'ancien passage de 5 studs laissait une fente où le joueur ne passait pas. Seules les grottes générées après ce
+  changement en profitent.
+- **Barre des coéquipiers** (`src/client/BarreEquipe.client.lua`, toutes les grottes, 04/12) : à 2, 3 ou 4, une
+  petite barre juste au-dessus de la plaque « Pioche 87 % » montre chaque coéquipier : son nom en petit et une
+  flèche qui pointe vers lui (selon la caméra). Couleur selon la distance rapportée à la taille de la grotte
+  (12 / 25 / 42 % de sa largeur, avec un minimum de 30 / 60 / 110 studs) : blanc tout près, puis jaune, orange,
+  rouge. Coéquipier hors de la grotte (mort, au village) : point gris. Le médaillon de combo remonte d'autant
+  (attribut client `BarreEquipe`) pour ne rien chevaucher.
 - **Cristaux de lueur** : un amas de cristal minable au pied d'une veine par salle (8 max ; nœud « Minerai » de type
   `Lueur`, cassé par `PiocheBraise` comme les minerais de la grotte) : +4 pièces et 12 % de chance d'un fragment.
 - **Musique et sons** (`src/client/SonsGrotte.client.lua`) : nappe de grotte en continu et musique en fondu selon
@@ -1434,7 +1458,7 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
 - **Régénération des joueurs** (`src/server/Vie.server.lua`, remplace celle de Roblox) : 0,5 % des PV max/s en combat, 2,5 %/s après 5 s sans dégât (~40 s pour tout remonter).
 - **Mort** : un seul écran « **VOUS ÊTES MORT** » (l'ancien écran K.O. est retiré ; `src/client/BossSpectateur.lua`)
   avec deux grands choix : **REGARDER LE COMBAT** (R, croix haut / Y à la manette) ou **RETOURNER AU LOBBY** (X, croix
-  bas / B), clic ou appui tactile. Sans choix au bout de 12 s (`CHOIX_MORT`), retour au lobby : réapparition au
+  bas / B), clic ou appui tactile. Sans choix au bout de 25 s (`CHOIX_MORT`, 12 s avant le 04/12), retour au lobby : réapparition au
   village, et le cercle renvoie dans l'arène (chargement court, sans intro) tant qu'il y a moins de 20 joueurs dedans.
   Si le dernier combattant meurt, pas de choix : seulement la bannière ÉCHEC.
 - **Galerie des spectateurs** (`src/monde/GalerieSpectateurs.lua`, construite en code autour de chaque arène) : un
@@ -1455,7 +1479,7 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
   (avatar, nom, barre, pièces), ta ligne surlignée, bouton « Retour au village » (retour anticipé) + retour auto.
   Tous morts ou 5 minutes écoulées → bannière **ÉCHEC**, même écran, le boss disparaît.
   Retour : fondu au noir, téléportation au village, fondu retour.
-- **Musique et cris** (`src/client/MusiqueBoss.client.lua`) : une musique d'action par boss dans l'arène (Titan : « Battleground », Reine : « Impending Doom », Seigneur : « Belly Of The Beast », bibliothèque APM sous licence Roblox), plus rapide et plus forte à chaque phase ; cris de douleur propres à chaque boss quand on le frappe (grognements de géant + roche, crissements d'araignée, rugissements rauques ; Pro Sound Effects).
+- **Musique et cris** (`src/client/MusiqueBoss.client.lua`) : une musique d'action par boss dans l'arène (Titan : « Battleground », Reine : « Impending Doom », Seigneur : « Belly Of The Beast », bibliothèque APM sous licence Roblox), plus rapide et plus forte à chaque phase ; cris de douleur propres à chaque boss quand on le frappe (grognements de géant + roche, crissements d'araignée, rugissements rauques ; Pro Sound Effects). Depuis le 04/12 : musique plus basse et cris plus discrets, au plus un toutes les 3,5 à 6 s (avant, un à chaque coup).
 - **Sons de l'interface** : uniquement des sons intégrés de Roblox déjà utilisés dans le jeu (`rbxasset://sounds/…`).
 
 | Fichier | Rôle |

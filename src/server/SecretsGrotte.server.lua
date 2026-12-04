@@ -114,7 +114,7 @@ local function ouvrirPorte(grotte: Model)
 	if battant then
 		local ferme = battant:GetAttribute("Ferme")
 		local cf = if typeof(ferme) == "CFrame" then ferme else battant.CFrame
-		local t = TweenService:Create(battant, TweenInfo.new(2.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {CFrame = cf * CFrame.new(0, -8.6, 0)})
+		local t = TweenService:Create(battant, TweenInfo.new(2.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {CFrame = cf * CFrame.new(0, -(battant.Size.Y + 0.6), 0)})
 		t.Completed:Once(function()
 			battant.CanCollide = false
 			battant.Transparency = 1

@@ -60,6 +60,15 @@ local echelle = creer("UIScale", {Scale = TAILLE, Parent = groupe})
 local calque = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -BAS),
 	Size = UDim2.fromOffset(LARGEUR, HAUTEUR), BackgroundTransparency = 1, ZIndex = 20, Parent = gui})
 creer("UIScale", {Scale = TAILLE, Parent = calque})
+-- barre des coéquipiers en grotte (BarreEquipe.client) : le médaillon remonte de sa hauteur pour ne pas la couvrir
+local function placerAuDessusEquipe()
+	local h = joueur:GetAttribute("BarreEquipe")
+	local bas = BAS + (if type(h) == "number" then h else 0)
+	groupe.Position = UDim2.new(0.5, 0, 1, -bas)
+	calque.Position = UDim2.new(0.5, 0, 1, -bas)
+end
+joueur:GetAttributeChangedSignal("BarreEquipe"):Connect(placerAuDessusEquipe)
+placerAuDessusEquipe()
 
 local function auCentre(dx: number?, dy: number?): UDim2
 	return UDim2.fromOffset(CENTRE.X + (dx or 0), CENTRE.Y + (dy or 0))

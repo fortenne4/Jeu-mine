@@ -406,6 +406,7 @@ end
 -- dure (retirée seulement si dur), ≥ 2 = case bloquée. Renvoie le premier bloc retiré ; trace reçoit
 -- bloquee (couche la plus dure qui bloque), mur (bloc bloqué visible) et resiste (bloc dur visible).
 local MAX_PAR_COUP = 40
+local PLAFOND_VISEE = 1 -- rangées au-dessus du trou normal (pieds → pieds + 2) qu'on peut creuser en visant haut
 local SURPUISSANCE = {profondeur = CouchesMine.profondeurCoup, tranches = CouchesMine.tranchesCoup}
 local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur: boolean, trace)
 	local demi = taille / 2
@@ -569,6 +570,9 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 			else
 				local nom, sens = axe(dir)
 				local j0 = if hj >= jp - 1 and hj <= jp + 3 then jp else hj - 1
+				-- plafond (04/12) : viser vers le haut creuse au plus 1 rangée au-dessus du trou normal (pieds + 3),
+				-- on ne monte pas en creusant ; le but reste de descendre
+				j0 = math.min(j0, jp + PLAFOND_VISEE)
 				devant(nom, sens, if nom == "X" then hi else hk, j0, hi, hk)
 			end
 		end

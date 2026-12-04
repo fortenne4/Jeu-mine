@@ -95,7 +95,7 @@ local function accorder(joueur: Player, def: Offres.Produit): string?
 	elseif def.genre == "carnet" then
 		Carnet.activerPremium(joueur)
 		Carnet.envoyer(joueur)
-		return "Voie dorée du carnet débloquée pour cette saison !"
+		return "Voie dorée du Passe du Mineur débloquée pour cette saison !"
 	elseif def.genre == "butin" then
 		local b = enAttente[joueur]
 		enAttente[joueur] = nil

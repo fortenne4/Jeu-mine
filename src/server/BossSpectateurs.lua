@@ -171,7 +171,7 @@ function Spectateurs.maj(c)
 	local maintenant = os.clock()
 	-- choix « Regarder » : on attend la réapparition (au village) pour poser le joueur sur la galerie
 	for j, t in s.attente do
-		if not j.Parent or c.fini or c.joueurs[j] or maintenant - t > 25 then
+		if not j.Parent or c.fini or c.joueurs[j] or maintenant - t > deps.Config.CHOIX_MORT + 15 then
 			s.attente[j] = nil
 			if j.Parent and not c.joueurs[j] then deps.evenement:FireClient(j, "SpectateurAnnule", {}) end
 		elseif deps.vivant(j) and j:GetAttribute("DansArene") ~= true then

@@ -126,12 +126,12 @@ local function infiniLent(d: number, delai: number?): TweenInfo
 end
 
 -- ================= Bouton du HUD =================
-local rail = RailHUD.bouton({nom = "Carnet", ordre = 1, icone = "⭐", texte = "CARNET · NIV 0"})
+local rail = RailHUD.bouton({nom = "Carnet", ordre = 1, icone = "⭐", texte = "PASSE DU MINEUR · NIV 0"})
 rail.visible(false)
 local bouton = rail.bouton
 
 -- ================= Fenêtre =================
-local F = StyleNain.fenetre(gui, {nom = "Carnet", titre = "Carnet de saison", max = Vector2.new(1100, 620)})
+local F = StyleNain.fenetre(gui, {nom = "Carnet", titre = "Passe de combat du Mineur", max = Vector2.new(1100, 620)})
 local fenetre = F.contenu
 local COL_G = 0.125 -- largeur de la colonne de gauche (médaillon, bannières des voies)
 F.titre.Font = POLICE
@@ -298,7 +298,7 @@ boucle(braise, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.In
 local texteXP = texte({Text = "", TextSize = 18, Size = UDim2.fromScale(0.98, 1.05), AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.52), ZIndex = 6, Parent = fondXP})
 cerne(texteXP, 2.5)
-texte({Text = "Mine, combats, rends des quêtes, forge, pêche : tout fait progresser ton carnet.", Font = Enum.Font.GothamBold, TextSize = 13,
+texte({Text = "Mine, combats, rends des quêtes, forge, pêche : tout fait progresser ton Passe du Mineur.", Font = Enum.Font.GothamBold, TextSize = 13,
 	TextColor3 = StyleGloire.SOUS_TITRE, Position = UDim2.fromScale(X0, 0.203), Size = UDim2.fromScale(0.99 - X0, 0.04), TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = fenetre})
 
@@ -715,7 +715,7 @@ local function majBouton()
 	rail.visible(true)
 	local dans, besoin = joueur:GetAttribute("CarnetXP") or 0, joueur:GetAttribute("CarnetBesoin") or 0
 	local attente = joueur:GetAttribute("CarnetAReclamer") or 0
-	rail.definir(string.format("CARNET · NIV %d", n))
+	rail.definir(string.format("PASSE DU MINEUR · NIV %d", n))
 	rail.barre(if besoin > 0 then math.clamp(dans / besoin, 0, 1) else 1)
 	rail.pastille(attente)
 	if ouvert and etat and etat.niveau == n then
@@ -739,7 +739,7 @@ function majFenetre()
 	TweenService:Create(barreXP, UI.DOUX, {Size = UDim2.fromScale(frac, 1)}):Play()
 	braise.Visible = frac > 0.02 and frac < 1
 	texteXP.Text = if etat.besoin > 0 then string.format("%s / %s XP  ·  niveau %d", UI.milliers(etat.dans), UI.milliers(etat.besoin), etat.niveau + 1)
-		else "Carnet terminé ! Bravo, mineur."
+		else "Passe du Mineur terminé ! Bravo, mineur."
 	calculerSeuils()
 	local attente = 0
 	noeudEnCours = nil
@@ -941,7 +941,7 @@ task.spawn(function()
 	ev.OnClientEvent:Connect(function(e)
 		if type(e) ~= "table" then return end
 		if type(e.monte) == "number" then
-			toast(string.format("Carnet : niveau %d atteint ! Une récompense t'attend.", e.monte), true)
+			toast(string.format("Passe du Mineur : niveau %d atteint ! Une récompense t'attend.", e.monte), true)
 			UI.jouer("succes")
 			UI.pop(bouton, 0.6)
 			if e.grand then

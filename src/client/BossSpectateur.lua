@@ -90,7 +90,7 @@ function Spectateur.init(ctx)
 		pastille.Visible = oui
 		if oui then
 			UI.pop(pastille, 0.8)
-			task.delay(30, function() -- filet : le serveur abandonne au bout de 25 s
+			task.delay(45, function() -- filet : le serveur abandonne au bout de CHOIX_MORT + 15 s
 				if numeroAttente == n then pastille.Visible = false end
 			end)
 		end

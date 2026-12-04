@@ -1635,8 +1635,11 @@ function GrotteLueurs.decorer(ctx, infos, outils)
 		local bouche = Vector3.new(secret.hit.Position.X, fondY, secret.hit.Position.Z)
 		-- salle secrète : sphère d'air, couloir jusqu'à la paroi, sol plat
 		terrain:FillBall(centre, 7, AIR)
-		local milieu = bouche - n * 4.5 + Vector3.new(0, 3.5, 0)
-		terrain:FillBlock(CFrame.lookAt(milieu, milieu - n), Vector3.new(5, 7, 10), AIR)
+		-- couloir large et haut (voxels de 4 studs : un couloir de 5 laissait une fente où le joueur ne passait pas)
+		local milieu = bouche - n * 5 + Vector3.new(0, 4.5, 0)
+		terrain:FillBlock(CFrame.lookAt(milieu, milieu - n), Vector3.new(9, 9, 12), AIR)
+		local dessous = bouche - n * 5 - Vector3.new(0, 2, 0)
+		terrain:FillBlock(CFrame.lookAt(dessous, dessous - n), Vector3.new(9, 4, 12), ctx.matPart) -- sol plat du couloir
 		terrain:FillBlock(CFrame.new(centre.X, fondY - 2, centre.Z), Vector3.new(16, 4, 16), ctx.matPart)
 		-- le terrain écrit n'est touché par les rayons qu'après un pas physique : on attend le sol de la salle
 		local attente = os.clock()
@@ -1654,18 +1657,18 @@ function GrotteLueurs.decorer(ctx, infos, outils)
 			ordre[i], ordre[j] = ordre[j], ordre[i]
 		end
 		local pm = O.modele(decor, "PorteSecrete")
-		local face = CFrame.lookAt(bouche + n * 0.4 + Vector3.new(0, 3.9, 0), bouche + n * 5 + Vector3.new(0, 3.9, 0))
-		local battant = O.bloc(pm, Vector3.new(6, 8, 1.4), face, P.pierre, Enum.Material.Slate, "Battant")
+		local face = CFrame.lookAt(bouche + n * 0.4 + Vector3.new(0, 4.65, 0), bouche + n * 5 + Vector3.new(0, 4.65, 0))
+		local battant = O.bloc(pm, Vector3.new(8, 9.5, 1.4), face, P.pierre, Enum.Material.Slate, "Battant")
 		battant.CanCollide, battant.CanQuery = true, false
 		battant:SetAttribute("Ferme", face)
-		for _, x in {-3.6, 3.6} do
-			O.decor(O.bloc(pm, Vector3.new(1.4, 9.4, 2.2), face * CFrame.new(x, 0.6, 0.3), P.roche, Enum.Material.Slate, "Cadre"))
+		for _, x in {-4.6, 4.6} do
+			O.decor(O.bloc(pm, Vector3.new(1.4, 10.9, 2.2), face * CFrame.new(x, 0.6, 0.3), P.roche, Enum.Material.Slate, "Cadre"))
 		end
-		O.decor(O.bloc(pm, Vector3.new(8.6, 2.4, 2.4), face * CFrame.new(0, 5.2, 0.3), P.roche, Enum.Material.Slate, "Linteau"))
+		O.decor(O.bloc(pm, Vector3.new(10.6, 2.4, 2.4), face * CFrame.new(0, 5.95, 0.3), P.roche, Enum.Material.Slate, "Linteau"))
 		-- runes gravées sur le linteau (fixe : elles restent en place quand le battant s'enfonce)
 		for i, idx in ordre do
 			local r = RUNES[idx]
-			local cf = face * CFrame.new((2 - i) * 1.9, 5.05, -0.98) -- la face regarde la salle : rang 1 à gauche pour qui la lit
+			local cf = face * CFrame.new((2 - i) * 1.9, 5.8, -0.98) -- la face regarde la salle : rang 1 à gauche pour qui la lit
 			local glyphe = O.decor(O.bloc(pm, Vector3.new(0.8, 1.2, 0.12), cf, eteinte(r.c), M.Neon, "SlotRune"))
 			glyphe:SetAttribute("Rang", i)
 			glyphe:SetAttribute("Couleur", r.c)

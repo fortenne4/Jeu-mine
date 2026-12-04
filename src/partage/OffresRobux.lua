@@ -14,7 +14,7 @@ export type Produit = {cle: string, nom: string, id: number, prix: number, icone
 -- Avantages à vie. Attribut joueur posé quand le passe est possédé : « Pass<cle> » = true.
 OffresRobux.PASSES = {
 	{cle = "VIP", nom = "Mineur VIP", id = 0, prix = 399, icone = "👑",
-		lignes = {"+20 % sur toutes tes ventes", "+25 % d'XP de carnet"}},
+		lignes = {"+20 % sur toutes tes ventes", "+25 % d'XP du Passe du Mineur"}},
 	{cle = "GrandSac", nom = "Grand sac", id = 0, prix = 249, icone = "🎒",
 		lignes = {"Sac 50 % plus grand", "à tous les niveaux"}},
 	{cle = "VenteDistance", nom = "Vente à distance", id = 0, prix = 299, icone = "📦",
@@ -37,7 +37,7 @@ OffresRobux.PRODUITS = {
 		lignes = {"2 h de gains", "à ton niveau"}},
 	{cle = "PiecesL", nom = "Trésor de pièces", id = 0, prix = 699, icone = "◉", genre = "pieces", min = 420,
 		lignes = {"7 h de gains", "à ton niveau"}},
-	{cle = "CarnetDore", nom = "Voie dorée du carnet", id = 0, prix = 499, icone = "📖", genre = "carnet",
+	{cle = "CarnetDore", nom = "Voie dorée du Passe du Mineur", id = 0, prix = 499, icone = "📖", genre = "carnet",
 		lignes = {"Deux récompenses par niveau", "pour toute la saison"}},
 	{cle = "SecondeChance", nom = "Seconde chance", id = 0, prix = 39, icone = "💎", genre = "butin", cache = true,
 		lignes = {"Récupère les minerais", "perdus dans la grotte"}},

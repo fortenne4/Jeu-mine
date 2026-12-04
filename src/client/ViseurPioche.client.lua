@@ -1,7 +1,9 @@
 -- Viseur : petit rond avec un point blanc au centre de l'écran, affiché tout le temps (sauf mort ;
 -- la cinématique du wagon masque les ScreenGui). Le ScreenGui reste activé : on ne change que le rond.
--- À chaque coup, envoie au serveur le point visé (rayon caméra → centre de l'écran) : dans sa mine privée,
--- le serveur creuse là (il valide distance et propriétaire, sinon il garde son repli devant / devant-bas).
+-- À chaque coup, envoie au serveur le point visé : dans sa mine privée, le serveur creuse là (il valide distance et
+-- propriétaire, sinon il garde son repli devant / devant-bas) ; un minerai près de ce point est frappé (PiocheBraise).
+-- Point visé : toujours le centre de l'écran, là où est le rond du viseur, même caméra débloquée (le viseur ne
+-- suit pas la souris). Pour viser haut ou bas, on tourne la caméra.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -102,11 +104,20 @@ if avisMine then
 	end)
 end
 
+-- point de l'écran qui vise : le centre (le rond du viseur ne bouge jamais)
+local function pointEcran(camera: Camera): Vector2
+	return camera.ViewportSize / 2
+end
+
+local function rayonVise(camera: Camera): Ray
+	local p = pointEcran(camera)
+	return camera:ViewportPointToRay(p.X, p.Y)
+end
+
 local function palierVise(perso: Model): number?
 	local camera = workspace.CurrentCamera
 	if not camera then return nil end
-	local taille = camera.ViewportSize
-	local rayon = camera:ViewportPointToRay(taille.X / 2, taille.Y / 2)
+	local rayon = rayonVise(camera)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = {perso}
@@ -141,8 +152,7 @@ end)
 local function pointVise(perso: Model): Vector3?
 	local camera = workspace.CurrentCamera
 	if not camera then return nil end
-	local taille = camera.ViewportSize
-	local rayon = camera:ViewportPointToRay(taille.X / 2, taille.Y / 2)
+	local rayon = rayonVise(camera)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = {perso}
