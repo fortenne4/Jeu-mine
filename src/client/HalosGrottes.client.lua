@@ -11,7 +11,7 @@ local LIBRE = Color3.fromRGB(228, 212, 255)
 local OCCUPE = Color3.fromRGB(255, 214, 140)
 local ETINCELLE = "rbxasset://textures/particles/sparkles_main.dds"
 local ORBES = 6
-local PROCHE = 140 -- studs : au-delà, les orbes ne tournent plus (aucun calcul)
+local PROCHE = 140 -- studs : au-delà, les orbes ne tournent plus et les animations sont en pause (aucun calcul)
 local RESPIRE = TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local ONDE = TweenInfo.new(2.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1)
 
@@ -23,6 +23,7 @@ type Halo = {
 	couleurs: {Instance},
 	tweens: {Tween},
 	connexions: {RBXScriptConnection},
+	actif: boolean, -- animations en cours (caméra à moins de PROCHE)
 }
 local halos: {[Instance]: Halo} = {}
 local enAttente: {[Instance]: RBXScriptConnection} = {}
@@ -65,7 +66,8 @@ local function creer(modele: Model, centre: Vector3, rayon: number)
 	support.Transparency = 1
 	support.Anchored, support.CanCollide, support.CanTouch, support.CanQuery = true, false, false, false
 	support.CastShadow = false
-	local h: Halo = {support = support, centre = centre, rayon = rayon, orbes = {}, couleurs = {}, tweens = {}, connexions = {}}
+	local h: Halo = {support = support, centre = centre, rayon = rayon, orbes = {}, couleurs = {}, tweens = {}, connexions = {},
+		actif = true}
 
 	-- Couronne épaisse qui respire, juste à l'extérieur de l'anneau néon
 	local couronne = anneau(support, rayon + 0.9, 1.2, 0.5)
@@ -79,7 +81,8 @@ local function creer(modele: Model, centre: Vector3, rayon: number)
 		if i == 1 then
 			onde.Transparency = 1
 			task.delay(1.3, function()
-				if support.Parent then onde.Transparency = 0.25; t:Play() end
+				-- loin de la caméra, elle démarrera avec les autres au retour (voir RenderStepped)
+				if support.Parent then onde.Transparency = 0.25; if h.actif then t:Play() end end
 			end)
 		end
 	end
@@ -174,17 +177,41 @@ CollectionService:GetInstanceAddedSignal(TAG):Connect(suivre)
 CollectionService:GetInstanceRemovedSignal(TAG):Connect(retirer)
 for _, modele in CollectionService:GetTagged(TAG) do suivre(modele) end
 
+-- Une seule mise à jour groupée des orbes par image (BulkMoveTo) ; loin de la caméra, les tweens infinis
+-- (couronne, ondes, lumière qui pulse) sont mis en pause : une lumière dont l'éclat change à chaque image
+-- oblige le moteur à recalculer l'éclairage autour d'elle.
+local pieces: {BasePart} = {}
+local positions: {CFrame} = {}
 RunService.RenderStepped:Connect(function()
 	local camera = workspace.CurrentCamera
 	if not camera or next(halos) == nil then return end
 	local t = os.clock()
 	local oeil = camera.CFrame.Position
+	local n = 0
 	for _, h in halos do
-		if (oeil - h.centre).Magnitude > PROCHE then continue end
+		local proche = (oeil - h.centre).Magnitude <= PROCHE
+		if proche ~= h.actif then
+			h.actif = proche
+			for _, tw in h.tweens do
+				if proche then
+					if tw.PlaybackState ~= Enum.PlaybackState.Playing then tw:Play() end
+				else
+					tw:Pause()
+				end
+			end
+		end
+		if not proche then continue end
 		local r = h.rayon - 0.1
 		for i, o in h.orbes do
 			local a = t * 0.6 + (i - 1) * 2 * math.pi / ORBES
-			o.CFrame = CFrame.new(h.centre + Vector3.new(math.cos(a) * r, 0.7 + math.sin(t * 2 + i) * 0.25, math.sin(a) * r))
+			n += 1
+			pieces[n] = o
+			positions[n] = CFrame.new(h.centre + Vector3.new(math.cos(a) * r, 0.7 + math.sin(t * 2 + i) * 0.25, math.sin(a) * r))
 		end
 	end
+	if n == 0 then return end
+	for k = #pieces, n + 1, -1 do
+		pieces[k], positions[k] = nil, nil
+	end
+	workspace:BulkMoveTo(pieces, positions, Enum.BulkMoveMode.FireCFrameChanged)
 end)

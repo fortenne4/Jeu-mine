@@ -1569,12 +1569,20 @@ Réglages qui allègent le rendu chez tous les joueurs, sans perte visible :
   reste visible à 400 studs, une petite étiquette disparaît quand son texte n'est plus lisible. Ignorées : celles qui ont
   déjà une distance, celles « toujours devant » (AlwaysOnTop) et l'attribut `DistanceLibre` (sur elle ou un ancêtre).
   Au spawn : 163 interfaces 3D, dont 130 sans distance (89 viennent du banc d'écoute, Studio seulement).
+- **Halos des cercles des grottes** (`src/client/HalosGrottes.client.lua`) : les 12 orbes qui tournent sont déplacées en un
+  seul appel par image (`workspace:BulkMoveTo`) ; au-delà de 140 studs de la caméra, la couronne, les ondes et la lumière
+  qui pulse sont mises en pause (elles reprennent où elles en étaient en revenant).
 
 **Mesurer les FPS dans Studio** : fermer le panneau « Activité du script » (Script Performance). Il se redessine
 ≈ 5 fois par seconde et ajoute ≈ 15 ms à chaque fois : saccades régulières partout (spawn, hall, grottes). Panneau
 fermé, le jeu tient 60 FPS stables au spawn, dans le hall des mines et dans la grotte 1 (mesuré le 04/12). Postes
 mesurés ensuite : interface à l'écran ≈ 1,6 ms CPU + 1,1 ms GPU (bien plus avec une grande fenêtre ouverte),
 interfaces 3D ≈ 0,8 ms ; lumières, ombres et particules sans coût mesurable sur PC.
+Hall des mines (mesuré le 04/12, 60 FPS) : ≈ 5,8 ms CPU et 5,8 ms GPU par image, un tiers du budget. Sans effet
+mesurable : couper les ombres des 5 lumières à ombre du hall (cristal, 2 braseros, 2 braises de l'entrée des grottes),
+retirer l'ombre des 367 pièces enfouies hors de leur portée, couper les écrans d'interface un à un. La pioche voxel
+(≈ 400 blocs, déjà fusionnés par `exporte_blocs.py`) existe deux fois par joueur (en main + dans le dos, cachée) : piste
+si beaucoup de joueurs sont réunis.
 
 Mesuré dans Studio au point d'apparition : lumières à ombres 93 → 9, particules 11 030 → 3 984 par seconde (cascades
 10 391 → 3 467), pièces à ombre 18 900 → 11 041.
