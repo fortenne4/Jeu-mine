@@ -910,7 +910,7 @@ local function toutRecuperer()
 	toast(tostring(r.message or ""), r.ok == true)
 	recevoir(r.etat)
 	if r.ok then
-		UI.jouer("succes")
+		UI.jouer("recuperer")
 		UI.tampon(fenetre, if (r.nombre or 0) > 1 then "RÉCOMPENSES !" else "RÉCOMPENSE !", 0.5)
 		animerRecuperation(avantLibre, avantDore)
 	end

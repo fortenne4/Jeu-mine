@@ -152,6 +152,14 @@ local SONS = {
 	survol = {"rbxasset://sounds/clickfast.wav", 0.15},
 	succes = {"rbxasset://sounds/electronicpingshort.wav", 0.6},
 	metal = {"rbxasset://sounds/button.wav", 0.55},
+	page = {"rbxassetid://4612373884", 0.5}, -- ouverture d'une page (boutique, sac, carnet, cadeau du jour…)
+	recompense = {"rbxassetid://103516326607012", 0.6}, -- objet forgé, pioche achetée
+	trophee = {"rbxassetid://82484502884123", 0.6},
+	message = {"rbxassetid://112635317970990", 0.4}, -- bulle de dialogue de PNJ et ses choix (même pop que les messages d'information)
+	camera = {"rbxassetid://9119717529", 0.5},
+	passer = {"rbxassetid://17582213219", 0.5}, -- passer au message suivant (Click - Soft UI)
+	frappe = {"rbxassetid://9116158128", 0.25}, -- touche de clavier pendant qu'un texte s'écrit (Keyboard Typing 47)
+	recuperer = {"rbxassetid://9126073001", 0.35}, -- récompense récupérée : cadeau du jour, carnet de saison (ding scintillant) -- caméra verrouillée / libre (petit interrupteur) -- fin de l'animation d'un nouveau minerai rare (« Legendary »)
 }
 local sons: {[string]: Sound} = {}
 for nom, s in SONS do
@@ -582,9 +590,9 @@ local notifCadre: Frame? = nil
 local notifCartes: {CarteNotif} = {}
 local notifSons: {[string]: Sound} = {}
 local SONS_NOTIF: {[string]: {any}} = {
-	succes = {"rbxasset://sounds/electronicpingshort.wav", 0.28, 1.3},
+	succes = {"rbxassetid://9126073001", 0.3, 1}, -- Synth Sparkle Tone High Pitch Bell Tone Ding
 	erreur = {"rbxasset://sounds/button.wav", 0.4, 0.75},
-	info = {"rbxasset://sounds/clickfast.wav", 0.3, 1.1},
+	info = {"rbxassetid://112635317970990", 0.4, 1}, -- mixkit-long-pop-2358
 }
 local function jouerNotif(nom: string, vitesse: number?)
 	local d = SONS_NOTIF[nom]
@@ -1308,7 +1316,7 @@ function UI.fenetre(gui: ScreenGui, o: Opts): Fenetre
 		local tv = TweenService:Create(voile, UI.DOUX, {BackgroundTransparency = 0.25})
 		tweenVoile = tv
 		tv:Play()
-		jouer("ouvrir")
+		jouer("page")
 		local replique = "« " .. o.repliques[math.random(#o.repliques)] .. " »"
 		local n = utf8.len(replique) or 40
 		bulle.Text = replique

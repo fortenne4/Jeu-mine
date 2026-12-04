@@ -1545,7 +1545,11 @@ local function basculer(ouvrir: boolean)
 		t:Cancel()
 	end
 	table.clear(tweens)
-	jouer("ouvrir", if ouvrir then 1 else 1.3)
+	if ouvrir then
+		jouer("page")
+	else
+		jouer("ouvrir", 1.3)
+	end
 	pop(pivotBourse, 0.7)
 	if ouvrir then
 		gui.Enabled = true

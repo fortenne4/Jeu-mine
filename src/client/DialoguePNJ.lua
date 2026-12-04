@@ -233,7 +233,7 @@ local function ecrire(texte: string, maSession: number)
 		end
 		if n - dernier >= 4 then -- petit « bavardage » discret pendant que le texte s'écrit
 			dernier = n
-			UI.jouer("survol", 2.4)
+			UI.jouer("frappe")
 		end
 		task.wait()
 	end
@@ -327,7 +327,7 @@ local function afficherChoix(maSession: number)
 			premier = b
 		end
 	end
-	UI.jouer("metal", 1.2)
+	UI.jouer("message", 1.1)
 	if UserInputService.GamepadEnabled then
 		GuiService.SelectedObject = premier
 	elseif GuiService.SelectedObject == g.panneau then
@@ -386,6 +386,7 @@ local function brancherEntrees()
 		end
 		local g = G :: Gui
 		if g.suite.Visible and TOUCHES_PASSER[k] then
+			if not passer then UI.jouer("passer") end
 			passer = true
 		elseif TOUCHES_CHOIX[k] and #liste > 0 then
 			choisir(TOUCHES_CHOIX[k])
@@ -400,6 +401,7 @@ local function brancherEntrees()
 	local g = G :: Gui
 	g.panneau.Activated:Connect(function()
 		if g.suite.Visible then
+			if not passer then UI.jouer("passer") end
 			passer = true
 		end
 	end)
@@ -455,7 +457,7 @@ function Dialogue.ouvrir(o: Opts)
 	TweenService:Create(g.ombre, LENT, {BackgroundTransparency = 0}):Play()
 	TweenService:Create(g.panneau, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 1, -20)}):Play()
 	UI.pop(g.medaillon, 0.6)
-	UI.jouer("metal")
+	UI.jouer("message")
 	task.spawn(function()
 		task.wait(0.3)
 		if not (ouvert and session == maSession) then

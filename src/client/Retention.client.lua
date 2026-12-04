@@ -303,7 +303,7 @@ bouton.Activated:Connect(function()
 	if ok and type(r) == "table" then
 		toast(tostring(r.message or ""), r.ok == true)
 		if r.ok then
-			UI.jouer("succes")
+			UI.jouer("recuperer")
 			UI.celebrer(fenetre, T.Or, "JOUR " .. tostring(r.jour or "") .. " !")
 			local c = cases[tonumber(r.jour) or 0]
 			if c then

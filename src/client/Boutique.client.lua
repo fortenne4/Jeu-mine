@@ -804,7 +804,11 @@ bouton.Activated:Connect(function()
 		etat = etatRecu
 		message(tostring(rep.message), rep.ok == true)
 		if rep.ok then
-			jouer("succes", if b.action == "acheter" then 1 else 1.3)
+			if b.action == "acheter" then
+				jouer("recompense")
+			else
+				jouer("succes", 1.3)
+			end
 			UI.celebrer(scene, def.lueur, if b.action == "acheter" then "ACHETÉE !" else "ÉQUIPÉE !")
 			echelleApercu.Scale = 1.25
 			TweenService:Create(echelleApercu, BOUNCY, {Scale = 1}):Play()

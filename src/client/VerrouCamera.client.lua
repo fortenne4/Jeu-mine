@@ -195,7 +195,7 @@ end
 local function basculer()
 	joueur:SetAttribute("CameraVerrouillee", not estVerrouillee())
 	rebond()
-	UI.jouer("metal", if estVerrouillee() then 0.9 else 1.15)
+	UI.jouer("camera", if estVerrouillee() then 0.95 else 1.1)
 end
 
 joueur:GetAttributeChangedSignal("CameraVerrouillee"):Connect(function()

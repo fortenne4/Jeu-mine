@@ -821,8 +821,7 @@ local function celebrer(objet: any)
 		v.angle -= 6.28
 	end
 	pop(F.racine, 0.97)
-	jouer("succes")
-	task.delay(0.15, jouer, "succes", 1.5)
+	jouer("recompense")
 end
 
 -- Cinématique de forge (ForgeCinematique.client pose l'attribut ForgeCinematique) : fenêtre masquée pendant,

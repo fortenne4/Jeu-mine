@@ -473,6 +473,25 @@ traverse les vieilles couches de plus en plus vite.
   à la présentation. Sans seau trouvé, déroulé d'origine.
 - **Banc d'écoute** : cinq rangées de propositions (annonce boss, apparition boss, enclume, forge par pièce, roche).
 
+### Sons de l'interface et musique d'ambiance (04/12)
+
+- **Ouverture d'une page** (boutiques, sac, carnet de saison, cadeau du jour, fenêtres des PNJ) : « Achievement_unlocked »
+  (`UI.jouer("page")`, à la place de « button.wav »). Fermeture silencieuse.
+- **Objet forgé / pioche achetée** : « mixkit-achievement-bell-600 » (`UI.jouer("recompense")`).
+- **Nouveau Diamant, Orichalque ou Néantite** : « Legendary » à la fin de la cinématique (`DecouverteMinerai.client.lua`).
+- **Cartes de message** (`SONS_NOTIF`) : information « mixkit-long-pop-2358 », réussite « Synth Sparkle Tone High Pitch Bell
+  Tone Ding » ; erreur inchangée. Même pop d'information à l'ouverture de la bulle de Brom / Liesel et de ses choix
+  (`UI.jouer("message")`, `DialoguePNJ.lua`).
+- **Récompense récupérée** (cadeau du jour, carnet de saison) : même ding scintillant (`UI.jouer("recuperer")`).
+- **Dialogues** (Brom, Liesel, guide) : « Keyboard Typing 47 » toutes les 4 lettres tant que le texte s'écrit (`UI.jouer("frappe")`),
+  « Click - Soft UI » pour passer au message suivant (`UI.jouer("passer")`).
+- **Pièces gagnées** (`SonPieces.client.lua`) : « Coin Throws 1 » dès que les pièces du joueur augmentent (vente, cadeau du
+  jour, carnet, quêtes…), sauf au chargement du profil ; une seule fois par 0,25 s.
+- **Caméra verrouillée / libre** : « Switch Click On Or Off Toggle Button 1 » (`UI.jouer("camera")`, `VerrouCamera.client.lua`).
+- **Musique d'ambiance** (`MusiqueAmbiance.client.lua`) : Forest of Soft Echoes, Cozy Tavern Ambience VII, Hearthside Whispers,
+  Autumn Vale Records, enchaînées dans un ordre mélangé (volume 0,22, fondus). Coupée dans les grottes (leurs nappes) et l'arène
+  du boss (sa musique).
+
 ### Refonte de l'économie (phase 2b)
 
 - **Usure** (`src/server/UsureOutils.lua`) : pioches (sauf celle du Bûcheron) et épées forgées s'usent : 6 000 coups de pioche

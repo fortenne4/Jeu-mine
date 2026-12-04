@@ -130,10 +130,15 @@ local function jouer(scene: Guide.Scene)
 			fini = true
 		end)
 		local t0 = os.clock()
+		local dernier = 0
 		while not fini do
 			local n = math.floor((os.clock() - t0) * VITESSE)
 			replique.MaxVisibleGraphemes = n
 			if n >= total then break end
+			if n - dernier >= 4 then -- touche de clavier tant que le texte s'écrit, plus rien une fois fini
+				dernier = n
+				UI.jouer("frappe")
+			end
 			task.wait()
 		end
 		conn:Disconnect()
@@ -141,7 +146,7 @@ local function jouer(scene: Guide.Scene)
 		suite.Visible = true
 		task.wait(0.15) -- évite qu'un double clic saute la réplique suivante
 		avancer.Event:Wait()
-		UI.jouer("clic")
+		UI.jouer("passer")
 	end
 	TweenService:Create(barreHaut, LENT, {Size = UDim2.fromScale(1, 0)}):Play()
 	TweenService:Create(barreBas, LENT, {Size = UDim2.fromScale(1, 0)}):Play()

@@ -293,9 +293,13 @@ local function jouer(id: string)
 	local _, rang, couleur = PrixMinerais.rarete(id)
 	if rang < 6 then
 		popup(id)
-		return
+	else
+		Cinematique.jouer(id, couleur)
 	end
-	Cinematique.jouer(id, couleur)
+	-- Diamant, Orichalque, Néantite : son « succès » une fois la cinématique finie (le minerai est dans le sac)
+	if rang >= 6 then
+		UI.jouer("trophee")
+	end
 end
 
 -- ================= Joueur figé =================

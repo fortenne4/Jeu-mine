@@ -149,7 +149,7 @@ function StyleNain.fenetre(gui: ScreenGui, o: {nom: string, titre: string, coule
 		voile.Visible = true
 		Curseur.liberer(o.nom, true)
 		UI.pop(cadre, 0.9)
-		UI.jouer("metal")
+		UI.jouer("page")
 	end
 	fermer.Activated:Connect(fermerFenetre)
 	UserInputService.InputBegan:Connect(function(input, traite)
