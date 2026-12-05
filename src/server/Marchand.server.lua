@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
 local Forge = require(Partage:WaitForChild("Forge"))
+local Offres = require(Partage:WaitForChild("OffresRobux")) -- bonus du passe VIP
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Boosts = require(script.Parent:WaitForChild("Boosts")) -- boost « vente » ×2 (récompense quotidienne, Robux)
 
@@ -89,7 +90,7 @@ local function encaisser(joueur: Player, p: Donnees.Profil, pieces: IntValue, id
 	-- Bonus de rang de la Guilde des Mineurs (attribut posé par Quetes.server.lua, en %), arrondi à l'inférieur
 	local bonus = math.clamp(tonumber(joueur:GetAttribute("BonusGuilde")) or 0, 0, 100)
 		+ math.clamp(tonumber(joueur:GetAttribute("BonusRenaissance")) or 0, 0, 1000) -- renaissances (Renaissance.server.lua)
-		+ (if joueur:GetAttribute("PassVIP") == true then 20 else 0) -- passe Robux « Mineur VIP »
+		+ (if joueur:GetAttribute("PassVIP") == true then Offres.BONUS_VENTE_VIP else 0) -- passe Robux « Mineur VIP »
 		+ math.clamp(tonumber(joueur:GetAttribute("BonusAmis")) or 0, 0, 25) -- amis sur le serveur (BonusAmis.server.lua)
 	local gain = math.floor(prix * n * (1 + bonus / 100) * Boosts.mult(joueur, "vente"))
 	pieces.Value += gain

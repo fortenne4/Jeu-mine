@@ -86,6 +86,27 @@ local function petitePiece(boite: Frame, x: number, y: number, taille: number, z
 	p.AnchorPoint, p.Position, p.Size, p.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(x, y), UDim2.fromScale(taille, taille), z
 end
 
+-- Pastille de texte sur l'icône (« 30 MIN », « 2 H », « ×1,5 ») : distingue des offres au même dessin.
+-- Au-dessus de tous les calques des dessins IconesCarnet (ZIndex 13 et 14). x, y : centre ; l, h : taille (fractions de l'icône)
+local function pastille(boite: Frame, texte: string, couleur: Color3, x: number, y: number, l: number, h: number)
+	local p = IconesCarnet.forme(boite, x, y, l, h, couleur, 13, {coin(0.45), trait(ENCRE, 2.5),
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(BLANC, Color3.fromRGB(165, 165, 165))})})
+	local t = creer("TextLabel", {Text = texte, TextScaled = true, Font = Style.TITRE, TextColor3 = BLANC, BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.54), Size = UDim2.fromScale(0.84, 0.76), ZIndex = 14, Parent = p})
+	local contourTexte: UIStroke = creer("UIStroke", {Thickness = 2, Color = ENCRE, Parent = t})
+	local contourPastille = p:FindFirstChildOfClass("UIStroke")
+	-- le contour suit la taille de l'icône (vitrine de boutique ou image de 900 px du Creator Hub)
+	local function epaisseur()
+		local h = p.AbsoluteSize.Y
+		if h > 0 then
+			contourTexte.Thickness = math.clamp(h / 18, 1.5, 6)
+			if contourPastille then contourPastille.Thickness = math.clamp(h / 14, 2, 8) end
+		end
+	end
+	p:GetPropertyChangedSignal("AbsoluteSize"):Connect(epaisseur)
+	epaisseur()
+end
+
 local TAS = {PiecesS = 1, PiecesM = 2, PiecesL = 3}
 -- Dessine l'icône d'une offre (passe ou produit) dans une boîte IconesCarnet
 function IconesOffres.dessiner(boite: Frame, def: any)
@@ -100,12 +121,17 @@ function IconesOffres.dessiner(boite: Frame, def: any)
 		IconesCarnet.enclume(boite)
 	elseif def.genre == "boost" then
 		IconesCarnet.eclair(boite)
+		-- durée (30 min et 2 h ont le même éclair) : à la place du sablier, le bandeau « ×2 » reste visible
+		local s = def.s or 1800
+		pastille(boite, if s >= 3600 then string.format("%d H", s // 3600) else string.format("%d MIN", s // 60), Color3.fromRGB(150, 70, 230),
+			0.19, 0.78, 0.42, 0.31)
 	elseif def.genre == "pieces" then
 		IconesCarnet.tas(boite, TAS[def.cle] or 1)
 	elseif def.genre == "carnet" then
 		livre(boite)
 	elseif def.cle == "Benediction" then
-		IconesCarnet.couronne(boite)
+		IconesCarnet.couronne(boite) -- même couronne que le VIP : la pastille dit le multiplicateur
+		pastille(boite, "×" .. (string.gsub(tostring(def.mult or 1.5), "%.", ",")), Color3.fromRGB(235, 100, 40), 0.72, 0.85, 0.5, 0.26)
 	elseif def.genre == "pluie" then
 		IconesCarnet.tas(boite, 3)
 		for k, p in {{0.2, 0.15}, {0.5, 0.05}, {0.8, 0.18}} do

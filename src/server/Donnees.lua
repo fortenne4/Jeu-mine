@@ -28,6 +28,7 @@ local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
 local SacMineur = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SacMineur"))
 local PrixMinerais = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("PrixMinerais"))
+local OffresRobux = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
 
 local CONFIG = {
 	STORE = "JeuMine",
@@ -514,7 +515,7 @@ end
 -- Capacité réelle du sac : niveau acheté, ×1,5 avec le passe « Grand sac » (attribut « PassGrandSac », Robux.server.lua)
 function Donnees.capaciteSac(joueur: Player, p: Profil): number
 	local c = SacMineur.capacite(p.sacNiveau)
-	return if joueur:GetAttribute("PassGrandSac") == true then math.floor(c * 1.5) else c
+	return if joueur:GetAttribute("PassGrandSac") == true then math.floor(c * OffresRobux.MULT_SAC) else c
 end
 
 function Donnees.publierSac(joueur: Player)

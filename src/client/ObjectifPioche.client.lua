@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
+local Offres = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local RailHUD = require(script.Parent:WaitForChild("RailHUD"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
@@ -30,10 +31,9 @@ local pieces: IntValue? = nil
 local function avecBonus(base: number): number
 	local guilde = math.clamp(tonumber(joueur:GetAttribute("BonusGuilde")) or 0, 0, 100)
 	local renaissance = math.clamp(tonumber(joueur:GetAttribute("BonusRenaissance")) or 0, 0, 1000)
-	local vip = if joueur:GetAttribute("PassVIP") == true then 20 else 0
+	local vip = if joueur:GetAttribute("PassVIP") == true then Offres.BONUS_VENTE_VIP else 0
 	local amis = math.clamp(tonumber(joueur:GetAttribute("BonusAmis")) or 0, 0, 25) -- BonusAmis.server
-	local m, fin = joueur:GetAttribute("BoostVente"), joueur:GetAttribute("BoostVenteFin")
-	local boost = if type(m) == "number" and type(fin) == "number" and fin > os.time() then m else 1
+	local boost = Offres.multVenteJoueur(joueur) -- boost perso + bénédiction du serveur (comme Marchand.server)
 	return math.floor(base * (1 + (guilde + renaissance + vip + amis) / 100) * boost)
 end
 
@@ -91,6 +91,7 @@ end)
 for _, nom in {"PiocheSuivante", "SacValeur", "BonusGuilde", "BonusRenaissance", "PassVIP", "BoostVente", "BoostVenteFin", "BonusAmis"} do
 	joueur:GetAttributeChangedSignal(nom):Connect(maj)
 end
+workspace:GetAttributeChangedSignal("BenedictionMult"):Connect(maj) -- bénédiction du serveur (offres collectives)
 
 task.spawn(function()
 	local stats = joueur:WaitForChild("leaderstats", 60)

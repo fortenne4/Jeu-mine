@@ -453,7 +453,7 @@ end
 local PART_PERDUE_MORT = 0.5 -- part des minerais ramassés pendant l'expédition perdue si on meurt dans la grotte
 
 -- Mort dans la grotte : on perd PART_PERDUE_MORT des minerais gagnés depuis l'entrée (le reste du sac est gardé)
-local function perteALaMort(joueur: Player, exp)
+local function perteALaMort(joueur: Player, exp, sansSecondeChance: boolean?)
 	local depart = exp.sacDepart and exp.sacDepart[joueur]
 	local p = Donnees.profil(joueur)
 	if not depart or not p then return end
@@ -467,9 +467,10 @@ local function perteALaMort(joueur: Player, exp)
 			retires[id] = n
 		end
 	end
-	-- « Seconde chance » (Robux.server.lua) : le joueur peut racheter ce butin quelques secondes
+	-- « Seconde chance » (Robux.server.lua) : le joueur peut racheter ce butin quelques secondes, SEULEMENT si la
+	-- réapparition payante ne lui a pas déjà été proposée pour cette mort (une seule offre payante par mort)
 	local butin = ServerStorage:FindFirstChild("ButinPerdu")
-	if perdus > 0 and butin and butin:IsA("BindableEvent") then
+	if perdus > 0 and not sansSecondeChance and butin and butin:IsA("BindableEvent") then
 		butin:Fire(joueur, retires, perdus)
 	end
 	local texte = if perdus > 0 then string.format("Tu es tombé dans la grotte : %d minerais perdus", perdus) else "Tu es tombé dans la grotte"
@@ -651,6 +652,7 @@ end)
 local Offres = require(Partage:WaitForChild("OffresRobux"))
 local morts: {[Player]: {exp: any, position: Vector3}} = {}
 local reanimes: {[Player]: boolean} = {}
+local reapparitionProposee: {[Player]: boolean} = {} -- pour cette mort : pas de « Seconde chance » en plus (perteALaMort)
 
 local evReapparition = Instance.new("RemoteEvent")
 evReapparition.Name = "ReapparitionGrotte"
@@ -734,6 +736,9 @@ local function suivreMort(joueur: Player, perso: Model)
 		local racine = perso:FindFirstChild("HumanoidRootPart")
 		if not exp or exp.fini or not (racine and racine:IsA("BasePart")) then return end
 		morts[joueur] = {exp = exp, position = racine.Position}
+		reapparitionProposee[joueur] = true
+		local mesure = ServerStorage:FindFirstChild("Mesure") -- entonnoir « Offre Reapparition » (Mesures.server)
+		if mesure and mesure:IsA("BindableEvent") then mesure:Fire("offre", joueur, {cle = "Reapparition", etape = "proposee"}) end
 		joueur:SetAttribute("OffreProlongee", nil) -- Robux.server : une prolongation par mort
 		joueur:SetAttribute("OffreReapparition", os.time() + Offres.DELAI_REAPPARITION)
 	end)
@@ -751,9 +756,11 @@ local function surJoueur(joueur: Player)
 		if reanimes[joueur] then return end
 		morts[joueur] = nil
 		joueur:SetAttribute("OffreReapparition", nil)
+		local proposee = reapparitionProposee[joueur] == true
+		reapparitionProposee[joueur] = nil
 		-- réapparition (mort) : il n'est plus dans la grotte ni dans le groupe ; mort en expédition = perte de butin
 		local exp = expeditions[joueur]
-		if exp then pcall(perteALaMort, joueur, exp) end
+		if exp then pcall(perteALaMort, joueur, exp, proposee) end
 		quitterExpedition(joueur)
 		retirerDuGroupe(joueur)
 	end)
@@ -763,6 +770,7 @@ Players.PlayerAdded:Connect(surJoueur)
 for _, j in Players:GetPlayers() do surJoueur(j) end
 
 Players.PlayerRemoving:Connect(function(joueur)
+	reapparitionProposee[joueur] = nil
 	retirerDuGroupe(joueur)
 	for _, teleporteur in teleporteurs do
 		local groupe = teleporteur.groupe

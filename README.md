@@ -418,6 +418,9 @@ traverse les vieilles couches de plus en plus vite.
 - **Mesures** (`Mesures.server.lua`, jeu publié seulement) : entonnoir de découverte dans Creator Hub › Analytics
   (1 arrivée, 2 premier minerai, 3 première vente, 4 Silex, 5 entrée dans sa mine, 6 Cuivre, 7 Fer, 8 première grotte) et
   flux de pièces (ventes chez Gaspard, achats de pioches). `ServerStorage.Mesure:Fire(genre, joueur, valeur)` pour en ajouter.
+  Depuis le 05/12 : pièces données par un achat Robux (flux « IAP ») et ramassées pendant une Pluie d'or (« Gameplay »), et un
+  entonnoir par offre Robux « Offre <cle> » (Proposée → Fenêtre d'achat → Achetée ; « Proposée » seulement pour la
+  Réapparition et la Seconde chance, proposées à la mort).
 
 ### Nouveau style du rail et jauge de cadence (30/11)
 
@@ -605,7 +608,8 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
 - **Produits** : Vente ×2 30 min (49) et 2 h (149) ; Bourse / Coffre / Trésor de pièces (79 / 249 / 699 = 30 min / 2 h / 7 h de
   gains au palier de la meilleure pioche) ; **Voie dorée du carnet** (499, pour la saison ; bouton « DÉBLOQUER LA VOIE DORÉE »
   dans le carnet) ; **Seconde chance** (39) : après une mort en grotte, un panneau propose pendant 30 s de racheter les minerais
-  perdus (`ServerStorage.ButinPerdu`, posé par `Grottes.server.lua`).
+  perdus (`ServerStorage.ButinPerdu`, posé par `Grottes.server.lua`), **seulement si la réapparition n'a pas été proposée**
+  pour cette mort : une seule offre payante par mort (05/12).
   **Réapparition** (49, 05/12) : mort pendant une expédition, la réapparition au village attend 15 s (attribut
   `OffreReapparition`, retenu par `ApparitionMineur.server.lua`). Panneau `ReapparitionGrotte.client.lua` : « RÉAPPARAÎTRE
   ICI » (le joueur revient au point d'apparition de la grotte le plus proche de sa mort, expédition et butin gardés ;
@@ -614,8 +618,14 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   `game.ServerStorage.RobuxAPI:Invoke("produit", joueur, "Reapparition")` pendant le panneau.
 - **Sécurité des achats** (`Robux.server.lua`) : `ProcessReceipt` note le `PurchaseId` dans `profil.recus` avant de confirmer et
   force la sauvegarde (`Donnees.sauvegarderMaintenant`) : un achat n'est jamais donné deux fois ni perdu. Passes vérifiés à la
-  connexion (`UserOwnsGamePassAsync`) et après un achat.
-- Client (`BoutiqueRobux.client.lua`) : bouton « BOUTIQUE » à côté du carnet, fenêtre « Avantages à vie » / « Offres ».
+  connexion (`UserOwnsGamePassAsync`), après un achat et à l'ouverture de la boutique (au plus toutes les 30 s : un passe acheté
+  sur la page du jeu pendant qu'on joue est reconnu sans revenir).
+- **Effets des passes** : constantes `BONUS_VENTE_VIP`, `BONUS_XP_VIP`, `MULT_SAC`, `MULT_USURE` d'`OffresRobux`, lues par tous
+  les scripts concernés (ne plus écrire les valeurs en dur).
+- **Boost de vente + bénédiction du serveur** : leurs bonus **s'additionnent** (`OffresRobux.multVente` : ×2 perso et ×2 serveur
+  → ×3, plafond `MULT_VENTE_MAX` ×4), même calcul au serveur (`Boosts.mult`) et au client (Marchand, ObjectifPioche).
+- Client (`BoutiqueRobux.client.lua`) : bouton « BOUTIQUE » à côté du carnet, fenêtre « Avantages à vie » / « Offres ». Les
+  cartes « Vente ×2 », « Bénédiction » et « Fête royale » montrent le bonus en cours et son temps restant (acheter prolonge).
 - **Icônes des offres** (`IconesOffres.lua`, 05/12) : une seule source pour le dessin de chaque offre (vitrine : fond teinté, halo,
   rayons dorés, socle, dessin IconesCarnet ou vrai modèle 3D). Utilisée par les cartes de la boutique, les boutons « Cor de guerre » /
   « Butin +50 % » (`OffresCollectives`) et le panneau de réapparition, **et** pour les images des 17 passes et produits du Creator Hub
@@ -623,7 +633,8 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   de dessin : en Play (Studio), barre de commande côté client
   `require(game.Players.LocalPlayer.PlayerScripts.Jeu.IconesOffres).rendu("FeteRoyale", 1)` (image de 900 px sur fond vert,
   `rendu(nil)` pour la retirer), capture avec `outils/icones-offres/rafale.ps1`, recadrage avec `trier.py`, puis import sur la page
-  « Paramètres de base » de l'offre sur le Creator Hub.
+  « Paramètres de base » de l'offre sur le Creator Hub. Les offres au même dessin portent une pastille (`pastille` dans
+  `IconesOffres.lua`) : « 30 MIN » / « 2 H » sur les boosts, « ×1,5 » sur la Bénédiction (images refaites le 05/12).
 - Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("pass", joueur, "VIP")`, `:Invoke("produit", joueur, "PiecesM")`,
   `:Invoke("butin", joueur)` (simule une mort en grotte).
 - Suite : calibrage en jouant à 4 (phase 5).
@@ -636,7 +647,7 @@ Un joueur paie, tout le serveur (ou son groupe) en profite, et l'acheteur est an
 
 | Offre | Prix | Effet |
 |---|---|---|
-| **Bénédiction du roi** | 199 | Ventes ×1,5 pour **tout le serveur** pendant 15 min (`Boosts.benir` : attributs de workspace `BenedictionMult`, `BenedictionFin`, `BenedictionPar`, multipliés au boost personnel ; médaillon couronne en bas à droite chez tous) |
+| **Bénédiction du roi** | 199 | Ventes ×1,5 pour **tout le serveur** pendant 15 min (`Boosts.benir` : attributs de workspace `BenedictionMult`, `BenedictionFin`, `BenedictionPar`, bonus additionné au boost personnel (×2 + ×2 = ×3) ; médaillon couronne en bas à droite chez tous) |
 | **Pluie d'or** | 299 | 60 s de pièces qui tombent autour de **chaque** joueur (15 vagues de 5) ; on les ramasse en passant dessus. Chacun gagne ≈ 6 min de gains à son palier (`PLUIE_MINUTES`). Pièces dessinées par le client, chaque ramassage revérifié par le serveur (distance 12 studs, 30 s, une fois) |
 | **Fête royale** | 999 | Ventes ×2 pour tous pendant 30 min + feux d'artifice au-dessus du village pendant 45 s (surface seulement) + **statue dorée de l'acheteur** sur la place pendant 30 min (`STATUE_POSITION` dans `Collectif.lua`) |
 | **Butin du groupe** | 79 | +50 % de minerais en moyenne pour toute l'expédition (`Grottes.server` « ButinGroupe » → attribut `BonusButin` du modèle de grotte, lu par `Minerais.server`). Bouton à droite pendant une expédition, puis rappel « offert par … » |
@@ -648,7 +659,9 @@ Un joueur paie, tout le serveur (ou son groupe) en profite, et l'acheteur est an
   l'acheteur reçoit 15 min de gains en pièces.
 - **Mécènes** (`src/server/Mecenes.lua`) : chaque achat Robux ajoute son prix au cumul du joueur (`profil.faits.robux`, futur
   rang de mécène) et à deux classements (OrderedDataStore : semaine du lundi 0 h UTC, et de tous les temps). Section
-  « MÉCÈNES DU ROYAUME » au bas de la boutique. Dans Studio, classements en mémoire (rien n'est écrit).
+  « MÉCÈNES DU ROYAUME » au bas de la boutique. Dans Studio, classements en mémoire (rien n'est écrit). Classements relus en
+  tâche de fond (toutes les 60 s et 3 s après un achat) : la boutique ne les attend jamais. Un passe compte une fois (fait
+  `mecene<cle>`), même acheté hors du jeu ; le propriétaire et les admins de la communauté ne sont pas comptés.
 - Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("produit", joueur, "Benediction")` (aussi `PluieOr`, `FeteRoyale`,
   `CorDeGuerre` près d'un combat, `ButinGroupe` pendant une expédition).
 

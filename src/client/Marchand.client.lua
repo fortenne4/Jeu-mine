@@ -15,6 +15,7 @@ local Debris = game:GetService("Debris")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Pioches = require(Partage:WaitForChild("Pioches"))
 local Forge = require(Partage:WaitForChild("Forge"))
+local Offres = require(Partage:WaitForChild("OffresRobux")) -- bonus VIP, boost de vente + bénédiction
 local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
 local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
@@ -224,18 +225,14 @@ local function bonusRenaissance(): number
 	return math.clamp(tonumber(joueur:GetAttribute("BonusRenaissance")) or 0, 0, 1000)
 end
 local function bonusVIP(): number -- passe Robux « Mineur VIP »
-	return if joueur:GetAttribute("PassVIP") == true then 20 else 0
+	return if joueur:GetAttribute("PassVIP") == true then Offres.BONUS_VENTE_VIP else 0
 end
 local function bonusAmis(): number -- amis Roblox sur le serveur : +5 % chacun, 5 au plus (BonusAmis.server)
 	return math.clamp(tonumber(joueur:GetAttribute("BonusAmis")) or 0, 0, 25)
 end
 local function boostVente(): number
-	local m, fin = joueur:GetAttribute("BoostVente"), joueur:GetAttribute("BoostVenteFin")
-	local perso = if type(m) == "number" and type(fin) == "number" and fin > os.time() then m else 1
-	-- bénédiction du serveur (Boosts.benir, offres collectives), multipliée au boost personnel
-	local ms, fs = workspace:GetAttribute("BenedictionMult"), workspace:GetAttribute("BenedictionFin")
-	local serveur = if type(ms) == "number" and type(fs) == "number" and fs > os.time() then math.clamp(ms, 1, 3) else 1
-	return perso * serveur
+	-- boost personnel et bénédiction du serveur (Boosts.benir, offres collectives), bonus additionnés comme au serveur
+	return Offres.multVenteJoueur(joueur)
 end
 local function avecBonus(base: number): number
 	return math.floor(base * (1 + (bonusGuilde() + bonusRenaissance() + bonusVIP() + bonusAmis()) / 100) * boostVente())

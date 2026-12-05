@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local CarnetSaison = require(Partage:WaitForChild("CarnetSaison"))
+local Offres = require(Partage:WaitForChild("OffresRobux")) -- bonus d'XP du passe VIP
 local Pioches = require(Partage:WaitForChild("Pioches"))
 local Forge = require(Partage:WaitForChild("Forge"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
@@ -114,7 +115,7 @@ function Carnet.gagner(joueur: Player, xp: number)
 	local c = carnet(joueur)
 	if not c or not joueur:GetAttribute("DonneesChargees") or xp <= 0 then return end
 	if joueur:GetAttribute("PassVIP") == true then
-		xp *= 1.25 -- passe Robux « Mineur VIP »
+		xp *= 1 + Offres.BONUS_XP_VIP -- passe Robux « Mineur VIP »
 	end
 	local avant = CarnetSaison.niveau(c.xp)
 	c.xp = math.min(c.xp + math.floor(xp), CarnetSaison.xpTotal())

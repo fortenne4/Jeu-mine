@@ -222,8 +222,12 @@ local function lancerPluie(secondes: number)
 		pluieEnCours = false
 		task.wait(DUREE_PIECE)
 		if pluieEnCours then return end -- une autre pluie a commencé entre-temps : elle fera le bilan
+		local mesure = ServerStorage:FindFirstChild("Mesure") -- flux de pièces « Gameplay » (Mesures.server)
 		for j, n in gagne do
-			if j.Parent then remote:FireClient(j, {genre = "pluieFin", total = n}) end
+			if j.Parent then
+				remote:FireClient(j, {genre = "pluieFin", total = n})
+				if mesure and mesure:IsA("BindableEvent") then mesure:Fire("piecesJeu", j, {n = n, objet = "Pluie d'or"}) end
+			end
 		end
 		table.clear(gagne)
 		table.clear(pieces)

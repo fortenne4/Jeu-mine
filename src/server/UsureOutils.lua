@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Pioches = require(Partage:WaitForChild("Pioches"))
+local Offres = require(Partage:WaitForChild("OffresRobux"))
 local Forge = require(Partage:WaitForChild("Forge"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 
@@ -144,7 +145,7 @@ function UsureOutils.user(joueur: Player, genre: string): boolean
 	local e = etat(p, o.cle)
 	if e.u <= 0 then return false end
 	local avant = e.u
-	local facteur = if joueur:GetAttribute("PassOutilsRenforces") == true then 0.5 else 1 -- passe Robux « Outils renforcés »
+	local facteur = if joueur:GetAttribute("PassOutilsRenforces") == true then Offres.MULT_USURE else 1 -- passe Robux « Outils renforcés »
 	e.u = math.max(0, e.u - facteur / UsureOutils.COUPS[genre])
 	local pct, pctAvant = math.floor(e.u * 100), math.floor(avant * 100)
 	if pct ~= pctAvant then

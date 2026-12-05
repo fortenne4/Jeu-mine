@@ -311,6 +311,40 @@ defile:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(ajusterGrilles)
 local etat: any = nil
 local ouvert = false
 
+-- Bonus en cours sur les cartes : « Vente ×2 » (boost perso, attributs Boosts.publier) et Bénédiction / Fête royale
+-- (bénédiction du serveur, attributs de workspace) → la 1re ligne montre le temps restant ; acheter prolonge
+local function duree(reste: number): string
+	if reste >= 3600 then
+		return string.format("%d:%02d:%02d", reste // 3600, (reste // 60) % 60, reste % 60)
+	end
+	return string.format("%d:%02d", reste // 60, reste % 60)
+end
+local function enCours(cle: string): string?
+	local def = Offres.produit(cle)
+	if not def or (def.genre ~= "boost" and def.genre ~= "serveur") then return nil end
+	local source: Instance = if def.genre == "boost" then joueur else workspace
+	local fin = source:GetAttribute(if def.genre == "boost" then "BoostVenteFin" else "BenedictionFin")
+	local reste = if type(fin) == "number" then fin - os.time() else 0
+	if reste <= 0 then return nil end
+	if def.genre == "boost" then
+		return "Actif encore " .. duree(reste) .. " · prolonger"
+	end
+	local m = tonumber(workspace:GetAttribute("BenedictionMult")) or 1
+	return string.format("Serveur ×%s encore %s", (string.gsub(tostring(m), "%.", ",")), duree(reste))
+end
+local function majEnCours()
+	for _, c in cartes do
+		local texteEnCours = enCours(c.cle)
+		if texteEnCours then
+			c.ligne1.Text = texteEnCours
+			c.ligne1.TextColor3 = StyleGloire.OR_CLAIR
+		elseif c.ligne1.Text ~= c.ligneDefaut and not (etat and etat.montants and etat.montants[c.cle]) then
+			c.ligne1.Text = c.ligneDefaut
+			c.ligne1.TextColor3 = T.Parchemin
+		end
+	end
+end
+
 local function peindre()
 	for _, c in cartes do
 		local possede = etat and ((etat.passes and etat.passes[c.cle]) or (c.cle == "CarnetDore" and etat.carnetDore))
@@ -326,6 +360,7 @@ local function peindre()
 		c.ligne1.Text = if montant then "+" .. UI.milliers(montant) .. " pièces" else c.ligneDefaut
 		c.ligne1.TextColor3 = if montant then StyleGloire.OR_CLAIR else T.Parchemin
 	end
+	majEnCours()
 	if etat then
 		peindreMecenes(etat.mecenes)
 		local mes = tonumber(etat.mesRobux) or 0
@@ -372,6 +407,12 @@ end
 boutonBoutique.Activated:Connect(function()
 	if ouvert then fermerFenetre() else ouvrir() end
 end)
+task.spawn(function() -- comptes à rebours des bonus en cours, fenêtre ouverte seulement
+	while true do
+		task.wait(1)
+		if ouvert then majEnCours() end
+	end
+end)
 
 -- ================= Vente à distance =================
 local venteEnCours = false
@@ -399,8 +440,9 @@ local panneau = creer("Frame", {Name = "SecondeChance", AnchorPoint = Vector2.ne
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 230, 200), Color3.fromRGB(140, 110, 90))})})
 UI.bandeFer(panneau, UDim2.new(0, 24, 0, -5), UDim2.new(1, -48, 0, 9), 5)
 Style.liseret(panneau, {Size = UDim2.new(1, -8, 1, -8), ZIndex = 2}, 2, 0.1)
-local gemmeChance = IconesCarnet.gemme(panneau, Color3.fromRGB(120, 205, 255))
-gemmeChance.AnchorPoint, gemmeChance.Position, gemmeChance.Size, gemmeChance.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, 0, 0, 10), UDim2.fromOffset(52, 52), 6
+-- vitrine de l'offre (IconesOffres : même dessin que la fenêtre d'achat Roblox et le panneau Réapparition), sur le coin haut gauche
+IconesOffres.vitrine(panneau, Offres.produit("SecondeChance"), {etiquette = false, props = {AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromOffset(0, 4), Size = UDim2.fromOffset(52, 52), ZIndex = 6}})
 local titreChance = texte({Text = "SECONDE CHANCE", TextColor3 = BLANC, TextSize = 26, Position = UDim2.fromOffset(30, 6), Size = UDim2.new(1, -76, 0, 28),
 	TextXAlignment = Enum.TextXAlignment.Left, Parent = panneau})
 local texteChance = texte({Text = "", Font = Style.CORPS, TextSize = 17, Position = UDim2.fromOffset(16, 36), Size = UDim2.new(1, -32, 0, 22),
@@ -457,7 +499,7 @@ task.spawn(function()
 				Style.pluiePieces(fenetre, Vector2.new(0.5, 0.45), 30, 40)
 				rafraichir()
 			end
-			if string.find(tostring(e.message), "Seconde chance") then
+			if e.cle == "SecondeChance" then
 				panneau.Visible = false
 			end
 		elseif e.genre == "butin" and type(e.n) == "number" and type(e.fin) == "number" then

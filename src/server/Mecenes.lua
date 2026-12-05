@@ -2,7 +2,8 @@
 -- Mécènes · MODULE SERVEUR (05/12, offres collectives, phase 1 du plan de monétisation)
 -- Chaque achat Robux (passe ou produit) ajoute son prix au total du joueur : profil.faits.robux (cumul à vie, servira au
 -- rang de mécène) et deux classements globaux (OrderedDataStore) : la semaine en cours (du lundi 0 h UTC) et depuis
--- toujours. Classements lus par la boutique (Robux.server, action « etat ») avec 60 s de cache.
+-- toujours. Classements relus en tâche de fond toutes les 60 s (et quelques secondes après un achat) : la boutique
+-- (Robux.server, action « etat ») lit toujours le cache, sans attendre les DataStores.
 -- Dans Studio, rien n'est écrit dans les DataStores : classements tenus en mémoire (la partie de test n'est pas sauvegardée).
 
 local Players = game:GetService("Players")
@@ -24,6 +25,8 @@ local memoire: {semaine: {[number]: number}, total: {[number]: number}} = {semai
 local noms: {[number]: string} = {}
 local cache: {t: number, semaine: {Ligne}, total: {Ligne}}? = nil
 
+local bientot: () -> () = function() end -- relecture des classements peu après un achat (définie plus bas)
+
 local function semaine(): number
 	return (os.time() - LUNDI) // (7 * 86400)
 end
@@ -39,20 +42,26 @@ function Mecenes.ajouter(joueur: Player, robux: number)
 	Donnees.noterFait(joueur, "robux", (Donnees.fait(joueur, "robux") or 0) + robux)
 	local id = joueur.UserId
 	noms[id] = joueur.DisplayName
-	cache = nil
 	if studio then
 		memoire.semaine[id] = (memoire.semaine[id] or 0) + robux
 		memoire.total[id] = (memoire.total[id] or 0) + robux
+		cache = nil -- relu tout de suite (en mémoire)
 		return
 	end
 	task.spawn(function()
 		for _, nom in {"MecenesSemaine" .. semaine(), "MecenesTotal"} do
 			local s = store(nom)
 			if s then
+				-- une nouvelle tentative après 5 s si le DataStore refuse (limite de requêtes)
 				local ok, err = pcall(s.IncrementAsync, s, tostring(id), robux)
+				if not ok then
+					task.wait(5)
+					ok, err = pcall(s.IncrementAsync, s, tostring(id), robux)
+				end
 				if not ok then warn("[Mecenes] " .. nom .. " : " .. tostring(err)) end
 			end
 		end
+		bientot()
 	end)
 end
 
@@ -92,15 +101,47 @@ local function lire(nom: string, enMemoire: {[number]: number}): {Ligne}
 	return lignes
 end
 
--- Les deux classements (10 premiers), mis en cache 60 s
+local enLecture = false
+local function rafraichir()
+	if enLecture then return end
+	enLecture = true
+	local ok, err = pcall(function()
+		cache = {t = os.clock(), semaine = lire("MecenesSemaine" .. semaine(), memoire.semaine), total = lire("MecenesTotal", memoire.total)}
+	end)
+	enLecture = false
+	if not ok then warn("[Mecenes] lecture : " .. tostring(err)) end
+end
+
+-- Après un achat : relecture dans 3 s (une seule même si plusieurs achats arrivent en même temps)
+local relecturePrevue = false
+bientot = function()
+	if relecturePrevue then return end
+	relecturePrevue = true
+	task.delay(3, function()
+		relecturePrevue = false
+		rafraichir()
+	end)
+end
+
+-- Les deux classements (10 premiers), depuis le cache (vides tant que la première lecture n'est pas finie)
 function Mecenes.classements(): {semaine: {Ligne}, total: {Ligne}}
-	local c = cache
-	if c and os.clock() - c.t < CACHE then
-		return {semaine = c.semaine, total = c.total}
+	if studio and not cache then
+		rafraichir() -- en mémoire : immédiat
 	end
-	local nouveau = {t = os.clock(), semaine = lire("MecenesSemaine" .. semaine(), memoire.semaine), total = lire("MecenesTotal", memoire.total)}
-	cache = nouveau
-	return {semaine = nouveau.semaine, total = nouveau.total}
+	local c = cache
+	if not c then
+		return {semaine = {}, total = {}}
+	end
+	return {semaine = c.semaine, total = c.total}
+end
+
+if not studio then
+	task.spawn(function()
+		while true do
+			rafraichir()
+			task.wait(CACHE)
+		end
+	end)
 end
 
 return Mecenes

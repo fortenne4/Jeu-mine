@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local Offres = require(game:GetService("ReplicatedStorage"):WaitForChild("Partage"):WaitForChild("OffresRobux"))
 
 local Boosts = {}
 
@@ -27,12 +28,13 @@ function Boosts.ajouter(joueur: Player, genre: string, secondes: number): boolea
 	return true
 end
 
--- Multiplicateur actif d'un genre (1 sans boost) ; la vente compte aussi la bénédiction du serveur (multipliée)
+-- Multiplicateur actif d'un genre (1 sans boost) ; la vente compte aussi la bénédiction du serveur, bonus additionnés
+-- (OffresRobux.multVente : ×2 perso et ×2 serveur → ×3)
 function Boosts.mult(joueur: Player, genre: string): number
 	local p = Donnees.profil(joueur)
 	local fin = p and p.boosts[genre]
 	local m = if fin and fin > os.time() then (Boosts.MULT[genre] or 1) else 1
-	return if genre == "vente" then m * Boosts.multServeur() else m
+	return if genre == "vente" then Offres.multVente(m, Boosts.multServeur()) else m
 end
 
 -- ===== Bénédiction du serveur (05/12, offres collectives : Collectif.lua) =====
@@ -41,11 +43,7 @@ end
 -- « BenedictionPar » (nom affiché du dernier acheteur). Une nouvelle bénédiction prolonge la durée et garde le plus
 -- fort multiplicateur.
 function Boosts.multServeur(): number
-	local m, fin = workspace:GetAttribute("BenedictionMult"), workspace:GetAttribute("BenedictionFin")
-	if type(m) == "number" and type(fin) == "number" and fin > os.time() then
-		return math.clamp(m, 1, 3)
-	end
-	return 1
+	return Offres.multServeur()
 end
 
 function Boosts.benir(mult: number, secondes: number, par: string)

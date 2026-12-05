@@ -57,10 +57,12 @@ OffresRobux.PRODUITS = {
 		lignes = {"+25 % sur le butin du boss", "pour toute l'arène"}},
 } :: {Produit}
 
+-- Effets des passes, lus par Marchand.server/client, ObjectifPioche.client (VIP), Carnet (XP), Donnees (sac), UsureOutils
 OffresRobux.BONUS_VENTE_VIP = 20 -- %
 OffresRobux.BONUS_XP_VIP = 0.25
 OffresRobux.MULT_SAC = 1.5
 OffresRobux.MULT_USURE = 0.5
+OffresRobux.MULT_VENTE_MAX = 4 -- plafond du boost de vente personnel + bénédiction du serveur
 OffresRobux.DELAI_SECONDE_CHANCE = 30 -- secondes pour racheter son butin après une mort en grotte
 OffresRobux.DELAI_REAPPARITION = 15 -- secondes pour choisir de réapparaître dans la grotte (la réapparition au village attend)
 OffresRobux.PROLONGATION_REAPPARITION = 30 -- secondes ajoutées une fois quand l'achat est lancé (fenêtre Roblox ouverte)
@@ -72,6 +74,28 @@ OffresRobux.BONUS_BUTIN_GROUPE = 0.5 -- +50 % de minerais en moyenne pour l'exp�
 OffresRobux.BONUS_COR = 25 -- % ajoutés au pot du boss par cor, cumulables
 OffresRobux.BONUS_COR_MAX = 100
 OffresRobux.STATUE_FETE = 30 * 60 -- secondes de présence de la statue dorée de l'acheteur sur la place
+
+-- Boost de vente personnel (×2) et bénédiction du serveur (×1,5 / ×2) : leurs bonus S'ADDITIONNENT (×2 et ×2 → ×3),
+-- pour que les offres ne s'empilent pas en ×4 et plus. Même calcul côté serveur (Boosts.mult) et client (Marchand, ObjectifPioche).
+function OffresRobux.multVente(perso: number, serveur: number): number
+	return math.min(1 + math.max(perso - 1, 0) + math.max(serveur - 1, 0), OffresRobux.MULT_VENTE_MAX)
+end
+
+-- Bénédiction du serveur active (attributs de workspace posés par Boosts.benir) : multiplicateur, 1 sinon
+function OffresRobux.multServeur(): number
+	local m, fin = workspace:GetAttribute("BenedictionMult"), workspace:GetAttribute("BenedictionFin")
+	if type(m) == "number" and type(fin) == "number" and fin > os.time() then
+		return math.clamp(m, 1, 3)
+	end
+	return 1
+end
+
+-- Boost de vente personnel actif lu dans les attributs du joueur (« BoostVente », « BoostVenteFin », Boosts.publier)
+function OffresRobux.multVenteJoueur(joueur: Player): number
+	local m, fin = joueur:GetAttribute("BoostVente"), joueur:GetAttribute("BoostVenteFin")
+	local perso = if type(m) == "number" and type(fin) == "number" and fin > os.time() then m else 1
+	return OffresRobux.multVente(perso, OffresRobux.multServeur())
+end
 
 function OffresRobux.pass(cle: string): Pass?
 	for _, p in OffresRobux.PASSES do
