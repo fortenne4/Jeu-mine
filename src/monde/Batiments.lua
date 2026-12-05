@@ -3016,6 +3016,11 @@ local function pnjAvatar(parent, cf, nom, role, tenue)
 	humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoide.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	humanoide.BreakJointsOnDeath = false
+	-- PNJ immortels (05/12) : sinon quelques coups de pioche les « tuaient » pour tout le serveur
+	humanoide.MaxHealth = math.huge
+	humanoide.Health = math.huge
+	humanoide:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+	m:SetAttribute("PNJ", true) -- ignoré par la pioche (PiocheBraise.toucherCible)
 	racine.Anchored = true
 	m:PivotTo(cf * CFrame.new(0, humanoide.HipHeight + racine.Size.Y / 2, 0))
 	local plusBas = math.huge

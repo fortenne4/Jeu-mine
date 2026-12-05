@@ -196,7 +196,7 @@ local function frapperMinerai(bloc: BasePart, joueur: Player?, degats: number, c
 end
 
 local function toucherCible(cible: Humanoid, modele: Model, degats: number): boolean
-	if cible.Health <= 0 then return false end
+	if cible.Health <= 0 or modele:GetAttribute("PNJ") then return false end -- PNJ du village : jamais frappés
 	if not CONFIG.PVP and Players:GetPlayerFromCharacter(modele) then return false end
 	cible:TakeDamage(degats)
 	return true
@@ -239,6 +239,15 @@ local function mineraiVise(perso: Model, joueur: Player?, origine: Vector3, cibl
 	local parties = workspace:GetPartBoundsInRadius(origine + dir * (longueur / 2), longueur / 2 + TOLERANCE_VISEE + 4, op)
 	local vus: {[BasePart]: boolean} = {}
 	local meilleur, score = nil, TOLERANCE_VISEE
+	-- devant le joueur seulement (05/12 : sinon un client modifié frappait aussi derrière lui)
+	local racine = perso:FindFirstChild("HumanoidRootPart")
+	local devant = if racine and racine:IsA("BasePart") then racine.CFrame.LookVector * Vector3.new(1, 0, 1) else nil
+	-- rien entre la tête et le minerai : le premier objet touché doit être ce rocher (pas de coup à travers la roche)
+	local function aVue(coeur: BasePart): boolean
+		local vers = coeur.Position - origine
+		local h = workspace:Raycast(origine, vers, rp)
+		return h == nil or (h.Instance:IsA("BasePart") and coeurDe(h.Instance) == coeur)
+	end
 	for _, partie in parties do
 		local coeur = coeurDe(partie)
 		if coeur and not vus[coeur] then
@@ -250,7 +259,8 @@ local function mineraiVise(perso: Model, joueur: Player?, origine: Vector3, cibl
 				local c = coeur.Position
 				local t = math.clamp((c - origine):Dot(dir), 0, longueur + 1)
 				local ecart = (c - (origine + dir * t)).Magnitude - rayon
-				if ecart < score and (c - origine).Magnitude - rayon <= VISEE_PORTEE + 1 then
+				local enFace = devant == nil or devant.Magnitude < 1e-3 or (c - origine):Dot(devant) > 0
+				if ecart < score and enFace and (c - origine).Magnitude - rayon <= VISEE_PORTEE + 1 and aVue(coeur) then
 					meilleur, score = coeur, ecart
 				end
 			end

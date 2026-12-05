@@ -196,6 +196,7 @@ local function donner(joueur: Player)
 end
 
 local derniers: {[Player]: number} = {}
+local degaines: {[Player]: number} = {} -- dernier dégainage relayé (0,8 s mini : pas de spam de son chez tout le monde)
 local combos: {[Player]: {n: number, t: number}} = {}
 local FENETRE_COMBO = 1.2 -- s entre deux coups pour enchaîner le combo
 
@@ -214,6 +215,12 @@ remote.OnServerEvent:Connect(function(joueur: Player, coup: any)
 		return
 	end
 	local t = os.clock()
+	if coup == 0 then
+		if t - (degaines[joueur] or 0) < 0.8 then
+			return
+		end
+		degaines[joueur] = t
+	end
 	if coup > 0 then
 		if t - (derniers[joueur] or 0) < CADENCE_MIN then
 			return
@@ -261,6 +268,7 @@ end)
 Players.PlayerAdded:Connect(surJoueur)
 Players.PlayerRemoving:Connect(function(joueur)
 	derniers[joueur] = nil
+	degaines[joueur] = nil
 	combos[joueur] = nil
 end)
 for _, joueur in Players:GetPlayers() do

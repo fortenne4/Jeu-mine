@@ -87,9 +87,12 @@ local function renaitre(joueur: Player): (boolean, string)
 	-- Ce qui repart de zéro
 	pieces.Value = 0
 	p.pieces = 0
-	p.pioches = {[Pioches.DEPART] = true}
+	-- on vide les tables au lieu de les remplacer : d'autres scripts gardent une référence (Boutique.server :
+	-- possedees[joueur] = profil.pioches). Une nouvelle table laissait la boutique croire aux anciennes pioches (05/12).
+	table.clear(p.pioches)
+	p.pioches[Pioches.DEPART] = true
 	p.equipee = Pioches.DEPART
-	p.minerais = {}
+	table.clear(p.minerais)
 	p.sacNiveau = 1
 	for cle in p.outils do
 		if string.sub(cle, 1, 7) == "Pioche:" then

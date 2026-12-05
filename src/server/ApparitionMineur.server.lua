@@ -82,6 +82,13 @@ local function planifierReapparition(joueur: Player, personnage: Model, etat)
 			task.delay(0.25, lancer)
 			return
 		end
+		-- mort en grotte : le joueur peut choisir de réapparaître dans la grotte (Grottes.server, attribut posé par le
+		-- serveur) ; on attend la fin de l'offre avant de le renvoyer au village
+		local offre = joueur:GetAttribute("OffreReapparition")
+		if type(offre) == "number" and os.time() <= offre then
+			task.delay(0.5, lancer)
+			return
+		end
 		charger(joueur, etat)
 	end
 	task.delay(Players.RespawnTime, lancer)
@@ -136,6 +143,20 @@ local function inscrire(joueur: Player)
 	end
 	autoriserApparition(joueur, etat)
 end
+
+-- Réapparition immédiate demandée par un autre script serveur (réapparition achetée en grotte : Grottes.server)
+local chargerMineur = Instance.new("BindableFunction")
+chargerMineur.Name = "ChargerMineur"
+chargerMineur.OnInvoke = function(joueur: Player): boolean
+	local etat = etats[joueur]
+	if not etat or not etat.autorise or etat.chargement then
+		return false
+	end
+	local avant = joueur.Character
+	charger(joueur, etat)
+	return joueur.Character ~= nil and joueur.Character ~= avant
+end
+chargerMineur.Parent = ServerStorage
 
 workspace:GetAttributeChangedSignal("ApparitionAutorisee"):Connect(function()
 	for joueur, etat in etats do

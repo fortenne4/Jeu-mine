@@ -2,7 +2,7 @@
 -- « Mort »      : UN seul écran « VOUS ÊTES MORT » (remplace l'ancien écran K.O.) avec deux grands choix :
 --                 REGARDER LE COMBAT (touche R, croix haut / Y à la manette) ou RETOURNER AU LOBBY (X, croix bas / B).
 --                 Compte à rebours (Config.CHOIX_MORT) : sans choix, retour au lobby (comportement d'avant :
---                 réapparition au village, le cercle ramène au combat). Souris libérée pendant le choix.
+--                 réapparition au village ; depuis le 05/12, plus de retour dans ce combat). Souris libérée pendant le choix.
 -- « Spectateur » : choix accepté par le serveur : fondu au noir, pose sur la galerie, fondu retour.
 -- Sur la galerie (attribut joueur « Spectateur ») : petit panneau à gauche « SPECTATEUR » + bouton
 --                 RETOURNER AU LOBBY (X / croix bas), toujours disponible ; le serveur renvoie au village (fondu de
@@ -204,7 +204,7 @@ function Spectateur.init(ctx)
 		end
 		local bRegarder, lRegarder = carte(0.26, if galerie then Color3.fromRGB(196, 140, 44) else T.Inactif, "REGARDER LE COMBAT",
 			if galerie then "Depuis la galerie, au-dessus de l'arène" else "Galerie indisponible", touches.regarder, oeil)
-		local bLobby = carte(0.74, Color3.fromRGB(70, 110, 160), "RETOURNER AU LOBBY", "Au village · le cercle te ramène au combat",
+		local bLobby = carte(0.74, Color3.fromRGB(70, 110, 160), "RETOURNER AU LOBBY", "Au village · plus de retour dans ce combat",
 			touches.lobby, maison)
 		bRegarder.Active = galerie
 		-- halo doré qui respire autour du choix « Regarder »

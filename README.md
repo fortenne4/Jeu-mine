@@ -315,6 +315,11 @@ Réglages dans `CONFIG` de `src/server/PiocheBraise.server.lua` (`ACCEL_PAR_COUP
 puis on achète de meilleures pioches chez Liesel. On peut aussi garder ses minerais pour forger chez Brom.
 Pour revenir à l'ancien système (Pièces au minage) : `CONFIG.GAIN_DIRECT = true` dans `src/server/Minerais.server.lua`.
 
+**Bonus d'amis** (05/12) : chaque ami Roblox présent sur le même serveur donne **+5 %** sur les ventes chez Gaspard,
+jusqu'à **5 amis (+25 %)**, cumulable avec les autres bonus. Calcul serveur : `src/server/BonusAmis.server.lua`
+(attributs `BonusAmis` et `AmisPresents`, appliqués dans `Marchand.server.lua`). Bouton **INVITER UN AMI** dans le menu
+du HUD (`src/client/InviterAmi.client.lua`) : ouvre la fenêtre d'invitation Roblox.
+
 Prix de vente (un seul endroit : `src/partage/PrixMinerais.lua`) : Charbon **1**, Bronze **3**, Fer **6**, Or **15** Pièces.
 
 ### Refonte de l'économie (phase 1)
@@ -600,6 +605,12 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   gains au palier de la meilleure pioche) ; **Voie dorée du carnet** (499, pour la saison ; bouton « DÉBLOQUER LA VOIE DORÉE »
   dans le carnet) ; **Seconde chance** (39) : après une mort en grotte, un panneau propose pendant 30 s de racheter les minerais
   perdus (`ServerStorage.ButinPerdu`, posé par `Grottes.server.lua`).
+  **Réapparition** (49, 05/12) : mort pendant une expédition, la réapparition au village attend 15 s (attribut
+  `OffreReapparition`, retenu par `ApparitionMineur.server.lua`). Panneau `ReapparitionGrotte.client.lua` : « RÉAPPARAÎTRE
+  ICI » (le joueur revient au point d'apparition de la grotte le plus proche de sa mort, expédition et butin gardés ;
+  `ServerStorage.ReanimerGrotte` dans `Grottes.server.lua`) ou « RETOUR AU VILLAGE ». Lancer l'achat prolonge l'offre de
+  30 s une fois ; un achat qui arrive trop tard est compensé en pièces. Test Studio :
+  `game.ServerStorage.RobuxAPI:Invoke("produit", joueur, "Reapparition")` pendant le panneau.
 - **Sécurité des achats** (`Robux.server.lua`) : `ProcessReceipt` note le `PurchaseId` dans `profil.recus` avant de confirmer et
   force la sauvegarde (`Donnees.sauvegarderMaintenant`) : un achat n'est jamais donné deux fois ni perdu. Passes vérifiés à la
   connexion (`UserOwnsGamePassAsync`) et après un achat.
@@ -814,6 +825,29 @@ La progression est enregistrée dans la sauvegarde existante.
 Forge, boutique et wagonnet préviennent la Guilde par `ServerStorage.QueteEvenement` ; le minage par `MineraiCasse`.
 Test en Studio (partie non sauvegardée) : `game.ServerStorage.QuetesAPI:Invoke("finir", game.Players.TonNom)`
 (autres commandes : `"renommee", 500` · `"histoire", 5` · `"reset"`).
+
+## Audit de sécurité des remotes (05/12)
+
+Les 25 gestionnaires de remotes du serveur ont été relus. Failles corrigées :
+
+- **Renaissance** (`Renaissance.server.lua`) : les tables `pioches` et `minerais` sont vidées (`table.clear`) au lieu
+  d'être remplacées. Avant, la boutique de Liesel gardait l'ancienne table : Légende rééquipable après renaissance,
+  et « Tu l'as déjà » pour les joueurs honnêtes.
+- **Contrats de la Guilde** (`Quetes.server.lua`, `TYPES_OBJECTIF`) : tous les types d'objectif sont reconnus
+  (`profondeur`, `equiper`, `pecher`, `sortie`). Avant, un contrat « profondeur » faisait régénérer contrats et coffre
+  à chaque connexion : récompenses rejouables, progression perdue.
+- **Wagonnet** (`MecaniquesGrotte.server.lua`) : le bouclier de la course saute si le joueur s'éloigne de plus de
+  16 studs du tracé (`ECART_RAIL`).
+- **Parade** (`Parade.lua`) : endurance de garde tenue aussi par le serveur (mêmes coûts que le client).
+- **Pêche** (`PecheGrotte.server.lua`) : le serveur tire les zones vertes, rejuge chaque « Ferre » (position du
+  curseur, ping déduit) et ne paie que si ses propres touches sont réussies.
+- **Visée de la pioche** (`mineraiVise`) : minerai devant le joueur et en vue (rien entre la tête et le rocher).
+- **PNJ du village** (`Batiments.lua`) : immortels, attribut `PNJ` ignoré par la pioche.
+- **Épée** : dégainage relayé au plus toutes les 0,8 s. **Manivelles et coffre de l'Abîme** : portée vérifiée,
+  une manivelle une seule fois, coffre seulement quand toutes les roues tournent.
+
+Reste connu (faible) : le record de profondeur de la mine privée (`RemonterMine.server.lua`) se lit sur la position
+du personnage, qu'un client modifié peut téléporter au fond de sa mine.
 
 ## Sauvegarde
 
@@ -1475,7 +1509,9 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
 - **Mort** : un seul écran « **VOUS ÊTES MORT** » (l'ancien écran K.O. est retiré ; `src/client/BossSpectateur.lua`)
   avec deux grands choix : **REGARDER LE COMBAT** (R, croix haut / Y à la manette) ou **RETOURNER AU LOBBY** (X, croix
   bas / B), clic ou appui tactile. Sans choix au bout de 25 s (`CHOIX_MORT`, 12 s avant le 04/12), retour au lobby : réapparition au
-  village, et le cercle renvoie dans l'arène (chargement court, sans intro) tant qu'il y a moins de 20 joueurs dedans.
+  village. Depuis le 05/12, **un mineur mort ne revient plus dans ce combat** (`c.tombes`) : le cercle lui affiche
+  « Tu ne peux plus y retourner ». Les autres joueurs du village peuvent toujours rejoindre l'arène par le cercle
+  (chargement court, sans intro) tant qu'il y a moins de 20 joueurs dedans.
   Si le dernier combattant meurt, pas de choix : seulement la bannière ÉCHEC.
 - **Galerie des spectateurs** (`src/monde/GalerieSpectateurs.lua`, construite en code autour de chaque arène) : un
   couloir circulaire en hauteur qui fait tout le tour du cercle de combat (r 75 → 82, plancher 22 studs au-dessus du

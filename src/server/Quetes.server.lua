@@ -49,7 +49,11 @@ local derniereRequete: {[Player]: number} = {}
 local dejaFinies: {[Player]: {[string]: boolean}} = {}
 
 -- ===== Validation des données sauvegardées =====
-local TYPES_OBJECTIF = {miner = true, livrer = true, forger = true, pioche = true, wagon = true}
+-- tous les types de Partage › Quetes (contrats du jour : « profondeur » ; histoire et Pic Doré : equiper, pecher, sortie).
+-- Un type absent ici rendait les contrats « invalides » à chaque connexion : ils étaient régénérés, coffre compris,
+-- donc rejouables en se reconnectant (05/12).
+local TYPES_OBJECTIF = {miner = true, livrer = true, forger = true, pioche = true, wagon = true, profondeur = true,
+	equiper = true, pecher = true, sortie = true}
 
 local function entier(x: any, max: number): number
 	local n = tonumber(x)

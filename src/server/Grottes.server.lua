@@ -642,19 +642,98 @@ R.Repondre.OnServerEvent:Connect(function(joueur, chefId, accepte)
 	R.Message:FireClient(groupe.chef, joueur.DisplayName .. " rejoint l'expédition !")
 end)
 
+-- ================= Réapparition payante en grotte (05/12) =================
+-- Mort pendant une expédition : attribut « OffreReapparition » (os.time de fin) ; ApparitionMineur.server retient
+-- la réapparition au village jusque-là. Le client (ReapparitionGrotte.client) propose « Réapparaître ici » (produit
+-- Robux « Reapparition », Robux.server → ServerStorage.ReanimerGrotte) ou « Retour au village » (remote ci-dessous).
+-- Réanimé : nouveau personnage posé au point d'apparition de la grotte le plus proche de sa mort, expédition et butin gardés.
+local Offres = require(Partage:WaitForChild("OffresRobux"))
+local morts: {[Player]: {exp: any, position: Vector3}} = {}
+local reanimes: {[Player]: boolean} = {}
+
+local evReapparition = Instance.new("RemoteEvent")
+evReapparition.Name = "ReapparitionGrotte"
+evReapparition.Parent = ReplicatedStorage
+evReapparition.OnServerEvent:Connect(function(joueur: Player, choix: any)
+	if choix == "village" and morts[joueur] then
+		morts[joueur] = nil
+		joueur:SetAttribute("OffreReapparition", nil) -- ApparitionMineur le renvoie au village tout de suite
+	end
+end)
+
+local reanimer = Instance.new("BindableFunction")
+reanimer.Name = "ReanimerGrotte"
+reanimer.OnInvoke = function(joueur: Player): boolean
+	local m = morts[joueur]
+	local offre = joueur:GetAttribute("OffreReapparition")
+	if not m or type(offre) ~= "number" or os.time() > offre or expeditions[joueur] ~= m.exp or m.exp.fini then
+		return false
+	end
+	local hum = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 then
+		return false
+	end
+	local charger = ServerStorage:FindFirstChild("ChargerMineur")
+	if not (charger and charger:IsA("BindableFunction")) then
+		return false
+	end
+	morts[joueur] = nil
+	reanimes[joueur] = true
+	derniers[joueur] = os.clock() -- 8 s de répit : le nouveau personnage naît au village avant d'être posé dans la grotte
+	joueur:SetAttribute("OffreReapparition", nil)
+	local ok = charger:Invoke(joueur)
+	reanimes[joueur] = nil
+	if not ok then
+		return false
+	end
+	-- point d'apparition de la grotte le plus proche de l'endroit de la mort (jamais dans la lave ou le vide)
+	local grotte = m.exp.grotte
+	local cible, meilleure = nil, math.huge
+	for _, cf in grotte.apparitions or {} do
+		local d = (cf.Position - m.position).Magnitude
+		if d < meilleure then
+			cible, meilleure = cf, d
+		end
+	end
+	if cible then
+		task.spawn(streamerPuisPoser, joueur, cible)
+	end
+	return true
+end
+reanimer.Parent = ServerStorage
+
+local function suivreMort(joueur: Player, perso: Model)
+	local hum = perso:WaitForChild("Humanoid", 10)
+	if not (hum and hum:IsA("Humanoid")) then return end
+	hum.Died:Once(function()
+		local exp = expeditions[joueur]
+		local racine = perso:FindFirstChild("HumanoidRootPart")
+		if not exp or exp.fini or not (racine and racine:IsA("BasePart")) then return end
+		morts[joueur] = {exp = exp, position = racine.Position}
+		joueur:SetAttribute("OffreProlongee", nil) -- Robux.server : une prolongation par mort
+		joueur:SetAttribute("OffreReapparition", os.time() + Offres.DELAI_REAPPARITION)
+	end)
+end
+
 -- ================= Joueurs =================
 local function surJoueur(joueur: Player)
 	task.spawn(function()
 		Donnees.attendre(joueur)
 		majStats(joueur)
 	end)
-	joueur.CharacterAdded:Connect(function()
+	joueur.CharacterAdded:Connect(function(perso)
+		task.spawn(suivreMort, joueur, perso)
+		-- réapparition achetée : il reste dans l'expédition, sans perte
+		if reanimes[joueur] then return end
+		morts[joueur] = nil
+		joueur:SetAttribute("OffreReapparition", nil)
 		-- réapparition (mort) : il n'est plus dans la grotte ni dans le groupe ; mort en expédition = perte de butin
 		local exp = expeditions[joueur]
 		if exp then pcall(perteALaMort, joueur, exp) end
 		quitterExpedition(joueur)
 		retirerDuGroupe(joueur)
 	end)
+	if joueur.Character then task.spawn(suivreMort, joueur, joueur.Character) end
 end
 Players.PlayerAdded:Connect(surJoueur)
 for _, j in Players:GetPlayers() do surJoueur(j) end
@@ -669,6 +748,8 @@ Players.PlayerRemoving:Connect(function(joueur)
 		end
 	end
 	quitterExpedition(joueur)
+	morts[joueur] = nil
+	reanimes[joueur] = nil
 	derniers[joueur] = nil
 	for cle in recharges do
 		if string.find(cle, tostring(joueur.UserId) .. "$") then recharges[cle] = nil end

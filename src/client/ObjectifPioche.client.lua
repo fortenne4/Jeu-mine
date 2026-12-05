@@ -31,9 +31,10 @@ local function avecBonus(base: number): number
 	local guilde = math.clamp(tonumber(joueur:GetAttribute("BonusGuilde")) or 0, 0, 100)
 	local renaissance = math.clamp(tonumber(joueur:GetAttribute("BonusRenaissance")) or 0, 0, 1000)
 	local vip = if joueur:GetAttribute("PassVIP") == true then 20 else 0
+	local amis = math.clamp(tonumber(joueur:GetAttribute("BonusAmis")) or 0, 0, 25) -- BonusAmis.server
 	local m, fin = joueur:GetAttribute("BoostVente"), joueur:GetAttribute("BoostVenteFin")
 	local boost = if type(m) == "number" and type(fin) == "number" and fin > os.time() then m else 1
-	return math.floor(base * (1 + (guilde + renaissance + vip) / 100) * boost)
+	return math.floor(base * (1 + (guilde + renaissance + vip + amis) / 100) * boost)
 end
 
 local function nomCourt(def: any): string
@@ -87,7 +88,7 @@ rail.bouton.Activated:Connect(function()
 	toast(msg, true, "info")
 end)
 
-for _, nom in {"PiocheSuivante", "SacValeur", "BonusGuilde", "BonusRenaissance", "PassVIP", "BoostVente", "BoostVenteFin"} do
+for _, nom in {"PiocheSuivante", "SacValeur", "BonusGuilde", "BonusRenaissance", "PassVIP", "BoostVente", "BoostVenteFin", "BonusAmis"} do
 	joueur:GetAttributeChangedSignal(nom):Connect(maj)
 end
 

@@ -111,6 +111,18 @@ local function accorder(joueur: Player, def: Offres.Produit): string?
 		local n = Pioches.gainsMinutes(p.pioches, equipee(joueur), 15)
 		v.Value += n
 		return string.format("Seconde chance : +%d pièces", n)
+	elseif def.genre == "reapparition" then
+		-- Grottes.server : nouveau personnage posé dans la grotte, expédition et butin gardés
+		local f = ServerStorage:FindFirstChild("ReanimerGrotte")
+		if f and f:IsA("BindableFunction") and f:Invoke(joueur) == true then
+			return "Te revoilà dans la grotte !"
+		end
+		-- trop tard (déjà revenu au village, grotte fermée) : on compense en pièces plutôt que de perdre l'achat
+		local v = pieces(joueur)
+		if not v then return nil end
+		local n = Pioches.gainsMinutes(p.pioches, equipee(joueur), 15)
+		v.Value += n
+		return string.format("Trop tard pour réapparaître : +%d pièces", n)
 	end
 	return nil
 end
@@ -202,6 +214,14 @@ action.OnServerInvoke = function(joueur: Player, demande: any)
 			elseif def.genre == "butin" then
 				local b = enAttente[joueur]
 				if not b or os.time() > b.fin then return {ok = false, message = "Trop tard, le butin est perdu"} end
+			elseif def.genre == "reapparition" then
+				local offre = joueur:GetAttribute("OffreReapparition")
+				if type(offre) ~= "number" or os.time() > offre then return {ok = false, message = "Trop tard pour réapparaître"} end
+				if def.id ~= 0 and not joueur:GetAttribute("OffreProlongee") then
+					-- le temps de payer dans la fenêtre Roblox : l'offre est prolongée une fois
+					joueur:SetAttribute("OffreProlongee", true)
+					joueur:SetAttribute("OffreReapparition", offre + Offres.PROLONGATION_REAPPARITION)
+				end
 			end
 			if def.id == 0 then return {ok = false, message = "Bientôt disponible !"} end
 			MarketplaceService:PromptProductPurchase(joueur, def.id)

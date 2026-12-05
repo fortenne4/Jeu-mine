@@ -108,7 +108,8 @@ local function racine(joueur: Player): BasePart?
 end
 
 -- ================= Course en wagonnet =================
-local courses: {[Player]: {debut: number, bouclier: ForceField?}} = {}
+local courses: {[Player]: {debut: number, bouclier: ForceField?, points: {Vector3}?}} = {}
+local ECART_RAIL = 16 -- studs : au-delà, le joueur a quitté le wagonnet (le bouclier saute, 05/12)
 
 local function finCourse(joueur: Player)
 	local c = courses[joueur]
@@ -146,7 +147,7 @@ local function departCourse(invite: ProximityPrompt, joueur: Player)
 	local bouclier = Instance.new("ForceField")
 	bouclier.Visible = false
 	bouclier.Parent = joueur.Character
-	courses[joueur] = {debut = os.clock(), bouclier = bouclier}
+	courses[joueur] = {debut = os.clock(), bouclier = bouclier, points = points}
 	joueur:SetAttribute("EnWagon", true)
 	remote:FireClient(joueur, "WagonDepart", {points = points})
 	task.delay(120, function()
@@ -156,6 +157,33 @@ local function departCourse(invite: ProximityPrompt, joueur: Player)
 		end
 	end)
 end
+
+-- Le client fait rouler le wagonnet : le serveur vérifie qu'il reste sur le tracé, sinon le bouclier (invincibilité)
+-- partirait à pied avec lui jusqu'à la fin forcée de 120 s.
+local function distanceTrace(p: Vector3, points: {Vector3}): number
+	local mini = math.huge
+	for i = 1, #points - 1 do
+		local a, b = points[i], points[i + 1]
+		local ab = b - a
+		local t = if ab.Magnitude > 1e-3 then math.clamp((p - a):Dot(ab) / ab:Dot(ab), 0, 1) else 0
+		mini = math.min(mini, (p - (a + ab * t)).Magnitude)
+	end
+	return mini
+end
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for joueur, c in courses do
+			local r = racine(joueur)
+			local points = c.points
+			if not r then
+				finCourse(joueur)
+			elseif points and #points > 1 and os.clock() - c.debut > 2 and distanceTrace(r.Position, points) > ECART_RAIL then
+				finCourse(joueur)
+			end
+		end
+	end
+end)
 
 -- ================= Ascenseur du Grand Puits =================
 local function preparerAscenseur(p: Instance)
@@ -326,6 +354,13 @@ local function manivelleRouage(invite: ProximityPrompt, joueur: Player)
 	if not (grotte and r and membre(grotte, joueur)) or type(groupe) ~= "number" then
 		return
 	end
+	-- 05/12 : chaque manivelle une seule fois, et à portée (on ne compte pas que sur invite.Enabled)
+	local support = invite.Parent
+	if invite:GetAttribute("Tournee") or not (support and support:IsA("BasePart"))
+		or (r.Position - support.Position).Magnitude > invite.MaxActivationDistance + 4 then
+		return
+	end
+	invite:SetAttribute("Tournee", true)
 	invite.Enabled = false
 	for _, m in CollectionService:GetTagged("Rouage") do
 		if m:IsDescendantOf(grotte) and m:GetAttribute("Groupe") == groupe then
@@ -377,6 +412,13 @@ local function coffreAbime(invite: ProximityPrompt, joueur: Player)
 	local grotte = grotteDe(invite)
 	local r = racine(joueur)
 	if not (grotte and r and membre(grotte, joueur)) or dejaFait(grotte, "CoffreAbimePris", joueur) then
+		return
+	end
+	-- 05/12 : le coffre ne s'ouvre que remonté (toutes les roues en marche) et à portée
+	local support = invite.Parent
+	if (grotte:GetAttribute("RouagesEnMarche") or 0) < (grotte:GetAttribute("RouagesTotal") or 3)
+		or not (support and support:IsA("BasePart"))
+		or (r.Position - support.Position).Magnitude > invite.MaxActivationDistance + 4 then
 		return
 	end
 	marquer(grotte, "CoffreAbimePris", joueur)

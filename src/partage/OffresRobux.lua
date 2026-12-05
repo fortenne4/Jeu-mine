@@ -41,6 +41,9 @@ OffresRobux.PRODUITS = {
 		lignes = {"Deux récompenses par niveau", "pour toute la saison"}},
 	{cle = "SecondeChance", nom = "Seconde chance", id = 0, prix = 39, icone = "💎", genre = "butin", cache = true,
 		lignes = {"Récupère les minerais", "perdus dans la grotte"}},
+	-- 05/12 : mort en grotte → réapparaître dans la grotte (expédition et butin gardés), proposé pendant DELAI_REAPPARITION
+	{cle = "Reapparition", nom = "Réapparition", id = 0, prix = 49, icone = "💖", genre = "reapparition", cache = true,
+		lignes = {"Reviens dans la grotte", "sans rien perdre"}},
 } :: {Produit}
 
 OffresRobux.BONUS_VENTE_VIP = 20 -- %
@@ -48,6 +51,8 @@ OffresRobux.BONUS_XP_VIP = 0.25
 OffresRobux.MULT_SAC = 1.5
 OffresRobux.MULT_USURE = 0.5
 OffresRobux.DELAI_SECONDE_CHANCE = 30 -- secondes pour racheter son butin après une mort en grotte
+OffresRobux.DELAI_REAPPARITION = 15 -- secondes pour choisir de réapparaître dans la grotte (la réapparition au village attend)
+OffresRobux.PROLONGATION_REAPPARITION = 30 -- secondes ajoutées une fois quand l'achat est lancé (fenêtre Roblox ouverte)
 
 function OffresRobux.pass(cle: string): Pass?
 	for _, p in OffresRobux.PASSES do

@@ -8,8 +8,9 @@
 -- en 3 phases (66 % / 33 % : enrage) → « Fin » (bannière) → « Resultats » (classement) → « Retour » (fondu) au village.
 -- Le boss réutilise MobsGrotte (IA, PV, coups d'épée, effets client) + des attaques de zone télégraphiées ici
 -- (cercle / anneau / cône rouge qui se remplit avant l'impact). Victoire : pièces au prorata des dégâts + bonus.
--- Mort : choix « Retourner au lobby » (réapparition au village, retour possible par le cercle) ou « Regarder le
--- combat » depuis la galerie des spectateurs (BossSpectateurs.lua). Tous morts / temps écoulé : échec.
+-- Mort : choix « Retourner au lobby » (réapparition au village) ou « Regarder le combat » depuis la galerie des
+-- spectateurs (BossSpectateurs.lua). Depuis le 05/12, un mineur mort ne peut plus revenir dans ce combat (c.tombes),
+-- même par le cercle. Tous morts / temps écoulé : échec.
 -- Serveur autoritaire : PV, dégâts, récompenses, téléportations et gel des joueurs sont ici ; le client affiche.
 -- Contrat des événements : voir le bas de Partage › BossVillage.
 local Debris = game:GetService("Debris")
@@ -1233,7 +1234,7 @@ local function lancer(partants: {Player})
 	local lieu = AreneBoss.obtenir(def.id) -- l'arène de CE boss (construite à sa première venue)
 	arene = lieu
 	local centre = lieu:GetAttribute("Centre")
-	local c = {def = def, arene = lieu, centre = centre, joueurs = {}, inscrits = {}, arrives = {}, degats = {}, fini = false,
+	local c = {def = def, arene = lieu, centre = centre, joueurs = {}, inscrits = {}, arrives = {}, degats = {}, tombes = {}, avertis = {}, fini = false,
 		fin = math.huge, prochaine = math.huge, derniere = nil, phase = 1, intro = true, introEnvoyee = false, debout = -1}
 	c.effets = Instance.new("Folder")
 	c.effets.Name = "EffetsBoss"
@@ -1337,7 +1338,8 @@ local function majCombat(c, maintenant: number)
 		local perso, racine = vivant(j)
 		if not perso then
 			local arrive = c.arrives[j]
-			retirer(c, j) -- mort : il réapparaît au village, exclu du combat (il peut revenir par le cercle)
+			retirer(c, j) -- mort : il réapparaît au village, exclu du combat pour de bon (c.tombes : pas de retour par le cercle)
+			if arrive then c.tombes[j] = true end
 			if arrive then table.insert(tombes, j) else evenement:FireClient(j, "Annule", {}) end
 		elseif c.arrives[j] then
 			debout += 1
@@ -1572,8 +1574,16 @@ local function majPanneauCombat(c, maintenant: number)
 			if n >= Config.MAX_JOUEURS then break end
 			local _, racine = vivant(j)
 			if racine and not c.joueurs[j] and dedans(racine.Position) then
-				rejoindre(c, j)
-				n += 1
+				if c.tombes[j] then
+					-- tombé dans ce combat : il peut le regarder, plus y retourner
+					if not c.avertis[j] or maintenant - c.avertis[j] > 6 then
+						c.avertis[j] = maintenant
+						evenement:FireClient(j, "Annonce", "Tu es tombé dans ce combat : tu ne peux plus y retourner. Attends le prochain boss !", c.def.couleur)
+					end
+				else
+					rejoindre(c, j)
+					n += 1
+				end
 			end
 		end
 	end

@@ -308,7 +308,9 @@ local function placerZone()
 		return
 	end
 	local w = partie.zone
-	partie.centre = w / 2 + math.random() * (1 - w)
+	-- positions tirées par le serveur (il vérifie chaque appui) ; repli au hasard si absentes
+	local c = partie.centres and partie.centres[partie.reussis + 1]
+	partie.centre = if type(c) == "number" then math.clamp(c, w / 2, 1 - w / 2) else w / 2 + math.random() * (1 - w)
 	zoneVerte.Size = UDim2.fromScale(w, 1)
 	zoneVerte.Position = UDim2.fromScale(partie.centre, 0)
 end
@@ -331,6 +333,7 @@ local function ferrer(_, etat)
 		return Enum.ContextActionResult.Sink
 	end
 	prochainBouton = os.clock() + 0.18
+	remote:FireServer("Ferre") -- le serveur rejuge l'appui (PecheGrotte.server)
 	if math.abs(p.x - p.centre) <= p.zone / 2 + 0.01 then
 		p.reussis += 1
 		majPoints()
@@ -389,7 +392,7 @@ local function commencer(d)
 	local now = os.clock()
 	local p = {phase = "attente", debut = now, tPhase = now, attente = tonumber(d.attente) or 3,
 		touches = math.clamp(tonumber(d.touches) or 2, 1, 8), zone = math.clamp(tonumber(d.zone) or 0.25, 0.08, 0.5),
-		vitesse = math.clamp(tonumber(d.vitesse) or 0.7, 0.2, 2), reussis = 0, rates = 0, x = 0, centre = 0.5, pastilles = {},
+		vitesse = math.clamp(tonumber(d.vitesse) or 0.7, 0.2, 2), centres = if type(d.centres) == "table" then d.centres else nil, reussis = 0, rates = 0, x = 0, centre = 0.5, pastilles = {},
 		depart = r.Position, fini = false, racine = r, hum = hum, bras = bras, gauche = gauche,
 		torse = if bras then bras.torse else r, main = if bras then bras.main else m,
 		prise = if bras then IK.priseMain(bras.main, bras.att) else CFrame.identity,
