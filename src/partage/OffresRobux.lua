@@ -1,8 +1,8 @@
 --!strict
 -- Offres Robux · MODULE PARTAGÉ (refonte de l'économie, phase 4)
--- Tant qu'un `id` vaut 0, l'offre est affichée mais « bientôt disponible » : il faudra créer les passes (Game Passes) et
--- produits (Developer Products) sur le Creator Hub (propriétaire du jeu), puis recopier leurs identifiants ici.
--- `prix` est le prix prévu en Robux, à reporter sur le Creator Hub (seul le prix du Creator Hub est réellement payé).
+-- `id` : identifiant du passe (Game Pass) ou du produit (Developer Product) créé sur le Creator Hub (expérience « Jeu mine »,
+-- communauté Jeu Mine Studio, créés le 05/12). Une offre à `id = 0` reste affichée mais « bientôt disponible ».
+-- `prix` doit rester égal au prix du Creator Hub (seul le prix du Creator Hub est réellement payé ; tarification gérée désactivée).
 -- Serveur : Robux.server.lua ; client : BoutiqueRobux.client.lua. Tests Studio : game.ServerStorage.RobuxAPI (voir le serveur).
 
 local OffresRobux = {}
@@ -13,13 +13,13 @@ export type Produit = {cle: string, nom: string, id: number, prix: number, icone
 
 -- Avantages à vie. Attribut joueur posé quand le passe est possédé : « Pass<cle> » = true.
 OffresRobux.PASSES = {
-	{cle = "VIP", nom = "Mineur VIP", id = 0, prix = 399, icone = "👑",
+	{cle = "VIP", nom = "Mineur VIP", id = 2107502375, prix = 399, icone = "👑",
 		lignes = {"+20 % sur toutes tes ventes", "+25 % d'XP du Passe du Mineur"}},
-	{cle = "GrandSac", nom = "Grand sac", id = 0, prix = 249, icone = "🎒",
+	{cle = "GrandSac", nom = "Grand sac", id = 2108810089, prix = 249, icone = "🎒",
 		lignes = {"Sac 50 % plus grand", "à tous les niveaux"}},
-	{cle = "VenteDistance", nom = "Vente à distance", id = 0, prix = 299, icone = "📦",
+	{cle = "VenteDistance", nom = "Vente à distance", id = 2108864115, prix = 299, icone = "📦",
 		lignes = {"Vends tout ton sac", "de n'importe où"}},
-	{cle = "OutilsRenforces", nom = "Outils renforcés", id = 0, prix = 199, icone = "🔧",
+	{cle = "OutilsRenforces", nom = "Outils renforcés", id = 2108366215, prix = 199, icone = "🔧",
 		lignes = {"Pioches et épées", "s'usent 2 fois moins vite"}},
 } :: {Pass}
 
@@ -27,33 +27,33 @@ OffresRobux.PASSES = {
 -- meilleure pioche) · carnet (voie dorée de la saison en cours) · butin (seconde chance après une mort en grotte, `cache` :
 -- proposé seulement à ce moment-là).
 OffresRobux.PRODUITS = {
-	{cle = "Boost30", nom = "Vente ×2 · 30 min", id = 0, prix = 49, icone = "⚡", genre = "boost", s = 30 * 60,
+	{cle = "Boost30", nom = "Vente ×2 · 30 min", id = 3740214515, prix = 49, icone = "⚡", genre = "boost", s = 30 * 60,
 		lignes = {"Toutes tes ventes doublées", "pendant 30 minutes"}},
-	{cle = "Boost120", nom = "Vente ×2 · 2 h", id = 0, prix = 149, icone = "⚡", genre = "boost", s = 120 * 60,
+	{cle = "Boost120", nom = "Vente ×2 · 2 h", id = 3740214749, prix = 149, icone = "⚡", genre = "boost", s = 120 * 60,
 		lignes = {"Toutes tes ventes doublées", "pendant 2 heures"}},
-	{cle = "PiecesS", nom = "Bourse de pièces", id = 0, prix = 79, icone = "◉", genre = "pieces", min = 30,
+	{cle = "PiecesS", nom = "Bourse de pièces", id = 3740214934, prix = 79, icone = "◉", genre = "pieces", min = 30,
 		lignes = {"30 min de gains", "à ton niveau"}},
-	{cle = "PiecesM", nom = "Coffre de pièces", id = 0, prix = 249, icone = "◉", genre = "pieces", min = 120,
+	{cle = "PiecesM", nom = "Coffre de pièces", id = 3740215139, prix = 249, icone = "◉", genre = "pieces", min = 120,
 		lignes = {"2 h de gains", "à ton niveau"}},
-	{cle = "PiecesL", nom = "Trésor de pièces", id = 0, prix = 699, icone = "◉", genre = "pieces", min = 420,
+	{cle = "PiecesL", nom = "Trésor de pièces", id = 3740215258, prix = 699, icone = "◉", genre = "pieces", min = 420,
 		lignes = {"7 h de gains", "à ton niveau"}},
-	{cle = "CarnetDore", nom = "Voie dorée du Passe du Mineur", id = 0, prix = 499, icone = "📖", genre = "carnet",
+	{cle = "CarnetDore", nom = "Voie dorée du Passe du Mineur", id = 3740215299, prix = 499, icone = "📖", genre = "carnet",
 		lignes = {"Deux récompenses par niveau", "pour toute la saison"}},
-	{cle = "SecondeChance", nom = "Seconde chance", id = 0, prix = 39, icone = "💎", genre = "butin", cache = true,
+	{cle = "SecondeChance", nom = "Seconde chance", id = 3740215445, prix = 39, icone = "💎", genre = "butin", cache = true,
 		lignes = {"Récupère les minerais", "perdus dans la grotte"}},
 	-- 05/12 : mort en grotte → réapparaître dans la grotte (expédition et butin gardés), proposé pendant DELAI_REAPPARITION
-	{cle = "Reapparition", nom = "Réapparition", id = 0, prix = 49, icone = "💖", genre = "reapparition", cache = true,
+	{cle = "Reapparition", nom = "Réapparition", id = 3740215486, prix = 49, icone = "💖", genre = "reapparition", cache = true,
 		lignes = {"Reviens dans la grotte", "sans rien perdre"}},
 	-- 05/12 · offres collectives (Collectif.lua) : l'acheteur est annoncé à tout le serveur, les autres en profitent
-	{cle = "Benediction", nom = "Bénédiction du roi", id = 0, prix = 199, icone = "👑", genre = "serveur", mult = 1.5, s = 15 * 60,
+	{cle = "Benediction", nom = "Bénédiction du roi", id = 3740215532, prix = 199, icone = "👑", genre = "serveur", mult = 1.5, s = 15 * 60,
 		lignes = {"Ventes ×1,5 pour tout le serveur", "pendant 15 minutes"}},
-	{cle = "PluieOr", nom = "Pluie d'or", id = 0, prix = 299, icone = "◉", genre = "pluie", s = 60,
+	{cle = "PluieOr", nom = "Pluie d'or", id = 3740215678, prix = 299, icone = "◉", genre = "pluie", s = 60,
 		lignes = {"Des pièces tombent du ciel", "pour tous les joueurs"}},
-	{cle = "FeteRoyale", nom = "Fête royale", id = 0, prix = 999, icone = "🎆", genre = "serveur", mult = 2, s = 30 * 60, fete = true,
+	{cle = "FeteRoyale", nom = "Fête royale", id = 3740215711, prix = 999, icone = "🎆", genre = "serveur", mult = 2, s = 30 * 60, fete = true,
 		lignes = {"Ventes ×2 pour tous 30 min", "feux d'artifice et ta statue d'or"}},
-	{cle = "ButinGroupe", nom = "Butin du groupe +50 %", id = 0, prix = 79, icone = "💰", genre = "groupe", cache = true,
+	{cle = "ButinGroupe", nom = "Butin du groupe +50 %", id = 3740215750, prix = 79, icone = "💰", genre = "groupe", cache = true,
 		lignes = {"+50 % de minerais", "pour toute l'expédition"}},
-	{cle = "CorDeGuerre", nom = "Cor de guerre", id = 0, prix = 99, icone = "📯", genre = "cor", cache = true,
+	{cle = "CorDeGuerre", nom = "Cor de guerre", id = 3740215788, prix = 99, icone = "📯", genre = "cor", cache = true,
 		lignes = {"+25 % sur le butin du boss", "pour toute l'arène"}},
 } :: {Produit}
 

@@ -18,6 +18,7 @@ local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
+local IconesOffres = require(script.Parent:WaitForChild("IconesOffres"))
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Offres = require(Partage:WaitForChild("OffresRobux"))
 local ConfigBoss = require(Partage:WaitForChild("BossVillage"))
@@ -299,11 +300,12 @@ end
 
 -- ================= 4. Boutons d'occasion =================
 local pile = creer("Frame", {Name = "Occasions", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.58, 0),
-	Size = UDim2.fromOffset(250, 200), BackgroundTransparency = 1, Parent = gui}, {creer("UIListLayout", {Padding = UDim.new(0, 10),
+	Size = UDim2.fromOffset(280, 200), BackgroundTransparency = 1, Parent = gui}, {creer("UIListLayout", {Padding = UDim.new(0, 10),
 	HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder})})
 
-local function occasion(ordre: number, titre: string, sousTitre: string, couleur: Color3, cle: string?)
-	local cadre = creer(if cle then "TextButton" else "Frame", {Name = cle or "Rappel", LayoutOrder = ordre, Size = UDim2.fromOffset(240, 62),
+-- `icone` : clé de l'offre dont la vitrine (IconesOffres, même dessin que la fenêtre d'achat Roblox) s'affiche à gauche
+local function occasion(ordre: number, titre: string, sousTitre: string, couleur: Color3, cle: string?, icone: string?)
+	local cadre = creer(if cle then "TextButton" else "Frame", {Name = cle or "Rappel", LayoutOrder = ordre, Size = UDim2.fromOffset(270, 62),
 		BackgroundColor3 = couleur, Visible = false, Parent = pile}, {coin(0.2), trait(ENCRE, 3),
 		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))})})
 	if cadre:IsA("TextButton") then
@@ -315,8 +317,15 @@ local function occasion(ordre: number, titre: string, sousTitre: string, couleur
 			acheter(cle :: string)
 		end)
 	end
-	local l1 = texte({Text = titre, Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 0, 28), Parent = cadre}, 22)
-	local l2 = texte({Text = sousTitre, Font = Style.CORPS, Position = UDim2.fromOffset(10, 33), Size = UDim2.new(1, -20, 0, 22), Parent = cadre}, 16)
+	local marge = 10
+	local def = Offres.produit(icone or cle or "")
+	if def then
+		IconesOffres.vitrine(cadre, def, {etiquette = false, props = {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0),
+			Size = UDim2.fromOffset(50, 50), ZIndex = 2}})
+		marge = 62
+	end
+	local l1 = texte({Text = titre, Position = UDim2.fromOffset(marge, 5), Size = UDim2.new(1, -marge - 8, 0, 28), Parent = cadre}, 22)
+	local l2 = texte({Text = sousTitre, Font = Style.CORPS, Position = UDim2.fromOffset(marge, 33), Size = UDim2.new(1, -marge - 8, 0, 22), Parent = cadre}, 16)
 	return cadre, l1, l2
 end
 
@@ -324,7 +333,7 @@ local prixCor = (Offres.produit("CorDeGuerre") :: any).prix
 local prixButin = (Offres.produit("ButinGroupe") :: any).prix
 local boutonCor, _, sousCor = occasion(1, "SONNER LE COR · R$ " .. prixCor, "", Color3.fromRGB(150, 40, 30), "CorDeGuerre")
 local boutonButin = occasion(2, "BUTIN +50 % · R$ " .. prixButin, "Pour tout ton groupe", Color3.fromRGB(40, 110, 60), "ButinGroupe")
-local rappelButin, _, sousRappel = occasion(3, "BUTIN +50 % ACTIF", "", Color3.fromRGB(110, 80, 20), nil)
+local rappelButin, _, sousRappel = occasion(3, "BUTIN +50 % ACTIF", "", Color3.fromRGB(110, 80, 20), nil, "ButinGroupe")
 local dossierBoss = ReplicatedStorage:WaitForChild(ConfigBoss.DOSSIER, 30)
 
 local function presDuCercle(r: BasePart?): boolean

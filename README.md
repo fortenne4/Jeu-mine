@@ -595,9 +595,10 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
 
 ### Refonte de l'économie (phase 4 : Robux)
 
-- **Catalogue** (`Partage/OffresRobux.lua`) : chaque offre a un `id` (0 = pas encore créé : affichée, mais « Bientôt
-  disponible ») et un `prix` prévu en Robux. **À faire par le propriétaire du jeu** : créer les passes et produits sur le Creator
-  Hub aux prix indiqués, puis recopier leurs identifiants dans ce fichier.
+- **Catalogue** (`Partage/OffresRobux.lua`) : chaque offre a l'`id` de son passe ou produit sur le Creator Hub (les 17 créés le
+  05/12 dans l'expérience « Jeu mine » de la communauté Jeu Mine Studio ; `id = 0` = affichée mais « Bientôt disponible ») et
+  son `prix` en Robux. Changer un prix : le modifier sur le Creator Hub **et** dans ce fichier (tarification gérée désactivée,
+  pour que le prix affiché en jeu soit celui payé).
 - **Passes, à vie** (attribut joueur `Pass<cle>`) : **Mineur VIP** 399 (+20 % de ventes, +25 % d'XP de carnet), **Grand sac** 249
   (sac ×1,5, `Donnees.capaciteSac`), **Vente à distance** 299 (bouton « VENDRE LE SAC » à côté du sac), **Outils renforcés** 199
   (usure ÷2, `UsureOutils.user`).
@@ -615,15 +616,23 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   force la sauvegarde (`Donnees.sauvegarderMaintenant`) : un achat n'est jamais donné deux fois ni perdu. Passes vérifiés à la
   connexion (`UserOwnsGamePassAsync`) et après un achat.
 - Client (`BoutiqueRobux.client.lua`) : bouton « BOUTIQUE » à côté du carnet, fenêtre « Avantages à vie » / « Offres ».
+- **Icônes des offres** (`IconesOffres.lua`, 05/12) : une seule source pour le dessin de chaque offre (vitrine : fond teinté, halo,
+  rayons dorés, socle, dessin IconesCarnet ou vrai modèle 3D). Utilisée par les cartes de la boutique, les boutons « Cor de guerre » /
+  « Butin +50 % » (`OffresCollectives`) et le panneau de réapparition, **et** pour les images des 17 passes et produits du Creator Hub
+  (fenêtre d'achat Roblox = même dessin que le HUD). Images dans `assets/offres/<cle>.png` (512 × 512). Les refaire après un changement
+  de dessin : en Play (Studio), barre de commande côté client
+  `require(game.Players.LocalPlayer.PlayerScripts.Jeu.IconesOffres).rendu("FeteRoyale", 1)` (image de 900 px sur fond vert,
+  `rendu(nil)` pour la retirer), capture avec `outils/icones-offres/rafale.ps1`, recadrage avec `trier.py`, puis import sur la page
+  « Paramètres de base » de l'offre sur le Creator Hub.
 - Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("pass", joueur, "VIP")`, `:Invoke("produit", joueur, "PiecesM")`,
   `:Invoke("butin", joueur)` (simule une mort en grotte).
-- Suite : calibrage en jouant à 4 (phase 5), puis création des identifiants Robux.
+- Suite : calibrage en jouant à 4 (phase 5).
 
 ### Offres collectives (05/12, phase 1 du plan de monétisation)
 
 Un joueur paie, tout le serveur (ou son groupe) en profite, et l'acheteur est annoncé à tous. Plan complet : note
 « Plan de monétisation v2 » du coffre. Serveur : `src/server/Collectif.lua` (appelé par `Robux.server.lua`) ; client :
-`src/client/OffresCollectives.client.lua`. Les 5 produits sont dans `OffresRobux.lua` (`id = 0` à créer sur le Creator Hub).
+`src/client/OffresCollectives.client.lua`. Les 5 produits sont dans `OffresRobux.lua` (identifiants créés sur le Creator Hub le 05/12).
 
 | Offre | Prix | Effet |
 |---|---|---|

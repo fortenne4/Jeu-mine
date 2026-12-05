@@ -29,6 +29,11 @@ local panneau = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = 
 local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
 Gloire.cadreOr(panneau, 3)
 local echelle = creer("UIScale", {Parent = panneau})
+-- vitrine de l'offre (IconesOffres : même dessin que la fenêtre d'achat Roblox), à cheval sur le coin haut gauche
+if def then
+	require(script.Parent:WaitForChild("IconesOffres")).vitrine(panneau, def, {etiquette = false, props = {AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(18, 18), Size = UDim2.fromOffset(78, 78), ZIndex = 1}}) -- ZIndex bas : la gemme dessine dès 2
+end
 
 local titre = texte({Text = "TU ES TOMBÉ !", Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(255, 90, 70),
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.9, 0.2), Parent = panneau}, 36)

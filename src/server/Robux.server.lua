@@ -11,7 +11,7 @@
 --   mécènes (Mecenes.lua : cumul du joueur et classements affichés dans la boutique).
 -- Remotes : « RobuxAction » (RemoteFunction) {action = "etat"} → catalogue et état ; {action = "acheter", cle} → ouvre l'achat ;
 --   « RobuxMaj » (RemoteEvent, serveur → client) : {genre = "achat", message} | {genre = "butin", n, fin} | {genre = "etat"}.
--- Tests (Studio seulement, les identifiants valant 0) : game.ServerStorage.RobuxAPI:Invoke("pass", joueur, "VIP")
+-- Tests (Studio seulement, sans payer) : game.ServerStorage.RobuxAPI:Invoke("pass", joueur, "VIP")
 --   ou :Invoke("produit", joueur, "PiecesM") simulent l'achat ; "butin" simule une mort en grotte (10 Charbon perdus).
 
 local Players = game:GetService("Players")

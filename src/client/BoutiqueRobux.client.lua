@@ -4,7 +4,7 @@
 -- * bouton « VENDRE LE SAC » à côté du sac pour les joueurs qui ont le passe « Vente à distance » ;
 -- * « Seconde chance » : après une mort en grotte, proposition de racheter le butin perdu (compte à rebours).
 -- Habillage (StyleBoutique) : cadre ornementé et ombre portée, bannière à couronne, rubans de section, cartes à vitrine
--- (socle lumineux, icône dessinée IconesCarnet ou vrai modèle 3D IconesObjets), boutons lingots qui brillent, sceau
+-- (vitrines IconesOffres : socle lumineux, icône dessinée IconesCarnet ou vrai modèle 3D IconesObjets), boutons lingots qui brillent, sceau
 -- « possédé », pluie de pièces à l'achat. Visuel seulement : catalogue, prix et achats inchangés (le serveur décide).
 
 local Players = game:GetService("Players")
@@ -17,7 +17,7 @@ local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 local RailHUD = require(script.Parent:WaitForChild("RailHUD"))
 local IconesCarnet = require(script.Parent:WaitForChild("IconesCarnet"))
-local Icones = require(script.Parent:WaitForChild("IconesObjets"))
+local IconesOffres = require(script.Parent:WaitForChild("IconesOffres"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
 local Offres = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
@@ -35,9 +35,7 @@ local toast = UI.toast(gui)
 
 local VERT_ROBUX = Color3.fromRGB(0, 176, 111)
 local BLANC = Color3.new(1, 1, 1)
-local NOIR = Color3.new(0, 0, 0)
 local ENCRE = StyleGloire.ENCRE
-local BRUN = Color3.fromRGB(56, 26, 6)
 local FAST = UI.FAST
 
 local function creer(classe: string, props: {[string]: any}, enfants: {Instance}?): any
@@ -164,83 +162,11 @@ local function section(ordre: number, titre: string, couleur: Color3): Frame
 	return grille
 end
 
--- ================= Icônes des offres (aucun emoji : dessins IconesCarnet ou vrais modèles 3D) =================
-local function livre(parent: Instance): Frame
-	local b = IconesCarnet.boite(parent)
-	local f = IconesCarnet.forme
-	f(b, 0.52, 0.94, 0.72, 0.08, NOIR, 1, {coin(0.5)}).BackgroundTransparency = 0.6
-	f(b, 0.55, 0.52, 0.62, 0.78, Color3.fromRGB(250, 238, 210), 2, {coin(0.08), trait(BRUN, 2)}) -- pages
-	for k = 1, 5 do
-		f(b, 0.83, 0.2 + k * 0.1, 0.05, 0.012, Color3.fromRGB(190, 170, 140), 3)
-	end
-	f(b, 0.62, 0.9, 0.07, 0.16, Color3.fromRGB(70, 150, 255), 3, {trait(Color3.fromRGB(10, 30, 70), 1)}) -- marque-page
-	f(b, 0.47, 0.49, 0.62, 0.8, Color3.fromRGB(160, 30, 44), 4, {coin(0.08), trait(BRUN, 2.5), creer("UIGradient", {Rotation = 60,
-		Color = ColorSequence.new(BLANC, Color3.fromRGB(120, 120, 120))})}) -- couverture de cuir
-	StyleGloire.biseau(f(b, 0.19, 0.49, 0.08, 0.8, BLANC, 5, {trait(BRUN, 1.5)}), 0) -- dos doré
-	local cadre = f(b, 0.5, 0.49, 0.42, 0.6, BLANC, 5, {coin(0.12)})
-	cadre.BackgroundTransparency = 1
-	StyleGloire.cadreOr(cadre, 2)
-	for _, p in {{0.22, 0.14}, {0.72, 0.14}, {0.22, 0.84}, {0.72, 0.84}} do
-		StyleGloire.biseau(f(b, p[1], p[2], 0.1, 0.1, BLANC, 6, {coin(0.2), trait(BRUN, 1.2)}, 45), 45)
-	end
-	f(b, 0.5, 0.49, 0.17, 0.17, Color3.fromRGB(255, 200, 40), 6, {coin(0.2), trait(BRUN, 1.5), creer("UIGradient", {Rotation = 60,
-		Color = ColorSequence.new(BLANC, Color3.fromRGB(150, 150, 150))})}, 45)
-	f(b, 0.47, 0.45, 0.05, 0.05, BLANC, 7, {coin(0.5)}).BackgroundTransparency = 0.2
-	f(b, 0.33, 0.3, 0.04, 0.36, BLANC, 7, {coin(0.5)}, 8).BackgroundTransparency = 0.65
-	IconesCarnet.etincelle(b, UDim2.fromScale(0.86, 0.12), 0.26, 9)
-	return b
-end
-
-local TAS = {PiecesS = 1, PiecesM = 2, PiecesL = 3}
-local function dessinerIcone(boite: Frame, def: any)
-	if def.cle == "VIP" then
-		IconesCarnet.couronne(boite)
-	elseif def.cle == "GrandSac" then
-		Icones.bourse(boite, {vitesse = 0.7, hauteur = 0.2, marge = 0.85}).ZIndex = 2
-	elseif def.cle == "VenteDistance" then
-		Icones.lingot(Color3.fromRGB(255, 196, 60), boite, {vitesse = 0.7, hauteur = 0.35}).ZIndex = 2
-		local p = IconesCarnet.piece(boite)
-		p.AnchorPoint, p.Position, p.Size, p.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.8, 0.78), UDim2.fromScale(0.42, 0.42), 3
-	elseif def.cle == "OutilsRenforces" then
-		IconesCarnet.enclume(boite)
-	elseif def.genre == "boost" then
-		IconesCarnet.eclair(boite)
-	elseif def.genre == "pieces" then
-		IconesCarnet.tas(boite, TAS[def.cle] or 1)
-	elseif def.genre == "carnet" then
-		livre(boite)
-	elseif def.cle == "Benediction" then
-		IconesCarnet.couronne(boite)
-	elseif def.genre == "pluie" then
-		IconesCarnet.tas(boite, 3)
-		for k, p in {{0.2, 0.15}, {0.5, 0.05}, {0.8, 0.18}} do
-			local piece = IconesCarnet.piece(boite)
-			piece.AnchorPoint, piece.Position, piece.Size, piece.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(p[1], p[2]), UDim2.fromScale(0.22, 0.22), 3 + k
-		end
-	elseif def.cle == "FeteRoyale" then
-		IconesCarnet.couronne(boite)
-		for k, p in {{0.12, 0.2, 0.34}, {0.88, 0.16, 0.3}, {0.5, 0.02, 0.28}, {0.85, 0.85, 0.24}} do
-			IconesCarnet.etincelle(boite, UDim2.fromScale(p[1], p[2]), p[3], 6 + k)
-		end
-	else
-		IconesCarnet.gemme(boite)
-	end
-end
-
--- Couleur d'accent et étiquette de coin par genre d'offre
-local GENRES = {
-	pass = {Color3.fromRGB(255, 196, 72), "À VIE"},
-	boost = {Color3.fromRGB(190, 110, 255), "BOOST"},
-	pieces = {Color3.fromRGB(255, 150, 40), "PIÈCES"},
-	carnet = {Color3.fromRGB(255, 214, 90), "SAISON"},
-	serveur = {Color3.fromRGB(255, 120, 60), "SERVEUR"},
-	pluie = {Color3.fromRGB(255, 120, 60), "SERVEUR"},
-}
+-- Icônes et vitrines des offres : IconesOffres (même dessin que les images des passes et produits sur le Creator Hub)
 
 -- ================= Carte d'offre =================
 local function carte(parent: Instance, ordre: number, def: any, dore: boolean, estPasse: boolean)
-	local genre = GENRES[if estPasse then "pass" else def.genre] or GENRES.pieces
-	local accent: Color3 = genre[1]
+	local accent: Color3 = IconesOffres.GENRES[if estPasse then "pass" else def.genre][1]
 	local c = creer("Frame", {Name = def.cle, LayoutOrder = ordre, BackgroundColor3 = if dore then Color3.fromRGB(84, 56, 26) else Color3.fromRGB(52, 40, 32),
 		ZIndex = 4, Parent = parent}, {coin(0.08), trait(ENCRE, 3), creer("UIGradient", {Rotation = 90,
 		Color = ColorSequence.new(Color3.fromRGB(255, 245, 235), Color3.fromRGB(140, 120, 105))})})
@@ -249,36 +175,9 @@ local function carte(parent: Instance, ordre: number, def: any, dore: boolean, e
 	local lis = creer("Frame", {Name = "Liseret", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 1, -8),
 		BackgroundTransparency = 1, ZIndex = 9, Parent = c}, {coin(0.07)})
 	local lisTrait: UIStroke = if dore then StyleGloire.cadreOr(lis, 2) else trait(accent, 2, 0.2)
-	-- Vitrine : fond sombre teinté, halo, rayons (prestige), socle lumineux, icône
-	local vitrine = creer("Frame", {Name = "Vitrine", Position = UDim2.fromScale(0.07, 0.055), Size = UDim2.fromScale(0.86, 0.47),
-		BackgroundColor3 = accent:Lerp(NOIR, 0.62), ZIndex = 5, Parent = c}, {coin(0.1), trait(ENCRE, 2), creer("UIGradient", {Rotation = 90,
-		Color = ColorSequence.new(Color3.fromRGB(150, 150, 150), BLANC)})})
-	local halo = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.9, 0.9),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = accent, BorderSizePixel = 0, ZIndex = 5, Parent = vitrine}, {coin(0.5),
-		creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1)})})})
-	table.insert(boucles, TweenService:Create(halo, TweenInfo.new(1.5 + (ordre % 3) * 0.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{BackgroundTransparency = 0.5}))
-	if dore then
-		local roue = creer("Frame", {Name = "Rayons", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.95, 0.95),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 5, Parent = vitrine})
-		for k = 0, 3 do
-			creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.1, 1), Rotation = k * 45,
-				BackgroundColor3 = accent:Lerp(BLANC, 0.5), BorderSizePixel = 0, ZIndex = 5, Parent = roue}, {creer("UIGradient", {Rotation = 90,
-				Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1)})})})
-		end
-		table.insert(boucles, TweenService:Create(roue, TweenInfo.new(14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360}))
-	end
-	local socle = Style.socle(vitrine, 5, boucles, {Position = UDim2.fromScale(0.5, 0.97), Size = UDim2.fromScale(0.56, 0.22)})
-	socle.teinter(accent)
-	local boite = IconesCarnet.boite(vitrine, {Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.86, 0.86), ZIndex = 6})
-	dessinerIcone(boite, def)
-	-- étiquette de coin (« À VIE », « BOOST »…)
-	local tag = creer("Frame", {Name = "Etiquette", Position = UDim2.fromScale(-0.03, 0.06), Size = UDim2.fromScale(0.4, 0.2), BackgroundColor3 = accent,
-		ZIndex = 8, Parent = vitrine}, {coin(0.3), trait(ENCRE, 2), creer("UIGradient", {Rotation = 90,
-		Color = ColorSequence.new(BLANC, Color3.fromRGB(160, 160, 160))})})
-	local tagTexte = texte({Text = genre[2], TextSize = 15, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.54),
-		Size = UDim2.fromScale(0.86, 0.72), ZIndex = 9, Parent = tag})
-	contour(tagTexte, 1.5)
+	-- Vitrine : fond sombre teinté, halo, rayons (prestige), socle lumineux, icône, étiquette de coin (IconesOffres)
+	local vitrine, boite = IconesOffres.vitrine(c, def, {estPasse = estPasse, dore = dore, boucles = boucles, ordre = ordre,
+		props = {Position = UDim2.fromScale(0.07, 0.055), Size = UDim2.fromScale(0.86, 0.47), ZIndex = 5}})
 	-- sceau « possédé » (coche dorée), caché tant qu'on ne possède pas l'offre
 	local sceau = IconesCarnet.coche(vitrine)
 	sceau.AnchorPoint, sceau.Position, sceau.Size, sceau.ZIndex, sceau.Visible = Vector2.new(0.5, 0.5), UDim2.fromScale(0.86, 0.2), UDim2.fromScale(0.36, 0.36), 9, false
