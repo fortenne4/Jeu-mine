@@ -991,6 +991,7 @@ local function fermer(c)
 	dossier:SetAttribute("Etat", "Attente")
 	dossier:SetAttribute("Intro", nil)
 	dossier:SetAttribute("Debout", nil)
+	dossier:SetAttribute("BonusPot", nil) -- les cors de guerre ne valent que pour un combat
 	programmer(CYCLE)
 	-- prépare l'arène du boss suivant pendant l'attente (pas de saccade au lancement)
 	local suivant = Config.BOSS[index].id
@@ -1009,7 +1010,8 @@ local function classement(c, victoire: boolean)
 			total += d
 		end
 	end
-	local pot = Config.POT_PAR_JOUEUR * nParticipants * c.def.recompense
+	local cors = math.clamp(tonumber(dossier:GetAttribute("BonusPot")) or 0, 0, 100) -- cors de guerre payés (voir plus bas)
+	local pot = Config.POT_PAR_JOUEUR * nParticipants * c.def.recompense * (1 + cors / 100)
 	local lignes = {}
 	for j in c.inscrits do
 		if j.Parent then
@@ -1596,6 +1598,30 @@ local function majPanneauCombat(c, maintenant: number)
 		Cercle.etat(cercle, true)
 	end
 end
+
+-- ================= Cor de guerre (05/12, offre collective « CorDeGuerre », Collectif.lua) =================
+-- +25 % sur le pot du prochain combat (ou du combat en cours) pour toute l'arène, cumulable jusqu'à +100 %.
+-- Attribut du dossier « BonusPot » (%), lu par classement() et par les clients ; remis à zéro à la fin du combat.
+-- Possible pendant un combat, ou dans les 2 dernières minutes avant le départ.
+-- Invoke(joueur, "verifier") : possible maintenant ? Invoke(joueur) : sonne le cor, renvoie le nouveau bonus.
+local Offres = require(Partage:WaitForChild("OffresRobux"))
+local cor = Instance.new("BindableFunction")
+cor.Name = "CorDeGuerre"
+cor.OnInvoke = function(_joueur: Player, mode: string?): (boolean, number?)
+	local bonus = math.clamp(tonumber(dossier:GetAttribute("BonusPot")) or 0, 0, Offres.BONUS_COR_MAX)
+	local enCombat = combat ~= nil and not combat.fini
+	local bientot = combat == nil and not depart and finAttente - os.clock() <= 120
+	if not (enCombat or bientot) or bonus >= Offres.BONUS_COR_MAX then
+		return false, bonus
+	end
+	if mode == "verifier" then
+		return true, bonus
+	end
+	bonus = math.min(bonus + Offres.BONUS_COR, Offres.BONUS_COR_MAX)
+	dossier:SetAttribute("BonusPot", bonus)
+	return true, bonus
+end
+cor.Parent = ServerStorage
 
 while true do
 	local maintenant = os.clock()

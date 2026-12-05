@@ -394,6 +394,17 @@ task.spawn(function()
 		end
 		-- au sac : à vendre chez Gaspard ou à forger chez Brom (+ bonus d'éclat parfait, voir PiocheBraise)
 		local bonus = math.clamp(math.floor(bloc:GetAttribute("BonusSerie") or 0), 0, 3)
+		-- butin du groupe payé (offre collective, Grottes.server « ButinGroupe ») : +50 % en moyenne, tiré au minerai
+		if dansGrotte then
+			local modele: Instance? = bloc
+			while modele and modele.Parent ~= dossierGrottes do
+				modele = modele.Parent
+			end
+			local part = modele and tonumber(modele:GetAttribute("BonusButin"))
+			if part and tirageDropGrotte:NextNumber() < math.clamp(part, 0, 1) then
+				bonus += 1
+			end
+		end
 		Donnees.ajouterMinerai(joueur, nom, 1 + bonus)
 	end)
 end)

@@ -15,9 +15,12 @@ local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 
 local joueur = Players.LocalPlayer
 
-type Def = {attribut: string, fin: string, logo: (Frame) -> Frame, couleur: Color3}
+-- source : où lire les attributs (le joueur par défaut ; workspace pour un bonus de tout le serveur)
+type Def = {attribut: string, fin: string, logo: (Frame) -> Frame, couleur: Color3, source: Instance?}
 local BONUS: {Def} = {
 	{attribut = "BoostVente", fin = "BoostVenteFin", logo = IconesCarnet.eclair, couleur = Color3.fromRGB(190, 110, 255)},
+	-- Bénédiction du roi / Fête royale (Boosts.benir, offres collectives) : ventes ×1,5 ou ×2 pour tout le serveur
+	{attribut = "BenedictionMult", fin = "BenedictionFin", logo = IconesCarnet.couronne, couleur = Color3.fromRGB(255, 196, 64), source = workspace},
 }
 
 local TAILLE = 66
@@ -141,7 +144,8 @@ end
 local function maj()
 	local maintenant = os.time()
 	for _, def in BONUS do
-		local mult, fin = joueur:GetAttribute(def.attribut), joueur:GetAttribute(def.fin)
+		local source = def.source or joueur
+		local mult, fin = source:GetAttribute(def.attribut), source:GetAttribute(def.fin)
 		local reste = if type(mult) == "number" and type(fin) == "number" then fin - maintenant else 0
 		local m = actifs[def]
 		if reste > 0 then
@@ -162,8 +166,9 @@ local function maj()
 end
 
 for _, def in BONUS do
-	joueur:GetAttributeChangedSignal(def.attribut):Connect(maj)
-	joueur:GetAttributeChangedSignal(def.fin):Connect(maj)
+	local source = def.source or joueur
+	source:GetAttributeChangedSignal(def.attribut):Connect(maj)
+	source:GetAttributeChangedSignal(def.fin):Connect(maj)
 end
 while true do
 	maj()

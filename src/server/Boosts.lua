@@ -27,11 +27,35 @@ function Boosts.ajouter(joueur: Player, genre: string, secondes: number): boolea
 	return true
 end
 
--- Multiplicateur actif d'un genre (1 sans boost)
+-- Multiplicateur actif d'un genre (1 sans boost) ; la vente compte aussi la bénédiction du serveur (multipliée)
 function Boosts.mult(joueur: Player, genre: string): number
 	local p = Donnees.profil(joueur)
 	local fin = p and p.boosts[genre]
-	return if fin and fin > os.time() then (Boosts.MULT[genre] or 1) else 1
+	local m = if fin and fin > os.time() then (Boosts.MULT[genre] or 1) else 1
+	return if genre == "vente" then m * Boosts.multServeur() else m
+end
+
+-- ===== Bénédiction du serveur (05/12, offres collectives : Collectif.lua) =====
+-- Ventes multipliées pour TOUS les joueurs du serveur jusqu'à une heure de fin. Non sauvegardée (elle vit avec le
+-- serveur). Attributs de workspace, lus par les clients : « BenedictionMult », « BenedictionFin » (os.time),
+-- « BenedictionPar » (nom affiché du dernier acheteur). Une nouvelle bénédiction prolonge la durée et garde le plus
+-- fort multiplicateur.
+function Boosts.multServeur(): number
+	local m, fin = workspace:GetAttribute("BenedictionMult"), workspace:GetAttribute("BenedictionFin")
+	if type(m) == "number" and type(fin) == "number" and fin > os.time() then
+		return math.clamp(m, 1, 3)
+	end
+	return 1
+end
+
+function Boosts.benir(mult: number, secondes: number, par: string)
+	local maintenant = os.time()
+	local fin = workspace:GetAttribute("BenedictionFin")
+	local actif = type(fin) == "number" and fin > maintenant
+	local m = if actif then math.max(Boosts.multServeur(), mult) else mult
+	workspace:SetAttribute("BenedictionMult", m)
+	workspace:SetAttribute("BenedictionFin", (if actif then fin :: number else maintenant) + math.floor(secondes))
+	workspace:SetAttribute("BenedictionPar", par)
 end
 
 function Boosts.publier(joueur: Player)
@@ -58,6 +82,12 @@ task.spawn(function()
 		task.wait(1)
 		for _, j in Players:GetPlayers() do
 			Boosts.publier(j)
+		end
+		local fin = workspace:GetAttribute("BenedictionFin")
+		if type(fin) == "number" and fin <= os.time() then
+			workspace:SetAttribute("BenedictionMult", nil)
+			workspace:SetAttribute("BenedictionFin", nil)
+			workspace:SetAttribute("BenedictionPar", nil)
 		end
 	end
 end)

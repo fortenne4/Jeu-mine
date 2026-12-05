@@ -421,6 +421,7 @@ local function quitterExpedition(joueur: Player)
 	if not exp then return end
 	expeditions[joueur] = nil
 	joueur:SetAttribute("GrotteDepart", nil) -- écran de chargement (ChargementGrotte.client.lua)
+	joueur:SetAttribute("ButinGroupe", nil) -- butin du groupe payé (voir plus bas)
 	local i = table.find(exp.joueurs, joueur)
 	if i then table.remove(exp.joueurs, i) end
 	pcall(MobsGrotte.retirerJoueur, exp.mobs, joueur)
@@ -701,6 +702,29 @@ reanimer.OnInvoke = function(joueur: Player): boolean
 	return true
 end
 reanimer.Parent = ServerStorage
+
+-- ================= Butin du groupe (05/12, offre collective « ButinGroupe », Collectif.lua) =================
+-- Un membre de l'expédition paie, toute l'expédition gagne +50 % de minerais en moyenne (Minerais.server lit l'attribut
+-- « BonusButin » du modèle de grotte). Attribut joueur « ButinGroupe » = nom de l'acheteur sur chaque membre (affichage).
+-- Invoke(joueur, "verifier") : possible maintenant ? Invoke(joueur) : active et renvoie la liste des membres.
+local butinGroupe = Instance.new("BindableFunction")
+butinGroupe.Name = "ButinGroupe"
+butinGroupe.OnInvoke = function(joueur: Player, mode: string?): (boolean, {Player}?)
+	local exp = expeditions[joueur]
+	local modele = exp and not exp.fini and exp.grotte and exp.grotte.modele
+	if not (modele and modele.Parent) or modele:GetAttribute("BonusButin") then
+		return false, nil
+	end
+	if mode == "verifier" then
+		return true, nil
+	end
+	modele:SetAttribute("BonusButin", Offres.BONUS_BUTIN_GROUPE)
+	for _, j in exp.joueurs do
+		j:SetAttribute("ButinGroupe", joueur.DisplayName)
+	end
+	return true, table.clone(exp.joueurs)
+end
+butinGroupe.Parent = ServerStorage
 
 local function suivreMort(joueur: Player, perso: Model)
 	local hum = perso:WaitForChild("Humanoid", 10)

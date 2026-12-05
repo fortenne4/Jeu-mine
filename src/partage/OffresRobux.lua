@@ -9,7 +9,7 @@ local OffresRobux = {}
 
 export type Pass = {cle: string, nom: string, id: number, prix: number, icone: string, lignes: {string}}
 export type Produit = {cle: string, nom: string, id: number, prix: number, icone: string, genre: string,
-	s: number?, min: number?, cache: boolean?, lignes: {string}}
+	s: number?, min: number?, cache: boolean?, mult: number?, fete: boolean?, lignes: {string}}
 
 -- Avantages à vie. Attribut joueur posé quand le passe est possédé : « Pass<cle> » = true.
 OffresRobux.PASSES = {
@@ -44,6 +44,17 @@ OffresRobux.PRODUITS = {
 	-- 05/12 : mort en grotte → réapparaître dans la grotte (expédition et butin gardés), proposé pendant DELAI_REAPPARITION
 	{cle = "Reapparition", nom = "Réapparition", id = 0, prix = 49, icone = "💖", genre = "reapparition", cache = true,
 		lignes = {"Reviens dans la grotte", "sans rien perdre"}},
+	-- 05/12 · offres collectives (Collectif.lua) : l'acheteur est annoncé à tout le serveur, les autres en profitent
+	{cle = "Benediction", nom = "Bénédiction du roi", id = 0, prix = 199, icone = "👑", genre = "serveur", mult = 1.5, s = 15 * 60,
+		lignes = {"Ventes ×1,5 pour tout le serveur", "pendant 15 minutes"}},
+	{cle = "PluieOr", nom = "Pluie d'or", id = 0, prix = 299, icone = "◉", genre = "pluie", s = 60,
+		lignes = {"Des pièces tombent du ciel", "pour tous les joueurs"}},
+	{cle = "FeteRoyale", nom = "Fête royale", id = 0, prix = 999, icone = "🎆", genre = "serveur", mult = 2, s = 30 * 60, fete = true,
+		lignes = {"Ventes ×2 pour tous 30 min", "feux d'artifice et ta statue d'or"}},
+	{cle = "ButinGroupe", nom = "Butin du groupe +50 %", id = 0, prix = 79, icone = "💰", genre = "groupe", cache = true,
+		lignes = {"+50 % de minerais", "pour toute l'expédition"}},
+	{cle = "CorDeGuerre", nom = "Cor de guerre", id = 0, prix = 99, icone = "📯", genre = "cor", cache = true,
+		lignes = {"+25 % sur le butin du boss", "pour toute l'arène"}},
 } :: {Produit}
 
 OffresRobux.BONUS_VENTE_VIP = 20 -- %
@@ -53,6 +64,14 @@ OffresRobux.MULT_USURE = 0.5
 OffresRobux.DELAI_SECONDE_CHANCE = 30 -- secondes pour racheter son butin après une mort en grotte
 OffresRobux.DELAI_REAPPARITION = 15 -- secondes pour choisir de réapparaître dans la grotte (la réapparition au village attend)
 OffresRobux.PROLONGATION_REAPPARITION = 30 -- secondes ajoutées une fois quand l'achat est lancé (fenêtre Roblox ouverte)
+-- Offres collectives (Collectif.lua)
+OffresRobux.PLUIE_MINUTES = 6 -- une pluie d'or rapporte à chacun ≈ 6 min de gains à son palier, s'il ramasse tout
+OffresRobux.PLUIE_VAGUES = 15 -- une vague de pièces toutes les 4 s pendant 60 s
+OffresRobux.PLUIE_PAR_VAGUE = 5
+OffresRobux.BONUS_BUTIN_GROUPE = 0.5 -- +50 % de minerais en moyenne pour l'expédition
+OffresRobux.BONUS_COR = 25 -- % ajoutés au pot du boss par cor, cumulables
+OffresRobux.BONUS_COR_MAX = 100
+OffresRobux.STATUE_FETE = 30 * 60 -- secondes de présence de la statue dorée de l'acheteur sur la place
 
 function OffresRobux.pass(cle: string): Pass?
 	for _, p in OffresRobux.PASSES do

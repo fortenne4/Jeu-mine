@@ -231,7 +231,11 @@ local function bonusAmis(): number -- amis Roblox sur le serveur : +5 % chacun, 
 end
 local function boostVente(): number
 	local m, fin = joueur:GetAttribute("BoostVente"), joueur:GetAttribute("BoostVenteFin")
-	return if type(m) == "number" and type(fin) == "number" and fin > os.time() then m else 1
+	local perso = if type(m) == "number" and type(fin) == "number" and fin > os.time() then m else 1
+	-- bénédiction du serveur (Boosts.benir, offres collectives), multipliée au boost personnel
+	local ms, fs = workspace:GetAttribute("BenedictionMult"), workspace:GetAttribute("BenedictionFin")
+	local serveur = if type(ms) == "number" and type(fs) == "number" and fs > os.time() then math.clamp(ms, 1, 3) else 1
+	return perso * serveur
 end
 local function avecBonus(base: number): number
 	return math.floor(base * (1 + (bonusGuilde() + bonusRenaissance() + bonusVIP() + bonusAmis()) / 100) * boostVente())
@@ -711,3 +715,8 @@ for _, nom in {"BonusGuilde", "BonusRenaissance", "BoostVente", "PassVIP", "Bonu
 		end
 	end)
 end
+workspace:GetAttributeChangedSignal("BenedictionMult"):Connect(function()
+	if F.estOuverte() then
+		rafraichir()
+	end
+end)

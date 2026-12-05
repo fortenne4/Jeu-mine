@@ -619,6 +619,30 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   `:Invoke("butin", joueur)` (simule une mort en grotte).
 - Suite : calibrage en jouant à 4 (phase 5), puis création des identifiants Robux.
 
+### Offres collectives (05/12, phase 1 du plan de monétisation)
+
+Un joueur paie, tout le serveur (ou son groupe) en profite, et l'acheteur est annoncé à tous. Plan complet : note
+« Plan de monétisation v2 » du coffre. Serveur : `src/server/Collectif.lua` (appelé par `Robux.server.lua`) ; client :
+`src/client/OffresCollectives.client.lua`. Les 5 produits sont dans `OffresRobux.lua` (`id = 0` à créer sur le Creator Hub).
+
+| Offre | Prix | Effet |
+|---|---|---|
+| **Bénédiction du roi** | 199 | Ventes ×1,5 pour **tout le serveur** pendant 15 min (`Boosts.benir` : attributs de workspace `BenedictionMult`, `BenedictionFin`, `BenedictionPar`, multipliés au boost personnel ; médaillon couronne en bas à droite chez tous) |
+| **Pluie d'or** | 299 | 60 s de pièces qui tombent autour de **chaque** joueur (15 vagues de 5) ; on les ramasse en passant dessus. Chacun gagne ≈ 6 min de gains à son palier (`PLUIE_MINUTES`). Pièces dessinées par le client, chaque ramassage revérifié par le serveur (distance 12 studs, 30 s, une fois) |
+| **Fête royale** | 999 | Ventes ×2 pour tous pendant 30 min + feux d'artifice au-dessus du village pendant 45 s (surface seulement) + **statue dorée de l'acheteur** sur la place pendant 30 min (`STATUE_POSITION` dans `Collectif.lua`) |
+| **Butin du groupe** | 79 | +50 % de minerais en moyenne pour toute l'expédition (`Grottes.server` « ButinGroupe » → attribut `BonusButin` du modèle de grotte, lu par `Minerais.server`). Bouton à droite pendant une expédition, puis rappel « offert par … » |
+| **Cor de guerre** | 99 | +25 % sur le pot du boss du village pour toute l'arène, cumulable jusqu'à +100 % (`BossVillage.server` « CorDeGuerre » → attribut `BonusPot`, remis à zéro à la fin du combat). Bouton à droite près du cercle dans les 2 dernières minutes, ou dans l'arène |
+
+- **Annonce** en haut de l'écran (portrait, « X offre … », bouton **MERCI !**) ; l'acheteur voit les remerciements arriver.
+- Une Bénédiction achetée pendant une autre prolonge la durée et garde le plus fort multiplicateur. Butin et Cor sont
+  revérifiés avant d'ouvrir l'achat ; s'ils deviennent impossibles avant le reçu (expédition finie, combat terminé),
+  l'acheteur reçoit 15 min de gains en pièces.
+- **Mécènes** (`src/server/Mecenes.lua`) : chaque achat Robux ajoute son prix au cumul du joueur (`profil.faits.robux`, futur
+  rang de mécène) et à deux classements (OrderedDataStore : semaine du lundi 0 h UTC, et de tous les temps). Section
+  « MÉCÈNES DU ROYAUME » au bas de la boutique. Dans Studio, classements en mémoire (rien n'est écrit).
+- Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("produit", joueur, "Benediction")` (aussi `PluieOr`, `FeteRoyale`,
+  `CorDeGuerre` près d'un combat, `ButinGroupe` pendant une expédition).
+
 ### Refonte de l'économie (phase 5 : calibrage, première passe théorique)
 
 `outils/SimulationEconomie.ps1` compte maintenant le cadeau du jour, le carnet (voies libre et dorée), la renaissance et le VIP.

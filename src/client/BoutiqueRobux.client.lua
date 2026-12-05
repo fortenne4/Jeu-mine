@@ -209,6 +209,19 @@ local function dessinerIcone(boite: Frame, def: any)
 		IconesCarnet.tas(boite, TAS[def.cle] or 1)
 	elseif def.genre == "carnet" then
 		livre(boite)
+	elseif def.cle == "Benediction" then
+		IconesCarnet.couronne(boite)
+	elseif def.genre == "pluie" then
+		IconesCarnet.tas(boite, 3)
+		for k, p in {{0.2, 0.15}, {0.5, 0.05}, {0.8, 0.18}} do
+			local piece = IconesCarnet.piece(boite)
+			piece.AnchorPoint, piece.Position, piece.Size, piece.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(p[1], p[2]), UDim2.fromScale(0.22, 0.22), 3 + k
+		end
+	elseif def.cle == "FeteRoyale" then
+		IconesCarnet.couronne(boite)
+		for k, p in {{0.12, 0.2, 0.34}, {0.88, 0.16, 0.3}, {0.5, 0.02, 0.28}, {0.85, 0.85, 0.24}} do
+			IconesCarnet.etincelle(boite, UDim2.fromScale(p[1], p[2]), p[3], 6 + k)
+		end
 	else
 		IconesCarnet.gemme(boite)
 	end
@@ -220,6 +233,8 @@ local GENRES = {
 	boost = {Color3.fromRGB(190, 110, 255), "BOOST"},
 	pieces = {Color3.fromRGB(255, 150, 40), "PIÈCES"},
 	carnet = {Color3.fromRGB(255, 214, 90), "SAISON"},
+	serveur = {Color3.fromRGB(255, 120, 60), "SERVEUR"},
+	pluie = {Color3.fromRGB(255, 120, 60), "SERVEUR"},
 }
 
 -- ================= Carte d'offre =================
@@ -323,9 +338,59 @@ end
 local grilleProduits = section(3, "OFFRES", Color3.fromRGB(40, 92, 160))
 local n = 0
 for _, def in Offres.PRODUITS do
-	if not def.cache then
+	if not def.cache and def.genre ~= "serveur" and def.genre ~= "pluie" then
 		n += 1
 		carte(grilleProduits, n, def, def.genre == "carnet", false)
+	end
+end
+-- 05/12 · offres collectives (Collectif.lua) : l'acheteur est annoncé, tout le serveur en profite
+local grilleServeur = section(5, "POUR TOUT LE SERVEUR", Color3.fromRGB(176, 70, 24))
+n = 0
+for _, def in Offres.PRODUITS do
+	if not def.cache and (def.genre == "serveur" or def.genre == "pluie") then
+		n += 1
+		carte(grilleServeur, n, def, def.fete == true, false)
+	end
+end
+
+-- ================= Mécènes (05/12) : 10 premiers de la semaine et de toujours (Mecenes.lua) =================
+local tableauMecenes = creer("Frame", {Name = "Mecenes", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+	BackgroundTransparency = 1, LayoutOrder = 8, ZIndex = 4, Parent = defile})
+section(7, "MÉCÈNES DU ROYAUME", Color3.fromRGB(120, 40, 140)):Destroy() -- seulement le ruban (la grille vide est retirée)
+creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	Padding = UDim.new(0.02, 0), Parent = tableauMecenes})
+local colonnesMecenes: {[string]: Frame} = {}
+for k, info in {{"semaine", "CETTE SEMAINE"}, {"total", "DE TOUS LES TEMPS"}} do
+	local col = creer("Frame", {Name = info[1], LayoutOrder = k, Size = UDim2.new(0.47, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Color3.fromRGB(52, 40, 32), ZIndex = 4, Parent = tableauMecenes}, {coin(0.05), trait(ENCRE, 3),
+		creer("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder}),
+		creer("UIPadding", {PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)})})
+	StyleGloire.cadreOr(col, 2)
+	local t = texte({Text = info[2], TextSize = 22, TextColor3 = StyleGloire.OR_CLAIR, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 0, ZIndex = 5, Parent = col})
+	contour(t, 2)
+	colonnesMecenes[info[1]] = col
+end
+local moiMecene = texte({Name = "MoiMecene", Text = "", Font = Style.CORPS, TextSize = 17, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 9,
+	ZIndex = 4, Parent = defile})
+contour(moiMecene, 1.5)
+
+local function peindreMecenes(m: any)
+	for cle, col in colonnesMecenes do
+		for _, o in col:GetChildren() do
+			if o:IsA("TextLabel") and o.LayoutOrder > 0 then o:Destroy() end
+		end
+		local lignes = type(m) == "table" and m[cle] or {}
+		if #lignes == 0 then
+			texte({Text = "Personne encore : sois le premier !", Font = Style.CORPS, TextSize = 16, Size = UDim2.new(1, 0, 0, 24),
+				LayoutOrder = 1, ZIndex = 5, Parent = col})
+		end
+		for rang, l in lignes do
+			local couleur = if rang == 1 then StyleGloire.OR_CLAIR elseif rang <= 3 then Color3.fromRGB(220, 220, 235) else T.Parchemin
+			local ligne = texte({Text = string.format("%d. %s · R$ %s", rang, tostring(l.nom), UI.milliers(tonumber(l.robux) or 0)),
+				Font = if rang <= 3 then Style.TITRE else Style.CORPS, TextSize = if rang == 1 then 20 else 17, TextColor3 = couleur,
+				TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, 0, 0, if rang == 1 then 28 else 22), LayoutOrder = rang, ZIndex = 5, Parent = col})
+			contour(ligne, 1.5)
+		end
 	end
 end
 
@@ -361,6 +426,11 @@ local function peindre()
 		local montant = etat and etat.montants and etat.montants[c.cle]
 		c.ligne1.Text = if montant then "+" .. UI.milliers(montant) .. " pièces" else c.ligneDefaut
 		c.ligne1.TextColor3 = if montant then StyleGloire.OR_CLAIR else T.Parchemin
+	end
+	if etat then
+		peindreMecenes(etat.mecenes)
+		local mes = tonumber(etat.mesRobux) or 0
+		moiMecene.Text = if mes > 0 then string.format("Merci ! Tu as soutenu le jeu de R$ %s.", UI.milliers(mes)) else ""
 	end
 	railVendre.visible(joueur:GetAttribute("PassVenteDistance") == true)
 end

@@ -7,6 +7,8 @@
 --   la sauvegarde est forcée : jamais donné deux fois, jamais perdu (Roblox redemande tant que ce n'est pas confirmé).
 -- * Seconde chance : Grottes.server.lua signale le butin perdu à la mort (ServerStorage.ButinPerdu) ; on propose de le
 --   racheter pendant OffresRobux.DELAI_SECONDE_CHANCE secondes.
+-- * Offres collectives (05/12, genres serveur / pluie / groupe / cor) : Collectif.lua ; chaque achat compte pour les
+--   mécènes (Mecenes.lua : cumul du joueur et classements affichés dans la boutique).
 -- Remotes : « RobuxAction » (RemoteFunction) {action = "etat"} → catalogue et état ; {action = "acheter", cle} → ouvre l'achat ;
 --   « RobuxMaj » (RemoteEvent, serveur → client) : {genre = "achat", message} | {genre = "butin", n, fin} | {genre = "etat"}.
 -- Tests (Studio seulement, les identifiants valant 0) : game.ServerStorage.RobuxAPI:Invoke("pass", joueur, "VIP")
@@ -24,6 +26,8 @@ local Pioches = require(Partage:WaitForChild("Pioches"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Boosts = require(script.Parent:WaitForChild("Boosts"))
 local Carnet = require(script.Parent:WaitForChild("Carnet"))
+local Collectif = require(script.Parent:WaitForChild("Collectif")) -- offres pour tout le serveur ou le groupe (05/12)
+local Mecenes = require(script.Parent:WaitForChild("Mecenes")) -- cumul des Robux dépensés, classements (05/12)
 
 local action = Instance.new("RemoteFunction")
 action.Name = "RobuxAction"
@@ -73,6 +77,7 @@ end
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur: Player, id: number, achete: boolean)
 	local pass = Offres.passParId(id)
 	if achete and pass then
+		if joueur:GetAttribute("Pass" .. pass.cle) ~= true then Mecenes.ajouter(joueur, pass.prix) end
 		donnerPass(joueur, pass.cle)
 		evMaj:FireClient(joueur, {genre = "achat", message = pass.nom .. " débloqué, merci !"})
 	end
@@ -123,6 +128,15 @@ local function accorder(joueur: Player, def: Offres.Produit): string?
 		local n = Pioches.gainsMinutes(p.pioches, equipee(joueur), 15)
 		v.Value += n
 		return string.format("Trop tard pour réapparaître : +%d pièces", n)
+	elseif Collectif.gere(def.genre) then
+		local message = Collectif.accorder(joueur, def)
+		if message then return message end
+		-- devenu impossible entre l'ouverture de l'achat et le reçu (expédition finie, combat terminé) : compensation
+		local v = pieces(joueur)
+		if not v then return nil end
+		local n = Pioches.gainsMinutes(p.pioches, equipee(joueur), 15)
+		v.Value += n
+		return string.format("Trop tard pour %s : +%d pièces", def.nom, n)
 	end
 	return nil
 end
@@ -149,6 +163,7 @@ MarketplaceService.ProcessReceipt = function(info: any)
 	while #p.recus > 50 do
 		table.remove(p.recus, 1)
 	end
+	Mecenes.ajouter(joueur, tonumber(info.CurrencySpent) or def.prix)
 	Donnees.notifier(joueur)
 	evMaj:FireClient(joueur, {genre = "achat", message = message})
 	print(string.format("[Robux] %s achète %s (%s)", joueur.Name, def.cle, recu))
@@ -185,7 +200,8 @@ local function etat(joueur: Player): {[string]: any}
 			end
 		end
 	end
-	return {passes = passes, montants = montants, carnetDore = p ~= nil and p.carnet.premium == true}
+	return {passes = passes, montants = montants, carnetDore = p ~= nil and p.carnet.premium == true,
+		mecenes = Mecenes.classements(), mesRobux = p and p.faits.robux or 0}
 end
 
 local derniere: {[Player]: number} = {}
@@ -214,6 +230,9 @@ action.OnServerInvoke = function(joueur: Player, demande: any)
 			elseif def.genre == "butin" then
 				local b = enAttente[joueur]
 				if not b or os.time() > b.fin then return {ok = false, message = "Trop tard, le butin est perdu"} end
+			elseif Collectif.gere(def.genre) then
+				local possible, message = Collectif.verifier(joueur, def)
+				if not possible then return {ok = false, message = message} end
 			elseif def.genre == "reapparition" then
 				local offre = joueur:GetAttribute("OffreReapparition")
 				if type(offre) ~= "number" or os.time() > offre then return {ok = false, message = "Trop tard pour réapparaître"} end
@@ -253,8 +272,16 @@ if RunService:IsStudio() then
 			donnerPass(joueur, cle)
 			return "passe " .. cle .. " donné"
 		elseif commande == "produit" and type(cle) == "string" and Offres.produit(cle) then
-			local message = accorder(joueur, Offres.produit(cle) :: Offres.Produit)
-			if message then evMaj:FireClient(joueur, {genre = "achat", message = message}) end
+			local def = Offres.produit(cle) :: Offres.Produit
+			if Collectif.gere(def.genre) then
+				local possible, refus = Collectif.verifier(joueur, def)
+				if not possible then return "refusé : " .. tostring(refus) end
+			end
+			local message = accorder(joueur, def)
+			if message then
+				evMaj:FireClient(joueur, {genre = "achat", message = message})
+				Mecenes.ajouter(joueur, def.prix) -- classement des mécènes en mémoire (Studio)
+			end
 			return tostring(message)
 		elseif commande == "butin" then
 			Donnees.ajouterMinerai(joueur, "Charbon", -10)
