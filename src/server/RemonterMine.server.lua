@@ -72,7 +72,9 @@ end)
 -- fois par mètre, rien à farmer. Chrono : temps entre le départ de la galerie et l'arrivée dans chaque couche,
 -- meilleur temps sauvegardé (Donnees.faits.chrono<couche>) ; envoyé au client (« ChronoMine ») qui l'affiche.
 local XP_PAR_METRE = 1
-local descente: {[Player]: {t0: number, couche: number, max: number}} = {}
+-- Profondeur totale (classement « Plus Profonds », Classements.server) : à la fin de chaque descente (retour dans la
+-- galerie, remontée, mort), le point le plus bas atteint s'ajoute au total sauvegardé (Donnees.faits.profTotale).
+local descente: {[Player]: {t0: number, couche: number, max: number, plusBas: number}} = {}
 local xpEnAttente: {[Player]: number} = {}
 
 local chronoEvent = Instance.new("RemoteEvent")
@@ -103,13 +105,21 @@ local function suivreRecord(joueur: Player, metres: number?, couche: number?)
 	-- une descente commence quand on quitte le sol de la galerie, et finit quand on y revient
 	local d = descente[joueur]
 	if not metres then
-		if d then verserXp(joueur, true) end
+		if d then
+			verserXp(joueur, true)
+			if d.plusBas > 0 then
+				Donnees.noterFait(joueur, "profTotale", (Donnees.fait(joueur, "profTotale") or 0) + d.plusBas)
+			end
+		end
 		descente[joueur] = nil
 		return
 	end
 	if not d then
-		descente[joueur] = {t0 = os.clock(), couche = couche or 1, max = 0}
+		descente[joueur] = {t0 = os.clock(), couche = couche or 1, max = 0, plusBas = metres}
 		return
+	end
+	if metres > d.plusBas then
+		d.plusBas = metres
 	end
 	-- contrats de la Guilde « descends à X m » (Quetes.server) : prévenus tous les 5 m gagnés pendant la descente
 	if metres >= d.max + 5 then

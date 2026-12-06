@@ -1638,6 +1638,7 @@ return {
 	["Mineur"] = "Miner",
 	["Mineur VIP"] = "VIP Miner",
 	["Mineur zombie"] = "Zombie Miner",
+	["Mineurs les plus riches"] = "Richest Miners",
 	["Mineur{1}"] = "Miner{1}",
 	["Minuteur"] = "Timer",
 	["Mithril"] = "Mithril",

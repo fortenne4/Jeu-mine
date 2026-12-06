@@ -1605,7 +1605,7 @@ end
 
 local function classements(v)
 	local m = O.modele(v, "Classements")
-	B.classement(m, vers(Vector3.new(-24, 0, -44), Vector3.new(0, 0, 4)), "Meilleurs Mineurs", "Pieces")
+	B.classement(m, vers(Vector3.new(-24, 0, -44), Vector3.new(0, 0, 4)), "Mineurs les plus riches", "Pieces")
 	B.classement(m, vers(Vector3.new(24, 0, -44), Vector3.new(0, 0, 4)), "Plus Profonds", "Profondeur")
 end
 

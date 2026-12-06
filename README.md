@@ -927,6 +927,18 @@ Les 25 gestionnaires de remotes du serveur ont été relus. Failles corrigées :
 Reste connu (faible) : le record de profondeur de la mine privée (`RemonterMine.server.lua`) se lit sur la position
 du personnage, qu'un client modifié peut téléporter au fond de sa mine.
 
+## Classements du village (panneaux de la place)
+
+Deux tableaux sur la place du village, remplis par `server/Classements.server.lua`, **communs à tous les serveurs**
+(OrderedDataStore `ClassementPieces` et `ClassementProfondeur`) :
+- **Mineurs les plus riches** : pièces que le joueur possède en ce moment.
+- **Plus Profonds** : profondeur **cumulée** de toutes ses descentes dans sa mine privée. À la fin de chaque descente
+  (retour dans la galerie, bouton Remonter, mort), le point le plus bas atteint s'ajoute au total
+  (`RemonterMine.server`, clé de profil `faits.profTotale`).
+- Chaque serveur écrit les valeurs de ses joueurs toutes les 2 min (si elles ont changé) et à leur départ, relit les
+  10 premiers toutes les 60 s et y mêle ses joueurs en direct (panneaux mis à jour toutes les 10 s).
+- Dans Studio, rien n'est écrit dans les DataStores : seuls les joueurs de la partie de test sont classés.
+
 ## Langues (français / anglais)
 
 Le jeu s'affiche en **français** pour les joueurs dont le compte Roblox est en français, et en **anglais** pour
