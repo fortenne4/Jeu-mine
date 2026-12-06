@@ -158,9 +158,18 @@ local function placer()
 	end
 	if mobile then
 		liste.FillDirection = Enum.FillDirection.Horizontal
-		liste.VerticalAlignment = Enum.VerticalAlignment.Center
-		rail.AnchorPoint = Vector2.new(0, 0.5)
-		rail.Position = UDim2.new(0, 16 + cote + 18, 0.55, 0)
+		liste.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		-- téléphone : rangée de médaillons (MENU, pioche…) juste AU-DESSUS du sac (demande du collaborateur, 06/12),
+		-- calée sur la vraie place du sac (SacHUD › Sac, réduit par AdaptationTelephone)
+		rail.AnchorPoint = Vector2.new(0, 1)
+		local hudSac = Players.LocalPlayer.PlayerGui:FindFirstChild("SacHUD")
+		local socle = hudSac and hudSac:FindFirstChild("Sac") :: GuiObject?
+		if socle and socle.AbsoluteSize.Y > 0 then
+			rail.Position = UDim2.fromOffset(socle.AbsolutePosition.X - gui.AbsolutePosition.X,
+				socle.AbsolutePosition.Y - gui.AbsolutePosition.Y - 12)
+		else
+			rail.Position = UDim2.new(0, 16, 0.55, -cote / 2 - 12)
+		end
 	else
 		liste.FillDirection = Enum.FillDirection.Vertical
 		liste.VerticalAlignment = Enum.VerticalAlignment.Top
@@ -182,6 +191,15 @@ local function suivre()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(suivre)
 suivre()
+-- téléphone : le rail se cale au-dessus du sac, qui peut être créé (et réduit) après ce module
+task.spawn(function()
+	local hudSac = Players.LocalPlayer.PlayerGui:WaitForChild("SacHUD", 30)
+	local socle = hudSac and hudSac:WaitForChild("Sac", 30) :: GuiObject?
+	if not socle then return end
+	socle:GetPropertyChangedSignal("AbsolutePosition"):Connect(placer)
+	socle:GetPropertyChangedSignal("AbsoluteSize"):Connect(placer)
+	placer()
+end)
 UserInputService.LastInputTypeChanged:Connect(placer)
 
 export type Bouton = {bouton: TextButton, definir: (string) -> (), pastille: (number) -> (), visible: (boolean) -> (), barre: (number?, number?) -> ()}

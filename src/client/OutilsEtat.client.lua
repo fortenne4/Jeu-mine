@@ -38,6 +38,39 @@ plaque.BackgroundColor3 = Gloire.BOIS_SOMBRE
 plaque.BackgroundTransparency = 0.12
 Gloire.cadreOr(plaque, 1.5)
 
+-- Téléphone (tactile sans clavier) : la plaque se pose juste au-dessus de la barre d'objets (Emplacements › Planche),
+-- exactement à sa largeur. Ordinateur : inchangé (centrée, 320 px, à 112 px du bas).
+local UserInputService = game:GetService("UserInputService")
+if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+	plaque:SetAttribute("TailleLibre", true) -- AdaptationTelephone : taille réglée ici
+	plaque.TextScaled = true
+	local limite = Instance.new("UITextSizeConstraint")
+	limite.MaxTextSize = 12
+	limite.MinTextSize = 6
+	limite.Parent = plaque
+	local marge = Instance.new("UIPadding")
+	marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
+	marge.PaddingTop, marge.PaddingBottom = UDim.new(0, 1), UDim.new(0, 1)
+	marge.Parent = plaque
+	task.spawn(function()
+		local ecran = joueur.PlayerGui:WaitForChild("Emplacements", 30)
+		local planche = ecran and ecran:WaitForChild("Planche", 30) :: GuiObject?
+		if not planche then return end
+		local function caler()
+			local largeur = planche.AbsoluteSize.X
+			if largeur <= 0 then return end
+			plaque.AnchorPoint = Vector2.new(0.5, 1)
+			plaque.Position = UDim2.fromOffset(planche.AbsolutePosition.X - gui.AbsolutePosition.X + largeur / 2,
+				planche.AbsolutePosition.Y - gui.AbsolutePosition.Y - 2)
+			plaque.Size = UDim2.fromOffset(largeur, 15)
+		end
+		planche:GetPropertyChangedSignal("AbsoluteSize"):Connect(caler)
+		planche:GetPropertyChangedSignal("AbsolutePosition"):Connect(caler)
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(caler)
+		caler()
+	end)
+end
+
 local function morceau(genre: string, nom: string): string?
 	local u = joueur:GetAttribute("Usure" .. genre)
 	if type(u) ~= "number" then return nil end
@@ -53,7 +86,7 @@ local function majPlaque()
 		local m = morceau(e[1], e[2])
 		if m then table.insert(liste, m) end
 	end
-	plaque.Text = table.concat(liste, "    ·    ")
+	plaque.Text = table.concat(liste, if plaque.TextScaled then "  ·  " else "    ·    ") -- téléphone : séparateur court
 	plaque.Visible = #liste > 0
 end
 for _, a in {"UsurePioche", "NiveauPioche", "UsureEpee", "NiveauEpee"} do

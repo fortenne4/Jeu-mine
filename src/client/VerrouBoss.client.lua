@@ -108,17 +108,19 @@ etiquette.TextXAlignment = Enum.TextXAlignment.Left
 etiquette.Text = "Viser le boss"
 etiquette.Parent = puce
 
+-- téléphone détecté une fois au lancement : la puce reste à droite même si une touche clavier arrive (émulateur)
+local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local function majTouche()
 	local dernier = UserInputService:GetLastInputType()
-	if dernier.Name:sub(1, 7) == "Gamepad" then
+	if dernier.Name:sub(1, 7) == "Gamepad" and not TELEPHONE then
 		touche.Text = "R3"
-	elseif dernier == Enum.UserInputType.Touch then
+	elseif TELEPHONE or dernier == Enum.UserInputType.Touch then
 		touche.Text = "Appui"
 	else
 		touche.Text = "Ctrl"
 	end
 	-- téléphone : à droite, au-dessus des boutons Saut / Courir (le bas à gauche est la zone du joystick)
-	local tactile = dernier == Enum.UserInputType.Touch
+	local tactile = TELEPHONE or dernier == Enum.UserInputType.Touch
 	puce.AnchorPoint = if tactile then Vector2.new(1, 1) else Vector2.new(0, 1)
 	puce.Position = if tactile then UDim2.new(1, -34, 1, -158) else UDim2.new(0, 14, 1, -58)
 end

@@ -138,11 +138,13 @@ tailleTexte.MinTextSize = 10
 tailleTexte.Parent = etiquette
 
 -- ================= Pastille de touche =================
+-- téléphone détecté une fois au lancement : la puce reste à droite même si une touche clavier arrive (émulateur)
+local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local function majTouche()
 	local dernier = UserInputService:GetLastInputType()
-	if dernier.Name:sub(1, 7) == "Gamepad" then
+	if dernier.Name:sub(1, 7) == "Gamepad" and not TELEPHONE then
 		touche.Text = "◀"
-	elseif dernier == Enum.UserInputType.Touch then
+	elseif TELEPHONE or dernier == Enum.UserInputType.Touch then
 		touche.Text = "Appui"
 		-- téléphone : à droite, au-dessus des boutons Saut / Courir (le bas à gauche est la zone du joystick)
 		puce.AnchorPoint = Vector2.new(1, 1)
@@ -150,7 +152,7 @@ local function majTouche()
 	else
 		touche.Text = "C"
 	end
-	if dernier ~= Enum.UserInputType.Touch then
+	if not TELEPHONE and dernier ~= Enum.UserInputType.Touch then
 		puce.AnchorPoint = Vector2.new(0, 1)
 		puce.Position = POS_DESSOUS
 	end

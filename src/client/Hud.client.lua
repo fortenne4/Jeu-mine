@@ -429,9 +429,10 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(suivreCamera)
 suivreCamera()
 
 -- Affichage selon le dernier périphérique utilisé
+local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled -- figé au lancement
 local function majPeripherique()
 	local dernier = UserInputService:GetLastInputType()
-	local tactile = dernier == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local tactile = TELEPHONE or dernier == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 		and not UserInputService.GamepadEnabled)
 	local manette = dernier.Name:sub(1, 7) == "Gamepad"
 	boutonCourir.Visible = tactile

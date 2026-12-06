@@ -42,10 +42,12 @@ function StyleNain.majuscules(t: string): string
 	return r
 end
 
+-- téléphone figé au lancement : la disposition ne change plus en cours de partie (ex. touche clavier dans l'émulateur)
+local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 function StyleNain.estMobile(): boolean
 	local cam = workspace.CurrentCamera
 	local h = if cam then cam.ViewportSize.Y else 1000
-	return (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) or (h > 0 and h < 520)
+	return TELEPHONE or (h > 0 and h < 520)
 end
 
 -- Grain du bois (bandes claires / sombres irrégulières)

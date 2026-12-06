@@ -717,7 +717,9 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   autour de son point d'ancrage. Ne touche pas les fenêtres et voiles plein écran, les éléments qui ont déjà leur UIScale,
   les interfaces déjà adaptées (rail, dialogues, cinématiques) ni ce qui porte l'attribut `TailleLibre`. En plus : annonce
   du boss plus petite (42 %), suivi des quêtes replié au départ (toucher l'en-tête pour l'ouvrir), puces « Viser » et
-  « Caméra » à 65 %.
+  « Caméra » à 65 %. Sur téléphone, la rangée MENU / pioche du rail est au-dessus du sac, et la plaque « Pioche x % »
+  (`OutilsEtat.client.lua`) est collée au-dessus de la barre d'objets, à sa largeur. Le téléphone est détecté une seule
+  fois au lancement (tactile sans clavier) : la disposition ne change plus si une touche clavier arrive (émulateur).
 - **Téléphone** : les fenêtres du style nain prennent presque tout l'écran ; « Viser le boss » et « Caméra verrouillée »
   (`VerrouBoss.client.lua`, `VerrouCamera.client.lua`) passent à droite au-dessus des boutons Saut / Courir au lieu du bas
   à gauche (zone du joystick). Vérifié avec le Device Simulator de Studio (iPhone XR).
