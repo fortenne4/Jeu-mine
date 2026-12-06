@@ -406,7 +406,6 @@ end
 -- dure (retirée seulement si dur), ≥ 2 = case bloquée. Renvoie le premier bloc retiré ; trace reçoit
 -- bloquee (couche la plus dure qui bloque), mur (bloc bloqué visible) et resiste (bloc dur visible).
 local MAX_PAR_COUP = 40
-local PLAFOND_VISEE = 1 -- rangées au-dessus du trou normal (pieds → pieds + 2) qu'on peut creuser en visant haut
 local SURPUISSANCE = {profondeur = CouchesMine.profondeurCoup, tranches = CouchesMine.tranchesCoup}
 local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur: boolean, trace)
 	local demi = taille / 2
@@ -482,7 +481,7 @@ game:GetService("Players").PlayerRemoving:Connect(function(joueur) derniersAvis[
 -- Surpuissance (SURPUISSANCE) : dans une couche plus facile que la pioche (écart = palier pioche − palier couche),
 -- chaque coup va plus loin : jusqu'à 4 blocs vers le bas et 3 tranches devant. La largeur reste 2 (coût réseau :
 -- c'est la profondeur qui fait descendre vite, pas la largeur). Une vieille couche se traverse donc en quelques coups.
--- Ordre d'essai : la zone visée, puis 1 ou 2 blocs devant, puis sous les pieds.
+-- On creuse la zone visée par le curseur (sol, plafond ou mur) ; sans roche visée : 1 ou 2 blocs devant, puis sous les pieds.
 -- Renvoie le premier bloc retiré (sorti du jeu : l'appelant le détruit après les éclats) et le nombre de blocs retirés
 -- (effets plus forts côté client), ou nil puis le bloc qui
 -- résiste et true s'il est hors de portée de la pioche (écart de palier ≥ 2). Roche dure (écart 1) : elle cède
@@ -496,6 +495,7 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 	regard = if regard.Magnitude > 1e-3 then regard.Unit else Vector3.new(0, 0, -1)
 	local palier = CouchesMine.palierPioche(joueur:GetAttribute("Pioche"))
 	local boites = {}
+	local normaleVisee: Vector3? = nil -- face du bloc touchée par le viseur (repère local)
 	-- Viseur (distance déjà validée) : le serveur refait le rayon tête → point dans SA mine ; on ne garde
 	-- que le premier bloc réellement touché (impossible de creuser à travers la roche)
 	if vise and origine then
@@ -507,6 +507,7 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 		local touche = hit and hit.Instance
 		local dansMassif = touche and (touche.Parent == mine.massif or (touche.Parent and touche.Parent.Parent == mine.massif))
 		vise = if dansMassif then hit.Position else nil
+		normaleVisee = if dansMassif then mine.base:VectorToObjectSpace(hit.Normal) else nil
 	end
 	-- case de la grille qui contient un point local, et la case voisine du côté où se trouve le point
 	local function cellule(x: number, y: number, z: number): (number, number, number)
@@ -558,30 +559,46 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 		local profondeur = math.max(profondeurBase, SURPUISSANCE.profondeur(ecart(i0, haut, k0)))
 		fenetre(i0, i1, math.max(1, haut - profondeur + 1), haut, k0, k1)
 	end
+	-- vers le haut (on vise le plafond) : 2 × 2 blocs au-dessus, à partir de la case visée
+	local function dessus(bas: number, ci: number, ck: number)
+		local i0, i1 = paire(ci, ip, iv, l.X, centreCase(ci, 1, 1).X)
+		local k0, k1 = paire(ck, kp, kv, -l.Z, -centreCase(1, 1, ck).Z)
+		fenetre(i0, i1, bas, math.min(NY, bas + profondeurBase - 1), k0, k1)
+	end
+	-- 06/12 : le coup creuse EXACTEMENT là où vise le curseur (sol à ses pieds, plafond, mur à n'importe
+	-- quelle hauteur) ; plus de « plafond » de visée ni de trou de secours devant / dessous quand on vise la roche
+	local viseeValide = false
 	if vise and origine then
 		local a, b = mine.base:PointToObjectSpace(origine), mine.base:PointToObjectSpace(vise)
 		local dir = b - a
 		if dir.Magnitude > 0.1 then
 			dir = dir.Unit
-			local p = b + dir * 0.3 -- juste à l'intérieur du bloc touché
+			local n = normaleVisee or -dir
+			local p = b - n * 0.3 -- juste à l'intérieur du bloc touché (à travers la face touchée)
 			local hi, hj, hk = cellule(p.X, p.Y, p.Z)
-			if dir.Y < -0.7 then
-				dessous(math.min(hj, jp - 1), hi, hk)
-			else
-				local nom, sens = axe(dir)
-				local j0 = if hj >= jp - 1 and hj <= jp + 3 then jp else hj - 1
-				-- plafond (04/12) : viser vers le haut creuse au plus 1 rangée au-dessus du trou normal (pieds + 3),
-				-- on ne monte pas en creusant ; le but reste de descendre
-				j0 = math.min(j0, jp + PLAFOND_VISEE)
-				devant(nom, sens, if nom == "X" then hi else hk, j0, hi, hk)
+			if dansGrille(hi, hj, hk) then
+				viseeValide = true
+				if n.Y > 0.7 or (normaleVisee == nil and dir.Y < -0.7) then
+					dessous(hj, hi, hk) -- sol visé : on creuse sous la case visée (à ses pieds)
+				elseif n.Y < -0.7 or (normaleVisee == nil and dir.Y > 0.7) then
+					dessus(hj, hi, hk) -- plafond visé : on creuse vers le haut
+				else
+					-- mur : trou de 3 de haut qui contient la case visée (à hauteur du joueur si elle y est)
+					local nom, sens = axe(-n * Vector3.new(1, 0, 1))
+					local j0 = if hj >= jp and hj <= jp + 2 then jp elseif hj > jp + 2 then hj - 1 else hj
+					devant(nom, sens, if nom == "X" then hi else hk, j0, hi, hk)
+				end
 			end
 		end
 	end
-	local nom, sens = axe(regard)
-	for pas = 1, 2 do
-		devant(nom, sens, if nom == "X" then ip + sens * pas else kp + sens * pas, jp)
+	if not viseeValide then
+		-- pas de roche sous le curseur (rien à portée) : trou devant soi, puis sous les pieds
+		local nom, sens = axe(regard)
+		for pas = 1, 2 do
+			devant(nom, sens, if nom == "X" then ip + sens * pas else kp + sens * pas, jp)
+		end
+		dessous(jp - 1)
 	end
-	dessous(jp - 1)
 	local trace = {}
 	local function passe(dur: boolean)
 		for _, boite in boites do

@@ -285,7 +285,7 @@ local function peindreMecenes(m: any)
 		end
 		for rang, l in lignes do
 			local couleur = if rang == 1 then StyleGloire.OR_CLAIR elseif rang <= 3 then Color3.fromRGB(220, 220, 235) else T.Parchemin
-			local ligne = texte({Text = string.format("%d. %s · R$ %s", rang, tostring(l.nom), UI.milliers(tonumber(l.robux) or 0)),
+			local ligne = texte({Text = string.format("%d. %s ·  %s", rang, tostring(l.nom), UI.milliers(tonumber(l.robux) or 0)),
 				Font = if rang <= 3 then Style.TITRE else Style.CORPS, TextSize = if rang == 1 then 20 else 17, TextColor3 = couleur,
 				TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, 0, 0, if rang == 1 then 28 else 22), LayoutOrder = rang, ZIndex = 5, Parent = col})
 			contour(ligne, 1.5)
@@ -348,7 +348,7 @@ end
 local function peindre()
 	for _, c in cartes do
 		local possede = etat and ((etat.passes and etat.passes[c.cle]) or (c.cle == "CarnetDore" and etat.carnetDore))
-		c.texteBouton.Text = if possede then (if c.cle == "CarnetDore" then "ACTIVÉE" else "POSSÉDÉ") else "R$ " .. tostring(c.prix)
+		c.texteBouton.Text = if possede then (if c.cle == "CarnetDore" then "ACTIVÉE" else "POSSÉDÉ") else " " .. tostring(c.prix)
 		c.bouton.BackgroundColor3 = if possede then T.Inactif else VERT_ROBUX
 		c.anneau.Visible = not possede
 		c.reflet.Visible = not possede
@@ -364,7 +364,7 @@ local function peindre()
 	if etat then
 		peindreMecenes(etat.mecenes)
 		local mes = tonumber(etat.mesRobux) or 0
-		moiMecene.Text = if mes > 0 then string.format("Merci ! Tu as soutenu le jeu de R$ %s.", UI.milliers(mes)) else ""
+		moiMecene.Text = if mes > 0 then string.format("Merci ! Tu as soutenu le jeu de  %s.", UI.milliers(mes)) else ""
 	end
 	railVendre.visible(joueur:GetAttribute("PassVenteDistance") == true)
 end
@@ -479,7 +479,7 @@ task.spawn(function()
 			if reste <= 0 then
 				panneau.Visible = false
 			else
-				boutonChance.Text = string.format("RÉCUPÉRER · R$ %d · %d s", prixChance, reste)
+				boutonChance.Text = string.format("RÉCUPÉRER ·  %d · %d s", prixChance, reste)
 			end
 		end
 	end
@@ -506,7 +506,7 @@ task.spawn(function()
 			decalage = (tonumber(e.maintenant) or os.time()) - os.time()
 			finChance = e.fin
 			texteChance.Text = string.format("Tu as perdu %d minerais. Récupère-les tous !", e.n)
-			boutonChance.Text = string.format("RÉCUPÉRER · R$ %d", prixChance)
+			boutonChance.Text = string.format("RÉCUPÉRER ·  %d", prixChance)
 			panneau.Visible = true
 			UI.pop(panneau, 0.7)
 		elseif e.genre == "etat" then

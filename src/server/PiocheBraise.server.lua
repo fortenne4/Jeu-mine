@@ -205,7 +205,9 @@ end
 -- ================= Visée approximative des minerais (04/12) =================
 -- Le point visé n'a pas besoin de tomber pile sur le rocher : un minerai à TOLERANCE_VISEE studs du rayon
 -- tête → point visé (bord du rocher compris) est frappé. D'abord le rayon exact, puis le plus proche du rayon.
-local TOLERANCE_VISEE = 2.5
+-- 06/12 : tolérance réduite (2,5 → 0,8) et pas au-delà du point visé : on frappe le minerai si on tape juste à côté,
+-- mais viser franchement la roche (au-dessus, à ses pieds…) creuse la roche au lieu d'attirer le minerai voisin.
+local TOLERANCE_VISEE = 0.8
 
 local function coeurDe(partie: BasePart): BasePart?
 	if CollectionService:HasTag(partie, CONFIG.TAG_MINERAI) then return partie end
@@ -257,7 +259,7 @@ local function mineraiVise(perso: Model, joueur: Player?, origine: Vector3, cibl
 				local etendue = if modele and modele:IsA("Model") then modele:GetExtentsSize() else coeur.Size
 				local rayon = math.max(etendue.X, etendue.Y, etendue.Z) / 2
 				local c = coeur.Position
-				local t = math.clamp((c - origine):Dot(dir), 0, longueur + 1)
+				local t = math.clamp((c - origine):Dot(dir), 0, longueur + 0.5)
 				local ecart = (c - (origine + dir * t)).Magnitude - rayon
 				local enFace = devant == nil or devant.Magnitude < 1e-3 or (c - origine):Dot(devant) > 0
 				if ecart < score and enFace and (c - origine).Magnitude - rayon <= VISEE_PORTEE + 1 and aVue(coeur) then

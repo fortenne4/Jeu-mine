@@ -1,7 +1,7 @@
 --!strict
 -- Réapparition payante en grotte · SCRIPT CLIENT (05/12)
 -- Mort pendant une expédition : le serveur (Grottes.server) pose l'attribut « OffreReapparition » (os.time de fin).
--- Panneau : « RÉAPPARAÎTRE ICI · R$ 49 » (produit Robux « Reapparition », RobuxAction) ou « RETOUR AU VILLAGE »
+-- Panneau : « RÉAPPARAÎTRE ICI ·  49 » (produit Robux « Reapparition », RobuxAction) ou « RETOUR AU VILLAGE »
 -- (remote ReapparitionGrotte), avec le compte à rebours. Sans choix : retour au village à la fin du temps.
 -- Affichage seulement : le serveur valide tout (offre encore ouverte, grotte toujours là, joueur bien mort).
 
@@ -45,7 +45,7 @@ texte({Text = "Reviens dans la grotte avec ton butin, ou rentre au village (tu p
 local boucles: {Tween} = {}
 local acheter = UI.boutonPrincipal({AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.86, 0.22),
 	BackgroundColor3 = T.Vert, Parent = panneau}, boucles)
-acheter.definir("RÉAPPARAÎTRE ICI · R$ " .. PRIX, T.Vert, true)
+acheter.definir("RÉAPPARAÎTRE ICI ·  " .. PRIX, T.Vert, true)
 
 local village = creer("TextButton", {Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.74),
 	Size = UDim2.fromScale(0.6, 0.13), BackgroundColor3 = Color3.fromRGB(70, 60, 52), Parent = panneau}, {coin(0.3)})

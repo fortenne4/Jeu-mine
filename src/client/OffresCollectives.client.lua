@@ -331,8 +331,8 @@ end
 
 local prixCor = (Offres.produit("CorDeGuerre") :: any).prix
 local prixButin = (Offres.produit("ButinGroupe") :: any).prix
-local boutonCor, _, sousCor = occasion(1, "SONNER LE COR · R$ " .. prixCor, "", Color3.fromRGB(150, 40, 30), "CorDeGuerre")
-local boutonButin = occasion(2, "BUTIN +50 % · R$ " .. prixButin, "Pour tout ton groupe", Color3.fromRGB(40, 110, 60), "ButinGroupe")
+local boutonCor, _, sousCor = occasion(1, "SONNER LE COR ·  " .. prixCor, "", Color3.fromRGB(150, 40, 30), "CorDeGuerre")
+local boutonButin = occasion(2, "BUTIN +50 % ·  " .. prixButin, "Pour tout ton groupe", Color3.fromRGB(40, 110, 60), "ButinGroupe")
 local rappelButin, _, sousRappel = occasion(3, "BUTIN +50 % ACTIF", "", Color3.fromRGB(110, 80, 20), nil, "ButinGroupe")
 local dossierBoss = ReplicatedStorage:WaitForChild(ConfigBoss.DOSSIER, 30)
 
