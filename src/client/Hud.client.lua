@@ -1,5 +1,5 @@
 --!strict
--- HUD du mineur · SCRIPT CLIENT : plaque PV + stamina (haut à gauche) et course.
+-- HUD du mineur · SCRIPT CLIENT : plaque PV, stamina et pièces (haut à gauche) et course.
 -- Course : maintenir Maj (Shift gauche/droite) en se déplaçant · manette : L3 (bascule) · mobile : bouton « Courir » (bascule).
 -- La vitesse de marche normale est LUE sur l'Humanoid (jamais écrite en dur) : si un autre script la change,
 -- elle devient la nouvelle base et la course la multiplie. La stamina vit dans le module partagé Stamina.
@@ -340,6 +340,34 @@ barreSta.retard.Visible = false
 -- épine dorée sous le départ de la stamina (comme la maquette)
 losange(barreSta.cadre, UDim2.fromScale(0.012, 0.92), 0.36, 3)
 losange(barreSta.cadre, UDim2.fromScale(0.006, 1.12), 0.18, 3)
+
+-- Même bourse que dans les boutiques, ancrée sous la stamina dans la plaque responsive.
+do
+	local position, taille = zone(282, 255, 930, 355)
+	local solde = creer("Frame", {
+		Name = "SoldeOr",
+		Position = position,
+		Size = taille,
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = plaque,
+	})
+	local afficherSolde = UI.bourse(solde)
+
+	task.spawn(function()
+		local stats = joueur:WaitForChild("leaderstats")
+		local pieces = stats:WaitForChild("Pièces")
+		if not pieces:IsA("IntValue") then
+			return
+		end
+
+		afficherSolde(pieces.Value, true)
+		solde.Visible = true
+		pieces.Changed:Connect(function(valeur: number)
+			afficherSolde(valeur, true)
+		end)
+	end)
+end
 
 -- éclats : à gauche et à droite de l'anneau (le droit coiffe le départ de la barre de PV)
 local eclats = {eclat(plaque, 24, 130, 116, 10), eclat(plaque, 268, 107, 124, 10)}

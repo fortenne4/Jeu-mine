@@ -444,6 +444,7 @@ traverse les vieilles couches de plus en plus vite.
   grand anneau doré fin avec deux éclats dorés à 4 branches au cœur orange (qui scintille), petites pointes sur le
   cercle ; longue barre de PV rouge « verre » (reflet clair en haut, sombre en bas, bouts arrondis) dans un cadre doré
   à pointe effilée ; dessous, la stamina bleue (≈ 2/3 de la longueur). Valeurs chiffrées discrètes à droite des barres.
+- **Solde d’or** sous la stamina : la bourse dorée des boutiques affiche les `Pièces` (`leaderstats`) et se met à jour à chaque gain ou dépense.
 - **Portrait** dans l'anneau (« photo de profil » du mineur) : comme le personnage du sac (`Sac.client.lua`, `recloner`),
   clone complet du perso (rig R15 + tenue 3D `TenueMineur3D` + armures, casque compris ; outils, pioches et épées retirés)
   dans un ViewportFrame + WorldModel, rond (CanvasGroup), de face, cadré tête + épaules ; le recul suit la hauteur tête +
