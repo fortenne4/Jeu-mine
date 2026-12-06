@@ -1,6 +1,7 @@
 -- Vitrine locale des mobs dans la plaine : alignés devant ZoneMobs, face à l'arrivée, Idle en boucle.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+if not RunService:IsStudio() then return end -- 06/12 : plaine des mobs en Studio seulement (pas dans le jeu publié)
 local Partage = game:GetService("ReplicatedStorage"):WaitForChild("Partage")
 local MobsVoxels = require(Partage:WaitForChild("MobsVoxels"))
 local AurasMobs = require(Partage:WaitForChild("AurasMobs"))

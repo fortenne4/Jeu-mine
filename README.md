@@ -64,7 +64,7 @@ personnage apparu avec le sol chargé sous ses pieds, sauvegarde chargée (attri
 textures et sons en attente (`ContentProvider.RequestQueueSize`). Minimum 3 s, maximum 60 s (`DUREE_MIN`, `DUREE_MAX`).
 Pendant le chargement, le chat et la liste des joueurs sont masqués et les contrôles coupés ; l'écran s'efface en fondu.
 
-Titre provisoire « LA GRANDE MINE » (constante `TITRE`). Décor « la paroi », tout en Frames (aucune image importée) :
+Titre « ROYAUME DES MINES » en français, « MINE KINGDOM » en anglais (`TITRES`) : réglage ParamLangue du joueur, sinon langue du compte Roblox ; le titre change sur place si le réglage sauvegardé arrive pendant le chargement. Décor « la paroi », tout en Frames (aucune image importée) :
 galerie étayée (poutres veinées avec nœuds, entailles et clous, ferrures rouillées à 4 boulons, jambes de force, corde
 enroulée, stalactites), lanternes détaillées (chaîne, dôme, verre, flamme qui vacille) qui se balancent avec leur cône de
 lumière, mur de roche en blocs voxel en relief avec fissures, filons de gemmes en cristaux à facettes et pépites de métal
@@ -471,6 +471,8 @@ traverse les vieilles couches de plus en plus vite.
   les Cristaux…). Les coups enchaînés montent de 2,5 % par coup (jusqu'à +20 %), avec ±4 % de hasard pour ne pas sonner
   robotique. Sons trop réalistes remplacés : le « Metal Hits » sur les minerais métalliques devient un « tink » doux, le
   « clang » du trop dur un coup sourd, la roche qui casse sur béton de l'éclat de minerai une goutte grave.
+- **Plaine des mobs : Studio seulement** (06/12) : `PlaineMobs.server.lua` (pad du village et plaine), `VitrineMobs.client.lua` et
+  `VitrineMinerais.client.lua` ne font rien dans le jeu publié (`RunService:IsStudio()`) ; en test dans Studio, tout reste.
 - **Banc d'écoute** (Studio seulement, plaine des mobs, `BancSons.client.lua`) : nouvelle rangée « EN JEU » derrière les
   autres, une dalle par couche (série de 6 coups qui montent) et les sons des minerais. Les réglages se changent dans
   `SonsMinage.lua` (id, volume, hauteur, délai) et s'écoutent aussitôt.

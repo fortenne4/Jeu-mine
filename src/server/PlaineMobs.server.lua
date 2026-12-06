@@ -1,4 +1,5 @@
 -- Plaine des mobs : pad au village <-> grande plaine lointaine. Décompte et TP gérés par le serveur.
+-- 06/12 : en Studio seulement (tests) ; absente du jeu publié (ni pad au village, ni plaine).
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 local O = require(ServerStorage:WaitForChild("Monde"):WaitForChild("Outils"))
@@ -14,6 +15,9 @@ local RAYON, DUREE, PAS = 4, 3, 0.2
 local dossier = workspace:FindFirstChild("PlaineMobs")
 if dossier then
 	dossier:Destroy()
+end
+if not game:GetService("RunService"):IsStudio() then
+	return
 end
 dossier = Instance.new("Folder")
 dossier.Name = "PlaineMobs"

@@ -3,6 +3,7 @@
 -- Rien n'est minable ici : décor client uniquement. Les effets spéciaux (Épique et +) sont animés en local,
 -- seulement quand le joueur est près de la vitrine.
 local RunService = game:GetService("RunService")
+if not RunService:IsStudio() then return end -- 06/12 : plaine des mobs en Studio seulement (pas dans le jeu publié)
 local Partage = game:GetService("ReplicatedStorage"):WaitForChild("Partage")
 local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
 local Propositions = require(Partage:WaitForChild("MineraisPropositions"))

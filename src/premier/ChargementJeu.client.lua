@@ -19,7 +19,20 @@ local RunService = game:GetService("RunService")
 local ContentProvider = game:GetService("ContentProvider")
 local StarterGui = game:GetService("StarterGui")
 
-local TITRE = "LA GRANDE MINE" -- titre provisoire
+-- titre selon la langue du joueur : son réglage (attribut ParamLangue, posé quand sa sauvegarde est chargée),
+-- sinon la langue de son compte Roblox (même règle que Partage › Langue, pas encore chargé ici)
+local TITRES = {fr = "ROYAUME DES MINES", en = "MINE KINGDOM"}
+local function langueJoueur(): string
+	local j = Players.LocalPlayer
+	local reglage = j and j:GetAttribute("ParamLangue")
+	if reglage == "fr" or reglage == "en" then return reglage end
+	local code = ""
+	pcall(function() code = game:GetService("LocalizationService").RobloxLocaleId end)
+	if code == "" and j then code = j.LocaleId end
+	return if string.lower(string.sub(code, 1, 2)) == "fr" then "fr" else "en"
+end
+local langueTitre = langueJoueur()
+local TITRE = TITRES[langueTitre]
 local SOUS_TITRE = "CREUSE  ·  FORGE  ·  DESCENDS TOUJOURS PLUS PROFOND"
 local DUREE_MIN, DUREE_MAX = 3, 60
 local ASTUCES = {
@@ -913,46 +926,79 @@ local rangee = bloc(boite, {Name = "Lettres", Size = UDim2.fromScale(1, 1), Back
 		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder})})
 local lettres = {}
 local POLICE = Enum.Font.LuckiestGuy
-for _, code in utf8.codes(TITRE) do
-	local ch = utf8.char(code)
-	local i = #lettres + 1
-	-- la case a la largeur de la lettre (calculée par TextService) ; le corps porte les calques et tombe du ciel
-	local case = bloc(rangee, {Name = "Lettre", LayoutOrder = i, Size = UDim2.fromScale(0, 1), BackgroundTransparency = 1, ZIndex = 60})
-	local corps = bloc(case, {Name = "Corps", Position = UDim2.fromScale(0, -4), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 60})
-	local echelle = creer("UIScale", {Parent = corps})
-	local calques, traits = {}, {}
-	local function calque(nom: string, dy: number, couleur: Color3, z: number, tr: number?, trait: Color3?): TextLabel
-		local l = creer("TextLabel", {Name = nom, Text = ch, Font = POLICE, TextColor3 = couleur, TextTransparency = tr or 0, BackgroundTransparency = 1,
-			Position = UDim2.fromScale(0, dy), Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = corps})
-		table.insert(calques, l)
-		if trait then
-			table.insert(traits, creer("UIStroke", {Color = trait, LineJoinMode = Enum.LineJoinMode.Round, Parent = l}))
+-- construit les lettres du titre (posees = déjà à leur place, sans la chute : changement de langue en cours de route)
+local function construireLettres(texteTitre: string, posees: boolean)
+	for _, l in lettres do l.case:Destroy() end
+	table.clear(lettres)
+	for _, code in utf8.codes(texteTitre) do
+		local ch = utf8.char(code)
+		local i = #lettres + 1
+		-- la case a la largeur de la lettre (calculée par TextService) ; le corps porte les calques et tombe du ciel
+		local case = bloc(rangee, {Name = "Lettre", LayoutOrder = i, Size = UDim2.fromScale(0, 1), BackgroundTransparency = 1, ZIndex = 60})
+		local corps = bloc(case, {Name = "Corps", Position = UDim2.fromScale(0, -4), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 60})
+		local echelle = creer("UIScale", {Parent = corps})
+		local calques, traits = {}, {}
+		local function calque(nom: string, dy: number, couleur: Color3, z: number, tr: number?, trait: Color3?): TextLabel
+			local l = creer("TextLabel", {Name = nom, Text = ch, Font = POLICE, TextColor3 = couleur, TextTransparency = tr or 0, BackgroundTransparency = 1,
+				Position = UDim2.fromScale(0, dy), Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = corps})
+			table.insert(calques, l)
+			if trait then
+				table.insert(traits, creer("UIStroke", {Color = trait, LineJoinMode = Enum.LineJoinMode.Round, Parent = l}))
+			end
+			return l
 		end
-		return l
+		calque("Ombre", 0.14, NOIR, 60, 0.4)
+		for k = 5, 1, -1 do
+			calque("Relief", k * 0.018, rgb(150, 76, 24):Lerp(rgb(60, 26, 8), k / 5), 61, 0, rgb(36, 16, 4))
+		end
+		local metal = calque("Titre", 0, BLANC, 62, 0, rgb(46, 20, 6))
+		creer("UIGradient", {Rotation = 90, Color = seq({{0, rgb(255, 250, 210)}, {0.4, rgb(255, 208, 84)}, {1, rgb(214, 116, 28)}}), Parent = metal})
+		local reflet = calque("Reflet", 0, BLANC, 63)
+		local degradeReflet = creer("UIGradient", {Rotation = 18, Offset = Vector2.new(-1, 0), Transparency = transp({{0, 1}, {0.4, 1}, {0.5, 0.05}, {0.6, 1}, {1, 1}}), Parent = reflet})
+		if posees then corps.Position = UDim2.fromScale(0, 0) end
+		table.insert(lettres, {case = case, corps = corps, echelle = echelle, calques = calques, traits = traits, reflet = degradeReflet, i = i, ch = ch, espace = ch == " ", pose = posees})
 	end
-	calque("Ombre", 0.14, NOIR, 60, 0.4)
-	for k = 5, 1, -1 do
-		calque("Relief", k * 0.018, rgb(150, 76, 24):Lerp(rgb(60, 26, 8), k / 5), 61, 0, rgb(36, 16, 4))
-	end
-	local metal = calque("Titre", 0, BLANC, 62, 0, rgb(46, 20, 6))
-	creer("UIGradient", {Rotation = 90, Color = seq({{0, rgb(255, 250, 210)}, {0.4, rgb(255, 208, 84)}, {1, rgb(214, 116, 28)}}), Parent = metal})
-	local reflet = calque("Reflet", 0, BLANC, 63)
-	local degradeReflet = creer("UIGradient", {Rotation = 18, Offset = Vector2.new(-1, 0), Transparency = transp({{0, 1}, {0.4, 1}, {0.5, 0.05}, {0.6, 1}, {1, 1}}), Parent = reflet})
-	table.insert(lettres, {case = case, corps = corps, echelle = echelle, calques = calques, traits = traits, reflet = degradeReflet, i = i, ch = ch, espace = ch == " ", pose = false})
 end
+construireLettres(TITRE, false)
 local TextService = game:GetService("TextService")
 local function tailleLettres()
 	local ts = math.floor(boite.AbsoluteSize.Y * 0.92)
-	for _, l in lettres do
-		local ok, dim = pcall(TextService.GetTextSize, TextService, l.ch, ts, POLICE, Vector2.new(10000, 10000))
-		local largeur = if l.espace then ts * 0.38 elseif ok then dim.X else ts * 0.6
-		l.case.Size = UDim2.new(0, largeur, 1, 0)
+	-- largeur de chaque lettre ; un titre trop long pour la boîte est réduit pour y tenir
+	local function largeurs(taille: number): ({number}, number)
+		local l_, total = {}, 0
+		for k, l in lettres do
+			local ok, dim = pcall(TextService.GetTextSize, TextService, l.ch, taille, POLICE, Vector2.new(10000, 10000))
+			l_[k] = if l.espace then taille * 0.38 elseif ok then dim.X else taille * 0.6
+			total += l_[k]
+		end
+		return l_, total
+	end
+	local tailles, total = largeurs(ts)
+	local place = boite.AbsoluteSize.X
+	if total > place and total > 0 then
+		ts = math.floor(ts * place / total)
+		tailles = largeurs(ts)
+	end
+	for k, l in lettres do
+		l.case.Size = UDim2.new(0, tailles[k], 1, 0)
 		for _, c in l.calques do c.TextSize = ts end
 		for _, s in l.traits do s.Thickness = math.max(1.5, ts * 0.065) end
 	end
 end
 boite:GetPropertyChangedSignal("AbsoluteSize"):Connect(tailleLettres)
 tailleLettres()
+-- le réglage de langue du joueur arrive avec sa sauvegarde : s'il diffère de la langue du compte, le titre change
+local joueurTitre = Players.LocalPlayer
+if joueurTitre then
+	joueurTitre:GetAttributeChangedSignal("ParamLangue"):Connect(function()
+		local nouvelle = langueJoueur()
+		if nouvelle ~= langueTitre then
+			langueTitre = nouvelle
+			construireLettres(TITRES[nouvelle], true)
+			tailleLettres()
+		end
+	end)
+end
 local eclats = bloc(boite, {Name = "Eclats", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 64})
 local etoilesTitre = {}
 for _ = 1, 5 do
