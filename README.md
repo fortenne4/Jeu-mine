@@ -930,13 +930,14 @@ du personnage, qu'un client modifié peut téléporter au fond de sa mine.
 ## Classements du village (panneaux de la place)
 
 Deux tableaux sur la place du village, remplis par `server/Classements.server.lua`, **communs à tous les serveurs**
-(OrderedDataStore `ClassementPieces` et `ClassementProfondeur`) :
-- **Mineurs les plus riches** : pièces que le joueur possède en ce moment.
+(OrderedDataStore `ClassementMinerais` et `ClassementProfondeur`), titres traduits en anglais chez les joueurs anglais :
+- **Meilleurs Mineurs** (« Top Miners ») : nombre total de minerais cassés depuis toujours (`Minerais.server`, clé de
+  profil `faits.minesTotal`), affiché avec ⛏.
 - **Plus Profonds** : profondeur **cumulée** de toutes ses descentes dans sa mine privée. À la fin de chaque descente
   (retour dans la galerie, bouton Remonter, mort), le point le plus bas atteint s'ajoute au total
   (`RemonterMine.server`, clé de profil `faits.profTotale`).
-- Chaque serveur écrit les valeurs de ses joueurs toutes les 2 min (si elles ont changé) et à leur départ, relit les
-  10 premiers toutes les 60 s et y mêle ses joueurs en direct (panneaux mis à jour toutes les 10 s).
+- **Toutes les 30 s**, chaque serveur écrit les valeurs de ses joueurs (si elles ont changé ; aussi à leur départ),
+  relit les 10 premiers de tous les serveurs, y mêle ses joueurs en direct et met les panneaux à jour.
 - Dans Studio, rien n'est écrit dans les DataStores : seuls les joueurs de la partie de test sont classés.
 
 ## Langues (français / anglais)

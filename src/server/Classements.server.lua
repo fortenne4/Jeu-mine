@@ -1,11 +1,14 @@
 --!strict
 -- Panneaux de classement du village · SCRIPT SERVEUR (tableaux posés par Monde › Batiments.classement, tag « Classement »)
---   • Stat « Pieces »     : MINEURS LES PLUS RICHES : pièces actuelles du joueur (leaderstats « Pièces »).
+--   • Stat « Minerais »   : MEILLEURS MINEURS : nombre total de minerais cassés depuis toujours (Minerais.server,
+--     Donnees.faits.minesTotal). Les anciens tableaux posés avec la stat « Pieces » affichent aussi ce classement.
 --   • Stat « Profondeur » : PLUS PROFONDS : profondeur totale cumulée (chaque descente dans sa mine privée ajoute
 --     son point le plus bas : RemonterMine.server, Donnees.faits.profTotale).
--- Classements communs à TOUS les serveurs (OrderedDataStore « ClassementPieces » / « ClassementProfondeur ») :
--- chaque serveur y écrit les valeurs de ses joueurs (toutes les 2 min si elles ont changé, et au départ du joueur),
--- relit les 10 premiers toutes les 60 s et y mêle les valeurs en direct de ses propres joueurs.
+-- Classements communs à TOUS les serveurs (OrderedDataStore « ClassementMinerais » / « ClassementProfondeur ») :
+-- toutes les 30 s, chaque serveur y écrit les valeurs de ses joueurs (si elles ont changé, et au départ du joueur),
+-- relit les 10 premiers et y mêle les valeurs en direct de ses propres joueurs.
+-- Titres en français dans le code : traduits chez les joueurs anglais par TraductionInterface (client).
+-- Lignes : pseudo + nombre + unité universelle (⛏ ou m), jamais traduites.
 -- Dans Studio, rien n'est écrit dans les DataStores : seuls les joueurs de la partie de test sont classés.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -15,13 +18,22 @@ local CollectionService = game:GetService("CollectionService")
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 
 local TAILLE = 10
-local LECTURE = 60 -- s entre deux relectures des classements globaux
-local ECRITURE = 120 -- s entre deux écritures des valeurs d'un joueur
+local ACTUALISATION = 30 -- s : écriture des joueurs d'ici, relecture des 10 premiers et mise à jour des panneaux
 local studio = RunService:IsStudio()
 
-local TITRES = {Pieces = "Mineurs les plus riches", Profondeur = "Plus Profonds"}
-local UNITES = {Pieces = "", Profondeur = " m"}
-local STORES = {Pieces = "ClassementPieces", Profondeur = "ClassementProfondeur"}
+local TITRES = {Minerais = "Meilleurs Mineurs", Profondeur = "Plus Profonds"}
+local UNITES = {Minerais = " ⛏", Profondeur = " m"}
+local STORES = {Minerais = "ClassementMinerais", Profondeur = "ClassementProfondeur"}
+local ALIAS = {Pieces = "Minerais"} -- stat des anciens tableaux déjà posés dans la place
+
+local function statDe(tableau: Instance): string?
+	local stat = tableau:GetAttribute("Stat")
+	if type(stat) ~= "string" then
+		return nil
+	end
+	stat = ALIAS[stat] or stat
+	return if STORES[stat] then stat else nil
+end
 
 type Ligne = {id: number, nom: string, valeur: number}
 
@@ -30,15 +42,10 @@ local function valeur(joueur: Player, stat: string): number?
 	if not joueur:GetAttribute("DonneesChargees") then
 		return nil
 	end
-	if stat == "Pieces" then
-		local stats = joueur:FindFirstChild("leaderstats")
-		local v = stats and stats:FindFirstChild("Pièces")
-		return if v and v:IsA("IntValue") then math.max(0, v.Value) else nil
-	end
 	if not Donnees.profil(joueur) then
 		return nil -- profil déjà rendu (départ) : surtout ne pas écrire 0
 	end
-	return math.floor(Donnees.fait(joueur, "profTotale") or 0)
+	return math.floor(Donnees.fait(joueur, if stat == "Minerais" then "minesTotal" else "profTotale") or 0)
 end
 
 -- ================= DataStores =================
@@ -108,7 +115,7 @@ local function nomDe(id: number): string
 end
 
 -- ================= Lecture des 10 premiers =================
-local globaux: {[string]: {Ligne}} = {Pieces = {}, Profondeur = {}}
+local globaux: {[string]: {Ligne}} = {Minerais = {}, Profondeur = {}}
 
 local function lireGlobal(stat: string)
 	local s = store(stat)
@@ -163,8 +170,8 @@ local function milliers(n: number): string
 end
 
 local function afficher(tableau: Instance, lignes: {Ligne})
-	local stat = tableau:GetAttribute("Stat")
-	if type(stat) ~= "string" or not STORES[stat] then
+	local stat = statDe(tableau)
+	if not stat then
 		return
 	end
 	local g = tableau:FindFirstChildOfClass("SurfaceGui")
@@ -198,8 +205,8 @@ end
 local function majPanneaux()
 	local parStat: {[string]: {Ligne}} = {}
 	for _, tableau in CollectionService:GetTagged("Classement") do
-		local stat = tableau:GetAttribute("Stat")
-		if type(stat) == "string" and STORES[stat] then
+		local stat = statDe(tableau)
+		if stat then
 			parStat[stat] = parStat[stat] or classement(stat)
 			afficher(tableau, parStat[stat])
 		end
@@ -210,31 +217,20 @@ CollectionService:GetInstanceAddedSignal("Classement"):Connect(function()
 	task.defer(majPanneaux)
 end)
 
--- ================= Boucles =================
--- écriture des valeurs des joueurs (étalée : un joueur à la fois)
+-- ================= Boucle (toutes les 30 s) =================
+-- 1. écrit les valeurs des joueurs d'ici (en parallèle, seulement celles qui ont changé) ;
+-- 2. relit les 10 premiers de tous les serveurs ; 3. met les panneaux à jour.
 task.spawn(function()
+	majPanneaux()
 	while true do
-		task.wait(ECRITURE)
 		for _, j in Players:GetPlayers() do
-			if j.Parent then
-				pcall(ecrire, j)
-				task.wait(1)
-			end
+			task.spawn(pcall, ecrire, j)
 		end
-	end
-end)
-
--- relecture des classements globaux et mise à jour des panneaux
-task.spawn(function()
-	while true do
+		task.wait(2) -- laisse partir les écritures avant de relire
 		for stat in STORES do
 			pcall(lireGlobal, stat)
 		end
 		majPanneaux()
-		-- entre deux lectures globales : les panneaux suivent les joueurs d'ici toutes les 10 s
-		for _ = 1, LECTURE // 10 do
-			task.wait(10)
-			majPanneaux()
-		end
+		task.wait(ACTUALISATION - 2)
 	end
 end)

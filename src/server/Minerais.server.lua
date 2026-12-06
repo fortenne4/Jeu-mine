@@ -377,6 +377,8 @@ task.spawn(function()
 		local dansGrotte = dossierGrottes and bloc:IsDescendantOf(dossierGrottes)
 		-- Découvrir le minerai reste lié au minage, même quand le tirage ne donne rien.
 		local premiere = Donnees.decouvrirMinerai(joueur, nom)
+		-- compteur à vie des minerais cassés (classement « Meilleurs Mineurs », Classements.server)
+		Donnees.noterFait(joueur, "minesTotal", (Donnees.fait(joueur, "minesTotal") or 0) + 1)
 		local test = bloc:GetAttribute("TestDecouverte") == true
 		if premiere or test then
 			figer(joueur, nom)
