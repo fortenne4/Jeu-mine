@@ -271,7 +271,7 @@ local function consigne(id: string): (string, number?, string?)
 		end
 		return "Monte dans le wagonnet du quai (" .. action .. ") pour remonter au village.", nil, nil
 	elseif id == "vendre" then
-		return "Va au comptoir de Gaspard, " .. action .. ", puis « Tout vendre ».", nil, nil
+		return "Va au comptoir de Gaspard, " .. action .. ", choisis « Vendre mes minerais » puis « Tout vendre ».", nil, nil
 	elseif id == "acheter" then
 		return "Tu as " .. pieces() .. " pièces ! Va chez Liesel, " .. action .. " et achète la Pioche de Silex : elle frappe bien plus fort !", nil, nil
 	elseif id == "margot" then

@@ -21,6 +21,8 @@ local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local DecorMarchand = require(script.Parent:WaitForChild("DecorMarchand"))
+local DialoguePNJ = require(script.Parent:WaitForChild("DialoguePNJ")) -- Gaspard parle avant d'ouvrir le comptoir (06/12)
+local VenteEquipement = require(script.Parent:WaitForChild("VenteEquipement")) -- reprise des épées / armures forgées
 local evOuvrir = ReplicatedStorage:WaitForChild("MarchandOuvrir") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("MarchandAction") :: RemoteFunction
 
@@ -641,9 +643,52 @@ local function ouvrirComptoir(nouvelEtat: Etat, position: Vector3)
 	TweenService:Create(echelleApercu, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
 end
 
+-- 06/12 : parler à Gaspard ouvre d'abord un petit dialogue (DialoguePNJ, comme Brom et Liesel) :
+-- « Vendre mes minerais » (le comptoir ci-dessus) · « Vendre mon équipement » (VenteEquipement) · « Non, rien ».
+local REPLIQUES_GASPARD = {
+	"Bienvenue au comptoir ! Qu'est-ce que tu m'apportes aujourd'hui ?",
+	"Ah, un mineur ! Des cailloux qui brillent à me vendre ?",
+	"Pesé, compté, payé. Qu'est-ce que je peux faire pour toi ?",
+	"Minerais, lames, armures... Gaspard rachète tout ce qui vaut quelque chose !",
+	"Ton sac déborde ? Viens, on va l'alléger.",
+}
+
+local function parlerAGaspard(nouvelEtat: Etat, position: Vector3)
+	local point = workspace:FindFirstChild("InteractionMarchand")
+	local invite = point and point:FindFirstChild("PromptMarchand")
+	DialoguePNJ.ouvrir({service = "Vente", nom = "Gaspard", role = "Marchand de minerais", repliques = REPLIQUES_GASPARD,
+		position = position, invite = if invite and invite:IsA("ProximityPrompt") then invite else nil,
+		choix = function()
+			local nombre = 0
+			if type(nouvelEtat.minerais) == "table" then
+				for _, q in nouvelEtat.minerais do
+					if type(q) == "number" then
+						nombre += q
+					end
+				end
+			end
+			return {
+				{texte = "Vendre mes minerais", detail = if nombre > 0 then string.format("%d minerais dans ton sac", nombre) else "Ton sac est vide",
+					ferme = true, agir = function()
+						ouvrirComptoir(nouvelEtat, position)
+						return nil
+					end},
+				{texte = "Vendre mon équipement", detail = "Épées et armures forgées, au prix de leurs minerais", ferme = true, agir = function()
+					VenteEquipement.ouvrir(position)
+					return nil
+				end},
+				DialoguePNJ.choixRien(),
+			}
+		end})
+end
+
 evOuvrir.OnClientEvent:Connect(function(nouvelEtat: any, position: any)
 	if type(nouvelEtat) == "table" and typeof(position) == "Vector3" then
-		ouvrirComptoir(nouvelEtat, position)
+		if F.estOuverte() then
+			ouvrirComptoir(nouvelEtat, position) -- déjà ouvert : simple mise à jour, comme avant
+		elseif not DialoguePNJ.estOuvert() and not VenteEquipement.estOuverte() then
+			parlerAGaspard(nouvelEtat, position)
+		end
 	end
 end)
 

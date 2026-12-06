@@ -758,7 +758,18 @@ des minerais de la mine privée » plus bas. La **lunarite** et la **magmaïte**
 la **Lame des marées** (épée, 315 dégâts à 1 + 1, jusqu'à 425) et le **Heaume des marées** (casque, défense 190, jusqu'à 256),
 rareté Légendaire (modèle `CasqueMarees` depuis le 02/12, épée de fer teintée en attendant `EpeeMarees`).
 
-Le comptoir : touche **E** (manette X, mobile : toucher l'invite) près de Gaspard. À gauche, les minerais du sac
+**Dialogue de Gaspard (06/12)** : parler à Gaspard (E / X / toucher) ouvre d'abord la même bulle que Brom et Liesel
+(`DialoguePNJ.lua`), avec trois choix : « Vendre mes minerais » (le comptoir ci-dessous), « Vendre mon équipement »
+et « Non, rien, c'est bon ».
+
+**Reprise de l'équipement** (`src/client/VenteEquipement.lua`) : à gauche, les épées et armures forgées du sac (vrai modèle 3D,
+rareté, prix, pastille « ÉQUIPÉ ») ; à droite, la fiche de l'objet (stat, minerais utilisés, prix) et **VENDRE**, à confirmer
+d'un second appui. Prix = ce qu'auraient rapporté ses minerais vendus chez Gaspard (composition × prix, mêmes bonus de vente) ;
+les pièces payées à la forge ne sont pas rendues. Les objets sans minerais (butins uniques : Casque de magma, épées de boss)
+sont invendables. Un objet porté est retiré avant la vente. Serveur : `Marchand.server.lua`, actions `objets` et
+`vendreObjet` (distance, cadence, possession revérifiées ; retrait de l'objet, de l'équipement et de l'usure PUIS crédit).
+
+Le comptoir : touche **E** (manette X, mobile : toucher l'invite) près de Gaspard, puis « Vendre mes minerais ». À gauche, les minerais du sac
 (modèle 3D, rareté, stock, prix à l'unité, valeur totale) ; à droite, le minerai choisi avec le choix de la quantité
 (−/+ maintenus pour accélérer, champ à taper, raccourcis ×1, ×10, MAX), le total en direct, **Vendre** et **Tout vendre**.
 Après une vente, les pièces s'envolent jusqu'à la bourse. Sac vide : « Rien à vendre, va miner ! ».
