@@ -1115,7 +1115,7 @@ local function maisons(v, rng, obstacles)
 		table.insert(obstacles, pos)
 		local cf = vers(pos, Vector3.new(0, 0, -86))
 		local entrepot, porte = B.maison(m, cf, {largeur = 24, profondeur = 16, etages = 1, mur = C.PlatreGris, toit = C.Toit,
-			nom = "Entrepot", enseigne = "ENTREPÔT", cheminee = false, rng = rng, modele = 4})
+			nom = "Entrepot", cheminee = false, rng = rng, modele = 4})
 		entrepot:SetAttribute("Accueil", sol((porte * CFrame.new(0, 0, -3.4)).Position))
 		for k = 0, 2 do
 			B.caisse(m, porte * CFrame.new(5 + k * 2.8, -1.6, -2.5))
