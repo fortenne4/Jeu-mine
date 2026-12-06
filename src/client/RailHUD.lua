@@ -52,7 +52,7 @@ local coteSac = 56
 
 -- ===== Ordinateur : le rail ne descend jamais sur les puces du bas à gauche =====
 -- Les puces « Viser le boss » (VerrouBoss) et « Caméra verrouillée » (VerrouCamera) occupent les 98 derniers pixels.
--- Si la colonne de plaques est trop haute pour l'écran, elle passe sur 2 colonnes (et rétrécit un peu, jusqu'à 70 %).
+-- Une seule colonne si elle tient ; sinon les plaques se rangent deux par deux (et rétrécissent un peu, jusqu'à 70 %).
 local RESERVE_BAS = 104 -- puces du bas (98 px) + petite marge
 local ECART, ECART_COLONNES, LARGEUR_PLAQUE = 8, 10, 176
 local function disposer()
@@ -62,7 +62,7 @@ local function disposer()
 		echelle.Scale = 1
 		return
 	end
-	liste.Parent = nil -- placement à la main, en colonnes
+	liste.Parent = nil -- placement à la main : une colonne, ou deux par deux
 	rail.AutomaticSize = Enum.AutomaticSize.None
 	local visibles = {}
 	for _, e in elements do
@@ -77,28 +77,34 @@ local function disposer()
 	local depart = rail.AbsolutePosition.Y - gui.AbsolutePosition.Y
 	if depart <= 0 then depart = hauteurEcran * 0.55 + coteSac / 2 + 30 end
 	local place = math.max(hauteurEcran - RESERVE_BAS - depart, 60)
-	-- range les plaques à l'échelle s : place(cadre, x, y) pour chacune, renvoie colonnes, largeur et hauteur
-	local function ranger(s: number, place_: ((GuiObject, number, number) -> ())?): (number, number, number)
-		local n, x, y, hauteurMax = 1, 0, 0, 0
-		for _, c in visibles do
-			local h = c.Size.Y.Offset
-			if y > 0 and (y + h) * s > place then
-				n += 1
-				x += LARGEUR_PLAQUE + ECART_COLONNES
-				y = 0
+	-- range les plaques par lignes de `colonnes` : place_(cadre, x, y) pour chacune, renvoie largeur et hauteur
+	local function ranger(colonnes: number, place_: ((GuiObject, number, number) -> ())?): (number, number)
+		local y = 0
+		for i = 1, #visibles, colonnes do
+			local hauteurLigne = 0
+			for k = 0, colonnes - 1 do
+				local c = visibles[i + k]
+				if c then
+					if place_ then place_(c, k * (LARGEUR_PLAQUE + ECART_COLONNES), y) end
+					hauteurLigne = math.max(hauteurLigne, c.Size.Y.Offset)
+				end
 			end
-			if place_ then place_(c, x, y) end
-			y += h + ECART
-			hauteurMax = math.max(hauteurMax, y - ECART)
+			y += hauteurLigne + ECART
 		end
-		return n, x + LARGEUR_PLAQUE, hauteurMax
+		return colonnes * LARGEUR_PLAQUE + (colonnes - 1) * ECART_COLONNES, math.max(y - ECART, 0)
 	end
-	local s = 1
-	while s > 0.7 and ranger(s) > 2 do
-		s -= 0.05
+	-- une colonne si elle tient, sinon deux par deux (et un peu plus petit s'il le faut)
+	local colonnes, s = 1, 1
+	local _, hauteurColonne = ranger(1)
+	if hauteurColonne > place and #visibles > 1 then
+		colonnes = 2
+		local _, hauteurDeux = ranger(2)
+		while s > 0.7 and hauteurDeux * s > place do
+			s -= 0.05
+		end
 	end
 	echelle.Scale = s
-	local _, largeur, hauteur = ranger(s, function(c, x, y)
+	local largeur, hauteur = ranger(colonnes, function(c, x, y)
 		c.Position = UDim2.fromOffset(x, y)
 	end)
 	rail.Size = UDim2.fromOffset(largeur, hauteur)
@@ -108,7 +114,7 @@ rail:GetPropertyChangedSignal("AbsolutePosition"):Connect(disposer)
 
 -- ===== Rail repliable (téléphone et tablette) =====
 -- Sur écran tactile, le rail est replié par défaut derrière un médaillon « ☰ MENU » : seuls les éléments « toujours »
--- (la prochaine pioche) restent affichés. Un toucher le déplie ; il se replie seul après un choix ou REPLI_AUTO secondes.
+-- restent affichés. Un toucher le déplie ; il se replie seul après un choix ou REPLI_AUTO secondes.
 -- Une pastille rouge sur le médaillon signale qu'un élément caché attend (cadeau, récompenses du carnet…).
 -- Sur ordinateur, le rail reste déplié (place suffisante) et le médaillon est caché.
 local REPLI_AUTO = 8

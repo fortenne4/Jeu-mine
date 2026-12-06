@@ -1,7 +1,9 @@
 -- Tutoriel guidé · SCRIPT CLIENT (clés et scènes : Partage › Guide ; prime et cibles : Guide.server.lua)
 -- Premier parcours d'un nouveau joueur, pas à pas, jusqu'à sa première vraie pioche :
 --   1 gare et wagonnet · 2 sa mine privée (cercle d'un tunnel) · 3 dix minerais dans sa mine (ou sac plein)
---   4 retour au village · 5 vente chez Gaspard · 6 Pioche de Silex chez Liesel · bonus : aller voir Margot.
+--   4 retour au village · 5 vente chez Gaspard · 6 Pioche de Silex chez Liesel · 7 retour dans sa mine · 8 dix minerais
+--   avec la Silex · 9 sortie puis grands cercles des grottes coop (Brom explique monstres, minerais, quêtes, difficulté)
+--   · bonus : aller voir Margot. Clés gardées (profil.guide) : tutoSilexAchetee, tutoEssai, tutoFini, tutoPasse.
 -- (La caverne n'a plus de minerais depuis que tout se mine dans les mines privées.)
 -- Guidage : carte d'objectif en haut de l'écran (portrait du nain, étape, consigne adaptée au clavier / tactile / manette,
 -- barre de progression), chevrons dorés qui coulent au sol jusqu'à la cible (PathfindingService, sinon ligne droite),
@@ -106,9 +108,13 @@ local ETAPES: {Etape} = {
 	{id = "retour", numero = 4, pnj = "Taverne", titre = "Rentre au village"},
 	{id = "vendre", numero = 5, pnj = "Vente", titre = "Vends à Gaspard"},
 	{id = "acheter", numero = 6, pnj = "Outils", titre = "Achète la Pioche de Silex"},
-	{id = "margot", numero = 7, pnj = "Taverne", titre = "Bonus : rends visite à Margot"},
+	-- 2e partie (06/12) : la Silex dans sa mine, puis les grottes coop
+	{id = "retourMine", numero = 7, pnj = "Outils", titre = "Retourne dans ta mine"},
+	{id = "essai", numero = 8, pnj = "Outils", titre = "Mine avec ta Silex"},
+	{id = "grottes", numero = 9, pnj = "Forge", titre = "Découvre les grottes coop"},
+	{id = "margot", numero = 10, pnj = "Taverne", titre = "Bonus : rends visite à Margot"},
 }
-local NB_ETAPES = 6
+local NB_ETAPES = 9
 local PAR_ID: {[string]: Etape} = {}
 for _, e in ETAPES do
 	PAR_ID[e.id] = e
@@ -119,13 +125,22 @@ local sacRempli = false -- assez de minerais pour la première vente
 local vendu = false -- première vente faite chez Gaspard
 local venduA = 0
 local relance = false -- vente faite mais pas assez de pièces : on refait un tour
-local termine = false -- la Silex est achetée : il ne reste que le bonus Margot
+local silex = false -- la Silex est achetée (clé « tutoSilexAchetee ») : 2e partie du tuto
+local mineraisSilex = 0 -- minerais cassés avec la Silex dans sa mine
+local essaiFini = false -- assez de minerais avec la Silex (clé « tutoEssai ») : direction les grottes coop
+local termine = false -- grottes coop découvertes : il ne reste que le bonus Margot
 
 -- Les étapes suivent ce que le joueur a VRAIMENT fait (le cadeau du jour donne déjà des pièces à l'arrivée :
 -- l'argent seul ne doit pas sauter la boucle miner → vendre).
 local function etapeVoulue(): string?
 	local l = lieu()
 	if termine then return "margot" end
+	if silex then
+		if essaiFini then return "grottes" end
+		if l == "grotte" then return nil end
+		if l == "mine" then return "essai" end
+		return "retourMine"
+	end
 	if l == "grotte" then return nil end
 	if vendu then
 		if pieces() >= PRIX_SILEX then return "acheter" end
@@ -203,6 +218,23 @@ local function cibleEtape(id: string): (Vector3?, string?, Instance?)
 		return cible("Liesel"), "LIESEL", nil
 	elseif id == "margot" then
 		return cible("Margot"), "MARGOT", nil
+	elseif id == "retourMine" then
+		return cibleEtape(if lieu() == "caverne" then "tunnel" else "gare")
+	elseif id == "essai" then
+		return cibleEtape("remplir")
+	elseif id == "grottes" then
+		local l = lieu()
+		if l == "mine" then return cibleEtape("retour") end
+		if l == "village" then return cibleEtape("gare") end
+		if l ~= "caverne" then return nil, nil, nil end
+		local meilleur, d = nil, math.huge
+		for i = 1, 4 do
+			local c = cible("Grotte" .. i)
+			if c and r and (c - r.Position).Magnitude < d then
+				meilleur, d = c, (c - r.Position).Magnitude
+			end
+		end
+		return meilleur, "GROTTES COOP", nil
 	end
 	return nil, nil, nil
 end
@@ -244,6 +276,25 @@ local function consigne(id: string): (string, number?, string?)
 		return "Tu as " .. pieces() .. " pièces ! Va chez Liesel, " .. action .. " et achète la Pioche de Silex : elle frappe bien plus fort !", nil, nil
 	elseif id == "margot" then
 		return "Margot t'attend à la taverne avec tes premières quêtes (et leurs récompenses) !", nil, nil
+	elseif id == "retourMine" then
+		if lieu() == "caverne" then
+			return "Marche dans le cercle lumineux d'un tunnel pour retrouver ta mine privée.", nil, nil
+		end
+		return "Ta Silex est prête ! Suis les flèches jusqu'au wagonnet (" .. action .. ") et retourne dans ta mine l'essayer.", nil, nil
+	elseif id == "essai" then
+		local n = math.min(mineraisSilex, Guide.TUTO_MINERAIS_SILEX)
+		local txt = if not piocheEnMain() then (select(1, consigne("remplir")))
+			elseif n == 0 then "Frappe un minerai avec ta Silex : elle casse la roche bien plus vite que l'ancienne !"
+			else "Tu sens la différence ? Continue : plus tu descends, plus les minerais valent cher."
+		return txt, n / Guide.TUTO_MINERAIS_SILEX, n .. " / " .. Guide.TUTO_MINERAIS_SILEX .. " minerais"
+	elseif id == "grottes" then
+		local l = lieu()
+		if l == "mine" then
+			return "Bravo ! Sors de ta mine par le cercle « Sortie » : Brom veut te montrer les grottes coop.", nil, nil
+		elseif l == "village" then
+			return "Reprends le wagonnet (" .. action .. ") : les grottes coop sont dans la caverne, à côté des tunnels.", nil, nil
+		end
+		return "Suis les flèches jusqu'aux grands cercles des grottes coop, à droite du Tunnel VI.", nil, nil
 	end
 	return "", nil, nil
 end
@@ -375,8 +426,8 @@ local anneau = medaillon:FindFirstChildOfClass("UIStroke") :: UIStroke
 TweenService:Create(anneau, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Color = OR, Thickness = 5}):Play()
 local echellePastille = creer("UIScale", {Parent = pastille})
 
--- frise des 7 étapes (pastilles) en haut à droite
-local frise = creer("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -40, 0, 11), Size = UDim2.fromOffset(7 * 9 + 6 * 4, 9),
+-- frise des étapes (pastilles) en haut à droite
+local frise = creer("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -40, 0, 11), Size = UDim2.fromOffset(NB_ETAPES * 9 + (NB_ETAPES - 1) * 4, 9),
 	BackgroundTransparency = 1, ZIndex = 3, Parent = carte}, {creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal,
 	Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Center})})
 local points: {Frame} = {}
@@ -401,8 +452,8 @@ local rebond = 0 -- petit « pop » à l'arrivée d'une étape (s'amortit dans l
 local function ajusterTaille()
 	local cam = workspace.CurrentCamera
 	local vx = if cam then cam.ViewportSize.X else 1000
-	local s = math.clamp((vx - 40) / LARGEUR, 0.6, 1)
-	if StyleNain.estMobile() then s = math.min(s, 0.78) end
+	local s = math.clamp((vx - 40) / LARGEUR, 0.6, 0.78) -- 06/12 : carte plus discrète (était 1 sur PC)
+	if StyleNain.estMobile() then s = math.min(s, 0.54) end -- 06/12 : plus petite sur téléphone (était 0,66)
 	echelleBase = s
 end
 
@@ -426,28 +477,35 @@ local function zonesOccupees(gauche: number, droite: number, basMax: number): {{
 	local cam = workspace.CurrentCamera
 	local ecran = if cam then cam.ViewportSize else Vector2.new(1000, 800)
 	local inset = GuiService:GetGuiInset()
-	local function visiter(o: Instance, decalage: number)
+	-- clipHaut / clipBas : bornes du plus proche parent qui coupe ses enfants (ClipsDescendants) ; 06/12 : sans ça, les
+	-- rayons qui tournent derrière le portrait du boss (coupés par sa carte) repoussaient la carte bien trop bas
+	local function visiter(o: Instance, decalage: number, clipHaut: number, clipBas: number)
 		for _, enfant in o:GetChildren() do
 			if enfant:IsA("GuiObject") then
 				if enfant.Visible then
 					local pos, taille = enfant.AbsolutePosition, enfant.AbsoluteSize
-					local haut = pos.Y + decalage
+					local haut = math.max(pos.Y + decalage, clipHaut)
+					local bas = math.min(pos.Y + decalage + taille.Y, clipBas)
 					-- les cadres plein écran (voiles, conteneurs) ne comptent pas, leurs enfants si
 					local plein = taille.X > ecran.X * 0.7 or taille.Y > ecran.Y * 0.5
-					if not plein and taille.X > 4 and taille.Y > 4 and haut < basMax and haut + taille.Y > 0
+					if not plein and taille.X > 4 and bas - haut > 4 and haut < basMax and bas > 0
 						and pos.X < droite and pos.X + taille.X > gauche and solide(enfant) then
-						table.insert(zones, {haut, haut + taille.Y})
+						table.insert(zones, {haut, bas})
 					end
-					visiter(enfant, decalage)
+					if enfant.ClipsDescendants then
+						visiter(enfant, decalage, haut, bas)
+					else
+						visiter(enfant, decalage, clipHaut, clipBas)
+					end
 				end
 			elseif enfant:IsA("Folder") then
-				visiter(enfant, decalage)
+				visiter(enfant, decalage, clipHaut, clipBas)
 			end
 		end
 	end
 	for _, sg in joueur.PlayerGui:GetChildren() do
 		if sg:IsA("ScreenGui") and sg.Enabled and sg ~= gui then
-			visiter(sg, if sg.IgnoreGuiInset then 0 else inset.Y)
+			visiter(sg, if sg.IgnoreGuiInset then 0 else inset.Y, -math.huge, math.huge)
 		end
 	end
 	return zones
@@ -460,6 +518,17 @@ local function placeLibre(): number
 	local hauteur = carte.Size.Y.Offset * s
 	local centre = ecran.X / 2 + 14
 	local depart = if StyleNain.estMobile() then 8 else 62
+	-- dans sa mine : la carte se colle juste sous le bandeau des couches (CoucheMine, en haut au centre)
+	local couche = joueur.PlayerGui:FindFirstChild("CoucheMine")
+	local bandeau = couche and couche:IsA("ScreenGui") and couche.Enabled and couche:FindFirstChild("Bandeau")
+	if bandeau and bandeau:IsA("GuiObject") and bandeau.Visible and bandeau.AbsoluteSize.Y > 0 then
+		local bas = bandeau.AbsolutePosition.Y + bandeau.AbsoluteSize.Y
+		-- bandeau encore en train de descendre (il arrive par le haut) : sa place finale, pas sa place du moment
+		bas = math.max(bas, (bandeau.Position :: UDim2).Y.Offset + bandeau.AbsoluteSize.Y)
+		if bas > 0 then
+			depart = math.max(depart, bas + 6)
+		end
+	end
 	local basMax = ecran.Y * 0.45
 	local zones = zonesOccupees(centre - largeur / 2 - 30 * s, centre + largeur / 2, basMax + hauteur)
 	local y = depart
@@ -577,6 +646,49 @@ local function ligneDroite(a: Vector3, b: Vector3): {Vector3}
 	return pts
 end
 
+-- Raccourci possible entre a et b (06/12) : rien à hauteur de taille sur le trajet, et un sol continu dessous
+-- (pas de trou ni de marche de plus de 3,5 studs entre deux relevés).
+local function libre(a: Vector3, b: Vector3): boolean
+	filtre.FilterDescendantsInstances = {dossier, joueur.Character :: any}
+	local haut = Vector3.new(0, 2.6, 0)
+	local dir = (b + haut) - (a + haut)
+	if dir.Magnitude < 0.5 then return true end
+	if workspace:Spherecast(a + haut, 1.1, dir, filtre) then return false end
+	local n = math.max(1, math.floor(dir.Magnitude / 4))
+	local avant = sol(a).Y
+	for i = 1, n do
+		local p = a:Lerp(b, i / n)
+		local y = sol(p).Y
+		if math.abs(y - avant) > 3.5 then return false end
+		avant = y
+	end
+	return true
+end
+
+-- Chemin de PathfindingService tendu comme une ficelle : depuis chaque point, on file droit vers le point le plus
+-- lointain encore atteignable en ligne droite (les détours inutiles autour des rails, bancs, lanternes disparaissent).
+local function simplifier(pts: {Vector3}): {Vector3}
+	if #pts <= 2 then return pts end
+	local res = {pts[1]}
+	local i = 1
+	while i < #pts do
+		local j = math.min(#pts, i + 40)
+		local essais = 0
+		while j > i + 1 and not libre(pts[i], pts[j]) do
+			j -= 1
+			essais += 1
+			if essais % 15 == 0 then task.wait() end -- calcul étalé sur plusieurs images (pas d'à-coup)
+		end
+		-- ligne droite redécoupée au sol (les chevrons suivent le relief)
+		local seg = ligneDroite(pts[i], pts[j])
+		for k = 2, #seg do
+			table.insert(res, seg[k])
+		end
+		i = j
+	end
+	return res
+end
+
 local agent = PathfindingService:CreatePath({AgentRadius = 2.2, AgentHeight = 5, AgentCanJump = true, WaypointSpacing = 4})
 local function recalculer(depart: Vector3, but: Vector3)
 	if cheminCalcul then return end
@@ -594,6 +706,8 @@ local function recalculer(depart: Vector3, but: Vector3)
 		end
 		if #pts < 2 then
 			pts = ligneDroite(depart, but)
+		else
+			pts = simplifier(pts)
 		end
 		chemin, cheminVers, cheminDepuis = pts, but, depart
 		cheminCalcul = false
@@ -623,9 +737,9 @@ local temps = 0
 RunService.RenderStepped:Connect(function(dt)
 	temps += dt
 	if not gui.Enabled then return end
-	-- carte : glisse vers sa place libre, flotte doucement (±3 px), petit pop à chaque nouvelle étape
+	-- carte : glisse vers sa place libre puis reste fixe, petit pop à chaque nouvelle étape
 	local yActuel = carte.Position.Y.Offset
-	local yVise = cibleY + (if cibleY > 0 then math.sin(temps * 2.2) * 3 else 0)
+	local yVise = cibleY -- 06/12 : carte fixe (plus de flottement)
 	carte.Position = UDim2.new(0.5, 14, 0, yActuel + (yVise - yActuel) * math.min(1, dt * 9))
 	rebond = rebond * math.exp(-dt * 7)
 	echelle.Scale = echelleBase * (1 - rebond) -- 0,7 → 1 en ~0,4 s
@@ -817,13 +931,18 @@ end)
 passerTexte.Text = "X"
 
 -- ================= Fin du tutoriel =================
+-- étape franchie, gardée par le serveur (profil.guide) : une reconnexion reprend la 2e partie au bon endroit
+local function noter(cle: string)
+	local ev = ReplicatedStorage:FindFirstChild("GuideVu")
+	if ev and ev:IsA("RemoteEvent") then
+		ev:FireServer(cle)
+	end
+end
+
 local function celebrerFin()
 	UI.jouer("trophee")
 	UI.celebrer(scene, OR, "TUTORIEL TERMINÉ !")
-	local ev = ReplicatedStorage:FindFirstChild("GuideVu")
-	if ev and ev:IsA("RemoteEvent") then
-		ev:FireServer("tutoFini")
-	end
+	noter("tutoFini")
 end
 
 -- ================= Démarrage =================
@@ -831,12 +950,16 @@ local function eligible(): boolean
 	local v = vus()
 	if v.tutoFini or v.tutoPasse then return false end
 	if (joueur:GetAttribute("Renaissances") or 0) > 0 then return false end
+	if v.tutoSilexAchetee then return true end -- 2e partie en cours (Silex déjà achetée)
 	local pioche = joueur:GetAttribute("Pioche")
 	return pioche == nil or pioche == DEPART
 end
 
 local function attendreScene(cle: string)
 	-- la scène est demandée à Guide.client ; on attend qu'elle commence puis se termine (ou qu'elle soit déjà vue)
+	-- la carte d'objectif se range en haut pendant la scène (la boucle principale est en pause ici)
+	montre = false
+	cibleY = -260
 	joueur:SetAttribute("GuideDemande", cle)
 	local t0 = os.clock()
 	while not joueur:GetAttribute("GuideActif") and os.clock() - t0 < 8 do
@@ -865,10 +988,24 @@ task.spawn(function()
 	-- compteurs des minerais cassés (attribut SacTotal du serveur) et détection de la vente
 	local sac = joueur:GetAttribute("SacTotal") or 0
 	sacRempli = sac >= Guide.TUTO_MINERAIS_MINE -- reconnexion avec un sac déjà plein : direction Gaspard
+	silex = vus().tutoSilexAchetee == true
+	essaiFini = vus().tutoEssai == true
+	local function finEssai()
+		if essaiFini then return end
+		essaiFini = true
+		noter("tutoEssai")
+	end
 	joueur:GetAttributeChangedSignal("SacTotal"):Connect(function()
 		local n = joueur:GetAttribute("SacTotal") or 0
 		local l = lieu()
-		if n > sac then
+		if n > sac and silex then
+			-- 2e partie : minerais cassés avec la Silex dans sa mine
+			if l == "mine" and not essaiFini then
+				mineraisSilex += n - sac
+				if etapeActuelle == "essai" then UI.jouer("succes", 1.2) end
+				if mineraisSilex >= Guide.TUTO_MINERAIS_SILEX then finEssai() end
+			end
+		elseif n > sac then
 			if l == "mine" then
 				mineraisMine += n - sac
 				if etapeActuelle == "remplir" then UI.jouer("succes", 1.2) end
@@ -880,7 +1017,9 @@ task.spawn(function()
 		sac = n
 	end)
 	joueur:GetAttributeChangedSignal("SacPlein"):Connect(function()
-		if joueur:GetAttribute("SacPlein") and lieu() == "mine" then sacRempli = true end
+		if joueur:GetAttribute("SacPlein") and lieu() == "mine" then
+			if silex then finEssai() else sacRempli = true end
+		end
 	end)
 
 	task.wait(1.5)
@@ -897,18 +1036,33 @@ task.spawn(function()
 	local dernierPortrait = 0
 	prechargerPortraits()
 	while not fin do
-		if not termine and joueur:GetAttribute("Pioche") ~= nil and joueur:GetAttribute("Pioche") ~= DEPART then
-			termine = true
-			etapeActuelle = nil
+		-- Silex achetée : Liesel envoie le joueur l'essayer dans sa mine (2e partie)
+		if not silex and joueur:GetAttribute("Pioche") ~= nil and joueur:GetAttribute("Pioche") ~= DEPART then
+			silex = true
+			noter("tutoSilexAchetee")
 			guidageVisible = false
 			local t0 = os.clock()
-			while Curseur.estLibre() and os.clock() - t0 < 20 do -- boutique de Liesel encore ouverte : la fête attend
+			while Curseur.estLibre() and os.clock() - t0 < 20 do -- boutique de Liesel encore ouverte : la scène attend
 				task.wait(0.2)
 			end
-			celebrerFin()
-			task.wait(2.5)
-			attendreScene("tutoFin")
-			debutMargot = os.clock()
+			attendreScene("tutoSilex")
+		end
+		-- grottes coop atteintes (près d'un grand cercle, ou déjà dans une grotte) : Brom explique, puis fin du tuto
+		if not termine and etapeActuelle == "grottes" and not cinematique() then
+			local r = racine()
+			local arrive = lieu() == "grotte"
+			for i = 1, 4 do
+				local c = cible("Grotte" .. i)
+				if c and r and (c - r.Position).Magnitude < 22 then arrive = true end
+			end
+			if arrive then
+				termine = true
+				guidageVisible = false
+				attendreScene("tutoFin")
+				celebrerFin()
+				task.wait(2.5)
+				debutMargot = os.clock()
+			end
 		end
 		-- portraits pas encore pris (nains pas chargés) : on réessaie au village toutes les 3 s
 		if os.clock() - dernierPortrait > 3 and lieu() == "village" then
@@ -928,7 +1082,7 @@ task.spawn(function()
 		end
 		-- cible : minerai le plus proche recherché 2 fois par seconde, le reste à chaque tour
 		if etapeActuelle then
-			if etapeActuelle ~= "remplir" or os.clock() - dernierMinerai > 0.5 then
+			if (etapeActuelle ~= "remplir" and etapeActuelle ~= "essai") or os.clock() - dernierMinerai > 0.5 then
 				dernierMinerai = os.clock()
 				cibleActuelle, nomActuel, objetActuel = cibleEtape(etapeActuelle)
 			end

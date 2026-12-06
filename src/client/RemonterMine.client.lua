@@ -15,8 +15,9 @@ local joueur = Players.LocalPlayer
 local evenement = ReplicatedStorage:WaitForChild("RemonterMine") :: RemoteEvent
 
 local OMBRE = Color3.fromRGB(16, 8, 4)
-local HORS_ECRAN = UDim2.new(1, 220, 0.6, 0)
-local EN_PLACE = UDim2.new(1, -16, 0.6, 0)
+-- 06/12 : plus haut, juste sous le suivi des quêtes (sinon à 42 % de la hauteur) ; l'annonce du boss se range dessous
+local HORS_ECRAN = UDim2.new(1, 220, 0.42, 0)
+local EN_PLACE = UDim2.new(1, -16, 0.42, 0)
 
 local gui = creer("ScreenGui", {Name = "RemonterMine", ResetOnSpawn = false, DisplayOrder = 7,
 	Parent = joueur:WaitForChild("PlayerGui")})
@@ -50,11 +51,28 @@ local sousTitre = texte({Text = "Profondeur 0 m", Font = Enum.Font.GothamBold, T
 	TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(63, 36), Size = UDim2.fromOffset(120, 16), Parent = bouton}, 15)
 creer("UIStroke", {Thickness = 1.5, Color = OMBRE, Parent = sousTitre})
 
+-- ===== Place : sous le suivi des quêtes quand il est affiché =====
+local function placer()
+	local pg = joueur:FindFirstChildOfClass("PlayerGui")
+	local suivi = pg and pg:FindFirstChild("SuiviQuetes")
+	local panneau = suivi and suivi:IsA("ScreenGui") and suivi.Enabled and suivi:FindFirstChild("Panneau")
+	if panneau and panneau:IsA("GuiObject") and panneau.Visible and panneau.AbsoluteSize.Y > 0 then
+		-- même repère (ni l'un ni l'autre n'ignore la barre du haut) ; ancre du bouton au milieu de sa hauteur
+		local y = panneau.AbsolutePosition.Y + panneau.AbsoluteSize.Y + 14 + bouton.AbsoluteSize.Y / 2
+		EN_PLACE = UDim2.new(1, -16, 0, y)
+		HORS_ECRAN = UDim2.new(1, 220, 0, y)
+	else
+		EN_PLACE = UDim2.new(1, -16, 0.42, 0)
+		HORS_ECRAN = UDim2.new(1, 220, 0.42, 0)
+	end
+end
+
 -- ===== Apparition / disparition =====
 local visible = false
 local function montrer(oui: boolean)
 	if oui == visible then return end
 	visible = oui
+	placer()
 	if oui then
 		bouton.Visible = true
 		bouton.Position = HORS_ECRAN
@@ -79,6 +97,20 @@ local function maj()
 end
 joueur:GetAttributeChangedSignal("ProfondeurMine"):Connect(maj)
 maj()
+
+-- le suivi des quêtes s'ouvre, se replie ou change de taille : le bouton le suit
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if visible then
+			local avant = EN_PLACE
+			placer()
+			if EN_PLACE ~= avant then
+				TweenService:Create(bouton, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {Position = EN_PLACE}):Play()
+			end
+		end
+	end
+end)
 
 -- la flèche monte et descend doucement pour attirer l'œil
 task.spawn(function()

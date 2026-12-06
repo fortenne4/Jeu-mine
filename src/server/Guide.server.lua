@@ -77,6 +77,13 @@ local function publierCibles()
 			cibles:SetAttribute("Tunnel" .. i, centre)
 		end
 	end
+	-- grands cercles des grottes coop (2e partie du tuto : Brom les présente)
+	for i, modele in CollectionService:GetTagged("CercleGrotte") do
+		local centre = modele:GetAttribute("Centre")
+		if typeof(centre) == "Vector3" then
+			cibles:SetAttribute("Grotte" .. i, centre)
+		end
+	end
 end
 
 task.spawn(function()

@@ -327,7 +327,7 @@ function Annonce.init(ctx)
 	end
 	-- bande sombre derrière les petits textes : sans elle, le voile coloré de la carte les rend flous / délavés
 	local fondBande = creer("Frame", {BackgroundColor3 = OMBRE, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 46,
-		Parent = carte})
+		Parent = carte}, {coin(0.3)})
 	local prets = texte({Text = "Sois le premier dans le cercle !", Font = Enum.Font.GothamBold, TextColor3 = BLANC,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 47, RichText = true, Parent = carte}, 18)
 	local attaques = texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(215, 205, 190), AnchorPoint = Vector2.new(1, 0),
@@ -359,8 +359,9 @@ function Annonce.init(ctx)
 
 	-- ===== Barre de temps (bas) =====
 	local barreFond = creer("Frame", {AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 5),
-		BackgroundColor3 = Color3.fromRGB(30, 22, 18), BorderSizePixel = 0, ZIndex = 46, Parent = carte})
-	local barre = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = 47, Parent = barreFond})
+		BackgroundColor3 = Color3.fromRGB(30, 22, 18), BorderSizePixel = 0, ZIndex = 46, Parent = carte}, {coin(1)})
+	local barre = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = 47, Parent = barreFond},
+		{coin(1)})
 	local degradeBarre = creer("UIGradient", {Parent = barre})
 
 	-- ===== Onde de choc de l'entrée (part de l'emblème, déborde de la carte) =====
@@ -397,12 +398,17 @@ function Annonce.init(ctx)
 		placer(bIgnorer, if c then 186 else 482, if c then 208 else 98, if c then 100 else 122, if c then 30 else 36)
 		xBande, yBande, largeurPrets = if c then 14 else 158, if c then 212 else 140, if c then 168 else 236
 		hauteurBande = if c then 16 else 18
-		fondBande.Position = UDim2.fromOffset(0, if c then 208 else 137)
-		fondBande.Size = UDim2.new(1, 0, 0, if c then 46 else 26)
+		-- bande et barre de temps rentrées dans la carte : rien ne dépasse des coins arrondis (06/12)
+		local rayon = 0.16 * math.min(F.largeur, F.hauteur) -- même arrondi que la carte (coin 0.16)
+		fondBande.Position = UDim2.fromOffset(if c then 10 else 8, if c then 206 else 137)
+		fondBande.Size = UDim2.new(1, if c then -20 else -16, 0, if c then 40 else 22)
+		barreFond.AnchorPoint = Vector2.new(0.5, 1)
+		barreFond.Position = UDim2.new(0.5, 0, 1, -3)
+		barreFond.Size = UDim2.new(1, -math.ceil(rayon * 1.4), 0, 4)
 		for i, a in avatars do
 			a.Position = UDim2.fromOffset(xBande + (i - 1) * 15, yBande)
 		end
-		attaques.Position = UDim2.new(1, if c then -14 else -16, 0, if c then 236 else 141)
+		attaques.Position = UDim2.new(1, if c then -14 else -16, 0, if c then 228 else 141)
 		attaques.Size = UDim2.fromOffset(if c then 272 else 208, hauteurBande)
 		nombrePrets = -1
 		majPrets()
@@ -451,13 +457,19 @@ function Annonce.init(ctx)
 	local function tactile(): boolean
 		return peripherique == "tactile"
 	end
+	-- format « cote » : réduction en plus quand aucun créneau libre n'accueille la carte en taille normale (écran bas,
+	-- suivi des quêtes + bouton Remonter sur le bord droit) ; choisie par hautCote()
+	local reductionCote = 1
+	local function echelleCote(v: Vector2): number
+		-- compacte : ~30 % de la largeur, ~40 % de la hauteur au plus
+		return math.clamp(math.min(v.X * 0.3 / F.largeur, v.Y * 0.4 / F.hauteur), 0.5, 0.85)
+	end
 	local function majEchelle()
 		local camera = workspace.CurrentCamera
 		if not camera then return end
 		local v = camera.ViewportSize
 		if format == "cote" then
-			-- compacte : ~30 % de la largeur, ~40 % de la hauteur au plus
-			echelle.Scale = math.clamp(math.min(v.X * 0.3 / F.largeur, v.Y * 0.4 / F.hauteur), 0.5, 0.85)
+			echelle.Scale = echelleCote(v) * reductionCote
 		else
 			-- téléphone (écran bas) : bandeau bien plus petit pour laisser voir le jeu ; ordinateur inchangé
 			local facteur = if tactile() then (if v.Y < 500 then 0.42 else 0.7) else 0.62
@@ -476,25 +488,53 @@ function Annonce.init(ctx)
 			local sg = o:FindFirstAncestorOfClass("ScreenGui")
 			if not sg or not sg.Enabled then return end
 			local pos, taille = o.AbsolutePosition, o.AbsoluteSize
+			if taille.Y <= 0 then return end
+			-- hauteur réelle : les enfants qui dépassent du cadre (en-tête, pastilles) comptent aussi
+			local haut, bas = pos.Y, pos.Y + taille.Y
+			local function montre(d: GuiObject): boolean -- visible avec tous ses parents (un corps replié ne compte pas)
+				local x: Instance? = d
+				while x and x ~= o do
+					if x:IsA("GuiObject") and not x.Visible then return false end
+					x = x.Parent
+				end
+				return true
+			end
+			for _, d in o:GetDescendants() do
+				if d:IsA("GuiObject") and d.AbsoluteSize.Y > 0 and d.AbsoluteSize.Y < 400
+					and montre(d) then
+					haut = math.min(haut, d.AbsolutePosition.Y)
+					bas = math.max(bas, d.AbsolutePosition.Y + d.AbsoluteSize.Y)
+				end
+			end
 			-- seulement ce qui est à l'écran et dans la colonne de droite occupée par la carte
-			if taille.Y > 0 and pos.X < ecran and pos.X + taille.X > ecran - largeurCarte - MARGE_COTE - 10 then
-				table.insert(liste, {pos.Y, pos.Y + taille.Y})
+			if pos.X < ecran and pos.X + taille.X > ecran - largeurCarte - MARGE_COTE - 10 then
+				table.insert(liste, {haut - 4, bas + 4})
 			end
 		end
+		local parametres = pg:FindFirstChild("Parametres") -- roue dentée en haut à droite
+		ajouter(parametres and parametres:FindFirstChild("Bouton"))
 		local suivi = pg:FindFirstChild("SuiviQuetes")
 		ajouter(suivi and suivi:FindFirstChild("Panneau"))
 		local reliques = pg:FindFirstChild("ReliquesMagmaHUD")
 		ajouter(reliques and reliques:FindFirstChild("Compteur"))
 		local remonter = pg:FindFirstChild("RemonterMine")
 		ajouter(remonter and remonter:FindFirstChildOfClass("TextButton"))
+		-- médaillons des bonus actifs (en bas à droite, BonusActifs.client)
+		local bonus = pg:FindFirstChild("BonusActifs")
+		local pile = bonus and bonus:FindFirstChild("Pile")
+		if pile then
+			for _, m in pile:GetChildren() do
+				ajouter(m)
+			end
+		end
 		return liste
 	end
-	local function hautCote(): number
-		local s = echelle.Scale
+	-- créneau libre pour une carte d'échelle s (nil s'il n'y en a aucun) et position voulue
+	local function creneauCote(s: number): (number?, number)
 		local h, l = F.hauteur * s, F.largeur * s
 		local H = gui.AbsoluteSize.Y
 		local mini = 8
-		local maxi = math.max(mini, H - h - 120) -- le bas reste aux boutons mobiles (saut, courir)
+		local maxi = math.max(mini, H - h - (if tactile() then 120 else 16)) -- téléphone : le bas reste aux boutons (saut, courir)
 		local voulu = math.clamp(H * 0.42 - h / 2, mini, maxi) -- centré, un peu au-dessus du milieu
 		local obstacles = obstaclesDroite(l)
 		local function libre(y: number): boolean
@@ -504,7 +544,7 @@ function Annonce.init(ctx)
 			end
 			return true
 		end
-		local candidats = {voulu}
+		local candidats = {voulu, mini}
 		for _, o in obstacles do
 			table.insert(candidats, o[2] + 8)
 			table.insert(candidats, o[1] - 8 - h)
@@ -513,7 +553,26 @@ function Annonce.init(ctx)
 		for _, y in candidats do
 			if libre(y) and (meilleur == nil or math.abs(y - voulu) < math.abs(meilleur - voulu)) then meilleur = y end
 		end
-		return meilleur or voulu
+		return meilleur, voulu
+	end
+	local function hautCote(): number
+		-- taille normale d'abord ; sans créneau libre, la carte rétrécit (jusqu'à 45 %) plutôt que de chevaucher
+		-- le suivi des quêtes ou le bouton « Remonter »
+		local camera = workspace.CurrentCamera
+		local base = if camera then echelleCote(camera.ViewportSize) else echelle.Scale
+		local repli = 0
+		for _, r in {1, 0.9, 0.8, 0.7, 0.6, 0.52, 0.45} do
+			local y, voulu = creneauCote(base * r)
+			repli = voulu
+			if y then
+				reductionCote = r
+				echelle.Scale = base * r
+				return y
+			end
+		end
+		reductionCote = 0.45
+		echelle.Scale = base * 0.45
+		return repli
 	end
 
 	local yCote = 0

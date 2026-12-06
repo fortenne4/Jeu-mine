@@ -391,7 +391,7 @@ traverse les vieilles couches de plus en plus vite.
 - **Chrono de descente** : temps entre le départ du sol de la galerie et l'arrivée dans chaque couche, affiché sous
   « NOUVELLE COUCHE ! » (« atteinte en 48,2 s · RECORD ! (avant : 1 min 12 s) »). Meilleur temps sauvegardé
   (`Donnees.faits.chrono<couche>`), RemoteEvent `ChronoMine`. Pas de récompense : on ne pousse pas à ignorer les minerais.
-- **Barre « Prochaine pioche »** (`ObjectifPioche.client.lua`, en tête du rail du HUD) : barre dorée = pièces, barre pâle =
+- **Barre « Prochaine pioche »** (retirée le 06/12 : `ObjectifPioche.client.lua` supprimé, la carte du tutoriel guide déjà vers la pioche suivante) — ancien fonctionnement : barre dorée = pièces, barre pâle =
   pièces + valeur du sac chez Gaspard (bonus de vente compris). « FER · 62 % », « FER · VENDS TON SAC », « FER · PRÊTE ! »
   (pastille) ; un clic donne le détail. Attributs serveur `PiocheSuivante` et `SacValeur` (`Donnees.publierSac`, aussi
   appelé après un achat chez Liesel). `RailHUD.bouton(...).barre(f, f2)` accepte une seconde barre.
@@ -462,7 +462,7 @@ traverse les vieilles couches de plus en plus vite.
 ### Rail repliable et sons de minage (30/11)
 
 - **Rail du HUD repliable** (`RailHUD.lua`) : sur téléphone et tablette (`StyleNain.estMobile`), le rail est replié derrière
-  un médaillon « MENU » (trois barres dessinées). Restent visibles : le sac, le médaillon et la prochaine pioche
+  un médaillon « MENU » (trois barres dessinées). Restent visibles : le sac et le médaillon
   (`toujours = true`). Un toucher déplie carnet, boutique, cadeau, vente… ; le rail se replie seul après un choix ou 8 s.
   Une pastille rouge sur MENU signale qu'un élément caché attend (cadeau, récompenses du carnet). Sur ordinateur, rien ne
   change (rail déplié, pas de médaillon). Pour tester dans Studio : réduire la fenêtre de jeu sous 520 px de haut.
@@ -709,26 +709,29 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   (`profil.guide`, attribut `GuideVu`) : relancer le jeu ne rejoue rien. Pendant une scène (attribut local `GuideActif`), la
   fenêtre du cadeau du jour attend ; une scène attend aussi qu'aucune autre fenêtre ne soit ouverte.
 - **Tutoriel guidé** (`Tutoriel.client.lua`, clés et scènes dans `Partage/Guide.lua`, prime et cibles dans `Guide.server.lua`) :
-  premier parcours d'un nouveau joueur en 6 étapes, jusqu'à sa première vraie pioche : 1 prendre le wagonnet, 2 entrer dans sa
+  premier parcours d'un nouveau joueur en 9 étapes, jusqu'aux grottes coop : 1 prendre le wagonnet, 2 entrer dans sa
   mine privée, 3 casser 10 minerais (ou remplir le sac), 4 rentrer au village (cercle « Sortie » puis wagon du quai),
-  5 vendre chez Gaspard, 6 acheter la Pioche de Silex chez Liesel ; bonus : aller voir Margot. Intro de Margot (scène
-  `tutoIntro`, remplace « bienvenue ») et fin de Liesel (`tutoFin`, « TUTORIEL TERMINÉ ! » + **25 pièces** versées par le
-  serveur si la Silex est bien achetée). Guidage : carte d'objectif en haut (portrait du nain, étape, consigne adaptée au
+  5 vendre chez Gaspard, 6 acheter la Pioche de Silex chez Liesel, puis la **2e partie** : 7 retourner dans sa mine (Liesel,
+  scène `tutoSilex`), 8 casser 10 minerais avec la Silex (`Guide.TUTO_MINERAIS_SILEX`), 9 sortir de la mine et aller aux grands
+  cercles des grottes coop (cibles `Grotte1..` dans `TutoCibles`) : Brom (scène `tutoFin`) explique monstres, minerais rares,
+  quêtes et difficulté qui monte avec la profondeur ; bonus : aller voir Margot. Intro de Margot (scène `tutoIntro`, remplace
+  « bienvenue »), « TUTORIEL TERMINÉ ! » + **25 pièces** versées par le serveur (si la Silex est bien achetée) après la scène de
+  Brom. Paliers gardés dans `profil.guide` : `tutoSilexAchetee`, `tutoEssai` (une reconnexion reprend la 2e partie). Guidage : carte d'objectif en haut (portrait du nain, étape, consigne adaptée au
   clavier / tactile / manette, barre de progression, « X » deux fois pour passer), chevrons dorés qui coulent au sol jusqu'à
-  la cible (PathfindingService, sinon ligne droite), balise lumineuse et flèche au-dessus de la cible, flèche au bord de
+  la cible (PathfindingService puis chemin « tendu » : lignes droites dès que la voie est libre ; sinon ligne droite), balise lumineuse et flèche au-dessus de la cible, flèche au bord de
   l'écran quand elle est hors champ, surbrillance du minerai le plus proche. Les étapes suivent ce que le joueur fait vraiment
   (les 330 pièces du cadeau du jour ne sautent rien). Concerne seulement les joueurs avec la pioche du Bûcheron, sans
   renaissance, sans `tutoFini` / `tutoPasse` dans `profil.guide`. Positions des PNJ, wagons et cercles publiées par le
   serveur dans `ReplicatedStorage.TutoCibles` (streaming). `Emplacements.client` publie l'attribut local `TouchePioche`.
   Réglages : `Guide.TUTO_MINERAIS_MINE` (10), `Guide.TUTO_RECOMPENSE` (25).
   La carte se place toute seule au premier endroit libre sous les textes des autres interfaces (bandeau de profondeur,
-  annonce du boss…), flotte doucement, un reflet doré la balaie toutes les 3,5 s et l'anneau du médaillon pulse. Les
+  annonce du boss…), juste sous le bandeau des couches dans sa mine, reste fixe (plus de flottement), un reflet doré la balaie toutes les 3,5 s et l'anneau du médaillon pulse. Les
   portraits des 4 nains sont pris au village (streaming) et restent affichés dans la mine.
   Les essais doivent se faire dans la place Team Create : une place construite par `rojo build` n'a pas les modèles
   importés (`ServerStorage.Modeles3D`, `Nains`) et affiche arbres, maisons et nains en blocs.
 - **Rail du HUD** (`RailHUD.lua`) : carnet, boutique, cadeau du jour, vente à distance et pastille de boost sont rangés au même
   endroit. Ordinateur : colonne de plaques de bois cerclées de fer sous le sac. Téléphone : rangée de médaillons (icône + texte
-  court) à droite du sac, loin du joystick. Ordinateur, écran trop bas : les plaques passent sur 2 colonnes (et rétrécissent
+  court) à droite du sac, loin du joystick. Ordinateur, écran trop bas : les plaques se rangent deux par deux (et rétrécissent
   jusqu'à 70 %) au lieu de descendre sur « Viser » / « Caméra » ; « Inviter un ami » se range sous le Passe du mineur.
 - **Adaptation téléphone** (`AdaptationTelephone.client.lua`, tactile sans clavier seulement, rien ne change sur PC) : chaque
   élément de HUD dessiné en pixels reçoit un UIScale « EchelleTelephone » (hauteur d'écran / 680, entre 60 et 85 %), réduit
@@ -973,7 +976,7 @@ lit l'attribut joueur `CoucheMine` calculé par le serveur à partir des limites
 
 **Remonter** : dès qu'on est descendu sous le sol de la galerie dans sa mine privée, un bouton **[H] REMONTER**
 apparaît à droite de l'écran avec la profondeur ; clic ou touche H = retour tout en haut de la mine (point d'apparition),
-validé par le serveur (`src/server/RemonterMine.server.lua`, bouton : `src/client/RemonterMine.client.lua`).
+validé par le serveur (`src/server/RemonterMine.server.lua`, bouton : `src/client/RemonterMine.client.lua` ; le bouton se place juste sous le suivi des quêtes, sinon à 42 % de la hauteur).
 
 Dans la caverne, les 6 portes (Tunnel I à VI) sont encastrées dans la paroi : cadre en bois, lanternes et fond noir,
 parvis en planches. Devant chaque porte, un **cercle lumineux** au sol (anneau de lumière blanche creux de 5,5 studs
@@ -1036,7 +1039,7 @@ couleur et sa matière de roche (limites légèrement ondulées), ses minerais e
 Au viseur (`ViseurPioche.client`) : rond blanc = normal, **orange « TRÈS DUR »** + jauge de progression (envoyée par
 le serveur), **rouge « TROP DUR » + cadenas** = hors de portée (affichage seulement, d'après l'attribut `Palier` des blocs).
 
-**À l'écran** (`src/client/CoucheMine.client.lua`) : dès qu'on est dans sa mine, un bandeau en haut affiche
+**À l'écran** (`src/client/CoucheMine.client.lua`) : dès qu'on est dans sa mine, un bandeau en haut (dans la barre du haut de Roblox, au centre) affiche
 « COUCHE 4 · BASALTE · −142 m », la barre de profondeur découpée en couches avec un repère, et les minerais de la couche
 (silhouette « ? » tant qu'on n'en a jamais miné). En descendant dans une couche plus profonde : grande annonce
 « Nouvelle couche ! ». Le serveur tient les attributs joueur `CoucheMine` (index) et `ProfondeurMine` (m) dans
@@ -1516,7 +1519,7 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
   dans `src/partage/BossVillage.lua`), les joueurs vivants dans le cercle (20 max, par ordre d'arrivée) partent ensemble
   dans l'arène. Personne : le compte à rebours repart. Un seul combat à la fois (le panneau affiche « Combat en cours »).
 - **Annonce (1 min avant)** : une seule **carte** (`src/client/BossAnnonce.lua`), **en haut d'écran** au village / en surface,
-  **compacte sur le bord droit** dans une grotte ou une mine privée (elle bascule toute seule si on change de lieu) : emblème du boss,
+  **compacte sur le bord droit** dans une grotte ou une mine privée (elle bascule toute seule si on change de lieu), dans un créneau libre entre la roue des réglages, le suivi des quêtes, le bouton « Remonter » et les médaillons de bonus (rétrécit jusqu'à 45 % si aucun créneau ne l'accueille ; sur PC le bas de l'écran est utilisable) : emblème du boss,
   tête 3D du boss, nom doré, titre, grand compte à rebours (depuis l'heure serveur `DebutBoss`), barre de temps, braises ; rouge qui bat
   les 10 dernières secondes (sans son de décompte). Bouton **REJOINDRE LE PORTAIL** (touche R, manette croix haut) : le serveur téléporte le joueur dans le grand cercle
   (seulement depuis le village ou la mine publique, vivant, hors arène) ; **IGNORER** (touche X, croix bas) : la carte disparaît jusqu'au

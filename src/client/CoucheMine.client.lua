@@ -25,11 +25,11 @@ local MAX = CouchesMine.PROFONDEUR_MAX
 local HORS_ECRAN = UDim2.new(0.5, 0, 0, -140)
 local EN_PLACE = UDim2.new(0.5, 0, 0, 8)
 
-local gui = creer("ScreenGui", {Name = "CoucheMine", ResetOnSpawn = false, DisplayOrder = 6,
+local gui = creer("ScreenGui", {Name = "CoucheMine", ResetOnSpawn = false, DisplayOrder = 6, IgnoreGuiInset = true, -- 06/12 : bandeau remonté dans la barre du haut (centre libre)
 	Parent = joueur:WaitForChild("PlayerGui")})
 
 -- ===== Bandeau =====
-local bandeau = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = HORS_ECRAN, Size = UDim2.fromOffset(440, 96),
+local bandeau = creer("Frame", {Name = "Bandeau", AnchorPoint = Vector2.new(0.5, 0), Position = HORS_ECRAN, Size = UDim2.fromOffset(440, 96),
 	BackgroundColor3 = T.Bois, Visible = false, Parent = gui},
 	{coin(0.16), trait(OMBRE, 3), UI.degrade(T.CarteClaire, T.BoisSombre, 90)})
 local lisere = bandeau:FindFirstChildOfClass("UIStroke") :: UIStroke -- contour, teinté selon la couche
