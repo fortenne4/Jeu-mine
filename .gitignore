@@ -34,3 +34,4 @@ DevPackages/
 
 # Réglages locaux Claude Code (perso)
 .claude/settings.local.json
+outils/traduction/a_traduire.json

@@ -922,6 +922,26 @@ Les 25 gestionnaires de remotes du serveur ont été relus. Failles corrigées :
 Reste connu (faible) : le record de profondeur de la mine privée (`RemonterMine.server.lua`) se lit sur la position
 du personnage, qu'un client modifié peut téléporter au fond de sa mine.
 
+## Langues (français / anglais)
+
+Le jeu s'affiche en **français** pour les joueurs dont le compte Roblox est en français, et en **anglais** pour
+tous les autres. Chaque joueur peut changer dans **Paramètres (roue dentée) › LANGUE : FR / EN** (sauvegardé dans
+son profil, clé `ParamLangue`).
+
+- On continue d'**écrire tous les textes en français** dans le code : `client/TraductionInterface.client.lua`
+  traduit tout seul l'interface (PlayerGui), les panneaux 3D, les invites « E » et les messages système du chat.
+- Module `Partage › Langue` : `Langue.actuelle()`, `Langue.t(texte)`, `Langue.changer("en")`. Le dictionnaire
+  `Partage › Langue › Anglais` est **généré** : ne pas le modifier à la main.
+- Il traduit les phrases exactes et les phrases à trous (« Vendu {1} minerais » traduit « Vendu 12 minerais »,
+  les noms dans les trous sont traduits aussi). Un texte inconnu reste en français.
+- Pour qu'un texte ne soit jamais traduit (pseudo d'un joueur…) : attribut `PasTraduire = true` sur l'objet.
+- Code qui relit un texte affiché : ne pas comparer `.Text` à une phrase française (elle a pu être traduite).
+
+**Après avoir ajouté des textes au jeu** (depuis la racine du dépôt) :
+1. `python outils/traduction/extraire.py` → liste les textes sans traduction dans `outils/traduction/a_traduire.json` ;
+2. ajouter leur traduction dans `outils/traduction/traductions_en.json` (demander à l'agent IA) ;
+3. `python outils/traduction/construire.py` → régénère `src/partage/Langue/Anglais.lua`.
+
 ## Sauvegarde
 
 `src/server/Donnees.lua` sauvegarde les **Pièces**, les **pioches achetées**, la **pioche équipée** et la **progression de la Guilde**

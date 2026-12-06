@@ -16,6 +16,7 @@ local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 local Guide = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Guide"))
+local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Langue"))
 local T = UI.T
 
 local joueur = Players.LocalPlayer
@@ -114,7 +115,8 @@ local function jouer(scene: Guide.Scene)
 	TweenService:Create(panneau, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 1, -20)}):Play()
 	UI.jouer("metal")
 	task.wait(0.35)
-	for _, texte in scene.repliques do
+	for _, texteFr in scene.repliques do
+		local texte = Langue.t(texteFr) -- traduit avant de mesurer le panneau et d'écrire lettre par lettre
 		-- hauteur du panneau ajustée à la réplique (texte gros, panneau juste assez grand)
 		local largeur = math.max(100, replique.AbsoluteSize.X)
 		local ok, taille = pcall(TextService.GetTextSize, TextService, texte, replique.TextSize, replique.Font, Vector2.new(largeur, 1000))

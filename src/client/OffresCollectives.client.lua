@@ -106,7 +106,7 @@ local function afficherAnnonce(e: any)
 			Size = UDim2.fromOffset(124, 54), Parent = carte}, VERT_ROBUX, 24)
 		UI.reactif(b, 1.06)
 		b.Activated:Connect(function()
-			if b.Text ~= "MERCI !" then return end
+			if b.Text == "♥" then return end -- déjà remercié (le texte du bouton peut être traduit)
 			remote:FireServer({action = "merci", id = e.id})
 			b.Text = "♥"
 			b.BackgroundColor3 = Color3.fromRGB(200, 60, 90)

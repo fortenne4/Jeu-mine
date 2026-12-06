@@ -4,8 +4,10 @@
 -- Un clic sur la roue ouvre un panneau en bois et or, à gauche du bouton :
 --   • VFX : interrupteur (effets visuels allumés / coupés)
 --   • Musique : curseur de volume 0-100 %, et bouton muet (rend le volume d'avant au second clic)
+--   • Langue : FR / EN (par défaut, la langue du compte Roblox ; voir Partage › Langue)
 -- Les réglages sont appliqués par Reglages.lua et sauvegardés par serveur › Parametres.server.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -13,11 +15,12 @@ local joueur = Players.LocalPlayer
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Reglages = require(script.Parent:WaitForChild("Reglages"))
+local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Langue"))
 
 local T = UI.T
 local creer, coin, trait, texte = UI.creer, UI.coin, UI.trait, UI.texte
 
-local LARGEUR, HAUTEUR = 300, 230 -- panneau, en pixels à l'échelle 1
+local LARGEUR, HAUTEUR = 300, 308 -- panneau, en pixels à l'échelle 1
 local TAILLE_BOUTON = 52
 local Y_HAUT = 64 -- pixels depuis le haut : coin haut droit, sous la barre Roblox (le panneau des quêtes est plus bas à droite)
 local DOUX = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -173,6 +176,37 @@ UserInputService.InputBegan:Connect(function(input)
 		end
 	end
 end)
+
+-- ----- Langue : deux boutons FR / EN -----
+local carteLangue = ligne("Langue", 206, "LANGUE", "Français ou anglais")
+local boutonsLangue: {[string]: TextButton} = {}
+for i, code in {"fr", "en"} do
+	local b = creer("TextButton", {Name = string.upper(code), Text = string.upper(code), Font = Enum.Font.GothamBlack, TextSize = 18,
+		TextColor3 = T.Parchemin, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12 - (2 - i) * 62, 0.5, 0),
+		Size = UDim2.fromOffset(56, 34), BackgroundColor3 = T.Inactif, ZIndex = 12, Parent = carteLangue}, {coin(0.3), trait(T.BoisSombre, 2)})
+	b:SetAttribute("PasTraduire", true)
+	UI.reactif(b, 1.06)
+	b.Activated:Connect(function()
+		UI.jouer("clic")
+		if Langue.actuelle() ~= code then
+			Langue.changer(code)
+			local remote = ReplicatedStorage:FindFirstChild("Parametres")
+			if remote and remote:IsA("RemoteEvent") then
+				remote:FireServer("Langue", code)
+			end
+		end
+	end)
+	boutonsLangue[code] = b
+end
+local function majLangue()
+	for code, b in boutonsLangue do
+		local actif = Langue.actuelle() == code
+		b.BackgroundColor3 = if actif then T.Vert else T.Inactif
+		b.TextColor3 = if actif then Color3.new(1, 1, 1) else T.Parchemin
+	end
+end
+Langue.change.Event:Connect(majLangue)
+majLangue()
 
 Reglages.change.Event:Connect(function(cle: string)
 	if cle == "VFX" then

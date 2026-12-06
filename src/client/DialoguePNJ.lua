@@ -16,6 +16,7 @@ local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Langue"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
@@ -209,6 +210,7 @@ end
 -- ================= Réplique qui s'écrit =================
 local function ecrire(texte: string, maSession: number)
 	local g = G :: Gui
+	texte = Langue.t(texte) -- traduit avant de mesurer la bulle et d'écrire lettre par lettre
 	-- hauteur de la bulle ajustée à la réplique (comme le guide)
 	local largeur = math.max(100, g.replique.AbsoluteSize.X)
 	local ok, taille = pcall(TextService.GetTextSize, TextService, texte, g.replique.TextSize, g.replique.Font, Vector2.new(largeur, 1000))
