@@ -278,6 +278,9 @@ local function majSlots()
 	local enMain = outilEnMain()
 	for i, s in slots do
 		local o = ordre[i]
+		if o and o:GetAttribute("PiocheId") and joueur:GetAttribute("TouchePioche") ~= i then
+			joueur:SetAttribute("TouchePioche", i) -- touche de la pioche, lue par le tutoriel (Tutoriel.client)
+		end
 		s.cadre.Visible = o ~= nil
 		if o ~= s.outil then
 			s.outil = o

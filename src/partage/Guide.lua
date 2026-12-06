@@ -45,8 +45,24 @@ Guide.SCENES = {
 	}},
 } :: {[string]: Scene}
 
+-- ================= Tutoriel guidé (Tutoriel.client.lua) =================
+-- Étapes du premier parcours : gare → wagonnet → mine privée → 10 minerais → retour → vente → Pioche de Silex.
+-- Les étapes suivent ce que le joueur fait (lieu, minerais cassés, vente) : rien à sauvegarder sauf la fin (clés ci-dessous).
+Guide.CLES_TUTO = {tutoFini = true, tutoPasse = true} :: {[string]: boolean}
+Guide.TUTO_RECOMPENSE = 25 -- pièces offertes à la fin (versées par le serveur, une seule fois, si la Silex est bien achetée)
+Guide.TUTO_MINERAIS_MINE = 10 -- minerais à casser dans sa mine privée avant la première vente
+
+Guide.SCENES.tutoIntro = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
+	"Bienvenue au village, jeune mineur ! Je vais te montrer comment devenir riche… à coups de pioche.",
+	"Ton but : miner, vendre, puis t'offrir la Pioche de Silex chez Liesel. Suis simplement les flèches dorées au sol !",
+}}
+Guide.SCENES.tutoFin = {pnj = "Outils", nom = "Liesel", role = "Forgeronne de pioches", repliques = {
+	"Ta première vraie pioche ! Tu connais maintenant la boucle du mineur : creuser, vendre, s'équiper… et creuser plus profond.",
+	"La Guilde t'offre une petite prime. Va voir Margot à la taverne : elle a des quêtes pour toi. Bonne mine !",
+}}
+
 function Guide.existe(cle: any): boolean
-	return type(cle) == "string" and Guide.SCENES[cle] ~= nil
+	return type(cle) == "string" and (Guide.SCENES[cle] ~= nil or Guide.CLES_TUTO[cle] == true)
 end
 
 return Guide

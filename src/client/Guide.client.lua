@@ -210,12 +210,29 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 	lireVus()
-	decouvrir("bienvenue", 1.5)
+	-- Tutoriel guidé (Tutoriel.client.lua) : il demande ses propres scènes par l'attribut local « GuideDemande »
+	local function demande()
+		local cle = joueur:GetAttribute("GuideDemande")
+		if type(cle) == "string" then
+			joueur:SetAttribute("GuideDemande", nil)
+			decouvrir(cle, 0)
+		end
+	end
+	joueur:GetAttributeChangedSignal("GuideDemande"):Connect(demande)
+	demande()
+	-- un nouveau joueur suit le tutoriel : son intro remplace la scène « bienvenue »
+	local t0 = os.clock()
+	while joueur:GetAttribute("TutoDecide") == nil and os.clock() - t0 < 6 do
+		task.wait(0.2)
+	end
+	if not joueur:GetAttribute("TutoActif") then
+		decouvrir("bienvenue", 1.5)
+	end
 
 	local sac = joueur:GetAttribute("SacTotal") or 0
 	joueur:GetAttributeChangedSignal("SacTotal"):Connect(function()
 		local n = joueur:GetAttribute("SacTotal") or 0
-		if n > sac then decouvrir("minerai", 0.8) end
+		if n > sac and not joueur:GetAttribute("TutoActif") then decouvrir("minerai", 0.8) end -- le tutoriel guide déjà le minage
 		sac = n
 	end)
 	joueur:GetAttributeChangedSignal("SacPlein"):Connect(function()

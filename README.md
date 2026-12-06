@@ -708,6 +708,24 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   compact (680 px de large au plus), texte en taille fixe (26, 20 sur téléphone). Les scènes vues sont sauvegardées
   (`profil.guide`, attribut `GuideVu`) : relancer le jeu ne rejoue rien. Pendant une scène (attribut local `GuideActif`), la
   fenêtre du cadeau du jour attend ; une scène attend aussi qu'aucune autre fenêtre ne soit ouverte.
+- **Tutoriel guidé** (`Tutoriel.client.lua`, clés et scènes dans `Partage/Guide.lua`, prime et cibles dans `Guide.server.lua`) :
+  premier parcours d'un nouveau joueur en 6 étapes, jusqu'à sa première vraie pioche : 1 prendre le wagonnet, 2 entrer dans sa
+  mine privée, 3 casser 10 minerais (ou remplir le sac), 4 rentrer au village (cercle « Sortie » puis wagon du quai),
+  5 vendre chez Gaspard, 6 acheter la Pioche de Silex chez Liesel ; bonus : aller voir Margot. Intro de Margot (scène
+  `tutoIntro`, remplace « bienvenue ») et fin de Liesel (`tutoFin`, « TUTORIEL TERMINÉ ! » + **25 pièces** versées par le
+  serveur si la Silex est bien achetée). Guidage : carte d'objectif en haut (portrait du nain, étape, consigne adaptée au
+  clavier / tactile / manette, barre de progression, « X » deux fois pour passer), chevrons dorés qui coulent au sol jusqu'à
+  la cible (PathfindingService, sinon ligne droite), balise lumineuse et flèche au-dessus de la cible, flèche au bord de
+  l'écran quand elle est hors champ, surbrillance du minerai le plus proche. Les étapes suivent ce que le joueur fait vraiment
+  (les 330 pièces du cadeau du jour ne sautent rien). Concerne seulement les joueurs avec la pioche du Bûcheron, sans
+  renaissance, sans `tutoFini` / `tutoPasse` dans `profil.guide`. Positions des PNJ, wagons et cercles publiées par le
+  serveur dans `ReplicatedStorage.TutoCibles` (streaming). `Emplacements.client` publie l'attribut local `TouchePioche`.
+  Réglages : `Guide.TUTO_MINERAIS_MINE` (10), `Guide.TUTO_RECOMPENSE` (25).
+  La carte se place toute seule au premier endroit libre sous les textes des autres interfaces (bandeau de profondeur,
+  annonce du boss…), flotte doucement, un reflet doré la balaie toutes les 3,5 s et l'anneau du médaillon pulse. Les
+  portraits des 4 nains sont pris au village (streaming) et restent affichés dans la mine.
+  Les essais doivent se faire dans la place Team Create : une place construite par `rojo build` n'a pas les modèles
+  importés (`ServerStorage.Modeles3D`, `Nains`) et affiche arbres, maisons et nains en blocs.
 - **Rail du HUD** (`RailHUD.lua`) : carnet, boutique, cadeau du jour, vente à distance et pastille de boost sont rangés au même
   endroit. Ordinateur : colonne de plaques de bois cerclées de fer sous le sac. Téléphone : rangée de médaillons (icône + texte
   court) à droite du sac, loin du joystick. Ordinateur, écran trop bas : les plaques passent sur 2 colonnes (et rétrécissent

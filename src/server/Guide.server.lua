@@ -27,9 +27,67 @@ end
 ev.OnServerEvent:Connect(function(joueur: Player, cle: any)
 	local p = Donnees.profil(joueur)
 	if not p or not Guide.existe(cle) or p.guide[cle] then return end
+	if cle == "tutoFini" then
+		-- prime de fin du tutoriel : seulement si la première pioche est vraiment achetée, et jamais après un « passer »
+		if not (p.pioches.Pierre and not p.guide.tutoPasse) then return end
+		local stats = joueur:FindFirstChild("leaderstats")
+		local pieces = stats and stats:FindFirstChild("Pièces")
+		if pieces and pieces:IsA("IntValue") then
+			pieces.Value += Guide.TUTO_RECOMPENSE
+		end
+	end
 	p.guide[cle] = true
 	publier(joueur)
 	Donnees.notifier(joueur)
+end)
+
+-- ================= Cibles du tutoriel =================
+-- Avec le streaming, le client ne voit pas toujours les PNJ et les wagons lointains : le serveur publie leurs positions
+-- dans ReplicatedStorage › TutoCibles (attributs Vector3) pour les flèches du tutoriel (Tutoriel.client.lua).
+local CollectionService = game:GetService("CollectionService")
+local cibles = Instance.new("Folder")
+cibles.Name = "TutoCibles"
+cibles.Parent = ReplicatedStorage
+
+local SERVICES = {Vente = "Gaspard", Outils = "Liesel", Forge = "Brom", Taverne = "Margot"}
+
+local function publierCibles()
+	local carte = workspace:FindFirstChild("Carte")
+	if not carte then return end
+	for _, d in carte:GetDescendants() do
+		local service = d:GetAttribute("Service")
+		if d:IsA("Model") and type(service) == "string" and SERVICES[service] then
+			local racine = d:FindFirstChild("HumanoidRootPart")
+			local pos = if racine and racine:IsA("BasePart") then racine.Position else d:GetPivot().Position
+			cibles:SetAttribute(SERVICES[service], pos)
+		elseif d:IsA("Seat") and d.Name == "SiegeWagon" then
+			local mine = carte:FindFirstChild("Mine")
+			local gare = mine and mine:FindFirstChild("Gare")
+			local caverne = mine and mine:FindFirstChild("Caverne")
+			if gare and d:IsDescendantOf(gare) then
+				cibles:SetAttribute("Gare", d.Position)
+			elseif caverne and d:IsDescendantOf(caverne) and d.Parent and d.Parent:GetAttribute("WagonRetour") then
+				cibles:SetAttribute("Quai", d.Position)
+			end
+		end
+	end
+	for i, modele in CollectionService:GetTagged("CercleTunnel") do
+		local centre = modele:GetAttribute("Centre")
+		if typeof(centre) == "Vector3" then
+			cibles:SetAttribute("Tunnel" .. i, centre)
+		end
+	end
+end
+
+task.spawn(function()
+	local debut = os.clock()
+	while not workspace:GetAttribute("MondeConstruit") and os.clock() - debut < 90 do
+		task.wait(0.5)
+	end
+	task.wait(2)
+	publierCibles()
+	task.wait(15) -- wagons et cercles posés après coup : une seconde passe
+	publierCibles()
 end)
 
 local function surJoueur(joueur: Player)
