@@ -456,7 +456,9 @@ function Annonce.init(ctx)
 			-- compacte : ~30 % de la largeur, ~40 % de la hauteur au plus
 			echelle.Scale = math.clamp(math.min(v.X * 0.3 / F.largeur, v.Y * 0.4 / F.hauteur), 0.5, 0.85)
 		else
-			echelle.Scale = math.clamp((v.X - 24) / F.largeur, 0.5, 1) * (if tactile() then 0.7 else 0.62)
+			-- téléphone (écran bas) : bandeau bien plus petit pour laisser voir le jeu ; ordinateur inchangé
+			local facteur = if tactile() then (if v.Y < 500 then 0.42 else 0.7) else 0.62
+			echelle.Scale = math.clamp((v.X - 24) / F.largeur, 0.5, 1) * facteur
 		end
 	end
 

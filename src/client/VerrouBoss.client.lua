@@ -51,6 +51,9 @@ bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 bord.Parent = puce
 local echellePuce = Instance.new("UIScale")
 echellePuce.Parent = puce
+-- téléphone (tactile sans clavier) : puce plus petite ; ordinateur : taille normale (BASE = 1)
+local BASE = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 0.65 else 1
+echellePuce.Scale = BASE
 
 local touche = Instance.new("TextLabel")
 touche.AnchorPoint = Vector2.new(0, 0.5)
@@ -248,8 +251,8 @@ local function activer(m: Model)
 end
 
 local function rebond()
-	echellePuce.Scale = 0.9
-	TweenService:Create(echellePuce, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	echellePuce.Scale = 0.9 * BASE
+	TweenService:Create(echellePuce, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = BASE}):Play()
 end
 
 local function basculer()

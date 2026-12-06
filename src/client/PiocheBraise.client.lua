@@ -111,7 +111,7 @@ local function impact(position: Vector3, force: number, couleur: Color3)
 	local proche = proximite(position, 80)
 	if proche > 0 then
 		secousse = math.max(secousse, force * proche)
-		eclair(force * proche, couleur)
+		-- (flash d'écran retiré : retour d'un joueur, trop fort ; la fonction eclair reste disponible)
 	end
 	if proximite(position, 140) <= 0 then return end
 	-- onde de choc
@@ -127,12 +127,7 @@ local function impact(position: Vector3, force: number, couleur: Color3)
 	att.Parent = a
 	etincelles(att, couleur, math.floor(18 * force))
 	poussiere(att, math.floor(4 * force))
-	local l = Instance.new("PointLight")
-	l.Color = couleur
-	l.Brightness = 3 * force
-	l.Range = 8 + 4 * force
-	l.Parent = a
-	TweenService:Create(l, TweenInfo.new(0.3), {Brightness = 0}):Play()
+	-- (lueur PointLight au point d'impact retirée : retour d'un joueur, lumière trop forte à chaque coup)
 end
 
 local function eclats(position: Vector3, taille: Vector3, couleurBloc: Color3, materiau: Enum.Material, couleur: Color3)
@@ -200,7 +195,7 @@ fxEvent.OnClientEvent:Connect(function(genre: string, position: any, a: any, b: 
 		if typeof(c) == "Instance" and c:IsA("BasePart") and c.Parent and usure < 1 then
 			fissure.Adornee = c
 			fissure.FillColor = if typeof(b) == "Color3" then b else BLANC
-			fissure.FillTransparency = 1 - 0.5 * usure
+			fissure.FillTransparency = 1 - 0.12 * usure -- voile très léger (avant 0,5 : trop lumineux) ; le contour montre l'usure
 			fissure.OutlineTransparency = 1 - 0.8 * usure
 			fissure.Enabled = true
 		else

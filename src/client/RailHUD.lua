@@ -42,11 +42,69 @@ gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local rail = creer("Frame", {Name = "Rail", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.new(), Parent = gui})
 local liste = creer("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail})
+local echelle = creer("UIScale", {Scale = 1, Parent = rail})
 
 -- voulu : l'élément veut être affiché (son script) ; toujours : reste visible rail replié ; alerte : pastille en cours
 type Element = {cadre: GuiObject, majMode: (boolean) -> (), voulu: boolean, toujours: boolean, alerte: number}
 local elements: {Element} = {}
 local mobile = false
+local coteSac = 56
+
+-- ===== Ordinateur : le rail ne descend jamais sur les puces du bas à gauche =====
+-- Les puces « Viser le boss » (VerrouBoss) et « Caméra verrouillée » (VerrouCamera) occupent les 98 derniers pixels.
+-- Si la colonne de plaques est trop haute pour l'écran, elle passe sur 2 colonnes (et rétrécit un peu, jusqu'à 70 %).
+local RESERVE_BAS = 104 -- puces du bas (98 px) + petite marge
+local ECART, ECART_COLONNES, LARGEUR_PLAQUE = 8, 10, 176
+local function disposer()
+	if mobile then
+		liste.Parent = rail
+		rail.AutomaticSize = Enum.AutomaticSize.XY
+		echelle.Scale = 1
+		return
+	end
+	liste.Parent = nil -- placement à la main, en colonnes
+	rail.AutomaticSize = Enum.AutomaticSize.None
+	local visibles = {}
+	for _, e in elements do
+		if e.cadre.Visible then table.insert(visibles, e.cadre) end
+	end
+	table.sort(visibles, function(x, y)
+		if x.LayoutOrder ~= y.LayoutOrder then return x.LayoutOrder < y.LayoutOrder end
+		return x.Name < y.Name -- même ordre : Carnet avant InviterAmi
+	end)
+	local hauteurEcran = gui.AbsoluteSize.Y
+	-- haut réel du rail (sous l'étiquette « SAC x/y ») ; repli sur le calcul de placer() avant le premier affichage
+	local depart = rail.AbsolutePosition.Y - gui.AbsolutePosition.Y
+	if depart <= 0 then depart = hauteurEcran * 0.55 + coteSac / 2 + 30 end
+	local place = math.max(hauteurEcran - RESERVE_BAS - depart, 60)
+	-- range les plaques à l'échelle s : place(cadre, x, y) pour chacune, renvoie colonnes, largeur et hauteur
+	local function ranger(s: number, place_: ((GuiObject, number, number) -> ())?): (number, number, number)
+		local n, x, y, hauteurMax = 1, 0, 0, 0
+		for _, c in visibles do
+			local h = c.Size.Y.Offset
+			if y > 0 and (y + h) * s > place then
+				n += 1
+				x += LARGEUR_PLAQUE + ECART_COLONNES
+				y = 0
+			end
+			if place_ then place_(c, x, y) end
+			y += h + ECART
+			hauteurMax = math.max(hauteurMax, y - ECART)
+		end
+		return n, x + LARGEUR_PLAQUE, hauteurMax
+	end
+	local s = 1
+	while s > 0.7 and ranger(s) > 2 do
+		s -= 0.05
+	end
+	echelle.Scale = s
+	local _, largeur, hauteur = ranger(s, function(c, x, y)
+		c.Position = UDim2.fromOffset(x, y)
+	end)
+	rail.Size = UDim2.fromOffset(largeur, hauteur)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(disposer)
+rail:GetPropertyChangedSignal("AbsolutePosition"):Connect(disposer)
 
 -- ===== Rail repliable (téléphone et tablette) =====
 -- Sur écran tactile, le rail est replié par défaut derrière un médaillon « ☰ MENU » : seuls les éléments « toujours »
@@ -72,6 +130,7 @@ local function appliquer()
 		bascule.pastille(if ouvert then 0 else alerte)
 		bascule.definir(if ouvert then "FERMER" else "MENU")
 	end
+	disposer()
 end
 
 local function ouvrir(oui: boolean)
@@ -91,6 +150,7 @@ local function placer()
 	if not cam then return end
 	local h = cam.ViewportSize.Y - 36 -- hauteur sous la barre Roblox (repère du sac)
 	local cote = math.clamp(h * 0.11, 56, 92)
+	coteSac = cote
 	local avant = mobile
 	mobile = StyleNain.estMobile()
 	if mobile ~= avant or not mobile then

@@ -1259,6 +1259,13 @@ texte({Text = "Une nouvelle quête t'attend chez Margot, à la taverne !", Font 
 TweenService:Create(UI.echelle(logoInvite), TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Scale = 1.2}):Play()
 
 local replie = false
+-- téléphone (tactile sans clavier) : le suivi démarre replié (juste l'en-tête « GUILDE · … »), on le touche pour l'ouvrir
+local UIS = game:GetService("UserInputService")
+if UIS.TouchEnabled and not UIS.KeyboardEnabled then
+	replie = true
+	corpsSuivi.Visible = false
+	flecheSuivi.Rotation = -90
+end
 enteteSuivi.Activated:Connect(function()
 	replie = not replie
 	corpsSuivi.Visible = not replie
@@ -1270,7 +1277,8 @@ end)
 local function ajusterSuivi()
 	local cam = workspace.CurrentCamera
 	local h = if cam then cam.ViewportSize.Y else 800
-	(panneauSuivi:FindFirstChildOfClass("UIScale") :: UIScale).Scale = math.clamp(h / 900, 0.65, 1.1)
+	local mini = if UIS.TouchEnabled and not UIS.KeyboardEnabled then 0.55 else 0.65 -- téléphone : plus compact
+	(panneauSuivi:FindFirstChildOfClass("UIScale") :: UIScale).Scale = math.clamp(h / 900, mini, 1.1)
 end
 ajusterSuivi()
 if workspace.CurrentCamera then

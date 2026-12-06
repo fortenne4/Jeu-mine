@@ -55,6 +55,9 @@ bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 bord.Parent = puce
 local echellePuce = Instance.new("UIScale")
 echellePuce.Parent = puce
+-- téléphone (tactile sans clavier) : puce plus petite ; ordinateur : taille normale (BASE = 1)
+local BASE = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 0.65 else 1
+echellePuce.Scale = BASE
 
 local touche = Instance.new("TextLabel")
 touche.AnchorPoint = Vector2.new(0, 0.5)
@@ -186,8 +189,8 @@ local function majBouton(anime: boolean)
 end
 
 local function rebond()
-	echellePuce.Scale = 0.9
-	TweenService:Create(echellePuce, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	echellePuce.Scale = 0.9 * BASE
+	TweenService:Create(echellePuce, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = BASE}):Play()
 	echelleIcone.Scale = 1.35
 	TweenService:Create(echelleIcone, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
 end
@@ -220,18 +223,18 @@ local survole = false
 puce.MouseEnter:Connect(function()
 	survole = true
 	UI.jouer("survol")
-	TweenService:Create(echellePuce, TweenInfo.new(0.15), {Scale = 1.05}):Play()
+	TweenService:Create(echellePuce, TweenInfo.new(0.15), {Scale = 1.05 * BASE}):Play()
 	TweenService:Create(bord, TweenInfo.new(0.15), {Transparency = 0}):Play()
 end)
 puce.MouseLeave:Connect(function()
 	survole = false
-	TweenService:Create(echellePuce, TweenInfo.new(0.15), {Scale = 1}):Play()
+	TweenService:Create(echellePuce, TweenInfo.new(0.15), {Scale = BASE}):Play()
 	TweenService:Create(bord, TweenInfo.new(0.15), {Transparency = 0.3}):Play()
 end)
 puce.MouseButton1Down:Connect(function()
-	TweenService:Create(echellePuce, TweenInfo.new(0.08), {Scale = 0.94}):Play()
+	TweenService:Create(echellePuce, TweenInfo.new(0.08), {Scale = 0.94 * BASE}):Play()
 end)
 puce.MouseButton1Up:Connect(function()
-	TweenService:Create(echellePuce, TweenInfo.new(0.12), {Scale = if survole then 1.05 else 1}):Play()
+	TweenService:Create(echellePuce, TweenInfo.new(0.12), {Scale = (if survole then 1.05 else 1) * BASE}):Play()
 end)
 

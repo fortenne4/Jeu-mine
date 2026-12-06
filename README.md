@@ -710,7 +710,14 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   fenêtre du cadeau du jour attend ; une scène attend aussi qu'aucune autre fenêtre ne soit ouverte.
 - **Rail du HUD** (`RailHUD.lua`) : carnet, boutique, cadeau du jour, vente à distance et pastille de boost sont rangés au même
   endroit. Ordinateur : colonne de plaques de bois cerclées de fer sous le sac. Téléphone : rangée de médaillons (icône + texte
-  court) à droite du sac, loin du joystick.
+  court) à droite du sac, loin du joystick. Ordinateur, écran trop bas : les plaques passent sur 2 colonnes (et rétrécissent
+  jusqu'à 70 %) au lieu de descendre sur « Viser » / « Caméra » ; « Inviter un ami » se range sous le Passe du mineur.
+- **Adaptation téléphone** (`AdaptationTelephone.client.lua`, tactile sans clavier seulement, rien ne change sur PC) : chaque
+  élément de HUD dessiné en pixels reçoit un UIScale « EchelleTelephone » (hauteur d'écran / 680, entre 60 et 85 %), réduit
+  autour de son point d'ancrage. Ne touche pas les fenêtres et voiles plein écran, les éléments qui ont déjà leur UIScale,
+  les interfaces déjà adaptées (rail, dialogues, cinématiques) ni ce qui porte l'attribut `TailleLibre`. En plus : annonce
+  du boss plus petite (42 %), suivi des quêtes replié au départ (toucher l'en-tête pour l'ouvrir), puces « Viser » et
+  « Caméra » à 65 %.
 - **Téléphone** : les fenêtres du style nain prennent presque tout l'écran ; « Viser le boss » et « Caméra verrouillée »
   (`VerrouBoss.client.lua`, `VerrouCamera.client.lua`) passent à droite au-dessus des boutons Saut / Courir au lieu du bas
   à gauche (zone du joystick). Vérifié avec le Device Simulator de Studio (iPhone XR).

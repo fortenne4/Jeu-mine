@@ -19,7 +19,8 @@ gui.ResetOnSpawn = false
 gui.Parent = joueur:WaitForChild("PlayerGui")
 local toast = UI.toast(gui)
 
-local rail = RailHUD.bouton({nom = "InviterAmi", ordre = 5, icone = "👥", texte = "INVITER UN AMI · +5 % PAR AMI",
+-- ordre 1 comme le Passe du mineur : RailHUD départage par nom, le bouton se range juste en dessous
+local rail = RailHUD.bouton({nom = "InviterAmi", ordre = 1, icone = "👥", texte = "INVITER UN AMI · +5 % PAR AMI",
 	couleur = Color3.fromRGB(40, 86, 130)})
 
 local function maj()
