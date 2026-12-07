@@ -444,6 +444,7 @@ traverse les vieilles couches de plus en plus vite.
   Aucune taille ni place changée. Les icônes illustrées de la maquette demanderaient des images importées sur Roblox.
 - **Jauge de cadence remontée** (`ComboMinage.client.lua`, `BAS` = 138 au lieu de 104) : elle ne cache plus la plaque
   « Pioche 100 % · Épée » (`OutilsEtat.client.lua`).
+- **Combo de minage sur téléphone** (`ComboMinage.client.lua`) : le compteur compact se place en haut à gauche, juste sous les barres de vie, de stamina et d'or.
 
 ### HUD des PV et de la stamina (maquette `previews/interface/maquette-barres-vie.png`)
 

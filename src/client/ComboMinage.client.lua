@@ -1,6 +1,6 @@
 --!strict
 -- Combo de minage · SCRIPT CLIENT : médaillon de forge qui s'embrase pendant une série de coups (clic maintenu).
---  • médaillon de fer au-dessus de la barre d'objets : compteur de coups qui « cogne » à chaque coup,
+--  • médaillon de fer au-dessus des objets sur PC et sous les PV, la stamina et l'or sur téléphone : compteur de coups qui « cogne » à chaque coup,
 --    anneau de braises qui tourne de plus en plus vite, 18 crans qui chauffent (braise → or → blanc) ;
 --  • « SURCHAUFFE ! » à la cadence maximale (+30 %), étincelles à chaque coup ;
 --  • « Solidité » du minerai frappé (barre de cristal à encoches) ;
@@ -11,21 +11,24 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local creer, coin, trait, texte, T = UI.creer, UI.coin, UI.trait, UI.texte, UI.T
 
 local joueur = Players.LocalPlayer
+local playerGui = joueur:WaitForChild("PlayerGui")
 local combo = ReplicatedStorage:WaitForChild("ComboMinage") :: RemoteEvent
+local MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 local ACCEL_MAX = 0.3 -- même plafond que le serveur (PiocheBraise.server, CONFIG.ACCEL_MAX)
 local DUREE_AFFICHAGE = 1.6 -- secondes sans coup avant que le médaillon s'éteigne
-local TAILLE = 0.65 -- échelle de tout l'affichage (1 = taille d'origine)
+local TAILLE = if MOBILE then 0.58 else 0.65
 local N_CRANS = 18
-local LARGEUR, HAUTEUR = 280, 190
+local LARGEUR, HAUTEUR = 280, if MOBILE then 128 else 190
 -- marge sous la jauge : laisse voir la plaque « Pioche 100 % · Épée » (OutilsEtat.client, de 112 à 134 px du bas)
 local BAS = 138
-local CENTRE = Vector2.new(LARGEUR / 2, 78)
+local CENTRE = if MOBILE then Vector2.new(66, 64) else Vector2.new(LARGEUR / 2, 78)
 local RAYON_CRANS = 49
 
 local BRAISE_FONCEE = Color3.fromRGB(150, 38, 14)
@@ -51,24 +54,44 @@ local function rond(props: {[string]: any}, enfants: {Instance}?): Frame
 end
 
 local gui = creer("ScreenGui", {Name = "ComboMinage", ResetOnSpawn = false, DisplayOrder = 6,
-	IgnoreGuiInset = true, Parent = joueur:WaitForChild("PlayerGui")})
+	IgnoreGuiInset = true, Parent = playerGui})
 
 -- Le groupe s'efface d'un bloc ; les étincelles vivent sur un calque à part (pas rognées par le groupe)
-local groupe = creer("CanvasGroup", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -BAS),
+local ancre = if MOBILE then Vector2.zero else Vector2.new(0.5, 1)
+local positionInitiale = if MOBILE then UDim2.fromOffset(10, 110) else UDim2.new(0.5, 0, 1, -BAS)
+local groupe = creer("CanvasGroup", {AnchorPoint = ancre, Position = positionInitiale,
 	Size = UDim2.fromOffset(LARGEUR, HAUTEUR), BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, Parent = gui})
 local echelle = creer("UIScale", {Scale = TAILLE, Parent = groupe})
-local calque = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -BAS),
+local calque = creer("Frame", {AnchorPoint = ancre, Position = positionInitiale,
 	Size = UDim2.fromOffset(LARGEUR, HAUTEUR), BackgroundTransparency = 1, ZIndex = 20, Parent = gui})
 creer("UIScale", {Scale = TAILLE, Parent = calque})
--- barre des coéquipiers en grotte (BarreEquipe.client) : le médaillon remonte de sa hauteur pour ne pas la couvrir
-local function placerAuDessusEquipe()
-	local h = joueur:GetAttribute("BarreEquipe")
-	local bas = BAS + (if type(h) == "number" then h else 0)
-	groupe.Position = UDim2.new(0.5, 0, 1, -bas)
-	calque.Position = UDim2.new(0.5, 0, 1, -bas)
+if MOBILE then
+	creer("Frame", {Name = "FondMobile", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6),
+		BackgroundColor3 = T.BoisSombre, BackgroundTransparency = 0.12, Parent = groupe}, {coin(0.2), trait(T.OrFonce, 2)})
+	task.spawn(function()
+		local plaque = playerGui:WaitForChild("HudVie"):WaitForChild("Plaque") :: GuiObject
+		local orAffiche = plaque:WaitForChild("SoldeOr"):WaitForChild("Bourse") :: GuiObject
+		local function placerSousHud()
+			local origine = gui.AbsolutePosition
+			local y = orAffiche.AbsolutePosition.Y + orAffiche.AbsoluteSize.Y - origine.Y
+			local position = UDim2.fromOffset(plaque.AbsolutePosition.X - origine.X, y + 8)
+			groupe.Position, calque.Position = position, position
+		end
+		orAffiche:GetPropertyChangedSignal("AbsolutePosition"):Connect(placerSousHud)
+		orAffiche:GetPropertyChangedSignal("AbsoluteSize"):Connect(placerSousHud)
+		gui:GetPropertyChangedSignal("AbsolutePosition"):Connect(placerSousHud)
+		placerSousHud()
+	end)
+else
+	-- Sur PC, le combo reste au-dessus de la barre des coéquipiers quand elle apparaît.
+	local function placerAuDessusEquipe()
+		local h = joueur:GetAttribute("BarreEquipe")
+		local position = UDim2.new(0.5, 0, 1, -(BAS + (if type(h) == "number" then h else 0)))
+		groupe.Position, calque.Position = position, position
+	end
+	joueur:GetAttributeChangedSignal("BarreEquipe"):Connect(placerAuDessusEquipe)
+	placerAuDessusEquipe()
 end
-joueur:GetAttributeChangedSignal("BarreEquipe"):Connect(placerAuDessusEquipe)
-placerAuDessusEquipe()
 
 local function auCentre(dx: number?, dy: number?): UDim2
 	return UDim2.fromOffset(CENTRE.X + (dx or 0), CENTRE.Y + (dy or 0))
@@ -119,23 +142,25 @@ local echelleCompteur = creer("UIScale", {Scale = 1, Parent = compteur})
 texte({Text = "COUPS", Font = Enum.Font.GothamBold, TextColor3 = T.Gris, AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.76), Size = UDim2.fromOffset(50, 11), ZIndex = 7, Parent = coeur}, 11)
 
--- ===== « SURCHAUFFE ! » au-dessus du médaillon =====
+-- ===== Surchauffe, cadence et solidité (à droite du médaillon sur mobile) =====
+local cote = 202 - CENTRE.X
 local surchauffe = texte({Text = "SURCHAUFFE !", Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1),
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = auCentre(0, -76), Size = UDim2.fromOffset(200, 24), ZIndex = 8,
-	TextTransparency = 1, Parent = groupe}, 24)
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, -31) else auCentre(0, -76),
+	Size = UDim2.fromOffset(if MOBILE then 130 else 200, 24), ZIndex = 8, TextTransparency = 1, Parent = groupe}, if MOBILE then 19 else 24)
 local traitSurchauffe = creer("UIStroke", {Color = OMBRE, Thickness = 2.5, Transparency = 1, Parent = surchauffe})
 local degradeSurchauffe = creer("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, T.Braise),
 	ColorSequenceKeypoint.new(0.5, BLANC_CHAUD), ColorSequenceKeypoint.new(1, T.Braise)}), Parent = surchauffe})
 
 -- ===== Cadence en clair, sous le médaillon =====
 local cadence = texte({Text = "CADENCE +0 %", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin,
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = auCentre(0, 72), Size = UDim2.fromOffset(200, 18), ZIndex = 8,
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, -3) else auCentre(0, 72),
+	Size = UDim2.fromOffset(if MOBILE then 130 else 200, 18), ZIndex = 8,
 	Parent = groupe}, 16)
 creer("UIStroke", {Color = OMBRE, Thickness = 2, Parent = cadence})
 
 -- ===== Solidité du minerai : barre de cristal à encoches =====
-local plaqueSolidite = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = auCentre(0, 96),
-	Size = UDim2.fromOffset(190, 16), BackgroundColor3 = T.Pierre, ZIndex = 8, Visible = false, Parent = groupe},
+local plaqueSolidite = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, 25) else auCentre(0, 96),
+	Size = UDim2.fromOffset(if MOBILE then 130 else 190, 16), BackgroundColor3 = T.Pierre, ZIndex = 8, Visible = false, Parent = groupe},
 	{coin(0.5), trait(OMBRE, 2)})
 local fondSolidite = creer("Frame", {Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6),
 	BackgroundColor3 = T.FerSombre, ZIndex = 9, ClipsDescendants = true, Parent = plaqueSolidite}, {coin(0.5)})
