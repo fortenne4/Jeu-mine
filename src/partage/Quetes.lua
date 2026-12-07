@@ -226,7 +226,7 @@ local TITRES = {
 local DONNEURS = {miner = {"Vente", "Taverne"}, livrer = {"Taverne", "Vente"}, forger = {"Forge"}, wagon = {"Taverne"},
 	profondeur = {"Outils", "Taverne"}}
 -- Contrat de descente : profondeur demandée selon le rang (couche 1 au rang 1 … Magma au rang 7)
-local PROFONDEUR_RANG = {30, 60, 100, 145, 190, 235, 280}
+local PROFONDEUR_RANG = {45, 90, 150, 218, 285, 353, 420} -- couches × 1,5 (08/12)
 local RECITS = {
 	miner = {"Un client du comptoir a passé une grosse commande. Descends creuser, la Guilde paiera le reste.",
 		"Les forges du royaume tournent à plein régime. Il leur faut du minerai, et vite !"},
@@ -283,7 +283,7 @@ function Q.genererContrats(jour: number, userId: number, rang: number): {Quete}
 			-- redescendre dans sa mine privée (le cœur du jeu) : atteinte une fois pendant le contrat (RemonterMine.server)
 			local m = PROFONDEUR_RANG[math.clamp(rang, 1, #PROFONDEUR_RANG)]
 			cible, n = tostring(m), 1
-			pieces = (40 + m) * echelle
+			pieces = (40 + math.floor(m / 1.5)) * echelle -- même récompense qu'avant l'épaississement des couches
 		end
 		local cle = genre .. (cible or "")
 		if deja[cle] then

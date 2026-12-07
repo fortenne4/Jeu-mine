@@ -75,7 +75,15 @@ local GRIP = CFrame.new(0, -1.0, 0)
 --   * roche mouchetée (attribut « Veine », près d'un filon) : ECLAT de chances d'un minerai du filon (s'il est découvert) ;
 --   * sinon PEPITE de chances de quelques pièces (pieces = 2 + 2 × palier de la couche), GEODE de chances × GEODE_FOIS.
 -- En moyenne moins d'une pièce par coup en surface : un petit plus qui surprend, pas une source de revenus.
-local TROUVAILLES = {ECLAT = 0.08, PEPITE = 0.06, GEODE = 0.006, GEODE_FOIS = 12}
+-- Géode (08/12) : un second tirage. Elle sort de la roche, tremble, puis s'ouvre sur une rareté (TIRAGE_GEODE) qui
+-- fixe le gain (× pièces d'une pépite) ; les pièces arrivent à l'ouverture (OUVERTURE_GEODE s), pas avant.
+local TROUVAILLES = {ECLAT = 0.08, PEPITE = 0.06, GEODE = 0.01}
+local TIRAGE_GEODE = { -- {rareté, chance cumulée, × pièces}
+	{"commune", 0.7, 10},
+	{"rare", 0.95, 25},
+	{"epique", 1, 60},
+}
+local OUVERTURE_GEODE = 1.1
 
 local DUREE_GESTE = 0.35 -- durée du geste : jamais deux coups plus rapprochés (en moyenne)
 local TOLERANCE_CADENCE = 0.12 -- avance permise sur la cadence (gigue du réseau), sans cumul
@@ -109,7 +117,10 @@ local MARGE_VISEE = 1.5 -- le joueur a pu bouger pendant le trajet réseau
 local MAX_FRAPPES_SECONDE = 12 -- garde-fou contre l'inondation (la cadence réelle est vérifiée par la pioche)
 -- Coup parfait : clic au bon moment (anneau du viseur). Validé seulement en série, au rythme de la pioche.
 local CRITIQUE_MINERAI = 1.75 -- dégâts × sur un nœud
-local MARGE_PARFAIT = 0.5 -- écart max (s) entre deux coups, au-delà de la cadence, pour un coup parfait
+local MARGE_PARFAIT = 0.8 -- écart max (s) entre deux coups, au-delà de la cadence, pour un coup parfait
+-- l'anneau du coup parfait n'apparaît que tous les 4 à 6 coups (RythmePioche.client) : jamais deux coups parfaits
+-- plus rapprochés que ça (un client trafiqué ne peut pas tout passer en parfait)
+local ESPACE_PARFAITS = 1.2
 local PREDICTIONS = {roche = true, fissure = true, minerai = true, dur = true, bloque = true, vide = true, mob = true}
 local frappes: {[Tool]: (Player, Vector3?, string?, boolean) -> ()} = {} -- vidée quand la pioche est détruite
 local compteurs: {[Player]: {t: number, n: number}} = {}
@@ -377,10 +388,61 @@ local function trouvaille(joueur: Player, bloc: BasePart)
 	end
 	local r = math.random()
 	if r >= TROUVAILLES.PEPITE + TROUVAILLES.GEODE then return end
-	local geode = r < TROUVAILLES.GEODE
-	local pieces = (2 + 2 * (tonumber(bloc:GetAttribute("Palier")) or 1)) * (if geode then TROUVAILLES.GEODE_FOIS else 1)
-	crediterPieces(joueur, pieces)
-	fxEvent:FireClient(joueur, "trouvaille", position, if geode then "geode" else "pepite", pieces)
+	local base = 2 + 2 * (tonumber(bloc:GetAttribute("Palier")) or 1)
+	if r < TROUVAILLES.GEODE then
+		local t, rarete, fois = math.random(), "commune", 10
+		for _, g in TIRAGE_GEODE do
+			if t < g[2] then
+				rarete, fois = g[1], g[3]
+				break
+			end
+		end
+		local pieces = base * fois
+		fxEvent:FireClient(joueur, "trouvaille", position, "geode", pieces, rarete)
+		task.delay(OUVERTURE_GEODE, function()
+			if joueur.Parent then crediterPieces(joueur, pieces) end
+		end)
+		return
+	end
+	crediterPieces(joueur, base)
+	fxEvent:FireClient(joueur, "trouvaille", position, "pepite", base)
+end
+
+-- Coups spéciaux de la pioche (lot 2 du ressenti du minage, 08/12) : de temps en temps, un coup qui touche la roche de
+-- sa mine part en FRACAS (cube 3 × 3 × 3 autour du bloc) ou, plus rarement, en ONDE DE CHOC (boule de rayon 2,5 blocs),
+-- qui cède en cascade (MinePrivee.fracas). Les meilleures pioches en font plus souvent (+ PAR_PALIER par palier).
+-- Filet : après SANS_MAX coups dans la roche sans coup spécial, le suivant est un fracas.
+local COUPS_SPECIAUX = {
+	FRACAS = {chance = 0.025, parPalier = 0.004, rayon = 1, boule = false},
+	ONDE = {chance = 0.006, parPalier = 0.002, rayon = 2.5, boule = true},
+	SANS_MAX = 50,
+}
+local sansSpecial: {[Player]: number} = {}
+Players.PlayerRemoving:Connect(function(j) sansSpecial[j] = nil end)
+
+local function coupSpecial(joueur: Player, ref: BasePart, piocheId: string)
+	local i, j, k = ref:GetAttribute("Colonne"), ref:GetAttribute("Ligne"), ref:GetAttribute("Couche")
+	if type(i) ~= "number" or type(j) ~= "number" or type(k) ~= "number" then return end
+	local p = CouchesMine.palierPioche(piocheId) - 1
+	local r = math.random()
+	local F, O = COUPS_SPECIAUX.FRACAS, COUPS_SPECIAUX.ONDE
+	local chanceOnde = O.chance + O.parPalier * p
+	local genre = if r < chanceOnde then "onde" elseif r < chanceOnde + F.chance + F.parPalier * p then "fracas" else nil
+	local n = (sansSpecial[joueur] or 0) + 1
+	if not genre and n >= COUPS_SPECIAUX.SANS_MAX then genre = "fracas" end
+	if not genre then
+		sansSpecial[joueur] = n
+		return
+	end
+	sansSpecial[joueur] = 0
+	local def = if genre == "onde" then O else F
+	local centre = ref.Position
+	local visibles = MinePrivee.fracas(joueur, i, j, k, def.rayon, def.boule, function(bloc)
+		trouvaille(joueur, bloc)
+	end)
+	if #visibles > 0 then
+		fxEvent:FireClient(joueur, "special", centre, genre, visibles)
+	end
 end
 
 local function creerPioche(def: Pioches.Pioche): Tool
@@ -456,6 +518,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 	local dernierCoup = 0
 	local suivant = 0 -- heure à partir de laquelle le coup suivant est permis (cadence de la pioche)
 	local serie = 0 -- coups enchaînés sans pause
+	local dernierParfait = -math.huge
 	local mineraiSerie: BasePart? = nil -- minerai frappé par la série en cours
 	local serieIntacte = false -- la série a commencé sur ce minerai encore intact
 	tool:SetAttribute("Vitesse", 1) -- lu par PiocheAnimation.client (cadence du geste)
@@ -491,7 +554,8 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		end
 		-- coup parfait : seulement en série dans une mine, et au rythme (pas après une pause)
 		local parfait = parfaitDemande == true and serieMiniere and serie >= 1
-			and maintenant - dernierCoup <= cadence() + MARGE_PARFAIT
+			and maintenant - dernierCoup <= cadence() + MARGE_PARFAIT and maintenant - dernierParfait >= ESPACE_PARFAITS
+		if parfait then dernierParfait = maintenant end
 		if serieMiniere then
 			if maintenant - dernierCoup > cadence() + CONFIG.PAUSE_SERIE then
 				serie, mineraiSerie, serieIntacte = 0, nil, false -- pause : la série retombe
@@ -576,6 +640,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				end
 				eclats(bloc, COULEUR, sauf)
 				trouvaille(joueur, bloc)
+				coupSpecial(joueur, bloc, def.id)
 				bloc:Destroy()
 				UsureOutils.user(joueur, "Pioche")
 				return
@@ -586,6 +651,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				local recus = tonumber(fendu:GetAttribute("Degats")) or 1
 				melangeIci(fendu.Position, SonsMinage.recette(SonsMinage.FISSURE, SonsMinage.hauteurFissure(recus)), sauf)
 				impact(fendu.Position, 0.5, COULEUR, sauf)
+				coupSpecial(joueur, fendu, def.id)
 				return
 			end
 			if resiste then

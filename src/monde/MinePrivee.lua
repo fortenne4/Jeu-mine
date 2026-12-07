@@ -35,7 +35,7 @@ local HAUTEUR = G.HAUTEUR_GALERIE         -- hauteur de la galerie
 local Z_ARRIERE = G.Z_ARRIERE              -- paroi derrière le point d'apparition
 local LONGUEUR_GALERIE = 56
 local Z_MUR = Z_ARRIERE - LONGUEUR_GALERIE
-local Y_BAS = G.Y_BAS                      -- roche-mère au fond du massif (338 m sous la galerie)
+local Y_BAS = G.Y_BAS                      -- roche-mère au fond du massif (507 m sous la galerie)
 -- Marge de roche minable entre la galerie / la descente et la roche-mère (3 blocs) : la galerie est creusée DANS
 -- le massif, qui l'entoure sur les côtés, au-dessus et derrière
 local Y_HAUT = G.Y_HAUT                    -- 20 : haut du massif (plafond de la galerie 12..14 + 3 blocs)
@@ -620,6 +620,75 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 		return nil, trace.mur, true
 	end
 	return nil
+end
+
+-- Coup spécial de la pioche (Fracas, Onde de choc : PiocheBraise.server) : la roche autour de la case (i, j, k) cède
+-- d'un coup, en cascade du centre vers l'extérieur (un anneau toutes les DELAI_ANNEAU s). rayon : en cases ; boule
+-- (distance euclidienne) sinon cube. Seule la roche que la pioche casse à son niveau part (jamais la roche dure ou
+-- bloquée, jamais un nœud de minerai : il apparaît, à casser à la pioche). Renvoie la liste des blocs visibles qui
+-- vont partir {position, anneau, couleur, materiau} (pour les effets) ; surBloc(bloc) est appelé juste avant que
+-- chaque bloc visible disparaisse (trouvailles).
+local DELAI_ANNEAU = 0.07
+local MAX_FRACAS = 60
+function MinePrivee.fracas(joueur, i0: number, j0: number, k0: number, rayon: number, boule: boolean, surBloc: ((BasePart) -> ())?)
+	local mine = mines[joueur]
+	if not mine or not mine.modele.Parent then return {} end
+	local palier = CouchesMine.palierPioche(joueur:GetAttribute("Pioche"))
+	local R = math.ceil(rayon)
+	local anneaux: {{Vector3}} = {}
+	local visibles = {}
+	local total = 0
+	for di = -R, R do
+		for dj = -R, R do
+			for dk = -R, R do
+				local d = if boule then math.sqrt(di * di + dj * dj + dk * dk) else math.max(math.abs(di), math.abs(dj), math.abs(dk))
+				local i, j, k = i0 + di, j0 + dj, k0 + dk
+				if d <= rayon + 1e-3 and total < MAX_FRACAS and dansGrille(i, j, k) and estPleine(mine, i, j, k)
+					and not minerai(mine, i, j, k)
+					and CouchesMine.LISTE[coucheCase(i, j, k)].palier <= palier then
+					local a = math.floor(d + 0.5) + 1
+					anneaux[a] = anneaux[a] or {}
+					table.insert(anneaux[a], Vector3.new(i, j, k))
+					total += 1
+					local b = mine.blocs[indice(i, j, k)]
+					if b then
+						table.insert(visibles, {position = b.Position, anneau = a, couleur = b.Color, materiau = b.Material})
+					end
+				end
+			end
+		end
+	end
+	local function retirerAnneau(cases: {Vector3})
+		if not mine.modele.Parent or mines[joueur] ~= mine then return end
+		local retirees = {}
+		for _, c in cases do
+			local n = indice(c.X, c.Y, c.Z)
+			if estPleine(mine, c.X, c.Y, c.Z) then
+				mine.degats[n] = nil
+				mine.creuses[n] = true
+				local b = mine.blocs[n]
+				mine.blocs[n] = nil
+				if b then
+					if surBloc then pcall(surBloc, b) end
+					b:Destroy()
+				end
+				table.insert(retirees, c)
+			end
+		end
+		for _, c in retirees do
+			for _, v in VOISINS do
+				local i, j, k = c.X + v.X, c.Y + v.Y, c.Z + v.Z
+				if dansGrille(i, j, k) and estPleine(mine, i, j, k) then creerBloc(mine, i, j, k) end
+			end
+		end
+	end
+	for a = 1, R + 2 do
+		local cases = anneaux[a]
+		if cases then
+			if a == 1 then retirerAnneau(cases) else task.delay((a - 1) * DELAI_ANNEAU, retirerAnneau, cases) end
+		end
+	end
+	return visibles
 end
 
 local function construire(joueur, index)

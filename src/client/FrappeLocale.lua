@@ -283,11 +283,11 @@ local serie, dernier = 0, 0
 
 -- Appelée par PiocheAnimation.client au moment de l'impact du geste du joueur local.
 -- parfait : clic tombé dans la fenêtre de l'anneau (RythmePioche) ; le serveur le revalide
-function FrappeLocale.frapper(outil: Tool, parfait: boolean?)
+function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 	local perso = joueur.Character
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
 	local tete = perso and perso:FindFirstChild("Head")
-	if not perso or not (racine and racine:IsA("BasePart")) or outil.Parent ~= perso then return end
+	if not perso or not (racine and racine:IsA("BasePart")) or outil.Parent ~= perso then return nil end
 	local piocheId = outil:GetAttribute("PiocheId")
 	local couleur = outil:GetAttribute("Lueur")
 	couleur = if typeof(couleur) == "Color3" then couleur else BLANC
@@ -422,6 +422,7 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?)
 		fx("recul", 1.5)
 	end
 	frappeEvent:FireServer(cible, issue, id, parfait == true)
+	return issue -- PiocheAnimation : « roche » = le bloc a cédé (hitstop plus long)
 end
 
 -- Aperçu du prochain coup (ApercuCoup.client) : ce que la pioche toucherait si elle frappait maintenant,

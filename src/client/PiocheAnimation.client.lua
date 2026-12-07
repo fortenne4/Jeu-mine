@@ -35,6 +35,8 @@ local V = Vector3.new
 local OCCUPE = 0.35 -- verrou serveur après un coup
 local DUREE_MIN = 0.5
 local T_HAUT, T_IMPACT, T_FIGE, T_REBOND = 0.13, 0.2, 0.25, 0.31
+-- gel en plus du figé de l'impact (T_IMPACT → T_FIGE, 50 ms) quand le bloc cède / sur un coup parfait qui casse
+local GEL_CASSE, GEL_PARFAIT = 0.05, 0.08
 local SEP_MAINS = 0.85 -- main gauche plus bas sur le manche (studs)
 
 -- Repère du torse (+X droite, +Y haut, -Z devant), main droite relative à l'épaule en longueurs de bras.
@@ -69,7 +71,7 @@ type Etat = {
 	perso: Model, bras: IK.Bras?, gauche: IK.Bras?, outil: Instance?, actif: boolean, t: number, duree: number,
 	poids: number, poidsDepart: number, p0: Vector3, th0: number, pitch: number, yaw: number, pitch0: number, yaw0: number,
 	impP: Vector3, impTh: number, yawT: number, grip: CFrame, trail: Trail?, trailOn: boolean, variante: number,
-	vfx: TraineesPioches.Etat?, impactFait: boolean, frappeFaite: boolean, estLocal: boolean, parfait: boolean,
+	vfx: TraineesPioches.Etat?, impactFait: boolean, frappeFaite: boolean, estLocal: boolean, parfait: boolean, gel: number,
 }
 
 local etats: {[Model]: Etat} = {}
@@ -81,7 +83,7 @@ local function etatDe(perso: Model): Etat
 			perso = perso, bras = nil, gauche = nil, outil = nil, actif = false, t = 0, duree = DUREE_MIN,
 			poids = 0, poidsDepart = 0, p0 = GARDE_P, th0 = GARDE_TH, pitch = 0, yaw = 0, pitch0 = 0, yaw0 = 0,
 			impP = GARDE_P, impTh = GARDE_TH, yawT = 0, grip = CFrame.identity, trail = nil, trailOn = false, vfx = nil, impactFait = false,
-			frappeFaite = false, estLocal = perso == joueur.Character, parfait = false,
+			frappeFaite = false, estLocal = perso == joueur.Character, parfait = false, gel = 0,
 			variante = #VARIANTES,
 		}
 		etats[perso] = e
@@ -169,6 +171,7 @@ local function demarrer(e: Etat, outil: Instance)
 		e.trail = nil
 	end
 	e.impactFait = false
+	e.gel = 0
 	e.frappeFaite = false
 	e.grip = (outil :: Tool).Grip.Rotation
 	-- souffle de la pioche qui fend l'air (avant : son créé par le serveur et répliqué à tout le monde)
@@ -242,7 +245,8 @@ local function brancher(o: Instance)
 			local t = os.clock()
 			local parfait = RythmePioche.clic(t)
 			local garde = parfait or RythmePioche.attendre(t)
-			local limite = t + 0.45
+			-- l'anneau ne suit pas la cadence : un clic parfait attend le geste suivant (jusqu'à une recharge complète)
+			local limite = t + (if parfait then 0.7 else 0.45)
 			task.spawn(function()
 				while (tenu or (garde and os.clock() < limite)) and appui == n and o.Parent == joueur.Character do
 					if cliquer(o, parfait) then
@@ -302,6 +306,13 @@ end)
 -- ================= Boucle =================
 
 local function avancer(e: Etat, dt: number)
+	-- Hitstop : pendant le gel, le geste reste collé à l'impact (la durée totale du geste ne change pas : le
+	-- retour en garde rattrape)
+	if e.gel > 0 and e.t >= T_IMPACT and e.t < T_FIGE then
+		local g = math.min(e.gel, dt)
+		e.gel -= g
+		dt -= g
+	end
 	e.t += dt
 	local t, D, b = e.t, e.duree, e.bras
 	if t >= D or not b or not IK.brasValide(b) or e.outil == nil or (e.outil :: Instance).Parent ~= e.perso then
@@ -315,8 +326,15 @@ local function avancer(e: Etat, dt: number)
 		local outil = e.outil
 		if outil and outil:IsA("Tool") then
 			if e.parfait then RythmePioche.parfait() end
-			local ok, erreur = pcall(FrappeLocale.frapper, outil, e.parfait)
-			if not ok then warn("[Pioche] frappe locale : " .. tostring(erreur)) end
+			local ok, issue = pcall(FrappeLocale.frapper, outil, e.parfait)
+			if not ok then
+				warn("[Pioche] frappe locale : " .. tostring(issue))
+			elseif issue == "roche" then
+				-- le bloc cède : l'impact se fige un peu plus longtemps (hitstop), encore plus sur un coup parfait
+				e.gel = if e.parfait then GEL_PARFAIT else GEL_CASSE
+			elseif e.parfait then
+				e.gel = GEL_CASSE
+			end
 		end
 	end
 	if e.vfx then

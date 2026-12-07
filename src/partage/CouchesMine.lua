@@ -2,7 +2,7 @@
 -- Couches de minage de la mine privée (ReplicatedStorage › Partage › CouchesMine).
 -- Source unique : MinePrivee (couleur de la roche, minerais enfouis, palier de pioche requis), PiocheBraise (minerais),
 -- RemonterMine.server (attribut joueur « CoucheMine ») et CoucheMine.client (bandeau à l'écran).
--- Profondeur en mètres sous le sol de la galerie : 1 bloc de 2 studs = 1 m (fond du massif ≈ 338 m).
+-- Profondeur en mètres sous le sol de la galerie : 1 bloc de 2 studs = 1 m (fond du massif ≈ 507 m).
 -- minerais : {id, chance} ; chance = probabilité qu'un paquet de 3 × 3 × 3 cases abrite ce minerai
 -- (somme < 1 par couche). palier = palier de pioche requis pour creuser la roche (voir PALIERS_PIOCHES plus bas).
 
@@ -24,22 +24,23 @@ export type Couche = {
 
 local CouchesMine = {}
 
+-- Épaisseur des couches × 1,5 le 08/12 (avant : ≈ 45 m chacune, massif de 338 m) : on reste plus longtemps dans chacune.
 CouchesMine.LISTE = {
-	{nom = "Terre battue", debut = -10, fin = 40, couleur = rgb(122, 94, 68), couleur2 = rgb(96, 72, 52), materiau = M.Ground,
+	{nom = "Terre battue", debut = -10, fin = 60, couleur = rgb(122, 94, 68), couleur2 = rgb(96, 72, 52), materiau = M.Ground,
 		palier = 1, minerais = {{"Quartz", 0.04}, {"Soufre", 0.09}, {"Charbon", 0.2}}},
-	{nom = "Grès", debut = 40, fin = 85, couleur = rgb(186, 150, 98), couleur2 = rgb(150, 116, 74), materiau = M.Sandstone,
+	{nom = "Grès", debut = 60, fin = 128, couleur = rgb(186, 150, 98), couleur2 = rgb(150, 116, 74), materiau = M.Sandstone,
 		palier = 2, minerais = {{"Argent", 0.04}, {"Quartz", 0.07}, {"Soufre", 0.08}, {"Charbon", 0.12}}},
-	{nom = "Roche grise", debut = 85, fin = 130, couleur = rgb(124, 122, 120), couleur2 = rgb(92, 90, 90), materiau = M.Slate,
+	{nom = "Roche grise", debut = 128, fin = 195, couleur = rgb(124, 122, 120), couleur2 = rgb(92, 90, 90), materiau = M.Slate,
 		palier = 3, minerais = {{"Obsidienne", 0.03}, {"Argent", 0.08}, {"Quartz", 0.08}}},
-	{nom = "Basalte", debut = 130, fin = 170, couleur = rgb(62, 60, 66), couleur2 = rgb(44, 42, 48), materiau = M.Basalt,
+	{nom = "Basalte", debut = 195, fin = 255, couleur = rgb(62, 60, 66), couleur2 = rgb(44, 42, 48), materiau = M.Basalt,
 		palier = 4, minerais = {{"Givrite", 0.06}, {"Obsidienne", 0.07}, {"Argent", 0.05}}},
-	{nom = "Glacier", debut = 170, fin = 215, couleur = rgb(150, 192, 218), couleur2 = rgb(104, 150, 186), materiau = M.Glacier,
+	{nom = "Glacier", debut = 255, fin = 323, couleur = rgb(150, 192, 218), couleur2 = rgb(104, 150, 186), materiau = M.Glacier,
 		palier = 5, minerais = {{"Rubis", 0.035}, {"Emeraude", 0.035}, {"Givrite", 0.08}}},
-	{nom = "Cristaux", debut = 215, fin = 255, couleur = rgb(96, 72, 128), couleur2 = rgb(64, 48, 92), materiau = M.Slate,
+	{nom = "Cristaux", debut = 323, fin = 383, couleur = rgb(96, 72, 128), couleur2 = rgb(64, 48, 92), materiau = M.Slate,
 		palier = 6, minerais = {{"Lunarite", 0.02}, {"Rubis", 0.05}, {"Emeraude", 0.05}}},
-	{nom = "Magma", debut = 255, fin = 300, couleur = rgb(78, 38, 28), couleur2 = rgb(48, 26, 22), materiau = M.CrackedLava,
+	{nom = "Magma", debut = 383, fin = 450, couleur = rgb(78, 38, 28), couleur2 = rgb(48, 26, 22), materiau = M.CrackedLava,
 		palier = 7, minerais = {{"Diamant", 0.008}, {"Lunarite", 0.02}, {"Magmaite", 0.04}}},
-	{nom = "Néant", debut = 300, fin = 400, couleur = rgb(30, 20, 42), couleur2 = rgb(16, 10, 26), materiau = M.Basalt,
+	{nom = "Néant", debut = 450, fin = 600, couleur = rgb(30, 20, 42), couleur2 = rgb(16, 10, 26), materiau = M.Basalt,
 		palier = 8, minerais = {{"Neantite", 0.008}, {"Orichalque", 0.012}, {"Diamant", 0.015}}},
 } :: {Couche}
 
@@ -49,7 +50,7 @@ CouchesMine.PV = {
 	Lunarite = 11, Magmaite = 11, Diamant = 15, Orichalque = 15, Neantite = 18,
 } :: {[string]: number}
 
-CouchesMine.PROFONDEUR_MAX = 338 -- fond du massif (m)
+CouchesMine.PROFONDEUR_MAX = 507 -- fond du massif (m)
 
 -- ===== Paliers : quelle pioche ouvre quelle couche (serveur autoritaire : MinePrivee.creuser, PiocheBraise) =====
 -- Écart = palier requis (couche ou minerai) − palier de la pioche :

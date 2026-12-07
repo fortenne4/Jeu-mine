@@ -417,7 +417,7 @@ traverse les vieilles couches de plus en plus vite.
   scintillent et éclairent la roche ; cassés, ils donnent un minerai de plus (`BonusSerie` + 1 dans `PiocheBraise`) avec
   « FILON DORÉ ! ×2 ». Ne change pas les chances d'apparition (Noah). Économie : ≈ +2 % de minerais.
 - **Contrats de descente** (`Quetes.lua`, genre `profondeur`) : un contrat du jour peut demander « Descends à −X m dans ta
-  mine privée » (30 m au rang 1 … 280 m au rang 7) ; validé par `RemonterMine.server` (`QueteEvenement` « profondeur »).
+  mine privée » (45 m au rang 1 … 420 m au rang 7 depuis le 08/12 ; 30 … 280 m avant) ; validé par `RemonterMine.server` (`QueteEvenement` « profondeur »).
   La liste des contrats change le jour de la mise en ligne (nouveau genre dans le tirage).
 - **Récompenses des contrats recalées** (`Quetes.lua`) : les valeurs des minerais viennent maintenant de `PrixMinerais`
   (avant : anciens prix Charbon 1 … Or 25). Valeur moyenne d'un minerai 3,06 → 10,9 ; forge et wagonnet suivent la même
@@ -1089,11 +1089,11 @@ Une brume blanche et une lumière douce sont ajoutées côté client autour de c
 Le centre de l'anneau reste dégagé. Les planches du parvis se rejoignent au niveau du seuil.
 
 La mine privée est construite côté serveur pour ce joueur seul (au premier passage), sur une grille d'emplacements
-loin de la carte et en hauteur (`D.MINES_PRIVEES_*` dans `Disposition.lua`, x ≥ 1400, y = 700, écart 900 en X
+loin de la carte et en hauteur (`D.MINES_PRIVEES_*` dans `Disposition.lua`, x ≥ 1400, y = 1040, écart 900 en X
 sur 3 colonnes et 2000 en Z). Elle est détruite quand le joueur prend la Sortie ou quitte le jeu (moins de pièces répliquées). La galerie
 étayée d'environ 21,33 × 56 studs (torches, rail et petit wagonnet, caisses, pioche plantée, toiles) est creusée dans un
-**massif de roche** de 80 × 348 × 836 blocs de 2 studs. Le massif mesure 160 studs de large, 696 de haut et 1672 de long.
-Le fond se trouve à 676 studs, soit **338 m**, sous la galerie. La descente ouverte au bout de la galerie mesure
+**massif de roche** de 80 × 517 × 836 blocs de 2 studs. Le massif mesure 160 studs de large, 1034 de haut et 1672 de long.
+Le fond se trouve à 1014 studs, soit **507 m**, sous la galerie (338 m avant l'épaississement des couches × 1,5 du 08/12). La descente ouverte au bout de la galerie mesure
 32 studs de large et 32 horizontalement, avec un dénivelé d'environ 11 studs. Le massif entoure la galerie et la descente avec au moins 3 blocs de roche
 minable sur les côtés, au-dessus et derrière la galerie (`MARGE`), dans la couleur de la couche (terre battue en haut).
 Grille virtuelle côté serveur : le massif est plein par défaut, seules les cases creusées sont mémorisées, et seuls les
@@ -1103,18 +1103,20 @@ une couche de **roche-mère inminable** de 4 studs : pavés presque noirs (`Roch
 reconnaissables au premier coup d'œil puisqu'aucune couche de minage n'a cet aspect ; la pioche n'y retire rien.
 
 **Couches de minage** (`src/partage/CouchesMine.lua`, source unique) : 8 couches selon la profondeur, chacune avec sa
-couleur et sa matière de roche (limites légèrement ondulées), ses minerais et son palier de pioche requis.
+couleur et sa matière de roche (limites légèrement ondulées), ses minerais et son palier de pioche requis. Le 08/12, les
+couches ont été épaissies × 1,5 (environ 67 m chacune au lieu de 45) pour rester plus longtemps dans chacune ; les
+contrats de descente demandent aussi × 1,5 de profondeur, pour la même récompense.
 
 | # | Couche | Profondeur | Minerais (du plus fréquent au plus rare) |
 |---|---|---|---|
-| 1 | Terre battue | 0–40 m | Charbon, Soufre, Quartz |
-| 2 | Grès | 40–85 m | Charbon, Soufre, Quartz, Argent |
-| 3 | Roche grise | 85–130 m | Quartz, Argent, Obsidienne |
-| 4 | Basalte | 130–170 m | Obsidienne, Givrite, Argent |
-| 5 | Glacier | 170–215 m | Givrite, Émeraude, Rubis |
-| 6 | Cristaux | 215–255 m | Émeraude, Rubis, Lunarite |
-| 7 | Magma | 255–300 m | Magmaïte, Lunarite, Diamant |
-| 8 | Néant | 300–338 m | Diamant, Orichalque, Néantite |
+| 1 | Terre battue | 0–60 m | Charbon, Soufre, Quartz |
+| 2 | Grès | 60–128 m | Charbon, Soufre, Quartz, Argent |
+| 3 | Roche grise | 128–195 m | Quartz, Argent, Obsidienne |
+| 4 | Basalte | 195–255 m | Obsidienne, Givrite, Argent |
+| 5 | Glacier | 255–323 m | Givrite, Émeraude, Rubis |
+| 6 | Cristaux | 323–383 m | Émeraude, Rubis, Lunarite |
+| 7 | Magma | 383–450 m | Magmaïte, Lunarite, Diamant |
+| 8 | Néant | 450–507 m | Diamant, Orichalque, Néantite |
 
 **Paliers de pioche (crescendo)** : chaque couche a un `palier` (1 à 8) et chaque pioche aussi
 (`CouchesMine.PALIERS_PIOCHES`, réglages centralisés). Un minerai a le palier de la 1re couche où il apparaît
@@ -1183,11 +1185,23 @@ touchera (`FrappeLocale.apercu`, même visée et mêmes règles que la frappe) :
 (boîte entière), orange très dur, rouge hors de portée. Le cadre glisse d'une cible à l'autre et reste un peu en
 dedans des bords, pour rester visible au fond d'un trou.
 
-**Coup parfait** : après chaque coup, un anneau se resserre sur le viseur (`src/client/RythmePioche.lua`) ; un nouveau
-clic au moment où il touche le viseur (0,12 s avant à 0,1 s après) donne un coup parfait : la roche compte deux coups,
-un nœud prend × 1,75 (`CRITIQUE_MINERAI`), avec « PARFAIT ! », onde dorée et choc grave (`SonsMinage.PARFAIT`). Le
-clic maintenu mine toujours mais jamais en parfait, et un clic trop tôt rate le coup parfait du cycle (marteler ne
-marche pas). Le serveur ne l'accepte qu'en série, au rythme de la pioche (`MARGE_PARFAIT`).
+**Coup parfait** (détendu le 08/12) : tous les 4 à 6 coups d'une série, un anneau doré se resserre sur le viseur en
+0,75 s, quelle que soit la vitesse de la pioche (`src/client/RythmePioche.lua`). Un nouveau clic quand il touche le viseur
+(0,2 s avant à 0,15 s après) rend le coup suivant parfait : la roche compte deux coups, un nœud prend × 1,75
+(`CRITIQUE_MINERAI`), avec « PARFAIT ! », onde dorée et choc grave (`SonsMinage.PARFAIT`). Aucune punition : un clic trop
+tôt ou pas de clic, l'anneau s'efface. Le clic maintenu mine toujours normalement. Le serveur ne l'accepte qu'en série
+(`MARGE_PARFAIT`) et jamais deux fois en moins de `ESPACE_PARFAITS` (1,2 s).
+
+**Hitstop** : quand un bloc cède, l'impact du geste reste figé un peu plus longtemps (`GEL_CASSE` 50 ms, `GEL_PARFAIT`
+80 ms en plus du figé de 50 ms, `PiocheAnimation.client`) ; la cadence ne change pas.
+
+**Coups spéciaux de la pioche** (08/12) : un coup qui touche la roche de sa mine part parfois en **Fracas** (cube 3 × 3 × 3,
+2,5 % + 0,4 % par palier de pioche) ou en **Onde de choc** (boule de rayon 2,5 blocs, 0,6 % + 0,2 % par palier) ; filet :
+au bout de 50 coups dans la roche sans coup spécial, le suivant est un fracas (`COUPS_SPECIAUX` dans
+`PiocheBraise.server`). La roche cède en cascade, du centre vers l'extérieur, un anneau toutes les 0,07 s
+(`MinePrivee.fracas`) ; seule la roche que la pioche casse à son niveau part (jamais la roche dure, jamais un nœud, qui
+apparaît). Chaque bloc retiré tire sa trouvaille. Chez le mineur (`PiocheFX` « special ») : grondement, nom en grand,
+chaque anneau sonne un demi-ton plus haut, éclats et secousse qui montent, carillon final.
 
 **Gravats** : quand un bloc cède, 2 ou 3 vrais morceaux de sa roche roulent vers le mineur, restent 5 s au sol puis
 s'enfoncent (`gravats` dans `PiocheBraise.client`, 30 au plus, seulement chez ce client).
@@ -1198,7 +1212,18 @@ Une région de 10 cases garde le même minerai. Autour des nappes (16 %), la roc
 `Veine` : `src/client/MouchetureRoche.client.lua` y pose des paillettes de la couleur du minerai (près du joueur
 seulement). Casser de la roche donne parfois une trouvaille (`TROUVAILLES` dans `PiocheBraise.server`) : roche
 mouchetée 8 % d'un minerai du filon (déjà découvert, si le sac a de la place), sinon 6 % d'une pépite
-(2 + 2 × palier pièces) et 0,6 % d'une géode (× 12) ; effet, son et texte flottant chez le mineur (`PiocheFX` « trouvaille »).
+(2 + 2 × palier pièces) et 1 % d'une géode ; effet, son et texte flottant chez le mineur (`PiocheFX` « trouvaille »).
+La géode est un second tirage (`TIRAGE_GEODE`) : commune 70 % (× 10), rare 25 % (× 25), épique 5 % (× 60). Un amas de
+cristaux sort de la roche, tremble en tintant de plus en plus haut, puis s'ouvre au bout de 1,1 s sur la couleur et le son de
+sa rareté ; les pièces n'arrivent qu'à l'ouverture.
+
+**La rareté qui s'entend et qui se voit** (lot 3, 08/12) : chaque minerai cassé joue, en plus du son commun, une
+signature propre à son rang de rareté (`SonsMinage.RARETE`, de rien pour Commun à une gamme de clochettes pour Divin).
+À partir de Rare, un pilier de lumière de sa couleur monte du nœud (plus haut et plus long selon la rareté), avec
+« RARE · Obsidienne » en texte flottant (`pilier` et `butin` dans `PiocheBraise.client`).
+**Compteur de butin** : sous le viseur, « +5 minerais · 230 pièces » se cumule tant que le butin arrive (minerais à
+leur prix de vente de base, pièces des pépites et géodes) ; chaque ajout fait sauter le compteur et sonne un tic un
+demi-ton plus haut (`SonsMinage.TIC_BUTIN`, jusqu'à une octave) ; il s'efface 3 s après le dernier ajout.
 
 **Casser un nœud** : le minerai cassé vole jusqu'au mineur (éclats qui jaillissent puis rejoignent le joueur, traînée et
 lumière dès la rareté 4), avec un éclair de la couleur de la rareté et une secousse (`PiocheFX` « butin »). Si le sac

@@ -63,6 +63,36 @@ SonsMinage.GEODE = {{CLOCHETTES, 0.3, 1}, {DING, 0.3, 1, 0.08}, {PIECE, 0.35, 1,
 SonsMinage.PARFAIT = {{POP_1, 0.4, 0.55}, {DING, 0.22, 1.15, 0.02}} :: {Couche}
 SonsMinage.ECLAT_FILON = {{POP_2, 0.4, 1.05}, {CLOCHETTES, 0.18, 1.2, 0.04}} :: {Couche}
 
+-- Coups spéciaux (08/12) : chaque anneau de la cascade sonne un demi-ton plus haut (hauteur × 1,06 ^ anneau),
+-- grondement à l'ouverture, carillon à la fin
+SonsMinage.SPECIAL_DEPART = {{POP_1, 0.5, 0.45}, {TAS, 0.3, 0.6, 0.02}} :: {Couche}
+SonsMinage.SPECIAL_ANNEAU = {{GRAVILLONS, 0.4, 1}, {POP_2, 0.28, 0.8}} :: {Couche}
+SonsMinage.SPECIAL_FIN = {{CLOCHETTES, 0.25, 1}, {DING, 0.2, 1.2, 0.05}} :: {Couche}
+-- Géode : tintements qui montent pendant qu'elle tremble, puis ouverture selon la rareté
+SonsMinage.GEODE_TREMBLE = {{VERRE, 0.25, 1.2}} :: {Couche}
+SonsMinage.GEODE_OUVRE = {
+	commune = {{POP_2, 0.45, 0.9}, {PIECE, 0.35, 1}, {CLOCHETTES, 0.2, 1.1, 0.06}},
+	rare = {{POP_1, 0.5, 0.7}, {CARILLON, 0.3, 1}, {DING, 0.3, 1.1, 0.05}, {PIECE, 0.35, 1.1, 0.1}},
+	epique = {{POP_1, 0.6, 0.5}, {TAS, 0.3, 0.7, 0.02}, {FEE, 0.4, 1}, {CARILLON, 0.35, 0.9, 0.06},
+		{DING, 0.35, 1.2, 0.1}, {PIECE, 0.4, 1, 0.15}, {PIECE, 0.35, 1.3, 0.3}},
+} :: {[string]: {Couche}}
+
+-- Rareté du minerai cassé (08/12), par rang (PrixMinerais.rarete : 1 = Commun … 7 = Divin), en plus d'ECLAT_MINERAI :
+-- on reconnaît la rareté à l'oreille avant de lire son nom
+SonsMinage.RARETE = {
+	{}, -- Commun : rien de plus
+	{{DING, 0.18, 1.3, 0.04}},
+	{{CARILLON, 0.25, 1.1, 0.03}, {DING, 0.2, 1.4, 0.08}},
+	{{CARILLON, 0.3, 0.95, 0.03}, {FEE, 0.3, 1.1, 0.06}, {DING, 0.25, 1.5, 0.12}},
+	{{POP_1, 0.45, 0.55}, {FEE, 0.35, 1}, {CARILLON, 0.35, 0.9, 0.05}, {DING, 0.3, 1.2, 0.1}, {DING, 0.25, 1.6, 0.2}},
+	{{POP_1, 0.55, 0.45}, {TAS, 0.3, 0.6, 0.02}, {FEE, 0.4, 0.9}, {CARILLON, 0.4, 0.8, 0.05}, {DING, 0.35, 1, 0.1},
+		{DING, 0.3, 1.35, 0.22}, {DING, 0.3, 1.8, 0.34}},
+	{{POP_1, 0.6, 0.4}, {TAS, 0.35, 0.55, 0.02}, {FEE, 0.45, 0.8}, {CARILLON, 0.45, 0.75, 0.05}, {CLOCHETTES, 0.4, 1, 0.1},
+		{DING, 0.35, 1, 0.12}, {DING, 0.35, 1.25, 0.26}, {DING, 0.35, 1.5, 0.4}, {DING, 0.35, 2, 0.54}},
+} :: {{Couche}}
+-- Compteur de butin de la série : un tic par minerai ou pièces gagnés, un demi-ton plus haut à chaque fois
+SonsMinage.TIC_BUTIN = {{PIECE, 0.22, 1}} :: {Couche}
+
 SonsMinage.MONTEE_SERIE = 0.025 -- + 2,5 % de hauteur par coup enchaîné…
 SonsMinage.MONTEE_MAX = 0.2 -- … jusqu'à + 20 %
 SonsMinage.VARIATION = 0.04 -- ± 4 % au hasard à chaque coup

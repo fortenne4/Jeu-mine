@@ -270,7 +270,184 @@ local function jouer(position: Vector3, recette: {{any}})
 	end
 end
 
-local function trouvaille(position: Vector3, genre: any, valeur: any)
+local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
+local Players = game:GetService("Players")
+
+-- ================= Compteur de butin de la série (lot 3, 08/12) =================
+-- Sous le viseur : « +5 minerais · 230 pièces », cumulé tant que le butin continue d'arriver (minerais arrivés dans
+-- le sac à leur prix de vente de base, pièces des pépites et géodes). Chaque ajout fait sauter le compteur et
+-- sonne un tic un demi-ton plus haut (plafonné) ; il s'efface PAUSE_BUTIN s après le dernier ajout.
+local PAUSE_BUTIN = 3
+local gui = Instance.new("ScreenGui")
+gui.Name = "ButinSerie"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 5
+gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+local compteur = Instance.new("TextLabel")
+compteur.AnchorPoint = Vector2.new(0.5, 0)
+compteur.Position = UDim2.new(0.5, 0, 0.5, 46)
+compteur.Size = UDim2.fromOffset(260, 22)
+compteur.BackgroundTransparency = 1
+compteur.Font = Enum.Font.GothamBlack
+compteur.TextSize = 19
+compteur.TextColor3 = OR
+compteur.TextStrokeTransparency = 0.35
+compteur.TextTransparency = 1
+compteur.TextStrokeTransparency = 1
+compteur.Parent = gui
+local echelleCompteur = Instance.new("UIScale")
+echelleCompteur.Parent = compteur
+local butinSerie = {minerais = 0, pieces = 0, tics = 0, dernier = 0}
+
+local function ajouterButin(minerais: number, pieces: number, couleur: Color3?)
+	local t = os.clock()
+	if t - butinSerie.dernier > PAUSE_BUTIN then
+		butinSerie.minerais, butinSerie.pieces, butinSerie.tics = 0, 0, 0
+	end
+	butinSerie.dernier = t
+	butinSerie.minerais += minerais
+	butinSerie.pieces += pieces
+	butinSerie.tics += 1
+	local morceaux = {}
+	if butinSerie.minerais > 0 then
+		table.insert(morceaux, "+" .. butinSerie.minerais .. (if butinSerie.minerais > 1 then " minerais" else " minerai"))
+	end
+	if butinSerie.pieces > 0 then table.insert(morceaux, (if butinSerie.minerais > 0 then "" else "+") .. butinSerie.pieces .. " pièces") end
+	compteur.Text = table.concat(morceaux, " · ")
+	compteur.TextColor3 = couleur or OR
+	compteur.TextTransparency, compteur.TextStrokeTransparency = 0, 0.35
+	echelleCompteur.Scale = 1.35
+	TweenService:Create(echelleCompteur, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	TweenService:Create(compteur, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextColor3 = OR}):Play()
+	-- tic qui monte d'un demi-ton à chaque ajout (jusqu'à une octave)
+	local camera = workspace.CurrentCamera
+	jouer(camera.CFrame.Position, SonsMinage.recette(SonsMinage.TIC_BUTIN, math.min(2, 1.06 ^ (butinSerie.tics - 1))))
+	task.delay(PAUSE_BUTIN, function()
+		if os.clock() - butinSerie.dernier >= PAUSE_BUTIN - 0.05 then
+			TweenService:Create(compteur, TweenInfo.new(0.5), {TextTransparency = 1, TextStrokeTransparency = 1}):Play()
+		end
+	end)
+end
+
+-- Géode (08/12) : un amas de cristaux sort de la roche, tremble en tintant de plus en plus haut, puis s'ouvre sur sa
+-- rareté (couleur, son, éclair) ; les pièces arrivent à l'ouverture (PiocheBraise.server, OUVERTURE_GEODE = 1,1 s).
+local GEODES = {
+	commune = {couleur = Color3.fromRGB(120, 205, 255), nom = "Géode", force = 0.9},
+	rare = {couleur = Color3.fromRGB(180, 110, 255), nom = "Géode rare", force = 1.3},
+	epique = {couleur = Color3.fromRGB(255, 185, 50), nom = "GÉODE ÉPIQUE", force = 1.8},
+}
+local OUVERTURE_GEODE = 1.1
+
+local function geode(position: Vector3, pieces: any, rarete: any)
+	local g = GEODES[rarete] or GEODES.commune
+	local amas = Instance.new("Model")
+	amas.Name = "Geode"
+	local cristaux = {}
+	local rng = Random.new()
+	for n = 1, 6 do
+		local hauteur = rng:NextNumber(0.7, 1.4)
+		local c = effetPart({Size = Vector3.new(0.35, hauteur, 0.35), Color = g.couleur, Material = Enum.Material.Neon,
+			Transparency = 0.1})
+		local cf = CFrame.Angles(rng:NextNumber(-0.7, 0.7), n * math.pi / 3, rng:NextNumber(-0.7, 0.7))
+		table.insert(cristaux, {part = c, cf = cf * CFrame.new(0, hauteur / 2, 0)})
+		c.Parent = amas
+	end
+	amas.Parent = dossierFX
+	local lumiere = Instance.new("PointLight")
+	lumiere.Color = g.couleur
+	lumiere.Range = 10
+	lumiere.Brightness = 1.5
+	lumiere.Parent = cristaux[1].part
+	local depart = os.clock()
+	local liaison
+	liaison = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - depart
+		if t >= OUVERTURE_GEODE or not amas.Parent then
+			liaison:Disconnect()
+			return
+		end
+		local echelle = math.min(1, t / 0.2)
+		local tremble = 0.06 * (t / OUVERTURE_GEODE) * echelle
+		local base = CFrame.new(position + Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * tremble)
+			* CFrame.Angles(0, t * (1 + 4 * t), 0)
+		for _, c in cristaux do
+			c.part.CFrame = base * CFrame.new(c.cf.Position * echelle) * c.cf.Rotation
+		end
+	end)
+	-- tintements de plus en plus hauts pendant qu'elle tremble
+	for n = 1, 3 do
+		task.delay(0.15 + n * 0.25, function()
+			jouer(position, SonsMinage.recette(SonsMinage.GEODE_TREMBLE, 1 + 0.12 * n, 0.8 + 0.2 * n))
+			secousse = math.max(secousse, 0.12 * n)
+		end)
+	end
+	task.delay(OUVERTURE_GEODE, function()
+		amas:Destroy()
+		local att = Instance.new("Attachment")
+		att.Parent = ancre(position, 3)
+		etincelles(att, g.couleur, math.floor(40 * g.force), NumberRange.new(10, 18 + 8 * g.force))
+		etincelles(att, OR, math.floor(20 * g.force), NumberRange.new(6, 14))
+		impact(position, g.force, g.couleur)
+		eclair(g.force, g.couleur)
+		secousse = math.max(secousse, 0.5 * g.force)
+		recul = math.max(recul, 0.014 * g.force)
+		jouer(position, SonsMinage.recette(SonsMinage.GEODE_OUVRE[rarete] or SonsMinage.GEODE_OUVRE.commune))
+		texteFlottant(position, g.nom .. " ! +" .. tostring(pieces) .. " pièces", g.couleur, true)
+		ajouterButin(0, tonumber(pieces) or 0, g.couleur)
+	end)
+end
+
+-- Coup spécial de la pioche (Fracas / Onde de choc, PiocheBraise.server) : la roche cède en cascade du centre vers
+-- l'extérieur, un anneau toutes les 0,07 s (même rythme que MinePrivee.fracas) ; chaque anneau sonne un demi-ton plus haut.
+local SPECIAUX = {
+	fracas = {nom = "FRACAS !", couleur = Color3.fromRGB(255, 170, 70), force = 1},
+	onde = {nom = "ONDE DE CHOC !", couleur = Color3.fromRGB(120, 220, 255), force = 1.5},
+}
+local DELAI_ANNEAU = 0.07
+local ECLATS_PAR_ANNEAU = 3
+
+local function special(centre: Vector3, genre: any, visibles: any)
+	local s = SPECIAUX[genre]
+	if not s or type(visibles) ~= "table" then return end
+	local anneaux: {{any}} = {}
+	local dernier = 1
+	for _, v in visibles do
+		if type(v) == "table" and typeof(v.position) == "Vector3" then
+			local a = math.clamp(math.floor(tonumber(v.anneau) or 1), 1, 8)
+			anneaux[a] = anneaux[a] or {}
+			table.insert(anneaux[a], v)
+			dernier = math.max(dernier, a)
+		end
+	end
+	jouer(centre, SonsMinage.recette(SonsMinage.SPECIAL_DEPART, 1, s.force))
+	eclair(0.6 * s.force, s.couleur)
+	texteFlottant(centre, s.nom, s.couleur, true)
+	for a = 1, dernier do
+		task.delay((a - 1) * DELAI_ANNEAU, function()
+			jouer(centre, SonsMinage.recette(SonsMinage.SPECIAL_ANNEAU, 1.06 ^ (a - 1)))
+			secousse = math.max(secousse, (0.25 + 0.12 * a) * s.force)
+			local liste = anneaux[a]
+			if not liste then return end
+			-- quelques éclats seulement par anneau (perf) : les blocs choisis au hasard
+			for n = 1, math.min(ECLATS_PAR_ANNEAU, #liste) do
+				local v = table.remove(liste, math.random(1, #liste))
+				eclats(v.position, Vector3.new(2, 2, 2), if typeof(v.couleur) == "Color3" then v.couleur else POUSSIERE,
+					if typeof(v.materiau) == "EnumItem" then v.materiau else Enum.Material.Slate, s.couleur)
+			end
+		end)
+	end
+	task.delay(dernier * DELAI_ANNEAU, function()
+		jouer(centre, SonsMinage.recette(SonsMinage.SPECIAL_FIN))
+		recul = math.max(recul, 0.014 * 1.2 * s.force)
+	end)
+end
+
+local function trouvaille(position: Vector3, genre: any, valeur: any, rarete: any)
+	if genre == "geode" then
+		geode(position, valeur, rarete)
+		return
+	end
 	local att = Instance.new("Attachment")
 	att.Parent = ancre(position, 2)
 	if genre == "eclat" and type(valeur) == "string" then
@@ -279,6 +456,7 @@ local function trouvaille(position: Vector3, genre: any, valeur: any)
 		etincelles(att, couleur, 18, NumberRange.new(6, 12))
 		jouer(position, SonsMinage.recette(SonsMinage.ECLAT_FILON))
 		texteFlottant(position, "+1 " .. valeur, couleur, false)
+		task.delay(0.3, ajouterButin, 1, PrixMinerais.get(valeur) or 0, couleur)
 	elseif genre == "pepite" or genre == "geode" then
 		local geode = genre == "geode"
 		etincelles(att, OR, if geode then 60 else 16, if geode then NumberRange.new(10, 24) else NumberRange.new(6, 12))
@@ -288,14 +466,13 @@ local function trouvaille(position: Vector3, genre: any, valeur: any)
 			secousse = math.max(secousse, 0.8)
 		end
 		texteFlottant(position, (if geode then "Géode ! +" else "+") .. tostring(valeur) .. " pièces", OR, geode)
+		ajouterButin(0, tonumber(valeur) or 0, OR)
 	end
 end
 
 -- ================= Butin : le minerai cassé vole jusqu'au mineur (phase 4) =================
 -- Le nœud éclate (flash de la couleur de rareté, secousse selon la rareté), puis un morceau par minerai gagné jaillit,
 -- retombe un instant et file vers le joueur ; il arrive avec le « bloop » du sac (ComboMinage.client, 0,9 s).
-local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
-local Players = game:GetService("Players")
 
 local function voler(depart: Vector3, visuel: any, couleur: Color3, rang: number)
 	local perso = Players.LocalPlayer.Character
@@ -346,10 +523,33 @@ local function voler(depart: Vector3, visuel: any, couleur: Color3, rang: number
 	end)
 end
 
+-- Rareté qui se voit (lot 3) : à partir de Rare, un pilier de lumière de sa couleur monte du minerai cassé, avec
+-- son nom et sa rareté ; plus c'est rare, plus il est haut et long
+local function pilier(position: Vector3, couleur: Color3, rang: number)
+	local hauteur = 6 + 4 * rang
+	local p = effetPart({Shape = Enum.PartType.Cylinder, Size = Vector3.new(hauteur, 0.5 + 0.12 * rang, 0.5 + 0.12 * rang),
+		Color = couleur, Material = Enum.Material.Neon, Transparency = 0.15,
+		CFrame = CFrame.new(position + Vector3.new(0, hauteur / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)})
+	p.Parent = dossierFX
+	local duree = 0.6 + 0.2 * rang
+	TweenService:Create(p, TweenInfo.new(duree, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{Transparency = 1, Size = Vector3.new(hauteur, 0.05, 0.05)}):Play()
+	Debris:AddItem(p, duree + 0.1)
+end
+
 local function butin(position: Vector3, id: any, n: any)
 	local visuel = type(id) == "string" and MineraisModeles.VISUEL[id]
 	if not visuel then return end
-	local _, rang, couleurRarete = PrixMinerais.rarete(id)
+	local nomRarete, rang, couleurRarete = PrixMinerais.rarete(id)
+	local nombre = math.clamp(math.floor(tonumber(n) or 1), 1, 4)
+	-- signature de la rareté : son propre à chaque rang, pilier et nom à partir de Rare
+	jouer(position, SonsMinage.recette(SonsMinage.RARETE[rang] or {}))
+	if rang >= 3 then
+		pilier(position, couleurRarete, rang)
+		texteFlottant(position + Vector3.new(0, 1.5, 0), string.upper(nomRarete) .. " · " .. tostring(id), couleurRarete, rang >= 5)
+	end
+	-- le butin arrive dans le sac avec le morceau qui vole (≈ 0,9 s) : le compteur monte à ce moment-là
+	task.delay(0.9, ajouterButin, nombre, nombre * (PrixMinerais.get(id) or 0), couleurRarete)
 	eclair(0.6 + 0.2 * rang, couleurRarete)
 	secousse = math.max(secousse, 0.25 + 0.12 * rang)
 	recul = math.max(recul, 0.014 * (1.1 + 0.08 * rang))
@@ -383,7 +583,9 @@ local function traiter(genre: string, position: any, a: any, b: any, c: any, d: 
 			task.delay(tonumber(couche[4]) or 0, son, position, couche[1], couche[2], couche[3])
 		end
 	elseif genre == "trouvaille" then
-		trouvaille(position, a, b)
+		trouvaille(position, a, b, c)
+	elseif genre == "special" then
+		special(position, a, b)
 	elseif genre == "butin" then
 		butin(position, a, b)
 	elseif genre == "fissure" then
