@@ -117,8 +117,11 @@ BossVillage.JOUEURS_MIN = 4
 -- 80 sur 150 PV de départ = un débutant tient 1 coup et meurt au 2e. Cercle de lave : + 6 par demi-seconde.
 BossVillage.COUP_BOSS = 80
 
-BossVillage.BONUS_MIN = 80 -- refonte de l'économie (avant 150)
-BossVillage.POT_PAR_JOUEUR = 300 -- refonte de l'économie (avant 450)
+-- 07/12 : récompenses très relevées et croissantes selon le boss. Seul vainqueur : BONUS_MIN + POT_PAR_JOUEUR × recompense
+-- = 10 000 (Reine araignée), 15 000 (Titan de cristal), 50 000 (Seigneur de braise). En groupe, le pot grandit avec le
+-- nombre de participants : chacun gagne en moyenne la même chose, plus ou moins selon ses dégâts.
+BossVillage.BONUS_MIN = 500 -- avant 80
+BossVillage.POT_PAR_JOUEUR = 10000 -- avant 300
 
 export type Boss = {
 	id: string, nom: string, titre: string, couleur: Color3,
@@ -133,15 +136,15 @@ export type Boss = {
 -- rayon = rayon de contact (portée des coups d'épée autour du boss : épée 7 + rayon).
 BossVillage.BOSS = {
 	{id = "TitanCristal", nom = "Titan de cristal", titre = "Colosse des profondeurs", couleur = Color3.fromRGB(110, 205, 255),
-		secours = "BruteProfondeurs", hauteurSecours = 19, pvMult = 1.1, recompense = 1,
+		secours = "BruteProfondeurs", hauteurSecours = 19, pvMult = 1.1, recompense = 1.45,
 		degats = BossVillage.COUP_BOSS, vitesse = 9, portee = 13, recharge = 2.6, rayon = 6.5, impact = 26 / 30, attaques = {"Onde", "Poings", "Eclats"}, attaquesEnrage = {"Cristaux"},
 		conseil = "Son onde de choc frappe en anneau : saute-la, ou colle-toi à lui."},
 	{id = "ReineAraignee", nom = "Reine araignée", titre = "Mère des galeries", couleur = Color3.fromRGB(190, 110, 255),
-		secours = "RampantGaleries", hauteurSecours = 12, pvMult = 0.9, recompense = 1,
+		secours = "RampantGaleries", hauteurSecours = 12, pvMult = 0.9, recompense = 0.95,
 		degats = BossVillage.COUP_BOSS, vitesse = 12, portee = 13, recharge = 2.1, rayon = 8, impact = 22 / 30, attaques = {"Toile", "Invocation", "Bond"}, attaquesEnrage = {"Acide"},
 		conseil = "Ne reste pas devant elle : sa toile part en cône. Tue vite ses petites araignées."},
 	{id = "SeigneurBraise", nom = "Seigneur de braise", titre = "Cœur du volcan", couleur = Color3.fromRGB(255, 120, 50),
-		secours = "ExecuteurMaudit", hauteurSecours = 17, pvMult = 1, recompense = 1.1,
+		secours = "ExecuteurMaudit", hauteurSecours = 17, pvMult = 1, recompense = 4.95,
 		degats = BossVillage.COUP_BOSS, vitesse = 9, portee = 13, recharge = 2.4, rayon = 6.5, impact = 18 / 30, attaques = {"Meteores", "Lave", "Souffle"}, attaquesEnrage = {"Colonnes"},
 		conseil = "Bouge sans arrêt sous la pluie de météores, et sors vite du cercle de lave."},
 } :: {Boss}

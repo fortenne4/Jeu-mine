@@ -1713,8 +1713,9 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
   attaque, aucun dégât infligé, ne compte pas dans « mineurs debout »), il porte un bouclier invisible
   (ForceField) et il est reposé sur la galerie s'il en sort. Fin du combat : bannière, résultats et récompenses
   habituels (selon les dégâts faits avant sa mort), retour au village avec les autres.
-- **Fin** : victoire → 150 pièces à chaque joueur qui a touché le boss + sa part d'un pot de 450 × participants
-  (au prorata des dégâts) ; le boss meurt au ralenti, grosse secousse, bannière **VICTOIRE** (confettis) 2 s, puis
+- **Fin** : victoire → 500 pièces à chaque joueur qui a touché le boss + sa part d'un pot de 10 000 × participants
+  × mult du boss (au prorata des dégâts ; 07/12 : Reine araignée ×0,95, Titan de cristal ×1,45, Seigneur de braise
+  ×4,95, soit **10 000 / 15 000 / 50 000** pièces pour un vainqueur seul, `BossVillage.lua`) ; le boss meurt au ralenti, grosse secousse, bannière **VICTOIRE** (confettis) 2 s, puis
   **écran de résultats** 10 s : temps du combat, **MVP** (couronne), classement des dégâts de tous les participants
   (avatar, nom, barre, pièces), ta ligne surlignée, bouton « Retour au village » (retour anticipé) + retour auto.
   Tous morts ou 5 minutes écoulées → bannière **ÉCHEC**, même écran, le boss disparaît.
