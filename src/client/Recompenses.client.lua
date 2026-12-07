@@ -1,10 +1,10 @@
-local AvatarEditorService = game:GetService("AvatarEditorService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Recompenses = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Recompenses"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
+local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 
 local joueur = Players.LocalPlayer
 local gui = UI.creer("ScreenGui", {
@@ -18,78 +18,76 @@ local fenetre = StyleNain.fenetre(gui, {
 	nom = "Recompenses",
 	titre = "Récompenses",
 	taille = Vector2.new(0.7, 0.62),
-	max = Vector2.new(640, 350),
+	max = Vector2.new(680, 360),
 })
 
-local function carte(nom: string)
-	return StyleNain.carte({
-		Name = nom,
-		Position = UDim2.fromScale(0.05, 0.08),
-		Size = UDim2.fromScale(0.9, 0.84),
-		Parent = fenetre.contenu,
-	}, true)
-end
+local carte = StyleNain.carte({
+	Name = "Bonus",
+	Position = UDim2.fromScale(0.04, 0.07),
+	Size = UDim2.fromScale(0.92, 0.86),
+	BackgroundColor3 = Color3.fromRGB(78, 48, 28),
+	Parent = fenetre.contenu,
+}, true)
 
-local function message(cadre: Frame, nom: string, texte: string, y: number, hauteur: number, taille: number): TextLabel
+local function message(nom: string, texte: string, x: number, y: number, hauteur: number, taille: number): TextLabel
 	return UI.texte({
 		Name = nom,
 		Text = texte,
 		TextWrapped = true,
-		Position = UDim2.fromScale(0.08, y),
-		Size = UDim2.fromScale(0.84, hauteur),
-		Parent = cadre,
+		Position = UDim2.fromScale(x, y),
+		Size = UDim2.fromScale(1 - 2 * x, hauteur),
+		Parent = carte,
 	}, taille)
 end
 
+local function medaillon(x: number, rotation: number)
+	local badge = UI.creer("Frame", {
+		Name = "Jaime",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x, 0.25),
+		Size = UDim2.fromScale(0.16, 0.36),
+		Rotation = rotation,
+		BackgroundColor3 = Color3.fromRGB(64, 46, 39),
+		Parent = carte,
+	}, {
+		UI.coin(0.5),
+		UI.degrade(Color3.fromRGB(194, 139, 66), Color3.fromRGB(56, 38, 31), 90),
+		UI.creer("UIAspectRatioConstraint", { AspectRatio = 1 }),
+	})
+	StyleGloire.cadreOr(badge, 2.5)
+	UI.texte({
+		Text = "👍",
+		Position = UDim2.fromScale(0.13, 0.1),
+		Size = UDim2.fromScale(0.74, 0.76),
+		Parent = badge,
+	}, 55)
+	StyleGloire.cristal(badge, UDim2.fromScale(0.84, 0.16), 8, StyleGloire.OR_CLAIR)
+end
+medaillon(0.15, -12)
+medaillon(0.85, 12)
+
 local couleurVerte = Color3.fromRGB(49, 109, 67)
 local couleurGrise = Color3.fromRGB(89, 77, 65)
-local accueil = carte("Accueil")
-UI.dore(message(accueil, "Montant", string.format("+%d pièces", Recompenses.PIECES), 0.08, 0.29, 34), 1.5)
-local statut = message(accueil, "Statut", "", 0.39, 0.18, 17)
+UI.dore(message("Montant", string.format("+%d pièces", Recompenses.PIECES), 0.25, 0.08, 0.31, 40), 1.5)
+local statut = message("Statut", "", 0.08, 0.37, 0.13, 18)
+message("Conseil", "Un J’aime ou un favori sur Roblox aide Mine Kingdom à grandir.", 0.10, 0.52, 0.13, 17)
 local recuperer = StyleNain.bouton({
 	Name = "Recuperer",
-	Text = "Récupérer la récompense",
-	Position = UDim2.fromScale(0.14, 0.62),
-	Size = UDim2.fromScale(0.72, 0.27),
-	Parent = accueil,
+	Position = UDim2.fromScale(0.15, 0.70),
+	Size = UDim2.fromScale(0.70, 0.23),
+	Parent = carte,
 }, couleurVerte, 22)
-
-local soutien = carte("Soutien")
-soutien.Visible = false
-local confirmation = message(soutien, "Confirmation", "", 0.07, 0.25, 30)
-UI.dore(confirmation, 1.5)
-local conseil = message(
-	soutien,
-	"Conseil",
-	"Pour soutenir Mine Kingdom, tu peux aussi laisser un J’aime sur sa page Roblox.",
-	0.35,
-	0.24,
-	17
-)
-local ajouterFavori = StyleNain.bouton({
-	Name = "AjouterFavori",
-	Text = "Ajouter aux favoris",
-	Position = UDim2.fromScale(0.14, 0.65),
-	Size = UDim2.fromScale(0.72, 0.25),
-	Parent = soutien,
-}, Color3.fromRGB(145, 98, 36), 20)
 
 local remote = ReplicatedStorage:WaitForChild(Recompenses.REMOTE) :: RemoteFunction
 local enCours = false
 local reclamee = joueur:GetAttribute(Recompenses.ATTRIBUT) == true
-
-local function proposerSoutien(creditRecupere: boolean)
-	confirmation.Text = if creditRecupere
-		then string.format("+%d pièces ajoutées !", Recompenses.PIECES)
-		else "Tu as déjà reçu cette récompense."
-	accueil.Visible = false
-	soutien.Visible = true
-end
+local creditee = false
 
 local function afficher(erreur: string?)
 	local pret = joueur:GetAttribute("DonneesChargees") == true
-	statut.Text = if reclamee
-		then "Tu as déjà reçu cette récompense."
+	statut.Text = if creditee
+		then string.format("+%d pièces ajoutées !", Recompenses.PIECES)
+		elseif reclamee then "Tu as déjà reçu cette récompense."
 		elseif erreur then erreur
 		elseif pret then "Une récompense à récupérer une seule fois."
 		else "Ton profil est en cours de chargement."
@@ -118,11 +116,9 @@ local function reclamer()
 	end
 	if resultat == "creditee" or resultat == "reclamee" then
 		reclamee = true
+		creditee = resultat == "creditee"
 	end
 	afficher()
-	if reclamee and fenetre.estOuverte() then
-		proposerSoutien(resultat == "creditee")
-	end
 end
 
 recuperer.Activated:Connect(reclamer)
@@ -134,15 +130,6 @@ joueur:GetAttributeChangedSignal("DonneesChargees"):Connect(function()
 	afficher()
 end)
 
-ajouterFavori.Activated:Connect(function()
-	local ok = pcall(function()
-		AvatarEditorService:PromptSetFavorite(Recompenses.PLACE_ACCUEIL, Enum.AvatarItemType.Asset, true)
-	end)
-	if not ok then
-		conseil.Text = "Tu peux ajouter Mine Kingdom aux favoris depuis la page Roblox du jeu."
-	end
-end)
-
 afficher()
 -- Un déclenchement par connexion. Le GUI reste présent après une réapparition.
 local ouverture = joueur:GetAttribute(Recompenses.OUVERTURE)
@@ -150,9 +137,4 @@ while type(ouverture) ~= "number" do
 	joueur:GetAttributeChangedSignal(Recompenses.OUVERTURE):Wait()
 	ouverture = joueur:GetAttribute(Recompenses.OUVERTURE)
 end
-task.delay(math.max(0, ouverture - workspace:GetServerTimeNow()), function()
-	if reclamee then
-		proposerSoutien(false)
-	end
-	fenetre.ouvrir()
-end)
+task.delay(math.max(0, ouverture - workspace:GetServerTimeNow()), fenetre.ouvrir)

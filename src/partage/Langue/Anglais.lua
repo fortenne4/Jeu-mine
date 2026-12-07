@@ -2669,6 +2669,7 @@ return {
 	["UN VIEUX COFFRET REMONTE AU BOUT DE LA LIGNE"] = "AN OLD CASKET RISES AT THE END OF THE LINE",
 	["UNE LUCIOLE DORÉE !"] = "A GOLDEN FIREFLY!",
 	["UNE NUÉE DE CHAUVES-SOURIS !"] = "A SWARM OF BATS!",
+	["Un J’aime ou un favori sur Roblox aide Mine Kingdom à grandir."] = "Liking or favoriting Mine Kingdom on Roblox helps it grow.",
 	["Un ami est là ! Ventes +{1} % ({2}/{3} amis)"] = "A friend is here! Sales +{1} % ({2}/{3} friends)",
 	["Un bon outil et une main patiente. Te voilà sur mon registre."] = "A good tool and a patient hand. You're on my register now.",
 	["Un cercle orange au sol annonce une coulée de sable : elle te repousse."] = "An orange circle on the ground warns of a sand flow: it pushes you back.",
