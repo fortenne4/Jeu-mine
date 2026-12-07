@@ -535,6 +535,15 @@ function Donnees.capaciteSac(joueur: Player, p: Profil): number
 	return if joueur:GetAttribute("PassGrandSac") == true then math.floor(c * OffresRobux.MULT_SAC) else c
 end
 
+-- Place libre dans le sac (0 si le profil n'est pas chargé). PiocheBraise : un minerai ne casse pas sans place.
+function Donnees.placeSac(joueur: Player): number
+	local p = Donnees.profil(joueur)
+	if not p then
+		return 0
+	end
+	return math.max(0, Donnees.capaciteSac(joueur, p) - SacMineur.total(p.minerais))
+end
+
 function Donnees.publierSac(joueur: Player)
 	local p = Donnees.profil(joueur)
 	if not p then

@@ -11,6 +11,10 @@
 --    Le BindableEvent ServerStorage.MineraiCasse prévient Minerais.server.lua (récompenses).
 --  • clic maintenu = minage continu ; une série sans pause accélère les coups (jusqu'à +30 %) ;
 --    un minerai cassé d'une seule série donne un éclat parfait (+1 minerai). Affichage : ComboMinage.client.
+--  • 07/12 (phase 1 du ressenti du minage) : c'est le client qui rythme les coups. Il joue tout de suite le geste,
+--    le son, les éclats et la disparition du bloc (FrappeLocale), puis envoie « FrappePioche » au moment de l'impact.
+--    Le serveur refait tout (cadence, distance, rayon, propriétaire, palier), ne renvoie pas au joueur les effets
+--    qu'il a déjà vus, et répond « fin » : le client remet les blocs cachés à tort.
 
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
@@ -57,7 +61,7 @@ local CONFIG = {
 local SONS = {
 	EQUIPER = "rbxassetid://9119742466", -- Sword Draw Clang Unsheathing 1 : on dégaine la pioche
 	-- Sons de la bibliothèque Pro Sound Effects (offerte par Roblox : marchent chez tous les collaborateurs)
-	ELAN = "rbxassetid://9120972444", -- Wood Whoosh Quick Swings 1 : la pioche fend l'air
+	-- (ELAN, le souffle de la pioche, est joué par les clients : PiocheAnimation.client)
 	-- roche, minerais, trop dur, éclat : Partage › SonsMinage (sons par couche, plus doux, montée pendant la série)
 }
 -- Minerais qui sonnent comme du métal à l'impact (« tink » doux de SonsMinage.COUP_METAL)
@@ -66,6 +70,15 @@ local MINERAIS_METAL = {Bronze = true, Fer = true, Gold = true, Argent = true, O
 -- Endroit du manche tenu par la main (0 = milieu du manche, -2.2 = bout du manche).
 -- -1.0 : la main tient le manche assez haut. Si la pioche est mal orientée, ajuste ici.
 local GRIP = CFrame.new(0, -1.0, 0)
+
+-- Trouvailles dans la roche de la mine privée (phase 3 du ressenti du minage, 07/12), tirées à chaque coup qui casse :
+--   * roche mouchetée (attribut « Veine », près d'un filon) : ECLAT de chances d'un minerai du filon (s'il est découvert) ;
+--   * sinon PEPITE de chances de quelques pièces (pieces = 2 + 2 × palier de la couche), GEODE de chances × GEODE_FOIS.
+-- En moyenne moins d'une pièce par coup en surface : un petit plus qui surprend, pas une source de revenus.
+local TROUVAILLES = {ECLAT = 0.08, PEPITE = 0.06, GEODE = 0.006, GEODE_FOIS = 12}
+
+local DUREE_GESTE = 0.35 -- durée du geste : jamais deux coups plus rapprochés (en moyenne)
+local TOLERANCE_CADENCE = 0.12 -- avance permise sur la cadence (gigue du réseau), sans cumul
 
 local BLANC = Color3.new(1, 1, 1)
 local TROP_DUR = Color3.fromRGB(255, 60, 50) -- coup sans effet (pioche trop faible)
@@ -86,20 +99,40 @@ local comboEvent = Instance.new("RemoteEvent")
 comboEvent.Name = "ComboMinage"
 comboEvent.Parent = ReplicatedStorage
 
--- Point visé par le viseur du client (ViseurPioche.client) : seule exception au « clients muets ».
--- Un Vector3 par coup, limité en cadence, validé ici (type, distance) puis utilisé pour creuser.
-local viseEvent = Instance.new("RemoteEvent")
-viseEvent.Name = "VisePioche"
-viseEvent.Parent = ReplicatedStorage
+-- Frappe du client (FrappeLocale.client) au moment où la pioche touche : point visé (ou nil) et ce que le client a
+-- déjà montré au joueur (« predit »). Le serveur décide de tout ; il répond toujours « fin » avec le numéro du coup.
+local frappeEvent = Instance.new("RemoteEvent")
+frappeEvent.Name = "FrappePioche"
+frappeEvent.Parent = ReplicatedStorage
 local VISEE_PORTEE = 8 -- studs max entre la tête et le point visé
-local visees: {[Player]: {point: Vector3, t: number}} = {}
-viseEvent.OnServerEvent:Connect(function(joueur, point)
-	if typeof(point) ~= "Vector3" or point ~= point then return end
-	local precedente = visees[joueur]
-	if precedente and os.clock() - precedente.t < 0.08 then return end
-	visees[joueur] = {point = point, t = os.clock()}
+local MARGE_VISEE = 1.5 -- le joueur a pu bouger pendant le trajet réseau
+local MAX_FRAPPES_SECONDE = 12 -- garde-fou contre l'inondation (la cadence réelle est vérifiée par la pioche)
+local PREDICTIONS = {roche = true, fissure = true, minerai = true, dur = true, bloque = true, vide = true, mob = true}
+local frappes: {[Tool]: (Player, Vector3?, string?) -> ()} = {} -- vidée quand la pioche est détruite
+local compteurs: {[Player]: {t: number, n: number}} = {}
+frappeEvent.OnServerEvent:Connect(function(joueur, point, predit, id)
+	if type(id) ~= "number" or id ~= id then return end
+	local c = compteurs[joueur]
+	local t = os.clock()
+	if not c or t - c.t >= 1 then
+		c = {t = t, n = 0}
+		compteurs[joueur] = c
+	end
+	c.n += 1
+	if c.n <= MAX_FRAPPES_SECONDE then
+		if typeof(point) ~= "Vector3" or point ~= point then point = nil end
+		if type(predit) ~= "string" or not PREDICTIONS[predit] then predit = nil end
+		local perso = joueur.Character
+		local outil = perso and perso:FindFirstChildOfClass("Tool")
+		local frapper = outil and frappes[outil]
+		if frapper then
+			local ok, erreur = pcall(frapper, joueur, point, predit)
+			if not ok then warn("[Pioche] coup interrompu : " .. tostring(erreur)) end
+		end
+	end
+	frappeEvent:FireClient(joueur, "fin", id)
 end)
-Players.PlayerRemoving:Connect(function(joueur) visees[joueur] = nil end)
+Players.PlayerRemoving:Connect(function(joueur) compteurs[joueur] = nil end)
 
 -- Pour ton propre code (récompenses, inventaire…) : MineraiCasse.Event:Connect(function(joueur, bloc) ... end)
 local mineraiCasse = Instance.new("BindableEvent")
@@ -139,37 +172,57 @@ end
 -- message aux joueurs proches (DISTANCE_FX) et chaque client fabrique l'effet chez lui (PiocheBraise.client.lua).
 local DISTANCE_FX = 160
 
-local function diffuser(position: Vector3, ...)
+-- sauf : le mineur lui-même quand il a déjà joué cet effet chez lui (FrappeLocale, prédiction juste)
+local function diffuser(sauf: Player?, position: Vector3, ...)
 	for _, j in Players:GetPlayers() do
 		local perso = j.Character
 		local racine = perso and perso:FindFirstChild("HumanoidRootPart")
-		if racine and racine:IsA("BasePart") and (racine.Position - position).Magnitude <= DISTANCE_FX then
+		if j ~= sauf and racine and racine:IsA("BasePart") and (racine.Position - position).Magnitude <= DISTANCE_FX then
 			fxEvent:FireClient(j, ...)
 		end
 	end
 end
 
-local function sonIci(position: Vector3, id: string, volume: number, vitesse: number?)
-	diffuser(position, "son", position, id, volume, vitesse or (0.92 + math.random() * 0.16))
-end
+-- Début du geste d'un mineur (PiocheAnimation.client, au clic) : relayé aux joueurs proches pour qu'ils voient la
+-- pioche se lever au même rythme que lui (l'impact et ses effets suivent avec la frappe)
+local gesteEvent = Instance.new("RemoteEvent")
+gesteEvent.Name = "GestePioche"
+gesteEvent.Parent = ReplicatedStorage
+local derniersGestes: {[Player]: number} = {}
+gesteEvent.OnServerEvent:Connect(function(joueur)
+	local t = os.clock()
+	if t - (derniersGestes[joueur] or 0) < DUREE_GESTE - TOLERANCE_CADENCE then return end
+	derniersGestes[joueur] = t
+	local perso = joueur.Character
+	local outil = perso and perso:FindFirstChildOfClass("Tool")
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+	if not (outil and frappes[outil] and racine and racine:IsA("BasePart")) then return end
+	for _, j in Players:GetPlayers() do
+		local r = j ~= joueur and j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") and (r.Position - racine.Position).Magnitude <= DISTANCE_FX then
+			coupEvent:FireClient(j, perso)
+		end
+	end
+end)
+Players.PlayerRemoving:Connect(function(joueur) derniersGestes[joueur] = nil end)
 
-local function melangeIci(position: Vector3, couches: {{any}})
-	diffuser(position, "melange", position, couches)
+local function melangeIci(position: Vector3, couches: {{any}}, sauf: Player?)
+	diffuser(sauf, position, "melange", position, couches)
 end
 
 -- Impact : onde de choc, étincelles, poussière, lueur, secousse et flash (chez les clients)
-local function impact(position: Vector3, force: number, couleur: Color3)
-	diffuser(position, "impact", position, force, couleur)
+local function impact(position: Vector3, force: number, couleur: Color3, sauf: Player?)
+	diffuser(sauf, position, "impact", position, force, couleur)
 end
 
 -- Le bloc éclate en morceaux qui retombent (chez les clients), puis impact
-local function eclats(bloc: BasePart, couleur: Color3)
-	diffuser(bloc.Position, "eclats", bloc.Position, bloc.Size, bloc.Color, bloc.Material, couleur)
+local function eclats(bloc: BasePart, couleur: Color3, sauf: Player?)
+	diffuser(sauf, bloc.Position, "eclats", bloc.Position, bloc.Size, bloc.Color, bloc.Material, couleur)
 end
 
 -- Coup dans le vide : quelques étincelles au sol (chez les clients)
-local function etincellesVide(position: Vector3, couleur: Color3)
-	diffuser(position, "vide", position, 0, couleur)
+local function etincellesVide(position: Vector3, couleur: Color3, sauf: Player?)
+	diffuser(sauf, position, "vide", position, 0, couleur)
 end
 
 local function frapperMinerai(bloc: BasePart, joueur: Player?, degats: number, couleur: Color3)
@@ -181,7 +234,7 @@ local function frapperMinerai(bloc: BasePart, joueur: Player?, degats: number, c
 
 	-- Le bloc s'illumine un peu plus à chaque coup (il se fissure) : surbrillance dessinée par les clients
 	local usure = math.clamp(1 - pv / pvMax, 0, 1)
-	diffuser(bloc.Position, "fissure", bloc.Position, usure, couleur, bloc)
+	diffuser(nil, bloc.Position, "fissure", bloc.Position, usure, couleur, bloc)
 
 	if pv <= 0 then
 		bloc:SetAttribute("Casse", true) -- lu par MinePrivee (case creusée pour de bon)
@@ -302,6 +355,31 @@ end
 
 -- ================= L'outil =================
 
+local function crediterPieces(joueur: Player, n: number)
+	local stats = joueur:FindFirstChild("leaderstats")
+	local v = stats and stats:FindFirstChild("Pièces")
+	if v and v:IsA("IntValue") and n > 0 then v.Value += math.floor(n) end
+end
+
+-- Coup qui a cassé de la roche dans sa mine : petite trouvaille de temps en temps (effet chez le mineur seulement)
+local function trouvaille(joueur: Player, bloc: BasePart)
+	local position = bloc.Position
+	local veine = bloc:GetAttribute("Veine")
+	if type(veine) == "string" and math.random() < TROUVAILLES.ECLAT then
+		local p = Donnees.profil(joueur)
+		if p and p.mineraisDecouverts[veine] and Donnees.ajouterMinerai(joueur, veine, 1) then
+			fxEvent:FireClient(joueur, "trouvaille", position, "eclat", veine)
+			return
+		end
+	end
+	local r = math.random()
+	if r >= TROUVAILLES.PEPITE + TROUVAILLES.GEODE then return end
+	local geode = r < TROUVAILLES.GEODE
+	local pieces = (2 + 2 * (tonumber(bloc:GetAttribute("Palier")) or 1)) * (if geode then TROUVAILLES.GEODE_FOIS else 1)
+	crediterPieces(joueur, pieces)
+	fxEvent:FireClient(joueur, "trouvaille", position, if geode then "geode" else "pepite", pieces)
+end
+
 local function creerPioche(def: Pioches.Pioche): Tool
 	local tool = Instance.new("Tool")
 	tool.Name = def.nom
@@ -373,7 +451,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 
 	-- ===== Frappe =====
 	local dernierCoup = 0
-	local occupe = false
+	local suivant = 0 -- heure à partir de laquelle le coup suivant est permis (cadence de la pioche)
 	local serie = 0 -- coups enchaînés sans pause
 	local mineraiSerie: BasePart? = nil -- minerai frappé par la série en cours
 	local serieIntacte = false -- la série a commencé sur ce minerai encore intact
@@ -391,20 +469,25 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		if joueur then comboEvent:FireClient(joueur, "finSerie") end
 	end
 
-	local function coup()
+	-- Coup demandé par le client au moment de l'impact (FrappePioche). Cadence : en moyenne jamais plus vite que la
+	-- recharge (et le geste de 0,35 s) ; un coup peut arriver TOLERANCE_CADENCE en avance (gigue du réseau), sans cumul.
+	local function coup(appelant: Player, point: Vector3?, predit: string?)
 		local perso = tool.Parent
 		if not perso or not perso:IsA("Model") then return end
+		local joueur = Players:GetPlayerFromCharacter(perso)
+		if joueur ~= appelant then return end
 		local humanoid = perso:FindFirstChildOfClass("Humanoid")
 		local racine = perso:FindFirstChild("HumanoidRootPart")
 		if not humanoid or humanoid.Health <= 0 or not (racine and racine:IsA("BasePart")) then return end
-		local joueur = Players:GetPlayerFromCharacter(perso)
-		if joueur and joueur:GetAttribute("Fige") then return end -- découverte d'un minerai en cours (Minerais.server)
+		if joueur:GetAttribute("Fige") then return end -- découverte d'un minerai en cours (Minerais.server)
 		local maintenant = os.clock()
-		if occupe or maintenant - dernierCoup < recharge() then return end
-		local serieMiniere = false
-		if joueur and dansMine(joueur, racine.Position) then
-			serieMiniere = true
-			if maintenant - dernierCoup > recharge() + CONFIG.PAUSE_SERIE then
+		if maintenant < suivant - TOLERANCE_CADENCE then return end
+		local serieMiniere = dansMine(joueur, racine.Position)
+		local function cadence()
+			return math.max(if serieMiniere then recharge() else def.recharge, DUREE_GESTE)
+		end
+		if serieMiniere then
+			if maintenant - dernierCoup > cadence() + CONFIG.PAUSE_SERIE then
 				serie, mineraiSerie, serieIntacte = 0, nil, false -- pause : la série retombe
 			end
 			serie += 1
@@ -413,24 +496,11 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			comboEvent:FireClient(joueur, "serie", serie, vitesse)
 		else
 			finirSerie(joueur)
-			if maintenant - dernierCoup < def.recharge then return end
 		end
+		-- Prochain coup permis : avec la vitesse de série À JOUR, celle que le client utilise pour le geste suivant
+		suivant = math.max(maintenant, suivant) + cadence()
 		dernierCoup = maintenant
-		occupe = true
-
-		-- Geste animé par les clients (PiocheAnimation) ; traînée allumée par eux pendant la frappe
-		coupEvent:FireAllClients(perso)
-		son(handle, SONS.ELAN, 0.5, 0.9 + math.random() * 0.2)
-		task.delay(0.35, function()
-			occupe = false
-		end)
-
-		task.wait(0.17)
-		if tool.Parent ~= perso then return end
-		if serieMiniere and joueur and not dansMine(joueur, racine.Position) then
-			serieMiniere = false
-			finirSerie(joueur)
-		end
+		-- (le geste a déjà été relayé aux autres joueurs au début du mouvement : GestePioche)
 
 		local params = OverlapParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
@@ -438,14 +508,11 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		local zone = racine.CFrame * CFrame.new(0, -0.5, -CONFIG.PORTEE / 2)
 		local touches = workspace:GetPartBoundsInBox(zone, Vector3.new(4, 6, CONFIG.PORTEE), params)
 
-		-- Visée du client : consommée à chaque coup, valable 0,35 s et à portée de la tête
-		local visee = joueur and visees[joueur]
-		if joueur then visees[joueur] = nil end
+		-- Point visé par le client (centre de l'écran au moment de l'impact), à portée de la tête
 		local tete = perso:FindFirstChild("Head")
 		local cible, origine = nil, nil
-		if visee and tete and tete:IsA("BasePart") and os.clock() - visee.t < 0.35
-			and (visee.point - tete.Position).Magnitude <= VISEE_PORTEE then
-			cible, origine = visee.point, tete.Position
+		if point and tete and tete:IsA("BasePart") and (point - tete.Position).Magnitude <= VISEE_PORTEE + MARGE_VISEE then
+			cible, origine = point, tete.Position
 		end
 		local cibles = {}
 		local minerai, distMin = nil, math.huge
@@ -490,25 +557,36 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		if not aTouche and joueur and Donnees.profil(joueur) then
 			-- Dans sa mine privée : la zone de coup retire quelques blocs de roche exposés (0 gain ; les
 			-- nœuds de minerai restent et se cassent comme dans la mine publique)
-			local bloc, resiste, impossible, nombre = MinePrivee.creuser(joueur, racine, cible, origine)
+			local bloc, resiste, impossible, nombre, fendu = MinePrivee.creuser(joueur, racine, cible, origine)
 			if bloc then
+				local sauf = if predit == "roche" then joueur else nil -- déjà joué chez le mineur (FrappeLocale)
 				-- son de roche discret, hauteur un peu au hasard (Partage › SonsMinage) ; le grondement suit la série
 				local hauteur = SonsMinage.hauteurSerie(serie)
-				melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.couche(bloc:GetAttribute("Palier")), SonsMinage.hauteurRoche()))
+				melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.couche(bloc:GetAttribute("Palier")), SonsMinage.hauteurRoche()), sauf)
 				-- Surpuissance : un coup qui emporte beaucoup de roche gronde et secoue (effet fabriqué chez les clients)
 				if (nombre or 0) >= 8 then
-					melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.GRONDEMENT, hauteur, math.min(1.4, 0.6 + nombre / 30)))
-					impact(bloc.Position, math.min(1.4, nombre / 12), COULEUR)
+					melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.GRONDEMENT, hauteur, math.min(1.4, 0.6 + nombre / 30)), sauf)
+					impact(bloc.Position, math.min(1.4, nombre / 12), COULEUR, sauf)
 				end
-				eclats(bloc, COULEUR)
+				eclats(bloc, COULEUR, sauf)
+				trouvaille(joueur, bloc)
 				bloc:Destroy()
 				UsureOutils.user(joueur, "Pioche")
 				return
 			end
+			if fendu then
+				-- roche à son niveau : elle se fend (FissuresBlocs.client), le choc monte d'un cran à chaque coup
+				local sauf = if predit == "fissure" then joueur else nil
+				local recus = tonumber(fendu:GetAttribute("Degats")) or 1
+				melangeIci(fendu.Position, SonsMinage.recette(SonsMinage.FISSURE, SonsMinage.hauteurFissure(recus)), sauf)
+				impact(fendu.Position, 0.5, COULEUR, sauf)
+				return
+			end
 			if resiste then
 				-- roche trop dure : « clang » sourd et petite étincelle (rouge = impossible, orange = très lent)
-				melangeIci(resiste.Position, SonsMinage.recette(SonsMinage.TROP_DUR))
-				impact(resiste.Position, 0.3, if impossible then TROP_DUR else DUR)
+				local sauf = if predit == (if impossible then "bloque" else "dur") then joueur else nil
+				melangeIci(resiste.Position, SonsMinage.recette(SonsMinage.TROP_DUR), sauf)
+				impact(resiste.Position, 0.3, if impossible then TROP_DUR else DUR, sauf)
 				return
 			end
 		end
@@ -517,12 +595,20 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			-- Coup dans le vide : quelques étincelles au sol
 			local p = sol(racine.Position + racine.CFrame.LookVector * 3)
 			if p then
-				etincellesVide(p, COULEUR)
+				etincellesVide(p, COULEUR, if predit == "vide" then joueur else nil)
 			end
 			return
 		end
 
-		impact(point or (racine.Position + racine.CFrame.LookVector * 3), 1, COULEUR)
+		-- ce que le client a dû montrer : « bloque » (minerai hors de portée), « minerai » ou « mob »
+		local issue = "mob"
+		if minerai then
+			issue = if CouchesMine.ecart(minerai:GetAttribute("Palier") or 1, def.id) >= 2 then "bloque" else "minerai"
+		end
+		local sauf = if joueur and predit == issue then joueur else nil
+		if issue ~= "bloque" then
+			impact(point or (racine.Position + racine.CFrame.LookVector * 3), 1, COULEUR, sauf)
+		end
 		if minerai then
 			-- MultPioche : niveau d'amélioration et usure (UsureOutils) ; une pioche cassée frappe moitié moins fort
 			local degats = CONFIG.DEGATS_MINERAI * def.puissance * (if joueur then (joueur:GetAttribute("MultPioche") or 1) else 1)
@@ -532,14 +618,20 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			-- Palier du minerai (attribut serveur, mine privée) : 1 au-dessus = dégâts × FACTEUR_DUR ; 2 et + = rien
 			local ecart = CouchesMine.ecart(minerai:GetAttribute("Palier") or 1, def.id)
 			if ecart >= 2 then
-				melangeIci(minerai.Position, SonsMinage.recette(SonsMinage.TROP_DUR))
-				impact(minerai.Position, 0.3, TROP_DUR)
+				melangeIci(minerai.Position, SonsMinage.recette(SonsMinage.TROP_DUR), sauf)
+				impact(minerai.Position, 0.3, TROP_DUR, sauf)
 				if joueur then MinePrivee.avertir(joueur, "minerai", minerai:GetAttribute("Type")) end
 				mineraiSerie = nil
 				return
 			elseif ecart == 1 then
 				degats *= CouchesMine.FACTEUR_DUR
 				if joueur then MinePrivee.avertir(joueur, "dur", math.clamp(1 - (pvAvant - degats) / pvMax, 0, 1)) end
+			end
+			-- Sac plein : le minerai ne casse pas, il reste à un souffle et le joueur est prévenu (SacCapacite.client).
+			-- Avant, il cassait et le minerai était perdu.
+			if joueur and pvAvant - degats <= 0 and Donnees.placeSac(joueur) < 1 then
+				degats = math.max(0, pvAvant - math.max(0.05, pvMax * 0.03))
+				joueur:SetAttribute("SacPlein", os.clock())
 			end
 			if serieMiniere and minerai ~= mineraiSerie then
 				mineraiSerie = minerai
@@ -554,7 +646,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			end
 			local position = minerai.Position
 			melangeIci(position, SonsMinage.recette(if MINERAIS_METAL[minerai:GetAttribute("Type")] then SonsMinage.COUP_METAL
-				else SonsMinage.COUP_PIERRE, SonsMinage.hauteurSerie(serie)))
+				else SonsMinage.COUP_PIERRE, SonsMinage.hauteurSerie(serie)), sauf)
 			-- Récompense : MineraiCasse → Minerais.server → Donnees.ajouterMinerai (sac)
 			local casse = frapperMinerai(minerai, joueur, degats, COULEUR)
 			if casse then
@@ -562,6 +654,10 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				melangeIci(position, SonsMinage.recette(SonsMinage.ECLAT_MINERAI))
 				-- le minerai part dans le sac : petit « bloop » joué chez le mineur seulement (ComboMinage.client)
 				if joueur then comboEvent:FireClient(joueur, "ramasse") end
+				-- le morceau de minerai jaillit et vole jusqu'au mineur (PiocheBraise.client, « butin »)
+				if joueur then
+					fxEvent:FireClient(joueur, "butin", position, minerai:GetAttribute("Type"), 1 + (tonumber(minerai:GetAttribute("BonusSerie")) or 0))
+				end
 				-- filon doré : « FILON DORÉ ! ×2 » (Ramassage.client)
 				if joueur and dore then comboEvent:FireClient(joueur, "dore") end
 			end
@@ -572,27 +668,13 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		end
 	end
 
-	-- Clic maintenu : le serveur enchaîne les coups tant que le bouton reste enfoncé (même validation
-	-- qu'un clic : recharge, distance, visée). Relâcher arrête après le coup en cours.
-	local tenu = false
-	local boucleActive = false
-	tool.Activated:Connect(function()
-		tenu = true
-		if boucleActive then return end
-		boucleActive = true
-		task.spawn(function()
-			while tenu and tool.Parent and tool.Parent:IsA("Model") do
-				coup()
-				task.wait(0.03)
-			end
-			boucleActive = false
-		end)
-	end)
-	tool.Deactivated:Connect(function()
-		tenu = false
+	-- Clic maintenu : c'est le client qui enchaîne les coups (PiocheAnimation.client) et envoie chaque frappe
+	-- (FrappePioche) ; même validation pour chacune : cadence, distance, visée.
+	frappes[tool] = coup
+	tool.Destroying:Once(function()
+		frappes[tool] = nil
 	end)
 	tool.Unequipped:Connect(function()
-		tenu = false
 		local parent = tool.Parent
 		local joueur = parent and (if parent:IsA("Model") then Players:GetPlayerFromCharacter(parent) else parent.Parent)
 		finirSerie(if joueur and joueur:IsA("Player") then joueur else nil)

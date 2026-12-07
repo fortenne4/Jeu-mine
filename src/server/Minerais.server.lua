@@ -407,7 +407,16 @@ task.spawn(function()
 				bonus += 1
 			end
 		end
-		Donnees.ajouterMinerai(joueur, nom, 1 + bonus)
+		-- Le nœud ne casse que s'il reste de la place (PiocheBraise) : le minerai n'est jamais perdu ; un bonus peut
+		-- dépasser un peu la capacité plutôt que d'être coupé
+		local n = 1 + bonus
+		local place = Donnees.placeSac(joueur)
+		if place >= n then
+			Donnees.ajouterMinerai(joueur, nom, n)
+		else
+			if place >= 1 then Donnees.ajouterMinerai(joueur, nom, place) end
+			Donnees.ajouterMinerai(joueur, nom, n - math.max(place, 0), true)
+		end
 	end)
 end)
 

@@ -1,9 +1,10 @@
 --!strict
 -- Coup de pioche · SCRIPT CLIENT : geste du corps entier (bras droit + main gauche sur le manche + taille).
 -- Anticipation (pioche au-dessus/derrière l'épaule, torse cambré), frappe accélérée vers le minerai visé,
--- hit-stop + rebond à l'impact, retour en garde. Impact local à 0.20 s (le serveur frappe à 0.17 s + ping).
+-- hit-stop + rebond à l'impact, retour en garde. Impact à 0.20 s.
 -- Deux gestes alternent (au-dessus de la tête / en diagonale, voir VARIANTES), mêmes temps pour les deux.
--- Joueur local : joué au clic (même cadence que le serveur) ; autres : relais serveur CoupPioche.
+-- Joueur local (07/12) : c'est lui qui rythme les coups (clic maintenu = un geste à chaque recharge) ; à l'impact,
+-- FrappeLocale joue le résultat tout de suite et envoie la frappe au serveur. Autres joueurs : relais serveur CoupPioche.
 -- Attribut local « PiocheGeste » pendant le geste : PiocheDosAnimation n'écrit alors plus le bras.
 
 local Players = game:GetService("Players")
@@ -16,6 +17,10 @@ local IK = require(script.Parent:WaitForChild("RigIK"))
 local TraineesPioches = require(script.Parent:WaitForChild("TraineesPioches"))
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local remote = ReplicatedStorage:WaitForChild("CoupPioche") :: RemoteEvent
+local FrappeLocale = require(script.Parent:WaitForChild("FrappeLocale"))
+local geste = ReplicatedStorage:WaitForChild("GestePioche") :: RemoteEvent
+local Debris = game:GetService("Debris")
+local SON_ELAN = "rbxassetid://9120972444" -- Wood Whoosh Quick Swings 1 : la pioche fend l'air
 local joueur = Players.LocalPlayer
 
 local lisse, sortie = IK.lisse, IK.sortie
@@ -62,7 +67,7 @@ type Etat = {
 	perso: Model, bras: IK.Bras?, gauche: IK.Bras?, outil: Instance?, actif: boolean, t: number, duree: number,
 	poids: number, poidsDepart: number, p0: Vector3, th0: number, pitch: number, yaw: number, pitch0: number, yaw0: number,
 	impP: Vector3, impTh: number, yawT: number, grip: CFrame, trail: Trail?, trailOn: boolean, variante: number,
-	vfx: TraineesPioches.Etat?, impactFait: boolean,
+	vfx: TraineesPioches.Etat?, impactFait: boolean, frappeFaite: boolean, estLocal: boolean,
 }
 
 local etats: {[Model]: Etat} = {}
@@ -74,6 +79,7 @@ local function etatDe(perso: Model): Etat
 			perso = perso, bras = nil, gauche = nil, outil = nil, actif = false, t = 0, duree = DUREE_MIN,
 			poids = 0, poidsDepart = 0, p0 = GARDE_P, th0 = GARDE_TH, pitch = 0, yaw = 0, pitch0 = 0, yaw0 = 0,
 			impP = GARDE_P, impTh = GARDE_TH, yawT = 0, grip = CFrame.identity, trail = nil, trailOn = false, vfx = nil, impactFait = false,
+			frappeFaite = false, estLocal = perso == joueur.Character,
 			variante = #VARIANTES,
 		}
 		etats[perso] = e
@@ -161,7 +167,20 @@ local function demarrer(e: Etat, outil: Instance)
 		e.trail = nil
 	end
 	e.impactFait = false
+	e.frappeFaite = false
 	e.grip = (outil :: Tool).Grip.Rotation
+	-- souffle de la pioche qui fend l'air (avant : son créé par le serveur et répliqué à tout le monde)
+	local manche = outil:FindFirstChild("Handle")
+	if manche and manche:IsA("BasePart") then
+		local s = Instance.new("Sound")
+		s.SoundId = SON_ELAN
+		s.Volume = 0.5
+		s.PlaybackSpeed = 0.9 + math.random() * 0.2
+		s.RollOffMaxDistance = 90
+		s.Parent = manche
+		s:Play()
+		Debris:AddItem(s, 2)
+	end
 	e.outil = outil
 	local S, L = b.epaule.c0Origine.Position, b.l1 + b.l2
 	local prise = b.main.CFrame * IK.priseMain(b.main, b.att)
@@ -191,19 +210,38 @@ local function cliquer(outil: Tool)
 		return -- découverte d'un minerai en cours (DecouverteMinerai.client) : pas de coup
 	end
 	local t = os.clock()
-	if t - dernierLocal < cadence(outil) - 0.02 then
+	-- jamais en avance sur la cadence du serveur (PiocheBraise : chaque coup en avance s'y cumule)
+	if t - dernierLocal < cadence(outil) then
 		return
 	end
 	dernierLocal = t
 	demarrer(etatDe(perso), outil)
+	geste:FireServer() -- les joueurs proches voient la pioche se lever (relais CoupPioche)
 end
 
 local branches: {[Tool]: boolean} = {}
 local function brancher(o: Instance)
 	if o:IsA("Tool") and o:GetAttribute("PiocheId") and not branches[o] then
 		branches[o] = true
+		-- Clic maintenu : un geste à chaque fois que la cadence le permet, jusqu'au relâchement
+		local tenu = false
+		local appui = 0
 		o.Activated:Connect(function()
-			cliquer(o)
+			tenu = true
+			appui += 1
+			local n = appui
+			task.spawn(function()
+				while tenu and appui == n and o.Parent == joueur.Character do
+					cliquer(o)
+					RunService.Heartbeat:Wait()
+				end
+			end)
+		end)
+		o.Deactivated:Connect(function()
+			tenu = false
+		end)
+		o.Unequipped:Connect(function()
+			tenu = false
 		end)
 		o.Destroying:Once(function()
 			branches[o] = nil
@@ -236,13 +274,7 @@ remote.OnClientEvent:Connect(function(perso: any)
 		return
 	end
 	if perso == joueur.Character then
-		-- coup accepté par le serveur mais pas prédit ici (clic maintenu : les coups suivants arrivent
-		-- par ce relais ; marge pour la gigue du réseau)
-		local t = os.clock()
-		if t - dernierLocal < cadence(outil) * 0.6 then
-			return
-		end
-		dernierLocal = t
+		return -- notre propre geste est déjà joué au clic (le serveur ne nous l'envoie plus)
 	end
 	demarrer(etatDe(perso), outil)
 end)
@@ -257,6 +289,15 @@ local function avancer(e: Etat, dt: number)
 		return
 	end
 	trainee(e, t >= T_HAUT and t <= T_FIGE + 0.03)
+	-- Impact du joueur local : le résultat est joué tout de suite et la frappe part au serveur (FrappeLocale)
+	if e.estLocal and not e.frappeFaite and t >= T_IMPACT then
+		e.frappeFaite = true
+		local outil = e.outil
+		if outil and outil:IsA("Tool") then
+			local ok, erreur = pcall(FrappeLocale.frapper, outil)
+			if not ok then warn("[Pioche] frappe locale : " .. tostring(erreur)) end
+		end
+	end
 	if e.vfx then
 		if e.trailOn then
 			TraineesPioches.suivre(e.vfx, dt)

@@ -93,6 +93,26 @@ function CouchesMine.tranchesCoup(avance: number): number
 	return if s then s[2] else 1
 end
 
+-- ===== Roche qui se fend (MinePrivee.retirer, FrappeLocale.client, FissuresBlocs.client) =====
+-- Un bloc de roche « à ton niveau » (pioche du même palier que la couche) se fend avant de céder : COUPS_NIVEAU coups,
+-- un de plus dans la roche dense (zones de quelques blocs, DENSE_SEUIL sur un bruit lent, même calcul partout).
+-- Une pioche plus forte que la couche la casse d'un coup. La roche trop dure (écart 1) garde COUPS_DUR.
+CouchesMine.COUPS_NIVEAU = 2
+CouchesMine.COUPS_DENSE = 1 -- en plus, roche dense
+CouchesMine.DENSE_SEUIL = 0.18 -- ≈ 30 % de la roche
+CouchesMine.DENSE_ECHELLE = 4.3 -- taille des zones denses (cases)
+
+function CouchesMine.dense(i: number, j: number, k: number): boolean
+	local e = CouchesMine.DENSE_ECHELLE
+	return math.noise(i / e + 0.37, j / e + 0.61, k / e + 0.13) > CouchesMine.DENSE_SEUIL
+end
+
+-- Coups pour casser la case (i, j, k) d'une couche de palier palierCouche avec une pioche de palier palierPioche
+function CouchesMine.coupsRoche(palierCouche: number, palierPioche: number, i: number, j: number, k: number): number
+	if palierPioche > palierCouche then return 1 end
+	return CouchesMine.COUPS_NIVEAU + (if CouchesMine.dense(i, j, k) then CouchesMine.COUPS_DENSE else 0)
+end
+
 CouchesMine.PALIERS_MINERAIS = {} :: {[string]: number}
 for _, c in CouchesMine.LISTE do
 	for _, e in c.minerais do

@@ -1146,10 +1146,40 @@ frappe en le visant (rayon serveur tête → point visé ; tag `Minerai`, `PV` ;
 au sac (`MineraiCasse` → `Minerais.server` → `Donnees.ajouterMinerai`) et sa case reste creusée.
 
 **Creuser** : un viseur (rond + point blanc) est toujours affiché au centre de l'écran
-(`src/client/ViseurPioche.client.lua`). À chaque coup, le client envoie le point visé (RemoteEvent `VisePioche`) ;
-le serveur le valide (≤ 8 studs de la tête, 0,35 s, rayon serveur jusqu'au premier bloc touché) et `MinePrivee.creuser` retire, dans SA mine seulement,
+(`src/client/ViseurPioche.client.lua`). Le clic maintenu est rythmé par le client (`PiocheAnimation.client`) : au début
+du geste il prévient le serveur (`GestePioche`, relayé aux joueurs proches pour l'animation) ; au moment où la pioche
+touche, `src/client/FrappeLocale.lua` prédit le résultat et le montre tout de suite (blocs cachés, éclats, son, recul de
+caméra), puis envoie la frappe (`FrappePioche` : point visé, résultat prédit, numéro). Le serveur (`PiocheBraise.server`)
+décide de tout et répond « fin » : les blocs que le serveur n'a pas retirés réapparaissent. La forme du trou est calculée
+au même endroit des deux côtés (`Partage › GeometrieMine.boites`). Le serveur valide la frappe (≤ 8 studs de la tête,
+cadence de la pioche avec 0,12 s de tolérance, rayon serveur jusqu'au premier bloc touché) et `MinePrivee.creuser` retire, dans SA mine seulement,
 un trou aligné sur la grille : 2 × 3 blocs devant, 2 × 2 vers le bas, plus profond avec la surpuissance (voir
 « Surpuissance, record de profondeur et prochaine pioche »). Sans visée valide : devant, puis sous les pieds.
+
+**Roche qui se fend** : un bloc d'une couche du même palier que la pioche encaisse `CouchesMine.COUPS_NIVEAU` coups
+(2), un de plus dans la roche dense (zones d'environ 30 %, `CouchesMine.dense`) ; une pioche plus forte le casse d'un
+coup. Le serveur compte les coups par case (`mine.degats`, attribut `Degats` du bloc) ; le client montre des fissures
+qui s'étendent à chaque coup (`src/client/FissuresBlocs.lua`, SurfaceGui locales) et un choc de plus en plus aigu
+(`SonsMinage.FISSURE`, `hauteurFissure`). Prédit comme le reste (issue « fissure » de `FrappeLocale`) Tout le trou d'un coup cède
+ensemble, au nombre de coups de son bloc visible le plus solide : il ne part jamais par morceaux.
+
+**Aperçu du coup** : `src/client/ApercuCoup.client.lua` pose un cadre fin sur la face de ce que le prochain coup
+touchera (`FrappeLocale.apercu`, même visée et mêmes règles que la frappe) : blanc pour la roche, doré pour un nœud
+(boîte entière), orange très dur, rouge hors de portée. Le cadre glisse d'une cible à l'autre et reste un peu en
+dedans des bords, pour rester visible au fond d'un trou.
+
+**Filons, roche mouchetée et trouvailles** : les nœuds suivent des nappes minces (bruit lent, 12 % du massif) où ils
+sont bien plus fréquents ; ailleurs plus rares, avec la même moyenne qu'avant (`MinePrivee.VEINE`, calculé par couche).
+Une région de 10 cases garde le même minerai. Autour des nappes (16 %), la roche est un peu teintée et porte l'attribut
+`Veine` : `src/client/MouchetureRoche.client.lua` y pose des paillettes de la couleur du minerai (près du joueur
+seulement). Casser de la roche donne parfois une trouvaille (`TROUVAILLES` dans `PiocheBraise.server`) : roche
+mouchetée 8 % d'un minerai du filon (déjà découvert, si le sac a de la place), sinon 6 % d'une pépite
+(2 + 2 × palier pièces) et 0,6 % d'une géode (× 12) ; effet, son et texte flottant chez le mineur (`PiocheFX` « trouvaille »).
+
+**Casser un nœud** : le minerai cassé vole jusqu'au mineur (éclats qui jaillissent puis rejoignent le joueur, traînée et
+lumière dès la rareté 4), avec un éclair de la couleur de la rareté et une secousse (`PiocheFX` « butin »). Si le sac
+est plein, le coup qui casserait le nœud le laisse à un fil de PV et prévient le joueur (`SacPlein`) : rien n'est
+perdu. Si le sac n'a de la place que pour une partie du butin (bonus de série), le reste est ajouté hors limite.
 
 Le cercle « Sortie » derrière le point d'apparition ramène le joueur devant le tunnel qu'il avait pris.
 

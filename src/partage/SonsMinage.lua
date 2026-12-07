@@ -52,6 +52,15 @@ SonsMinage.ECLAT_MINERAI = {{POP_2, 0.5, 0.8}, {CLOCHETTES, 0.22, 1.1, 0.05}, {D
 -- Gros coup de la surpuissance (8 blocs et plus) : grondement doux, ajouté à la recette de la couche
 SonsMinage.GRONDEMENT = {{POP_1, 0.4, 0.5}, {TAS, 0.16, 0.7, 0.03}} :: {Couche}
 
+-- Roche qui se fend sans céder : choc sourd de cailloux, plus aigu à chaque fissure (hauteurFissure), puis le bloc
+-- casse avec sa recette de couche et un dernier craquement (FISSURE à hauteurFissure(coups))
+SonsMinage.FISSURE = {{TERRE, 0.32, 0.95}, {CAILLOUX, 0.16, 1.15, 0.02}} :: {Couche}
+
+-- Trouvailles dans la roche (PiocheBraise.server → PiocheBraise.client) : pépite, géode, éclat de minerai du filon
+SonsMinage.PEPITE = {{PIECE, 0.35, 1.1}, {DING, 0.16, 1.35, 0.05}} :: {Couche}
+SonsMinage.GEODE = {{CLOCHETTES, 0.3, 1}, {DING, 0.3, 1, 0.08}, {PIECE, 0.35, 1, 0.12}, {PIECE, 0.3, 1.25, 0.24}} :: {Couche}
+SonsMinage.ECLAT_FILON = {{POP_2, 0.4, 1.05}, {CLOCHETTES, 0.18, 1.2, 0.04}} :: {Couche}
+
 SonsMinage.MONTEE_SERIE = 0.025 -- + 2,5 % de hauteur par coup enchaîné…
 SonsMinage.MONTEE_MAX = 0.2 -- … jusqu'à + 20 %
 SonsMinage.VARIATION = 0.04 -- ± 4 % au hasard à chaque coup
@@ -74,6 +83,11 @@ end
 -- Hauteur d'un coup sur la roche : petite variation au hasard (± 8 %), sans montée, pour rester en fond
 function SonsMinage.hauteurRoche(): number
 	return 0.92 + math.random() * 0.16
+end
+
+-- Hauteur du n-ième coup sur un même bloc (1 = première fissure) : la tension monte jusqu'à la casse
+function SonsMinage.hauteurFissure(n: number): number
+	return (0.82 + 0.14 * math.max(0, n - 1)) * (1 + (math.random() * 2 - 1) * SonsMinage.VARIATION)
 end
 
 function SonsMinage.couche(index: any): {Couche}

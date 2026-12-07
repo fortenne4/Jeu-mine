@@ -14,6 +14,8 @@ local Debris = game:GetService("Debris")
 local Partage = game:GetService("ReplicatedStorage"):WaitForChild("Partage")
 local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
 local CouchesMine = require(Partage:WaitForChild("CouchesMine"))
+-- Grille du massif et forme du trou d'un coup : partagées avec le client (FrappeLocale, bloc cassé sans attendre)
+local G = require(Partage:WaitForChild("GeometrieMine"))
 local D = require(script.Parent.Disposition)
 local O = require(script.Parent.Outils)
 local B = require(script.Parent.Batiments)
@@ -22,25 +24,23 @@ local M, C = O.M, O.C
 
 local MinePrivee = {}
 
-MinePrivee.TAILLE_BLOC = 2
+MinePrivee.TAILLE_BLOC = G.TAILLE_BLOC
 MinePrivee.ZONE_COUP = Vector3.new(4.5, 5.5, 3) -- ancienne zone d'un coup (plus utilisée : trous alignés sur la grille, voir creuser)
 
 local T = MinePrivee.TAILLE_BLOC
 local FACTEUR_LARGEUR_TUNNELS = 1.5       -- réduction de largeur, sans changer hauteur ni longueur
 local LARGEUR = 32 / FACTEUR_LARGEUR_TUNNELS -- intérieur de la galerie (X)
-local LARGEUR_MASSIF = 160                -- intérieur du massif (X)
-local HAUTEUR = 12                        -- hauteur de la galerie
-local Z_ARRIERE = 8                       -- paroi derrière le point d'apparition
+local LARGEUR_MASSIF = G.LARGEUR_MASSIF   -- intérieur du massif (X)
+local HAUTEUR = G.HAUTEUR_GALERIE         -- hauteur de la galerie
+local Z_ARRIERE = G.Z_ARRIERE              -- paroi derrière le point d'apparition
 local LONGUEUR_GALERIE = 56
 local Z_MUR = Z_ARRIERE - LONGUEUR_GALERIE
-local LONGUEUR_MASSIF = 1672              -- entre les parois de roche-mère
-local Y_BAS = -676                        -- roche-mère au fond du massif (338 m sous la galerie)
+local Y_BAS = G.Y_BAS                      -- roche-mère au fond du massif (338 m sous la galerie)
 -- Marge de roche minable entre la galerie / la descente et la roche-mère (3 blocs) : la galerie est creusée DANS
 -- le massif, qui l'entoure sur les côtés, au-dessus et derrière
-local MARGE = 3 * T
-local Y_HAUT = HAUTEUR + 2 + MARGE        -- 20 : haut du massif (plafond de la galerie 12..14 + 3 blocs)
-local Z_AVANT = Z_ARRIERE + 2 + MARGE     -- 16 : avant du massif (fond arrière de la galerie 8..10 + 3 blocs)
-local Z_FOND = Z_AVANT - LONGUEUR_MASSIF
+local Y_HAUT = G.Y_HAUT                    -- 20 : haut du massif (plafond de la galerie 12..14 + 3 blocs)
+local Z_AVANT = G.Z_AVANT                  -- 16 : avant du massif (fond arrière de la galerie 8..10 + 3 blocs)
+local Z_FOND = G.Z_FOND
 local LONGUEUR_PENTE = 32                 -- longueur horizontale de la descente ouverte
 local DENIVELE_PENTE = 16 * math.tan(math.rad(35))
 local PENTE = DENIVELE_PENTE / LONGUEUR_PENTE
@@ -50,9 +50,7 @@ local Z_APPARITION = -7
 
 -- Grille : Colonne i (X, 1 = gauche vu du joueur), Ligne j (Y, 1 = bas), Couche k (profondeur, 1 = avant du massif,
 -- derrière la galerie). Les cases de la galerie (intérieur, murs, sol, plafond) ne font pas partie du massif.
-local NX = LARGEUR_MASSIF // T
-local NY = (Y_HAUT - Y_BAS) // T
-local NZ = (Z_AVANT - Z_FOND) // T
+local NX, NY, NZ = G.NX, G.NY, G.NZ
 MinePrivee.COLONNES, MinePrivee.LIGNES, MinePrivee.COUCHES = NX, NY, NZ
 
 -- Repères pour les autres scripts (RemonterMine.server) : repère local de mine.base
@@ -217,13 +215,8 @@ local function indice(i, j, k)
 	return i + (j - 1) * NX + (k - 1) * NX * NY
 end
 
-local function centreCase(i, j, k)
-	return Vector3.new(-LARGEUR_MASSIF / 2 + T * (i - 0.5), Y_BAS + T * (j - 0.5), Z_AVANT - T * (k - 0.5))
-end
-
-local function dansGrille(i, j, k)
-	return i >= 1 and i <= NX and j >= 1 and j <= NY and k >= 1 and k <= NZ
-end
+local centreCase = G.centreCase
+local dansGrille = G.dansGrille
 
 -- Cases de la galerie (intérieur + murs, sol, plafond, fond arrière) : hors massif, jamais de bloc ni de creusage
 local function dansGalerie(c: Vector3)
@@ -268,12 +261,7 @@ end
 -- Nœud du paquet (I, J, K) : case et minerai tirés une fois (mémorisés) ; décalage 1 ou 2 dans le paquet,
 -- donc deux nœuds ne sont jamais collés
 -- Profondeur (m) d'une case, avec une petite ondulation : les limites entre couches ne sont pas des plans parfaits
-local function profondeurCase(i, j, k)
-	return -centreCase(i, j, k).Y / T + math.noise(i * 0.09, k * 0.09, 3.7) * 3
-end
-local function coucheCase(i, j, k)
-	return CouchesMine.index(profondeurCase(i, j, k))
-end
+local coucheCase = G.coucheCase
 
 -- Minerais de chaque couche : {id, chance, pv}
 local MINERAIS_COUCHE = {}
@@ -282,6 +270,62 @@ for c, couche in CouchesMine.LISTE do
 	for _, e in couche.minerais do
 		table.insert(MINERAIS_COUCHE[c], {id = e[1], chance = e[2], pv = CouchesMine.PV[e[1]] or 2})
 	end
+end
+
+-- ===== Veines (phase 3 du ressenti du minage, 07/12) =====
+-- Les nœuds suivent des filons : un bruit lent (champVeine) dessine des nappes minces dans le massif (PART_VEINE de
+-- l'espace). Dans une nappe, un paquet a VEINE[c].dedans fois plus de chances d'avoir un nœud ; ailleurs
+-- VEINE[c].dehors fois. Les deux facteurs sont calculés pour que la MOYENNE reste celle de CouchesMine (économie
+-- inchangée) : autant de minerai qu'avant, mais groupé ; on suit un filon d'un nœud au suivant. Couches riches en
+-- minerais communs (somme des chances élevée) : le groupement est plus faible (une chance ne dépasse pas 1).
+-- Le type de minerai est le même dans toute une région (REGION_VEINE cases) : un filon de Charbon reste du Charbon.
+-- Autour des nappes (PART_MOUCHETE de l'espace), la roche est mouchetée de la couleur du filon (creerBloc, attribut
+-- « Veine », MouchetureRoche.client) : un indice pour savoir où creuser.
+local ECHELLE_VEINE = 7 -- cases (taille des ondulations des nappes)
+local PART_VEINE = 0.12
+local PART_MOUCHETE = 0.16
+local GROUPEMENT = 6 -- facteur visé dans les nappes
+local REGION_VEINE = 10
+-- Seuils du champ (|bruit|) qui donnent ces parts, mesurés sur le bruit lui-même
+local SEUIL_VEINE, SEUIL_MOUCHETE = (function()
+	local r = Random.new(20261207)
+	local valeurs = {}
+	for x = 1, 6000 do
+		valeurs[x] = math.abs(math.noise(r:NextNumber(0, 500), r:NextNumber(0, 500), r:NextNumber(0, 500)))
+	end
+	table.sort(valeurs)
+	return valeurs[math.floor(6000 * PART_VEINE)], valeurs[math.floor(6000 * PART_MOUCHETE)]
+end)()
+
+local function champVeine(mine, i, j, k): number
+	local o = mine.decalageVeine
+	return math.abs(math.noise(i / ECHELLE_VEINE + o.X, j / ECHELLE_VEINE + o.Y, k / ECHELLE_VEINE + o.Z))
+end
+
+local CHANCE_COUCHE = {} -- somme des chances de chaque couche
+local VEINE = {} -- [couche] = {dedans, dehors}
+for c, liste in MINERAIS_COUCHE do
+	local t = 0
+	for _, def in liste do t += def.chance end
+	CHANCE_COUCHE[c] = t
+	local dedans = if t > 0 then math.min(GROUPEMENT, 1 / t) else 1
+	VEINE[c] = {dedans = dedans, dehors = (1 - PART_VEINE * dedans) / (1 - PART_VEINE)}
+end
+MinePrivee.VEINE = VEINE
+
+-- Minerai de la région de cette case (tirage fixe par région et par visite), pondéré par les chances de la couche
+local function mineraiRegion(mine, i, j, k)
+	local c = coucheCase(i, j, k)
+	local liste, total = MINERAIS_COUCHE[c], CHANCE_COUCHE[c]
+	if not liste or total <= 0 then return nil end
+	local R = REGION_VEINE
+	local cle = (i - 1) // R + ((j - 1) // R) * 64 + ((k - 1) // R) * 64 * 512
+	local tirage = Random.new(mine.germe + 7919 * cle + 17):NextNumber() * total
+	for _, def in liste do
+		if tirage < def.chance then return def end
+		tirage -= def.chance
+	end
+	return liste[#liste]
 end
 
 local function noeudDuPaquet(mine, I, J, K)
@@ -293,9 +337,11 @@ local function noeudDuPaquet(mine, I, J, K)
 		local i, j, k = I * PAQUET + r:NextInteger(1, 2), J * PAQUET + r:NextInteger(1, 2), K * PAQUET + r:NextInteger(1, 2)
 		local tirage = r:NextNumber()
 		if dansGrille(i, j, k) then
-			for _, def in MINERAIS_COUCHE[coucheCase(i, j, k)] do
-				if tirage < def.chance then n = {indice = indice(i, j, k), def = def}; break end
-				tirage -= def.chance
+			local c = coucheCase(i, j, k)
+			local facteur = if champVeine(mine, i, j, k) < SEUIL_VEINE then VEINE[c].dedans else VEINE[c].dehors
+			if tirage < CHANCE_COUCHE[c] * facteur then
+				local def = mineraiRegion(mine, i, j, k)
+				if def then n = {indice = indice(i, j, k), def = def} end
 			end
 		end
 		mine.paquets[cle] = n
@@ -343,11 +389,17 @@ local function creerBloc(mine, i, j, k)
 	local couche = CouchesMine.LISTE[coucheCase(i, j, k)]
 	local bruit = math.noise(i * 0.31, j * 0.27, k * 0.33) + 0.5
 	local teinte = couche.couleur:Lerp(couche.couleur2, math.clamp(bruit, 0, 1))
+	-- près d'un filon : roche mouchetée, un peu teintée de la couleur du minerai (indice pour creuser)
+	local filon = if champVeine(mine, i, j, k) < SEUIL_MOUCHETE then mineraiRegion(mine, i, j, k) else nil
+	local visuel = filon and MineraisModeles.VISUEL[filon.id]
+	if visuel then teinte = teinte:Lerp(visuel.couleur, 0.18) end
 	local bloc = O.bloc(mine.massif, Vector3.new(T, T, T), cf, teinte, couche.materiau, "BlocMine")
+	if filon then bloc:SetAttribute("Veine", filon.id) end
 	bloc:SetAttribute("Colonne", i)
 	bloc:SetAttribute("Ligne", j)
 	bloc:SetAttribute("Couche", k)
 	bloc:SetAttribute("Palier", couche.palier) -- ViseurPioche.client (affichage seulement)
+	if mine.degats[n] then bloc:SetAttribute("Degats", mine.degats[n]) end -- fissures (FissuresBlocs.client)
 	CollectionService:AddTag(bloc, "BlocMine")
 	mine.blocs[n] = bloc
 end
@@ -384,6 +436,7 @@ local function massif(mine)
 	f.Parent = mine.modele
 	mine.massif = f
 	mine.creuses, mine.blocs, mine.paquets = {}, {}, {}
+	mine.degats = {} -- [case] = coups déjà reçus par une roche fendue (CouchesMine.coupsRoche)
 	-- Seules les cases autour de la descente ouverte (au bout de la galerie) peuvent être exposées
 	local J_PENTE = math.max(1, math.floor((-PENTE * LONGUEUR_PENTE - 6 - Y_BAS) / T))
 	for k = 1, K_OUVERT + 1 do
@@ -403,10 +456,11 @@ end
 -- Retire les cases pleines dont le centre est dans la boîte orientée (repère local), s'il y a au moins
 -- un bloc visible dedans ; fait apparaître les voisins devenus exposés. Au plus MAX_PAR_COUP cases.
 -- Les cases de minerai restent (le nœud se casse à la pioche). Écart de palier (Partage › CouchesMine) : 1 = case
--- dure (retirée seulement si dur), ≥ 2 = case bloquée. Renvoie le premier bloc retiré ; trace reçoit
--- bloquee (couche la plus dure qui bloque), mur (bloc bloqué visible) et resiste (bloc dur visible).
-local MAX_PAR_COUP = 40
-local SURPUISSANCE = {profondeur = CouchesMine.profondeurCoup, tranches = CouchesMine.tranchesCoup}
+-- dure (retirée seulement si dur), ≥ 2 = case bloquée. Roche à son niveau : chaque coup compte (mine.degats, attribut
+-- « Degats » du bloc) et la case ne part qu'au coup CouchesMine.coupsRoche. Renvoie le premier bloc retiré, le nombre de
+-- cases retirées et le premier bloc seulement fendu ; trace reçoit bloquee (couche la plus dure qui bloque),
+-- mur (bloc bloqué visible) et resiste (bloc dur visible).
+local MAX_PAR_COUP = G.MAX_PAR_COUP
 local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur: boolean, trace)
 	local demi = taille / 2
 	local r = demi.Magnitude
@@ -414,7 +468,10 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 	local i0, i1 = math.max(1, math.ceil((p.X - r + LARGEUR_MASSIF / 2) / T + 0.5)), math.min(NX, math.floor((p.X + r + LARGEUR_MASSIF / 2) / T + 0.5))
 	local j0, j1 = math.max(1, math.ceil((p.Y - r - Y_BAS) / T + 0.5)), math.min(NY, math.floor((p.Y + r - Y_BAS) / T + 0.5))
 	local k0, k1 = math.max(1, math.ceil((Z_AVANT - p.Z - r) / T + 0.5)), math.min(NZ, math.floor((Z_AVANT - p.Z + r) / T + 0.5))
-	local cases, visible = {}, false
+	-- Tout le trou cède au même coup : celui du bloc visible le plus solide (sinon le trou partirait par
+	-- morceaux, roche dense ou non, et ce qui casse ne correspondrait plus à ce que le joueur vise)
+	local cases, coups, visible = {}, {}, false
+	local coupsTrou, coupsCache = 0, 1
 	for k = k0, k1 do
 		for j = j0, j1 do
 			for i = i0, i1 do
@@ -431,32 +488,52 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 						elseif ecart == 1 and not dur then
 							trace.resiste = trace.resiste or b
 						else
+							-- roche dure qui cède (passe « dur », après COUPS_DUR coups) : d'un coup
+							local pv = if ecart <= 0 then CouchesMine.coupsRoche(CouchesMine.LISTE[c].palier, palier, i, j, k) else 1
 							table.insert(cases, Vector3.new(i, j, k))
+							table.insert(coups, if ecart <= 0 then 0 else 1) -- 0 : nombre de coups du trou (plus bas)
 							visible = visible or aPart
+							if ecart <= 0 and aPart then coupsTrou = math.max(coupsTrou, pv) end
+							if ecart <= 0 then coupsCache = math.max(coupsCache, pv) end
 						end
 					end
 				end
 			end
 		end
 	end
-	if not visible then return nil, 0 end
-	local premier = nil
-	for _, c in cases do
+	if not visible then return nil, 0, nil end
+	if coupsTrou == 0 then coupsTrou = coupsCache end
+	for x, v in coups do
+		if v == 0 then coups[x] = coupsTrou end
+	end
+	local premier, fendu, retirees = nil, nil, {}
+	for x, c in cases do
 		local n = indice(c.X, c.Y, c.Z)
-		mine.creuses[n] = true
+		local recus = (mine.degats[n] or 0) + 1
 		local bloc = mine.blocs[n]
-		mine.blocs[n] = nil
-		if bloc then
-			if premier then bloc:Destroy() else premier = bloc; bloc.Parent = nil end
+		if recus < coups[x] then
+			mine.degats[n] = recus -- la roche se fend, elle tient encore
+			if bloc then
+				bloc:SetAttribute("Degats", recus)
+				fendu = fendu or bloc
+			end
+		else
+			mine.degats[n] = nil
+			mine.creuses[n] = true
+			mine.blocs[n] = nil
+			table.insert(retirees, c)
+			if bloc then
+				if premier then bloc:Destroy() else premier = bloc; bloc.Parent = nil end
+			end
 		end
 	end
-	for _, c in cases do
+	for _, c in retirees do
 		for _, v in VOISINS do
 			local i, j, k = c.X + v.X, c.Y + v.Y, c.Z + v.Z
 			if dansGrille(i, j, k) and estPleine(mine, i, j, k) then creerBloc(mine, i, j, k) end
 		end
 	end
-	return premier, #cases
+	return premier, #retirees, fendu
 end
 
 -- « Pioche trop faible » : le client (CoucheMine.client) affiche la pioche requise pour cette couche
@@ -486,6 +563,7 @@ game:GetService("Players").PlayerRemoving:Connect(function(joueur) derniersAvis[
 -- (effets plus forts côté client), ou nil puis le bloc qui
 -- résiste et true s'il est hors de portée de la pioche (écart de palier ≥ 2). Roche dure (écart 1) : elle cède
 -- au bout de CouchesMine.COUPS_DUR coups qui n'ont rien retiré d'autre.
+-- 5e valeur : un bloc seulement fendu par ce coup (roche à son niveau, CouchesMine.coupsRoche), même sans bloc retiré.
 function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: Vector3?)
 	local mine = mines[joueur]
 	if not mine or not mine.modele.Parent then return nil end
@@ -494,7 +572,6 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 	local regard = mine.base:VectorToObjectSpace(racine.CFrame.LookVector) * Vector3.new(1, 0, 1)
 	regard = if regard.Magnitude > 1e-3 then regard.Unit else Vector3.new(0, 0, -1)
 	local palier = CouchesMine.palierPioche(joueur:GetAttribute("Pioche"))
-	local boites = {}
 	local normaleVisee: Vector3? = nil -- face du bloc touchée par le viseur (repère local)
 	-- Viseur (distance déjà validée) : le serveur refait le rayon tête → point dans SA mine ; on ne garde
 	-- que le premier bloc réellement touché (impossible de creuser à travers la roche)
@@ -509,117 +586,33 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 		vise = if dansMassif then hit.Position else nil
 		normaleVisee = if dansMassif then mine.base:VectorToObjectSpace(hit.Normal) else nil
 	end
-	-- case de la grille qui contient un point local, et la case voisine du côté où se trouve le point
-	local function cellule(x: number, y: number, z: number): (number, number, number)
-		return math.floor((x + LARGEUR_MASSIF / 2) / T) + 1, math.floor((y - Y_BAS) / T) + 1, math.floor((Z_AVANT - z) / T) + 1
-	end
-	local function voisine(c: number, coord: number): number
-		local f = coord / T - math.floor(coord / T)
-		return if f >= 0.5 then c + 1 else c - 1
-	end
-	local ip, jp, kp = cellule(l.X, l.Y - 2.5, l.Z) -- jp : première rangée d'air au niveau des pieds
-	local iv = voisine(ip, l.X + LARGEUR_MASSIF / 2)
-	local kv = voisine(kp, Z_AVANT - l.Z)
-	-- boîte qui couvre exactement les cases (i0..i1, j0..j1, k0..k1)
-	local function fenetre(i0, i1, j0, j1, k0, k1)
-		local c0, c1 = centreCase(math.min(i0, i1), math.min(j0, j1), math.min(k0, k1)), centreCase(math.max(i0, i1), math.max(j0, j1), math.max(k0, k1))
-		local taille = Vector3.new((math.abs(i1 - i0) + 1) * T, (math.abs(j1 - j0) + 1) * T, (math.abs(k1 - k0) + 1) * T) - Vector3.one * 0.2
-		table.insert(boites, {CFrame.new((c0 + c1) / 2), taille})
-	end
-	-- deux cases côte à côte : celle visée (ou celle du joueur) et sa voisine vers le joueur
-	local function paire(c: number, cj: number, cv: number, coordJoueur: number, centre: number): (number, number)
-		if c == cj or c == cv then return cj, cv end
-		return c, if coordJoueur > centre then c + 1 else c - 1
-	end
-	local profondeurBase = if palier >= 4 then 2 else 1
-	-- écart de palier avec la couche d'une case (≥ 0 : la pioche domine cette couche)
-	local function ecart(i: number, j: number, k: number): number
-		if not dansGrille(i, j, k) then return 0 end
-		return palier - CouchesMine.LISTE[coucheCase(i, j, k)].palier
-	end
-	-- axe principal du regard (le trou devant est droit, jamais en biais)
-	local function axe(d: Vector3): (string, number)
-		if math.abs(d.X) > math.abs(d.Z) then return "X", if d.X > 0 then 1 else -1 end
-		return "Z", if d.Z > 0 then -1 else 1 -- k grandit vers -Z
-	end
-	local function devant(nom: string, sens: number, tranche: number, j0: number, ci: number?, ck: number?)
-		if nom == "Z" then
-			local a0, a1 = paire(ci or ip, ip, iv, l.X, if ci then centreCase(ci, 1, 1).X else l.X)
-			local n = SURPUISSANCE.tranches(ecart(a0, j0, tranche))
-			fenetre(a0, a1, j0, j0 + 2, tranche, tranche + sens * (n - 1))
-		else
-			local a0, a1 = paire(ck or kp, kp, kv, -l.Z, if ck then -centreCase(1, 1, ck).Z else -l.Z)
-			local n = SURPUISSANCE.tranches(ecart(tranche, j0, a0))
-			fenetre(tranche, tranche + sens * (n - 1), j0, j0 + 2, a0, a1)
-		end
-	end
-	local function dessous(haut: number, ci: number?, ck: number?)
-		local i0, i1 = paire(ci or ip, ip, iv, l.X, if ci then centreCase(ci, 1, 1).X else l.X)
-		local k0, k1 = paire(ck or kp, kp, kv, -l.Z, if ck then -centreCase(1, 1, ck).Z else -l.Z)
-		local profondeur = math.max(profondeurBase, SURPUISSANCE.profondeur(ecart(i0, haut, k0)))
-		fenetre(i0, i1, math.max(1, haut - profondeur + 1), haut, k0, k1)
-	end
-	-- vers le haut (on vise le plafond) : 2 × 2 blocs au-dessus, à partir de la case visée
-	local function dessus(bas: number, ci: number, ck: number)
-		local i0, i1 = paire(ci, ip, iv, l.X, centreCase(ci, 1, 1).X)
-		local k0, k1 = paire(ck, kp, kv, -l.Z, -centreCase(1, 1, ck).Z)
-		fenetre(i0, i1, bas, math.min(NY, bas + profondeurBase - 1), k0, k1)
-	end
-	-- 06/12 : le coup creuse EXACTEMENT là où vise le curseur (sol à ses pieds, plafond, mur à n'importe
-	-- quelle hauteur) ; plus de « plafond » de visée ni de trou de secours devant / dessous quand on vise la roche
-	local viseeValide = false
-	if vise and origine then
-		local a, b = mine.base:PointToObjectSpace(origine), mine.base:PointToObjectSpace(vise)
-		local dir = b - a
-		if dir.Magnitude > 0.1 then
-			dir = dir.Unit
-			local n = normaleVisee or -dir
-			local p = b - n * 0.3 -- juste à l'intérieur du bloc touché (à travers la face touchée)
-			local hi, hj, hk = cellule(p.X, p.Y, p.Z)
-			if dansGrille(hi, hj, hk) then
-				viseeValide = true
-				if n.Y > 0.7 or (normaleVisee == nil and dir.Y < -0.7) then
-					dessous(hj, hi, hk) -- sol visé : on creuse sous la case visée (à ses pieds)
-				elseif n.Y < -0.7 or (normaleVisee == nil and dir.Y > 0.7) then
-					dessus(hj, hi, hk) -- plafond visé : on creuse vers le haut
-				else
-					-- mur : trou de 3 de haut qui contient la case visée (à hauteur du joueur si elle y est)
-					local nom, sens = axe(-n * Vector3.new(1, 0, 1))
-					local j0 = if hj >= jp and hj <= jp + 2 then jp elseif hj > jp + 2 then hj - 1 else hj
-					devant(nom, sens, if nom == "X" then hi else hk, j0, hi, hk)
-				end
-			end
-		end
-	end
-	if not viseeValide then
-		-- pas de roche sous le curseur (rien à portée) : trou devant soi, puis sous les pieds
-		local nom, sens = axe(regard)
-		for pas = 1, 2 do
-			devant(nom, sens, if nom == "X" then ip + sens * pas else kp + sens * pas, jp)
-		end
-		dessous(jp - 1)
-	end
+	-- Forme du trou : Partage › GeometrieMine (même calcul chez le client, qui casse le bloc sans attendre)
+	local origineL = if origine then mine.base:PointToObjectSpace(origine) else nil
+	local viseL = if vise then mine.base:PointToObjectSpace(vise) else nil
+	local boites = G.boites(l, regard, palier, origineL, viseL, normaleVisee)
 	local trace = {}
 	local function passe(dur: boolean)
 		for _, boite in boites do
-			local bloc, n = retirer(mine, boite[1], boite[2], palier, dur, trace)
-			if bloc then return bloc, n end
+			local bloc, n, fendu = retirer(mine, boite[1], boite[2], palier, dur, trace)
+			if bloc or fendu then return bloc, n, fendu end
 		end
-		return nil, 0
+		return nil, 0, nil
 	end
-	local bloc, nombre = passe(false)
-	if not bloc and trace.resiste then
+	local bloc, nombre, fendu = passe(false)
+	if not bloc and not fendu and trace.resiste then
 		mine.effort = (mine.effort or 0) + 1
 		if mine.effort < CouchesMine.COUPS_DUR then
 			MinePrivee.avertir(joueur, "dur", mine.effort / CouchesMine.COUPS_DUR)
 			return nil, trace.resiste, false
 		end
-		bloc, nombre = passe(true)
+		bloc, nombre, fendu = passe(true)
 	end
-	if bloc then
-		if (mine.effort or 0) > 0 then MinePrivee.avertir(joueur, "dur", 1) end
-		mine.effort = 0
-		return bloc, nil, nil, nombre
+	if bloc or fendu then
+		if bloc then
+			if (mine.effort or 0) > 0 then MinePrivee.avertir(joueur, "dur", 1) end
+			mine.effort = 0
+		end
+		return bloc, nil, nil, nombre, fendu
 	end
 	if trace.bloquee then
 		MinePrivee.avertir(joueur, "pioche", trace.bloquee)
@@ -651,6 +644,8 @@ local function construire(joueur, index)
 	visites += 1
 	local visite = (os.time() + visites) % 1000
 	local mine = {modele = m, base = base, germe = ((joueur.UserId % 1000003) + visite * 1000003) * 131072, proprietaire = joueur.UserId}
+	local rv = Random.new(mine.germe + 3)
+	mine.decalageVeine = Vector3.new(rv:NextNumber(0, 400), rv:NextNumber(0, 400), rv:NextNumber(0, 400)) -- filons de cette visite
 	massif(mine)
 	local retour = Cercle.construire(m, base * CFrame.new(0, 0, Z_RETOUR), "CercleRetour", {texte = "Sortie"})
 	m.Parent = dossier

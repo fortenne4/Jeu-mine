@@ -9,12 +9,18 @@ local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
 local fxEvent = ReplicatedStorage:WaitForChild("PiocheFX")
+-- Effets prédits par le mineur lui-même (FrappeLocale : joués au moment où sa pioche touche, sans attendre le serveur).
+-- Mêmes messages que PiocheFX, plus « recul » (à-coup de caméra de l'impact).
+local fxLocal = Instance.new("BindableEvent")
+fxLocal.Name = "FXLocal"
+fxLocal.Parent = script
 
 local BLANC = Color3.new(1, 1, 1)
 
 -- ================= Secousse et flash =================
 
 local secousse = 0
+local recul = 0 -- à-coup de l'impact (radians) : la vue plonge un instant puis revient, comme si la pioche résistait
 
 local flash = Instance.new("ColorCorrectionEffect")
 flash.Name = "PiocheFlash"
@@ -173,7 +179,136 @@ fissure.DepthMode = Enum.HighlightDepthMode.Occluded
 fissure.Enabled = false
 fissure.Parent = dossierFX
 
-fxEvent.OnClientEvent:Connect(function(genre: string, position: any, a: any, b: any, c: any, d: any)
+-- ================= Trouvailles dans la roche (mine privée) =================
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local SonsMinage = require(Partage:WaitForChild("SonsMinage"))
+local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
+local OR = Color3.fromRGB(255, 205, 70)
+
+local function texteFlottant(position: Vector3, texte: string, couleur: Color3, grand: boolean)
+	local a = ancre(position, 1.6)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(if grand then 220 else 140, if grand then 46 else 32)
+	gui.StudsOffset = Vector3.new(0, 0.8, 0)
+	gui.AlwaysOnTop = true
+	gui.LightInfluence = 0
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.GothamBlack
+	t.TextScaled = true
+	t.Text = texte
+	t.TextColor3 = couleur
+	t.TextStrokeTransparency = 0.2
+	t.Parent = gui
+	gui.Parent = a
+	TweenService:Create(gui, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {StudsOffset = Vector3.new(0, 3.2, 0)}):Play()
+	TweenService:Create(t, TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 0.9),
+		{TextTransparency = 1, TextStrokeTransparency = 1}):Play()
+end
+
+local function jouer(position: Vector3, recette: {{any}})
+	for _, couche in recette do
+		task.delay(tonumber(couche[4]) or 0, son, position, couche[1], couche[2], couche[3])
+	end
+end
+
+local function trouvaille(position: Vector3, genre: any, valeur: any)
+	local att = Instance.new("Attachment")
+	att.Parent = ancre(position, 2)
+	if genre == "eclat" and type(valeur) == "string" then
+		local visuel = MineraisModeles.VISUEL[valeur]
+		local couleur = if visuel then visuel.couleur:Lerp(BLANC, 0.25) else BLANC
+		etincelles(att, couleur, 18, NumberRange.new(6, 12))
+		jouer(position, SonsMinage.recette(SonsMinage.ECLAT_FILON))
+		texteFlottant(position, "+1 " .. valeur, couleur, false)
+	elseif genre == "pepite" or genre == "geode" then
+		local geode = genre == "geode"
+		etincelles(att, OR, if geode then 60 else 16, if geode then NumberRange.new(10, 24) else NumberRange.new(6, 12))
+		jouer(position, SonsMinage.recette(if geode then SonsMinage.GEODE else SonsMinage.PEPITE))
+		if geode then
+			eclair(1.2, OR)
+			secousse = math.max(secousse, 0.8)
+		end
+		texteFlottant(position, (if geode then "Géode ! +" else "+") .. tostring(valeur) .. " pièces", OR, geode)
+	end
+end
+
+-- ================= Butin : le minerai cassé vole jusqu'au mineur (phase 4) =================
+-- Le nœud éclate (flash de la couleur de rareté, secousse selon la rareté), puis un morceau par minerai gagné jaillit,
+-- retombe un instant et file vers le joueur ; il arrive avec le « bloop » du sac (ComboMinage.client, 0,9 s).
+local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
+local Players = game:GetService("Players")
+
+local function voler(depart: Vector3, visuel: any, couleur: Color3, rang: number)
+	local perso = Players.LocalPlayer.Character
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+	if not (racine and racine:IsA("BasePart")) then return end
+	local taille = 0.55 + 0.05 * rang
+	local morceau = effetPart({Size = Vector3.new(taille, taille * 0.8, taille), Color = visuel.couleur,
+		Material = visuel.materiau or Enum.Material.Slate, Reflectance = visuel.reflet or 0, Position = depart})
+	local att = Instance.new("Attachment")
+	att.Parent = morceau
+	emettre(att, {Texture = TEX_ETINCELLE, Color = ColorSequence.new(BLANC, couleur), Size = NumberSequence.new(0.22, 0),
+		Lifetime = NumberRange.new(0.25, 0.45), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180)}, 0)
+	local traine = att:FindFirstChildOfClass("ParticleEmitter")
+	if traine then traine.Rate = 30 + 10 * rang end
+	if rang >= 4 then
+		local lumiere = Instance.new("PointLight")
+		lumiere.Color = couleur
+		lumiere.Range = 6 + rang
+		lumiere.Brightness = 2
+		lumiere.Parent = morceau
+	end
+	local r = Random.new()
+	local vitesse = Vector3.new(r:NextNumber(-5, 5), r:NextNumber(12, 16), r:NextNumber(-5, 5))
+	local pos, t = depart, 0
+	local lien: RBXScriptConnection
+	lien = RunService.Heartbeat:Connect(function(dt)
+		t += dt
+		local cible = racine.Position + Vector3.new(0, 0.8, 0)
+		local ecart = cible - pos
+		if not racine.Parent or ecart.Magnitude < 1.3 or t > 1.4 then
+			lien:Disconnect()
+			if racine.Parent then
+				local a = Instance.new("Attachment")
+				a.Parent = ancre(cible, 1)
+				etincelles(a, couleur, 8 + 2 * rang, NumberRange.new(3, 7))
+			end
+			morceau:Destroy()
+			return
+		end
+		if t < 0.28 then
+			vitesse += Vector3.new(0, -38, 0) * dt -- jaillit puis hésite en l'air
+		else
+			local v = 22 + 110 * (t - 0.28)
+			vitesse = vitesse:Lerp(ecart.Unit * v, math.clamp(dt * 9, 0, 1))
+		end
+		pos += vitesse * dt
+		morceau.CFrame = CFrame.new(pos) * CFrame.Angles(t * 9, t * 6, t * 4)
+	end)
+end
+
+local function butin(position: Vector3, id: any, n: any)
+	local visuel = type(id) == "string" and MineraisModeles.VISUEL[id]
+	if not visuel then return end
+	local _, rang, couleurRarete = PrixMinerais.rarete(id)
+	eclair(0.6 + 0.2 * rang, couleurRarete)
+	secousse = math.max(secousse, 0.25 + 0.12 * rang)
+	recul = math.max(recul, 0.014 * (1.1 + 0.08 * rang))
+	local att = Instance.new("Attachment")
+	att.Parent = ancre(position, 2)
+	etincelles(att, couleurRarete, 16 + 6 * rang, NumberRange.new(8, 18 + 2 * rang))
+	for k = 1, math.clamp(math.floor(tonumber(n) or 1), 1, 4) do
+		task.delay((k - 1) * 0.08, voler, position, visuel, couleurRarete, rang)
+	end
+end
+
+local function traiter(genre: string, position: any, a: any, b: any, c: any, d: any)
+	if genre == "recul" then
+		recul = math.max(recul, 0.014 * math.clamp(tonumber(position) or 1, 0, 2))
+		return
+	end
 	if typeof(position) ~= "Vector3" then return end
 	if genre == "impact" then
 		impact(position, tonumber(a) or 1, if typeof(b) == "Color3" then b else Color3.fromRGB(255, 220, 160))
@@ -190,6 +325,10 @@ fxEvent.OnClientEvent:Connect(function(genre: string, position: any, a: any, b: 
 		for _, couche in a do
 			task.delay(tonumber(couche[4]) or 0, son, position, couche[1], couche[2], couche[3])
 		end
+	elseif genre == "trouvaille" then
+		trouvaille(position, a, b)
+	elseif genre == "butin" then
+		butin(position, a, b)
 	elseif genre == "fissure" then
 		local usure = tonumber(a) or 1
 		if typeof(c) == "Instance" and c:IsA("BasePart") and c.Parent and usure < 1 then
@@ -203,14 +342,22 @@ fxEvent.OnClientEvent:Connect(function(genre: string, position: any, a: any, b: 
 			fissure.Adornee = nil
 		end
 	end
-end)
+end
+fxEvent.OnClientEvent:Connect(traiter)
+fxLocal.Event:Connect(traiter)
 
 RunService:BindToRenderStep("PiocheSecousse", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local camera = workspace.CurrentCamera
+	if recul > 0.0005 then
+		camera.CFrame = camera.CFrame * CFrame.Angles(-recul, 0, 0)
+		recul *= math.exp(-dt * 16)
+	else
+		recul = 0
+	end
 	if secousse < 0.01 then
 		secousse = 0
 		return
 	end
-	local camera = workspace.CurrentCamera
 	local t = os.clock() * 30
 	local rx = math.noise(t, 0.31) * secousse * 0.04
 	local ry = math.noise(0.73, t) * secousse * 0.04
