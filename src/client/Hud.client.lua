@@ -58,7 +58,9 @@ end)
 local gui = creer("ScreenGui", {Name = "HudVie", ResetOnSpawn = false, DisplayOrder = 1,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui})
 
-local L_HUD, H_HUD = 1860, 270 -- anneau (240) sur la hauteur ; barres très longues et épaisses qui partent de son éclat droit
+local L_HUD, H_HUD = 1860, 270 -- anneau (240) sur la hauteur ; barres alignées à sa droite
+local X_BARRES, Y_PORTRAIT, Y_PV, Y_OR = 270, 135, 45, 225
+local X_FIN_STAMINA = X_BARRES + 997
 local function zone(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
 	return UDim2.fromScale(x0 / L_HUD, y0 / H_HUD), UDim2.fromScale((x1 - x0) / L_HUD, (y1 - y0) / H_HUD)
 end
@@ -143,11 +145,11 @@ end
 creer("Frame", {Name = "OmbreAnneau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(148 / L_HUD, 139 / H_HUD),
 	Size = UDim2.fromScale(246 / H_HUD, 246 / H_HUD), SizeConstraint = RELATIF_Y, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55,
 	ZIndex = 3, Parent = plaque}, {coin(0.5)})
-local auraAnneau = creer("Frame", {Name = "AuraAnneau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(145 / L_HUD, 135 / H_HUD),
+local auraAnneau = creer("Frame", {Name = "AuraAnneau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(145 / L_HUD, Y_PORTRAIT / H_HUD),
 	Size = UDim2.fromScale(262 / H_HUD, 262 / H_HUD), SizeConstraint = RELATIF_Y, BackgroundColor3 = BRAISE, BackgroundTransparency = 0.82,
 	ZIndex = 3, Parent = plaque}, {coin(0.5)})
 TweenService:Create(auraAnneau, BOUCLE_LENTE, {BackgroundTransparency = 0.7, Size = UDim2.fromScale(270 / H_HUD, 270 / H_HUD)}):Play()
-local anneau = creer("Frame", {Name = "Anneau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(145 / L_HUD, 135 / H_HUD),
+local anneau = creer("Frame", {Name = "Anneau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(145 / L_HUD, Y_PORTRAIT / H_HUD),
 	Size = UDim2.fromScale(240 / H_HUD, 240 / H_HUD), SizeConstraint = RELATIF_Y, BackgroundColor3 = BLANC, ZIndex = 5, Parent = plaque},
 	{coin(0.5), trait(Gloire.ENCRE, 1, 0.4)})
 -- or poli : un reflet blanc fait le tour de l'anneau (dégradé qui tourne, une seule boucle de tween)
@@ -325,9 +327,10 @@ local function creerBarre(nomBarre: string, x0: number, y0: number, x1: number, 
 	return {cadre = cadre, rempli = rempli, retard = retard, flash = flash, valeur = valeur, lueur = lueur, degrade = degrade}
 end
 
--- longue barre de PV partant de l'éclat droit, stamina dessous (≈ 2/3 de la longueur)
-local barrePV = creerBarre("PV", 270, 62, 1690, 152, COUL_PV, RETARD_PV, Color3.fromRGB(46, 8, 8), ROUGE_ALERTE, 36, 12)
-local barreSta = creerBarre("Stamina", 258, 170, 1255, 240, COUL_STA, Color3.fromRGB(30, 40, 70), Color3.fromRGB(8, 10, 44), BLEU_COURSE, 30, 11)
+-- La rangée centrale partage l'axe du portrait.
+local barrePV = creerBarre("PV", X_BARRES, Y_PV - 45, 1690, Y_PV + 45, COUL_PV, RETARD_PV, Color3.fromRGB(46, 8, 8), ROUGE_ALERTE, 36, 12)
+local barreSta = creerBarre("Stamina", X_BARRES, Y_PORTRAIT - 35, X_FIN_STAMINA, Y_PORTRAIT + 35,
+	COUL_STA, Color3.fromRGB(30, 40, 70), Color3.fromRGB(8, 10, 44), BLEU_COURSE, 30, 11)
 barreSta.retard.Visible = false
 -- épine dorée sous le départ de la stamina (comme la maquette)
 losange(barreSta.cadre, UDim2.fromScale(0.012, 0.92), 0.36, 3)
@@ -335,7 +338,7 @@ losange(barreSta.cadre, UDim2.fromScale(0.006, 1.12), 0.18, 3)
 
 -- Même bourse que dans les boutiques, ancrée sous la stamina dans la plaque responsive.
 do
-	local position, taille = zone(282, 255, 930, 355)
+	local position, taille = zone(X_BARRES, Y_OR - 50, X_BARRES + 648, Y_OR + 50)
 	local solde = creer("Frame", {
 		Name = "SoldeOr",
 		Position = position,
@@ -361,8 +364,8 @@ do
 	end)
 end
 
--- éclats : à gauche et à droite de l'anneau (le droit coiffe le départ de la barre de PV)
-local eclats = {eclat(plaque, 24, 130, 116, 10), eclat(plaque, 268, 107, 124, 10)}
+-- Éclats de part et d'autre de l'anneau.
+local eclats = {eclat(plaque, 24, Y_PORTRAIT, 116, 10), eclat(plaque, X_BARRES - 2, Y_PORTRAIT, 124, 10)}
 
 -- ================= Étincelles (braises légères) =================
 -- Réserve fixe de petites braises réutilisées (aucune création d'instance en jeu) : elles montent des éclats en
@@ -398,7 +401,7 @@ end)
 
 -- Touche de course (bureau : Maj · manette : L3), après la pointe de la stamina
 local touche = creer("TextLabel", {Name = "Touche", Text = "Maj", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = T.BoisSombre,
-	BackgroundColor3 = T.Or, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(1345 / L_HUD, 205 / H_HUD), Size = UDim2.fromScale(0.22, 0.17),
+	BackgroundColor3 = T.Or, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale((X_FIN_STAMINA + 90) / L_HUD, Y_PORTRAIT / H_HUD), Size = UDim2.fromScale(0.22, 0.17),
 	SizeConstraint = RELATIF_Y, ZIndex = 8, Parent = plaque}, {coin(0.35), trait(T.OrFonce, 1.5), creer("UIPadding", {PaddingTop = UDim.new(0.14, 0),
 	PaddingBottom = UDim.new(0.14, 0), PaddingLeft = UDim.new(0.08, 0), PaddingRight = UDim.new(0.08, 0)})})
 local echelleTouche = UI.echelle(touche)
@@ -538,7 +541,7 @@ local function degats(n: number)
 	UI.pop(anneau, 1.07)
 	local xBout = (287 + pvCible * 1386) / L_HUD
 	for _ = 1, math.clamp(math.floor(3 + ratio * 30), 3, 8) do
-		etincelle(xBout, 107 / H_HUD + (math.random() - 0.5) * 0.12, if math.random() < 0.6 then ROUGE_ALERTE else BRAISE_CLAIRE,
+		etincelle(xBout, Y_PV / H_HUD + (math.random() - 0.5) * 0.12, if math.random() < 0.6 then ROUGE_ALERTE else BRAISE_CLAIRE,
 			0.05 + math.random() * 0.12, 0.45 + math.random() * 0.35)
 	end
 	for _, e in eclats do
