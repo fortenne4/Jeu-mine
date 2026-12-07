@@ -736,7 +736,7 @@ local function construire(joueur, index)
 		mine.tuto = {}
 		for index, m in TutoParcours.MINERAIS do
 			if restants[index] then
-				mine.tuto[indice(m.i, m.j, m.k)] = {id = m.id, chance = 0,
+				mine.tuto[indice(m.i, math.floor((m.y - Y_BAS) / T) + 1, m.k)] = {id = m.id, chance = 0,
 					pv = CouchesMine.PV[m.id] or 2, tutoIndex = index, face = m.face}
 			end
 		end

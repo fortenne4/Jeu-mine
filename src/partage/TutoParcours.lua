@@ -29,18 +29,19 @@ TutoParcours.AUCUN = "aucun" -- valeur de « TutoEtape » pour un joueur qui ne 
 -- Posés naturellement tout autour de la descente ouverte (MinePrivee, mode tuto), en surface : rien à creuser.
 -- Disposition fixe (08/12) : mur de droite, sol, paroi du fond, mur de gauche, à des profondeurs et hauteurs variées.
 -- Ordre = ordre de minage : de droite (index 1) à gauche (index 7), vu depuis l'entrée de la mine.
--- i, j, k = case de la grille (Partage › GeometrieMine : i colonne, 1 = gauche ; j rangée ; k couche, profondeur).
+-- i, k = case de la grille (Partage › GeometrieMine : i colonne, 1 = gauche ; k couche, profondeur) ; y = hauteur du
+-- centre dans le repère de la mine (sol de la galerie à 0) : la rangée j en est déduite, même si le fond du massif bouge.
 -- face = décalage (di, dj, dk) vers la case d'air devant le minerai (où le guidage amène le joueur).
 -- Cases vérifiées contre la forme de la descente (|X| < 16, pente de 35°, sol vers Y = -11 en bas) :
 -- toutes exposées, à portée de pioche (hauteur au-dessus du sol entre -1 et 3,5 studs).
 TutoParcours.MINERAIS = {
-	{id = "Charbon", i = 49, j = 338, k = 38, face = Vector3.new(-1, 0, 0)}, -- mur de droite, mi-pente
-	{id = "Soufre", i = 46, j = 334, k = 44, face = Vector3.new(0, 1, 0)}, -- au sol, en bas à droite
-	{id = "Bronze", i = 43, j = 335, k = 49, face = Vector3.new(0, 0, -1)}, -- paroi du fond, à droite
-	{id = "Charbon", i = 40, j = 337, k = 36, face = Vector3.new(0, 1, 0)}, -- au sol, en haut de la pente
-	{id = "Soufre", i = 36, j = 334, k = 49, face = Vector3.new(0, 0, -1)}, -- paroi du fond, à gauche, bas
-	{id = "Bronze", i = 34, j = 335, k = 41, face = Vector3.new(0, 1, 0)}, -- au sol, à gauche
-	{id = "Charbon", i = 32, j = 339, k = 36, face = Vector3.new(1, 0, 0)}, -- mur de gauche
+	{id = "Charbon", i = 49, y = -1, k = 38, face = Vector3.new(-1, 0, 0)}, -- mur de droite, mi-pente
+	{id = "Soufre", i = 46, y = -9, k = 44, face = Vector3.new(0, 1, 0)}, -- au sol, en bas à droite
+	{id = "Bronze", i = 43, y = -7, k = 49, face = Vector3.new(0, 0, -1)}, -- paroi du fond, à droite
+	{id = "Charbon", i = 40, y = -3, k = 36, face = Vector3.new(0, 1, 0)}, -- au sol, en haut de la pente
+	{id = "Soufre", i = 36, y = -9, k = 49, face = Vector3.new(0, 0, -1)}, -- paroi du fond, à gauche, bas
+	{id = "Bronze", i = 34, y = -7, k = 41, face = Vector3.new(0, 1, 0)}, -- au sol, à gauche
+	{id = "Charbon", i = 32, y = 1, k = 36, face = Vector3.new(1, 0, 0)}, -- mur de gauche
 }
 TutoParcours.TOUS = 2 ^ #TutoParcours.MINERAIS - 1 -- masque complet (127)
 
