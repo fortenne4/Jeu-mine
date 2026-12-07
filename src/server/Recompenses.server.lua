@@ -11,6 +11,10 @@ local reclamer = Instance.new("RemoteFunction")
 reclamer.Name = Recompenses.REMOTE
 
 reclamer.OnServerInvoke = function(joueur: Player)
+	local ouverture = joueur:GetAttribute(Recompenses.OUVERTURE)
+	if type(ouverture) ~= "number" or workspace:GetServerTimeNow() < ouverture then
+		return "attente"
+	end
 	if not joueur:GetAttribute("DonneesChargees") or not Donnees.profil(joueur) then
 		return "chargement"
 	end
@@ -30,6 +34,7 @@ end
 reclamer.Parent = ReplicatedStorage
 
 local function publierRecompense(joueur: Player)
+	joueur:SetAttribute(Recompenses.OUVERTURE, workspace:GetServerTimeNow() + Recompenses.DELAI)
 	local profil = Donnees.attendre(joueur)
 	if profil and profil.faits[CLE_RECOMPENSE] then
 		joueur:SetAttribute(Recompenses.ATTRIBUT, true)

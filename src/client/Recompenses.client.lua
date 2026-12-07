@@ -5,14 +5,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Recompenses = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Recompenses"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
-local RailHUD = require(script.Parent:WaitForChild("RailHUD"))
 
 local joueur = Players.LocalPlayer
 local gui = UI.creer("ScreenGui", {
 	Name = "Recompenses",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
-	DisplayOrder = 20,
+	DisplayOrder = 35,
 	Parent = joueur:WaitForChild("PlayerGui"),
 })
 local fenetre = StyleNain.fenetre(gui, {
@@ -57,10 +56,8 @@ local recuperer = StyleNain.bouton({
 
 local soutien = carte("Soutien")
 soutien.Visible = false
-UI.dore(
-	message(soutien, "Confirmation", string.format("+%d pièces ajoutées !", Recompenses.PIECES), 0.07, 0.25, 30),
-	1.5
-)
+local confirmation = message(soutien, "Confirmation", "", 0.07, 0.25, 30)
+UI.dore(confirmation, 1.5)
 local conseil = message(
 	soutien,
 	"Conseil",
@@ -80,6 +77,14 @@ local ajouterFavori = StyleNain.bouton({
 local remote = ReplicatedStorage:WaitForChild(Recompenses.REMOTE) :: RemoteFunction
 local enCours = false
 local reclamee = joueur:GetAttribute(Recompenses.ATTRIBUT) == true
+
+local function proposerSoutien(creditRecupere: boolean)
+	confirmation.Text = if creditRecupere
+		then string.format("+%d pièces ajoutées !", Recompenses.PIECES)
+		else "Tu as déjà reçu cette récompense."
+	accueil.Visible = false
+	soutien.Visible = true
+end
 
 local function afficher(erreur: string?)
 	local pret = joueur:GetAttribute("DonneesChargees") == true
@@ -107,7 +112,7 @@ local function reclamer()
 		return remote:InvokeServer()
 	end)
 	enCours = false
-	if not ok then
+	if not ok or resultat == "attente" then
 		afficher("Impossible de récupérer la récompense. Réessaie dans un instant.")
 		return
 	end
@@ -115,9 +120,8 @@ local function reclamer()
 		reclamee = true
 	end
 	afficher()
-	if resultat == "creditee" and fenetre.estOuverte() then
-		accueil.Visible = false
-		soutien.Visible = true
+	if reclamee and fenetre.estOuverte() then
+		proposerSoutien(resultat == "creditee")
 	end
 end
 
@@ -140,15 +144,15 @@ ajouterFavori.Activated:Connect(function()
 end)
 
 afficher()
-local rail = RailHUD.bouton({
-	nom = "Recompenses",
-	ordre = 4,
-	icone = "⭐",
-	texte = "RÉCOMPENSES",
-	couleur = Color3.fromRGB(111, 77, 43),
-})
-rail.bouton.Activated:Connect(function()
-	accueil.Visible = true
-	soutien.Visible = false
+-- Un déclenchement par connexion. Le GUI reste présent après une réapparition.
+local ouverture = joueur:GetAttribute(Recompenses.OUVERTURE)
+while type(ouverture) ~= "number" do
+	joueur:GetAttributeChangedSignal(Recompenses.OUVERTURE):Wait()
+	ouverture = joueur:GetAttribute(Recompenses.OUVERTURE)
+end
+task.delay(math.max(0, ouverture - workspace:GetServerTimeNow()), function()
+	if reclamee then
+		proposerSoutien(false)
+	end
 	fenetre.ouvrir()
 end)
