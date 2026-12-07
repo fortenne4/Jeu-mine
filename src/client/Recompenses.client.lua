@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Recompenses = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Recompenses"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
-local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local RailHUD = require(script.Parent:WaitForChild("RailHUD"))
 
 local joueur = Players.LocalPlayer
@@ -20,184 +19,127 @@ local fenetre = StyleNain.fenetre(gui, {
 	nom = "Recompenses",
 	titre = "Récompenses",
 	taille = Vector2.new(0.7, 0.62),
-	max = Vector2.new(680, 370),
+	max = Vector2.new(640, 350),
 })
 
-local accueil = StyleNain.carte({
-	Name = "Accueil",
-	Position = UDim2.fromScale(0.06, 0.1),
-	Size = UDim2.fromScale(0.88, 0.8),
-	Parent = fenetre.contenu,
-}, true)
-UI.dore(
-	UI.texte({
-		Text = "Soutenir Mine Kingdom",
-		Font = Enum.Font.Fantasy,
-		Position = UDim2.fromScale(0.08, 0.14),
-		Size = UDim2.fromScale(0.84, 0.28),
-		Parent = accueil,
-	}, 32),
-	1.5
-)
+local function carte(nom: string)
+	return StyleNain.carte({
+		Name = nom,
+		Position = UDim2.fromScale(0.05, 0.08),
+		Size = UDim2.fromScale(0.9, 0.84),
+		Parent = fenetre.contenu,
+	}, true)
+end
+
+local function message(cadre: Frame, nom: string, texte: string, y: number, hauteur: number, taille: number): TextLabel
+	return UI.texte({
+		Name = nom,
+		Text = texte,
+		TextWrapped = true,
+		Position = UDim2.fromScale(0.08, y),
+		Size = UDim2.fromScale(0.84, hauteur),
+		Parent = cadre,
+	}, taille)
+end
+
+local couleurVerte = Color3.fromRGB(49, 109, 67)
+local couleurGrise = Color3.fromRGB(89, 77, 65)
+local accueil = carte("Accueil")
+UI.dore(message(accueil, "Montant", string.format("+%d pièces", Recompenses.PIECES), 0.08, 0.29, 34), 1.5)
+local statut = message(accueil, "Statut", "", 0.39, 0.18, 17)
 local recuperer = StyleNain.bouton({
 	Name = "Recuperer",
 	Text = "Récupérer la récompense",
-	Position = UDim2.fromScale(0.14, 0.55),
-	Size = UDim2.fromScale(0.72, 0.31),
+	Position = UDim2.fromScale(0.14, 0.62),
+	Size = UDim2.fromScale(0.72, 0.27),
 	Parent = accueil,
-}, Color3.fromRGB(49, 109, 67), 22)
-local actions = UI.creer("Frame", {
-	Name = "Actions",
-	Size = UDim2.fromScale(1, 1),
-	BackgroundTransparency = 1,
-	Visible = false,
-	Parent = fenetre.contenu,
-})
+}, couleurVerte, 22)
 
-local function carte(nom: string, titre: string, pieces: number, y: number)
-	local cadre = UI.creer("Frame", {
-		Name = nom,
-		Position = UDim2.new(0, 10, y, 0),
-		Size = UDim2.new(1, -20, 0.44, 0),
-		BackgroundColor3 = Color3.fromRGB(94, 58, 34),
-		Parent = actions,
-	}, { UI.coin(0.09) })
-	StyleGloire.bois(cadre)
-	StyleGloire.cadreOr(cadre, 1.5)
-
-	UI.texte({
-		Text = titre,
-		Font = Enum.Font.Fantasy,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.new(0, 12, 0.07, 0),
-		Size = UDim2.new(if nom == "Favori" then 0.55 else 1, -24, 0.28, 0),
-		Parent = cadre,
-	}, 25)
-	local description = UI.texte({
-		Text = "",
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.new(0, 12, 0.36, 0),
-		Size = UDim2.new(1, -24, 0.29, 0),
-		Parent = cadre,
-	}, 16)
-	local montant = UI.texte({
-		Text = string.format("+%d pièces", pieces),
-		Position = UDim2.new(0, 12, 0.68, 0),
-		Size = UDim2.new(0.49, -12, 0.25, 0),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = cadre,
-	}, 22)
-	UI.dore(montant, 1)
-	return cadre, description
-end
-
-local _, descriptionVote = carte("Aimer", "Aimer le jeu", Recompenses.PIECES_JAIME, 0.04)
-descriptionVote.Text = "Vote sur la page du jeu sur Roblox. La vérification du vote est indisponible en jeu."
-local carteFavori, descriptionFavori = carte("Favori", "Ajouter le jeu aux favoris", Recompenses.PIECES_FAVORI, 0.52)
+local soutien = carte("Soutien")
+soutien.Visible = false
+UI.dore(
+	message(soutien, "Confirmation", string.format("+%d pièces ajoutées !", Recompenses.PIECES), 0.07, 0.25, 30),
+	1.5
+)
+local conseil = message(
+	soutien,
+	"Conseil",
+	"Pour soutenir Mine Kingdom, tu peux aussi laisser un J’aime sur sa page Roblox.",
+	0.35,
+	0.24,
+	17
+)
 local ajouterFavori = StyleNain.bouton({
 	Name = "AjouterFavori",
 	Text = "Ajouter aux favoris",
-	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -12, 0.21, 0),
-	Size = UDim2.new(0.44, 0, 0.29, 0),
-	Parent = carteFavori,
-}, Color3.fromRGB(145, 98, 36), 17)
-local bouton = StyleNain.bouton({
-	Name = "Verifier",
-	Text = "Vérifier",
-	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -12, 0.8, 0),
-	Size = UDim2.new(0.44, 0, 0.29, 0),
-	Parent = carteFavori,
-}, Color3.fromRGB(49, 109, 67), 18)
+	Position = UDim2.fromScale(0.14, 0.65),
+	Size = UDim2.fromScale(0.72, 0.25),
+	Parent = soutien,
+}, Color3.fromRGB(145, 98, 36), 20)
 
 local remote = ReplicatedStorage:WaitForChild(Recompenses.REMOTE) :: RemoteFunction
-local textes = {
-	chargement = "Ton profil est en cours de chargement.",
-	delai = "Attends quelques secondes avant de réessayer.",
-	absent = "Favori introuvable. Vérifie qu’il est visible sur ton profil Roblox.",
-	indisponible = "La vérification est indisponible pour le moment.",
-	creditee = "Favori vérifié. Récompense ajoutée à ton solde !",
-	reclamee = "Tu as déjà reçu cette récompense.",
-	invitation = "Ajoute Mine Kingdom aux favoris, puis vérifie ici.",
-	manuel = "Ajoute Mine Kingdom aux favoris depuis la page Roblox du jeu.",
-}
-local verificationEnCours = false
-local invitationEnCours = false
-local function afficher(etat: string?)
-	local disponible = remote:GetAttribute("Disponible") == true
-	local reclamee = joueur:GetAttribute("RecompenseFavori") == true or etat == "creditee" or etat == "reclamee"
-	descriptionFavori.Text = textes[etat or ""]
-		or (if reclamee then textes.reclamee elseif disponible then textes.invitation else textes.indisponible)
-	bouton.Interactable = disponible and not reclamee and not verificationEnCours
-	bouton.Selectable = bouton.Interactable
-	bouton.BackgroundColor3 = if bouton.Interactable then Color3.fromRGB(49, 109, 67) else Color3.fromRGB(89, 77, 65)
-	bouton.Text = if reclamee
+local enCours = false
+local reclamee = joueur:GetAttribute(Recompenses.ATTRIBUT) == true
+
+local function afficher(erreur: string?)
+	local pret = joueur:GetAttribute("DonneesChargees") == true
+	statut.Text = if reclamee
+		then "Tu as déjà reçu cette récompense."
+		elseif erreur then erreur
+		elseif pret then "Une récompense à récupérer une seule fois."
+		else "Ton profil est en cours de chargement."
+	recuperer.Interactable = pret and not reclamee and not enCours
+	recuperer.Selectable = recuperer.Interactable
+	recuperer.BackgroundColor3 = if recuperer.Interactable then couleurVerte else couleurGrise
+	recuperer.Text = if reclamee
 		then "Réclamé"
-		elseif verificationEnCours then "Vérification…"
-		elseif disponible then "Vérifier"
-		else "Indisponible"
-	ajouterFavori.Interactable = not reclamee and not invitationEnCours and not verificationEnCours
-	ajouterFavori.Selectable = ajouterFavori.Interactable
+		elseif enCours then "Récupération…"
+		else "Récupérer la récompense"
 end
 
-local function verifier()
-	if not bouton.Interactable then
+local function reclamer()
+	if not recuperer.Interactable then
 		return
 	end
-	verificationEnCours = true
+	enCours = true
 	afficher()
-	local ok, etat = pcall(function()
+	local ok, resultat = pcall(function()
 		return remote:InvokeServer()
 	end)
-	verificationEnCours = false
-	afficher(if ok then etat else "indisponible")
-end
-bouton.Activated:Connect(verifier)
-
-local function inviterFavori()
-	if not ajouterFavori.Interactable then
+	enCours = false
+	if not ok then
+		afficher("Impossible de récupérer la récompense. Réessaie dans un instant.")
 		return
 	end
-	invitationEnCours = true
+	if resultat == "creditee" or resultat == "reclamee" then
+		reclamee = true
+	end
 	afficher()
+	if resultat == "creditee" and fenetre.estOuverte() then
+		accueil.Visible = false
+		soutien.Visible = true
+	end
+end
+
+recuperer.Activated:Connect(reclamer)
+joueur:GetAttributeChangedSignal(Recompenses.ATTRIBUT):Connect(function()
+	reclamee = joueur:GetAttribute(Recompenses.ATTRIBUT) == true
+	afficher()
+end)
+joueur:GetAttributeChangedSignal("DonneesChargees"):Connect(function()
+	afficher()
+end)
+
+ajouterFavori.Activated:Connect(function()
 	local ok = pcall(function()
 		AvatarEditorService:PromptSetFavorite(Recompenses.PLACE_ACCUEIL, Enum.AvatarItemType.Asset, true)
 	end)
 	if not ok then
-		invitationEnCours = false
-		afficher("manuel")
+		conseil.Text = "Tu peux ajouter Mine Kingdom aux favoris depuis la page Roblox du jeu."
 	end
-end
+end)
 
-ajouterFavori.Activated:Connect(inviterFavori)
-AvatarEditorService.PromptSetFavoriteCompleted:Connect(function(resultat)
-	if not invitationEnCours then
-		return
-	end
-	invitationEnCours = false
-	afficher()
-	if resultat == Enum.AvatarPromptResult.Success then
-		verifier()
-	elseif resultat == Enum.AvatarPromptResult.Failed then
-		afficher("manuel")
-	end
-end)
-joueur:GetAttributeChangedSignal("RecompenseFavori"):Connect(function()
-	afficher()
-end)
-remote:GetAttributeChangedSignal("Disponible"):Connect(function()
-	afficher()
-end)
 afficher()
-
-local function ouvrirActions()
-	accueil.Visible = false
-	actions.Visible = true
-end
-recuperer.Activated:Connect(ouvrirActions)
-
 local rail = RailHUD.bouton({
 	nom = "Recompenses",
 	ordre = 4,
@@ -207,6 +149,6 @@ local rail = RailHUD.bouton({
 })
 rail.bouton.Activated:Connect(function()
 	accueil.Visible = true
-	actions.Visible = false
+	soutien.Visible = false
 	fenetre.ouvrir()
 end)
