@@ -38,11 +38,11 @@ boite.Size = Vector3.one
 
 local cadre = Instance.new("SelectionBox")
 cadre.Adornee = boite
-cadre.LineThickness = 0.022
+cadre.LineThickness = 0.012 -- discret : un fil, pas une bordure
 cadre.Color3 = COULEURS.roche
 cadre.SurfaceColor3 = COULEURS.roche
-cadre.Transparency = 0.2
-cadre.SurfaceTransparency = 0.9
+cadre.Transparency = 0.55
+cadre.SurfaceTransparency = 0.97
 cadre.Visible = false
 cadre.Parent = boite
 

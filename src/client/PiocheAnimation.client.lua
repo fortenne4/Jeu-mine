@@ -18,6 +18,8 @@ local TraineesPioches = require(script.Parent:WaitForChild("TraineesPioches"))
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local remote = ReplicatedStorage:WaitForChild("CoupPioche") :: RemoteEvent
 local FrappeLocale = require(script.Parent:WaitForChild("FrappeLocale"))
+-- Anneau du viseur et coup parfait (clic au bon moment)
+local RythmePioche = require(script.Parent:WaitForChild("RythmePioche"))
 local geste = ReplicatedStorage:WaitForChild("GestePioche") :: RemoteEvent
 local Debris = game:GetService("Debris")
 local SON_ELAN = "rbxassetid://9120972444" -- Wood Whoosh Quick Swings 1 : la pioche fend l'air
@@ -67,7 +69,7 @@ type Etat = {
 	perso: Model, bras: IK.Bras?, gauche: IK.Bras?, outil: Instance?, actif: boolean, t: number, duree: number,
 	poids: number, poidsDepart: number, p0: Vector3, th0: number, pitch: number, yaw: number, pitch0: number, yaw0: number,
 	impP: Vector3, impTh: number, yawT: number, grip: CFrame, trail: Trail?, trailOn: boolean, variante: number,
-	vfx: TraineesPioches.Etat?, impactFait: boolean, frappeFaite: boolean, estLocal: boolean,
+	vfx: TraineesPioches.Etat?, impactFait: boolean, frappeFaite: boolean, estLocal: boolean, parfait: boolean,
 }
 
 local etats: {[Model]: Etat} = {}
@@ -79,7 +81,7 @@ local function etatDe(perso: Model): Etat
 			perso = perso, bras = nil, gauche = nil, outil = nil, actif = false, t = 0, duree = DUREE_MIN,
 			poids = 0, poidsDepart = 0, p0 = GARDE_P, th0 = GARDE_TH, pitch = 0, yaw = 0, pitch0 = 0, yaw0 = 0,
 			impP = GARDE_P, impTh = GARDE_TH, yawT = 0, grip = CFrame.identity, trail = nil, trailOn = false, vfx = nil, impactFait = false,
-			frappeFaite = false, estLocal = perso == joueur.Character,
+			frappeFaite = false, estLocal = perso == joueur.Character, parfait = false,
 			variante = #VARIANTES,
 		}
 		etats[perso] = e
@@ -200,23 +202,28 @@ end
 
 local dernierLocal = -math.huge
 
-local function cliquer(outil: Tool)
+-- Lance un geste si la cadence le permet ; parfait : le clic est tombé dans la fenêtre de l'anneau (RythmePioche)
+local function cliquer(outil: Tool, parfait: boolean): boolean
 	local perso = joueur.Character
 	local h = perso and perso:FindFirstChildOfClass("Humanoid")
 	if not perso or not h or h.Health <= 0 or outil.Parent ~= perso then
-		return
+		return false
 	end
 	if joueur:GetAttribute("Fige") then
-		return -- découverte d'un minerai en cours (DecouverteMinerai.client) : pas de coup
+		return false -- découverte d'un minerai en cours (DecouverteMinerai.client) : pas de coup
 	end
 	local t = os.clock()
 	-- jamais en avance sur la cadence du serveur (PiocheBraise : chaque coup en avance s'y cumule)
 	if t - dernierLocal < cadence(outil) then
-		return
+		return false
 	end
 	dernierLocal = t
-	demarrer(etatDe(perso), outil)
+	local e = etatDe(perso)
+	demarrer(e, outil)
+	e.parfait = parfait
+	RythmePioche.armer(t, t + cadence(outil))
 	geste:FireServer() -- les joueurs proches voient la pioche se lever (relais CoupPioche)
+	return true
 end
 
 local branches: {[Tool]: boolean} = {}
@@ -226,19 +233,32 @@ local function brancher(o: Instance)
 		-- Clic maintenu : un geste à chaque fois que la cadence le permet, jusqu'au relâchement
 		local tenu = false
 		local appui = 0
+		-- Coup parfait : un NOUVEAU clic dans la fenêtre de l'anneau (pas le clic maintenu). Un clic un peu en avance
+		-- est gardé : le geste part tout seul à l'instant prêt, même si le bouton est déjà relâché.
 		o.Activated:Connect(function()
 			tenu = true
 			appui += 1
 			local n = appui
+			local t = os.clock()
+			local parfait = RythmePioche.clic(t)
+			local garde = parfait or RythmePioche.attendre(t)
+			local limite = t + 0.45
 			task.spawn(function()
-				while tenu and appui == n and o.Parent == joueur.Character do
-					cliquer(o)
+				while (tenu or (garde and os.clock() < limite)) and appui == n and o.Parent == joueur.Character do
+					if cliquer(o, parfait) then
+						garde, parfait = false, false
+					end
 					RunService.Heartbeat:Wait()
 				end
 			end)
 		end)
 		o.Deactivated:Connect(function()
 			tenu = false
+		end)
+		o:GetAttributeChangedSignal("Vitesse"):Connect(function()
+			if o.Parent == joueur.Character then
+				RythmePioche.ajuster(dernierLocal + cadence(o)) -- l'anneau suit la cadence réelle
+			end
 		end)
 		o.Unequipped:Connect(function()
 			tenu = false
@@ -294,7 +314,8 @@ local function avancer(e: Etat, dt: number)
 		e.frappeFaite = true
 		local outil = e.outil
 		if outil and outil:IsA("Tool") then
-			local ok, erreur = pcall(FrappeLocale.frapper, outil)
+			if e.parfait then RythmePioche.parfait() end
+			local ok, erreur = pcall(FrappeLocale.frapper, outil, e.parfait)
 			if not ok then warn("[Pioche] frappe locale : " .. tostring(erreur)) end
 		end
 	end

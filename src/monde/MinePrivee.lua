@@ -461,7 +461,7 @@ end
 -- cases retirées et le premier bloc seulement fendu ; trace reçoit bloquee (couche la plus dure qui bloque),
 -- mur (bloc bloqué visible) et resiste (bloc dur visible).
 local MAX_PAR_COUP = G.MAX_PAR_COUP
-local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur: boolean, trace)
+local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur: boolean, trace, bonus: number)
 	local demi = taille / 2
 	local r = demi.Magnitude
 	local p = boite.Position
@@ -509,7 +509,7 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 	local premier, fendu, retirees = nil, nil, {}
 	for x, c in cases do
 		local n = indice(c.X, c.Y, c.Z)
-		local recus = (mine.degats[n] or 0) + 1
+		local recus = (mine.degats[n] or 0) + 1 + bonus -- coup parfait : compte double
 		local bloc = mine.blocs[n]
 		if recus < coups[x] then
 			mine.degats[n] = recus -- la roche se fend, elle tient encore
@@ -564,7 +564,8 @@ game:GetService("Players").PlayerRemoving:Connect(function(joueur) derniersAvis[
 -- résiste et true s'il est hors de portée de la pioche (écart de palier ≥ 2). Roche dure (écart 1) : elle cède
 -- au bout de CouchesMine.COUPS_DUR coups qui n'ont rien retiré d'autre.
 -- 5e valeur : un bloc seulement fendu par ce coup (roche à son niveau, CouchesMine.coupsRoche), même sans bloc retiré.
-function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: Vector3?)
+-- bonus : coups de plus portés par ce coup (1 pour un coup parfait, PiocheBraise.server)
+function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: Vector3?, bonus: number?)
 	local mine = mines[joueur]
 	if not mine or not mine.modele.Parent then return nil end
 	local l = mine.base:PointToObjectSpace(racine.Position)
@@ -593,7 +594,7 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 	local trace = {}
 	local function passe(dur: boolean)
 		for _, boite in boites do
-			local bloc, n, fendu = retirer(mine, boite[1], boite[2], palier, dur, trace)
+			local bloc, n, fendu = retirer(mine, boite[1], boite[2], palier, dur, trace, bonus or 0)
 			if bloc or fendu then return bloc, n, fendu end
 		end
 		return nil, 0, nil

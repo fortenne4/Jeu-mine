@@ -136,6 +136,58 @@ local function impact(position: Vector3, force: number, couleur: Color3)
 	-- (lueur PointLight au point d'impact retirée : retour d'un joueur, lumière trop forte à chaque coup)
 end
 
+-- Gravats (07/12) : quand un bloc entier cède, 2 ou 3 vrais morceaux de sa roche roulent au sol, restent quelques
+-- secondes puis s'enfoncent. Seulement chez ce client (rien n'est répliqué) ; au-delà de MAX_GRAVATS, le plus ancien part.
+local MAX_GRAVATS = 30
+local DUREE_GRAVAT = 5 -- s au sol avant de s'enfoncer
+local gravatsActifs: {BasePart} = {}
+local PHYSIQUE_GRAVAT = PhysicalProperties.new(0.8, 0.9, 0.15) -- léger : le joueur les pousse sans buter dessus
+
+local function enfoncer(g: BasePart)
+	if not g.Parent then return end
+	g.CanCollide = false
+	g.Anchored = true
+	TweenService:Create(g, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{Size = g.Size * 0.2, CFrame = g.CFrame - Vector3.new(0, g.Size.Y * 0.4, 0), Transparency = 1}):Play()
+	Debris:AddItem(g, 0.7)
+end
+
+local function gravats(position: Vector3, taille: Vector3, couleurBloc: Color3, materiau: Enum.Material)
+	local camera = workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position - position).Magnitude > 60 then return end
+	-- vers le mineur (la caméra), à plat : les morceaux tombent dans la galerie, pas dans la roche
+	local vers = (camera.CFrame.Position - position) * Vector3.new(1, 0, 1)
+	vers = if vers.Magnitude > 0.1 then vers.Unit else Vector3.zero
+	local cote = math.min(math.max(taille.X, taille.Y, taille.Z), 4)
+	for _ = 1, math.random(2, 3) do
+		local s = cote * (0.22 + math.random() * 0.16)
+		local g = Instance.new("Part")
+		g.Size = Vector3.new(s, s * (0.7 + math.random() * 0.4), s * (0.8 + math.random() * 0.4))
+		g.CFrame = CFrame.new(position + vers * cote * 0.3 + Vector3.new((math.random() - 0.5) * cote * 0.6, (math.random() - 0.3) * cote * 0.5,
+			(math.random() - 0.5) * cote * 0.6)) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		g.Color = couleurBloc
+		g.Material = materiau
+		g.CanQuery = false
+		g.CanTouch = false
+		g.CustomPhysicalProperties = PHYSIQUE_GRAVAT
+		g.TopSurface = Enum.SurfaceType.Smooth
+		g.BottomSurface = Enum.SurfaceType.Smooth
+		g.Parent = dossierFX
+		local cote2 = Vector3.new(-vers.Z, 0, vers.X)
+		g.AssemblyLinearVelocity = vers * (6 + math.random() * 8) + cote2 * (math.random() - 0.5) * 10 + Vector3.new(0, 6 + math.random() * 8, 0)
+		g.AssemblyAngularVelocity = Vector3.new(math.random(-12, 12), math.random(-12, 12), math.random(-12, 12))
+		table.insert(gravatsActifs, g)
+		if #gravatsActifs > MAX_GRAVATS then
+			enfoncer(table.remove(gravatsActifs, 1))
+		end
+		task.delay(DUREE_GRAVAT + math.random(), function()
+			local i = table.find(gravatsActifs, g)
+			if i then table.remove(gravatsActifs, i) end
+			enfoncer(g)
+		end)
+	end
+end
+
 local function eclats(position: Vector3, taille: Vector3, couleurBloc: Color3, materiau: Enum.Material, couleur: Color3)
 	local proche = proximite(position, 140)
 	if proche > 0 and eclatsActifs < MAX_ECLATS_ACTIFS and typeof(taille) == "Vector3" then
@@ -167,6 +219,11 @@ local function eclats(position: Vector3, taille: Vector3, couleurBloc: Color3, m
 				e:Destroy()
 			end)
 		end
+	end
+	-- bloc entier (pas l'éclat d'une fissure) : de vrais gravats restent au sol
+	if typeof(taille) == "Vector3" and math.max(taille.X, taille.Y, taille.Z) >= 1.5 and typeof(couleurBloc) == "Color3"
+		and typeof(materiau) == "EnumItem" then
+		gravats(position, taille, couleurBloc, materiau)
 	end
 	impact(position, 1.5, couleur)
 end

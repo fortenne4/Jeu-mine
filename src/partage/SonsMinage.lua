@@ -59,6 +59,8 @@ SonsMinage.FISSURE = {{TERRE, 0.32, 0.95}, {CAILLOUX, 0.16, 1.15, 0.02}} :: {Cou
 -- Trouvailles dans la roche (PiocheBraise.server → PiocheBraise.client) : pépite, géode, éclat de minerai du filon
 SonsMinage.PEPITE = {{PIECE, 0.35, 1.1}, {DING, 0.16, 1.35, 0.05}} :: {Couche}
 SonsMinage.GEODE = {{CLOCHETTES, 0.3, 1}, {DING, 0.3, 1, 0.08}, {PIECE, 0.35, 1, 0.12}, {PIECE, 0.3, 1.25, 0.24}} :: {Couche}
+-- Coup parfait (anneau du viseur, PiocheAnimation.client) : choc grave et tintement clair par-dessus le coup
+SonsMinage.PARFAIT = {{POP_1, 0.4, 0.55}, {DING, 0.22, 1.15, 0.02}} :: {Couche}
 SonsMinage.ECLAT_FILON = {{POP_2, 0.4, 1.05}, {CLOCHETTES, 0.18, 1.2, 0.04}} :: {Couche}
 
 SonsMinage.MONTEE_SERIE = 0.025 -- + 2,5 % de hauteur par coup enchaîné…

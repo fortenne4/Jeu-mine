@@ -30,6 +30,7 @@ local MINERAIS_METAL = {Bronze = true, Fer = true, Gold = true, Argent = true, O
 local TROP_DUR = Color3.fromRGB(255, 60, 50)
 local DUR = Color3.fromRGB(255, 160, 50)
 local BLANC = Color3.new(1, 1, 1)
+local OR_PARFAIT = Color3.fromRGB(255, 205, 70)
 local RESTAURER_APRES = 0.1 -- marge après « fin » avant de remettre un bloc que le serveur a gardé
 local DELAI_MAX = 3 -- sans réponse du serveur, les blocs reviennent
 
@@ -208,7 +209,7 @@ end
 
 -- Même décision que MinePrivee.creuser (sans la roche dure qui cède au 17e coup : le serveur s'en charge) :
 -- « roche » + blocs à cacher (+ blocs seulement fendus), « fissure » + blocs fendus, « dur », « bloque » ou nil
-local function creuser(mine: Mine, racine: BasePart, palier: number, origine: Vector3?, vise: Vector3?): (string?, {BasePart}, BasePart?, {Fendu})
+local function creuser(mine: Mine, racine: BasePart, palier: number, origine: Vector3?, vise: Vector3?, bonus: number?): (string?, {BasePart}, BasePart?, {Fendu})
 	local l = mine.base:PointToObjectSpace(racine.Position)
 	if math.abs(l.X) > G.LARGEUR_MASSIF / 2 + 4 or l.Y < G.Y_BAS - 6 or l.Y > G.Y_HAUT + 6 or l.Z > G.Z_AVANT + 6 or l.Z < G.Z_FOND - 6 then
 		return nil, {}, nil, {}
@@ -262,7 +263,7 @@ local function creuser(mine: Mine, racine: BasePart, palier: number, origine: Ve
 		-- roche à son niveau : tout le trou cède au même coup, celui du bloc le plus solide (comme MinePrivee.retirer ;
 		-- coups déjà reçus : serveur + prédits)
 		for _, p in aSonNiveau do
-			local recus = FissuresBlocs.recus(p) + 1
+			local recus = FissuresBlocs.recus(p) + 1 + (bonus or 0) -- coup parfait : compte double
 			if recus >= coupsTrou then
 				table.insert(retires, p)
 			else
@@ -281,7 +282,8 @@ end
 local serie, dernier = 0, 0
 
 -- Appelée par PiocheAnimation.client au moment de l'impact du geste du joueur local.
-function FrappeLocale.frapper(outil: Tool)
+-- parfait : clic tombé dans la fenêtre de l'anneau (RythmePioche) ; le serveur le revalide
+function FrappeLocale.frapper(outil: Tool, parfait: boolean?)
 	local perso = joueur.Character
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
 	local tete = perso and perso:FindFirstChild("Head")
@@ -346,7 +348,7 @@ function FrappeLocale.frapper(outil: Tool)
 		local mine = maMine()
 		local bloc: BasePart? = nil
 		if mine then
-			issue, caches, bloc, fendus = creuser(mine, racine, palier, origine, cible)
+			issue, caches, bloc, fendus = creuser(mine, racine, palier, origine, cible, if parfait then 1 else 0)
 		end
 		if issue == "roche" then
 			-- le bloc le plus proche du viseur éclate ; les autres du trou disparaissent avec lui
@@ -412,7 +414,14 @@ function FrappeLocale.frapper(outil: Tool)
 		paliers[id] = palier
 		task.delay(DELAI_MAX, restaurer, id)
 	end
-	frappeEvent:FireServer(cible, issue, id)
+	-- coup parfait : choc grave et tintement, onde dorée, à-coup plus marqué (en plus de l'effet du coup)
+	if parfait and (issue == "roche" or issue == "fissure" or issue == "minerai") then
+		local ici = cible or (racine.Position + racine.CFrame.LookVector * 3)
+		fx("melange", ici, SonsMinage.recette(SonsMinage.PARFAIT))
+		fx("impact", ici, 0.45, OR_PARFAIT) -- petite onde : l'effet du coup est déjà joué
+		fx("recul", 1.5)
+	end
+	frappeEvent:FireServer(cible, issue, id, parfait == true)
 end
 
 -- Aperçu du prochain coup (ApercuCoup.client) : ce que la pioche toucherait si elle frappait maintenant,

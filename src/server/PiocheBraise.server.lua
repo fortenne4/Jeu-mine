@@ -107,10 +107,13 @@ frappeEvent.Parent = ReplicatedStorage
 local VISEE_PORTEE = 8 -- studs max entre la tête et le point visé
 local MARGE_VISEE = 1.5 -- le joueur a pu bouger pendant le trajet réseau
 local MAX_FRAPPES_SECONDE = 12 -- garde-fou contre l'inondation (la cadence réelle est vérifiée par la pioche)
+-- Coup parfait : clic au bon moment (anneau du viseur). Validé seulement en série, au rythme de la pioche.
+local CRITIQUE_MINERAI = 1.75 -- dégâts × sur un nœud
+local MARGE_PARFAIT = 0.5 -- écart max (s) entre deux coups, au-delà de la cadence, pour un coup parfait
 local PREDICTIONS = {roche = true, fissure = true, minerai = true, dur = true, bloque = true, vide = true, mob = true}
-local frappes: {[Tool]: (Player, Vector3?, string?) -> ()} = {} -- vidée quand la pioche est détruite
+local frappes: {[Tool]: (Player, Vector3?, string?, boolean) -> ()} = {} -- vidée quand la pioche est détruite
 local compteurs: {[Player]: {t: number, n: number}} = {}
-frappeEvent.OnServerEvent:Connect(function(joueur, point, predit, id)
+frappeEvent.OnServerEvent:Connect(function(joueur, point, predit, id, parfait)
 	if type(id) ~= "number" or id ~= id then return end
 	local c = compteurs[joueur]
 	local t = os.clock()
@@ -126,7 +129,7 @@ frappeEvent.OnServerEvent:Connect(function(joueur, point, predit, id)
 		local outil = perso and perso:FindFirstChildOfClass("Tool")
 		local frapper = outil and frappes[outil]
 		if frapper then
-			local ok, erreur = pcall(frapper, joueur, point, predit)
+			local ok, erreur = pcall(frapper, joueur, point, predit, parfait == true)
 			if not ok then warn("[Pioche] coup interrompu : " .. tostring(erreur)) end
 		end
 	end
@@ -471,7 +474,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 
 	-- Coup demandé par le client au moment de l'impact (FrappePioche). Cadence : en moyenne jamais plus vite que la
 	-- recharge (et le geste de 0,35 s) ; un coup peut arriver TOLERANCE_CADENCE en avance (gigue du réseau), sans cumul.
-	local function coup(appelant: Player, point: Vector3?, predit: string?)
+	local function coup(appelant: Player, point: Vector3?, predit: string?, parfaitDemande: boolean?)
 		local perso = tool.Parent
 		if not perso or not perso:IsA("Model") then return end
 		local joueur = Players:GetPlayerFromCharacter(perso)
@@ -486,6 +489,9 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		local function cadence()
 			return math.max(if serieMiniere then recharge() else def.recharge, DUREE_GESTE)
 		end
+		-- coup parfait : seulement en série dans une mine, et au rythme (pas après une pause)
+		local parfait = parfaitDemande == true and serieMiniere and serie >= 1
+			and maintenant - dernierCoup <= cadence() + MARGE_PARFAIT
 		if serieMiniere then
 			if maintenant - dernierCoup > cadence() + CONFIG.PAUSE_SERIE then
 				serie, mineraiSerie, serieIntacte = 0, nil, false -- pause : la série retombe
@@ -557,7 +563,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		if not aTouche and joueur and Donnees.profil(joueur) then
 			-- Dans sa mine privée : la zone de coup retire quelques blocs de roche exposés (0 gain ; les
 			-- nœuds de minerai restent et se cassent comme dans la mine publique)
-			local bloc, resiste, impossible, nombre, fendu = MinePrivee.creuser(joueur, racine, cible, origine)
+			local bloc, resiste, impossible, nombre, fendu = MinePrivee.creuser(joueur, racine, cible, origine, if parfait then 1 else 0)
 			if bloc then
 				local sauf = if predit == "roche" then joueur else nil -- déjà joué chez le mineur (FrappeLocale)
 				-- son de roche discret, hauteur un peu au hasard (Partage › SonsMinage) ; le grondement suit la série
@@ -612,6 +618,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		if minerai then
 			-- MultPioche : niveau d'amélioration et usure (UsureOutils) ; une pioche cassée frappe moitié moins fort
 			local degats = CONFIG.DEGATS_MINERAI * def.puissance * (if joueur then (joueur:GetAttribute("MultPioche") or 1) else 1)
+			if parfait then degats *= CRITIQUE_MINERAI end
 			if joueur then UsureOutils.user(joueur, "Pioche") end
 			local pvMax = minerai:GetAttribute("PVMax") or minerai:GetAttribute("PV") or 3
 			local pvAvant = minerai:GetAttribute("PV") or pvMax

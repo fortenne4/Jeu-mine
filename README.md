@@ -1169,6 +1169,15 @@ touchera (`FrappeLocale.apercu`, même visée et mêmes règles que la frappe) :
 (boîte entière), orange très dur, rouge hors de portée. Le cadre glisse d'une cible à l'autre et reste un peu en
 dedans des bords, pour rester visible au fond d'un trou.
 
+**Coup parfait** : après chaque coup, un anneau se resserre sur le viseur (`src/client/RythmePioche.lua`) ; un nouveau
+clic au moment où il touche le viseur (0,12 s avant à 0,1 s après) donne un coup parfait : la roche compte deux coups,
+un nœud prend × 1,75 (`CRITIQUE_MINERAI`), avec « PARFAIT ! », onde dorée et choc grave (`SonsMinage.PARFAIT`). Le
+clic maintenu mine toujours mais jamais en parfait, et un clic trop tôt rate le coup parfait du cycle (marteler ne
+marche pas). Le serveur ne l'accepte qu'en série, au rythme de la pioche (`MARGE_PARFAIT`).
+
+**Gravats** : quand un bloc cède, 2 ou 3 vrais morceaux de sa roche roulent vers le mineur, restent 5 s au sol puis
+s'enfoncent (`gravats` dans `PiocheBraise.client`, 30 au plus, seulement chez ce client).
+
 **Filons, roche mouchetée et trouvailles** : les nœuds suivent des nappes minces (bruit lent, 12 % du massif) où ils
 sont bien plus fréquents ; ailleurs plus rares, avec la même moyenne qu'avant (`MinePrivee.VEINE`, calculé par couche).
 Une région de 10 cases garde le même minerai. Autour des nappes (16 %), la roche est un peu teintée et porte l'attribut
