@@ -11,7 +11,8 @@ local gui = UI.creer("ScreenGui", {
 	Name = "Recompenses",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
-	DisplayOrder = 35,
+	-- Le guide de découverte (ordre 40) utilise une zone de clic plein écran.
+	DisplayOrder = 41,
 	Parent = joueur:WaitForChild("PlayerGui"),
 })
 local fenetre = StyleNain.fenetre(gui, {
