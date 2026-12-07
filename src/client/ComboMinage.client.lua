@@ -25,11 +25,11 @@ local ACCEL_MAX = 0.3 -- même plafond que le serveur (PiocheBraise.server, CONF
 local DUREE_AFFICHAGE = 1.6 -- secondes sans coup avant que le médaillon s'éteigne
 local TAILLE = if MOBILE then 0.58 else 0.65
 local N_CRANS = 18
-local LARGEUR, HAUTEUR = 280, if MOBILE then 128 else 190
+local LARGEUR, HAUTEUR = if MOBILE then 220 else 280, if MOBILE then 60 else 190
 -- marge sous la jauge : laisse voir la plaque « Pioche 100 % · Épée » (OutilsEtat.client, de 112 à 134 px du bas)
 local BAS = 138
-local CENTRE = if MOBILE then Vector2.new(66, 64) else Vector2.new(LARGEUR / 2, 78)
-local RAYON_CRANS = 49
+local CENTRE = if MOBILE then Vector2.new(33, 30) else Vector2.new(LARGEUR / 2, 78)
+local RAYON_CRANS = if MOBILE then 22 else 49
 
 local BRAISE_FONCEE = Color3.fromRGB(150, 38, 14)
 local BLANC_CHAUD = Color3.fromRGB(255, 248, 225)
@@ -74,7 +74,7 @@ if MOBILE then
 		local function placerSousHud()
 			local origine = gui.AbsolutePosition
 			local y = orAffiche.AbsolutePosition.Y + orAffiche.AbsoluteSize.Y - origine.Y
-			local position = UDim2.fromOffset(plaque.AbsolutePosition.X - origine.X, y + 8)
+			local position = UDim2.fromOffset(plaque.AbsolutePosition.X - origine.X, y + 6)
 			groupe.Position, calque.Position = position, position
 		end
 		orAffiche:GetPropertyChangedSignal("AbsolutePosition"):Connect(placerSousHud)
@@ -99,13 +99,14 @@ end
 
 -- ===== Halo de chaleur (trois disques superposés, de plus en plus pâles) =====
 local halos: {Frame} = {}
-for i, d in {170, 146, 126} do
+for i, d in (if MOBILE then {64, 57, 51} else {170, 146, 126}) do
 	halos[i] = rond({Position = auCentre(), Size = UDim2.fromOffset(d, d), BackgroundColor3 = T.Braise,
 		BackgroundTransparency = 1, ZIndex = 1, Parent = groupe})
 end
 
 -- ===== Anneau de braises qui tourne =====
-local anneauFeu = rond({Position = auCentre(), Size = UDim2.fromOffset(122, 122), BackgroundTransparency = 1, ZIndex = 2, Parent = groupe})
+local diametreFeu = if MOBILE then 52 else 122
+local anneauFeu = rond({Position = auCentre(), Size = UDim2.fromOffset(diametreFeu, diametreFeu), BackgroundTransparency = 1, ZIndex = 2, Parent = groupe})
 local traitFeu = trait(T.Braise, 4)
 traitFeu.Parent = anneauFeu
 local degradeFeu = creer("UIGradient", {Color = ColorSequence.new({
@@ -115,11 +116,14 @@ local degradeFeu = creer("UIGradient", {Color = ColorSequence.new({
 		NumberSequenceKeypoint.new(0.55, 0), NumberSequenceKeypoint.new(1, 0.9)}), Parent = traitFeu})
 
 -- ===== Médaillon de fer riveté =====
-local medaillon = rond({Position = auCentre(), Size = UDim2.fromOffset(112, 112), BackgroundColor3 = T.FerSombre, ZIndex = 3,
+local diametreMedaillon = if MOBILE then 49 else 112
+local medaillon = rond({Position = auCentre(), Size = UDim2.fromOffset(diametreMedaillon, diametreMedaillon), BackgroundColor3 = T.FerSombre, ZIndex = 3,
 	Parent = groupe}, {trait(OMBRE, 3), UI.degrade(T.Fer, T.FerSombre, 120)})
 for k = 0, 7 do
 	local a = k * math.pi / 4 + math.pi / 8
-	rond({Position = UDim2.new(0.5, math.sin(a) * 50, 0.5, -math.cos(a) * 50), Size = UDim2.fromOffset(5, 5),
+	local rayon = diametreMedaillon / 2 - 6
+	local tailleRivet = if MOBILE then 2 else 5
+	rond({Position = UDim2.new(0.5, math.sin(a) * rayon, 0.5, -math.cos(a) * rayon), Size = UDim2.fromOffset(tailleRivet, tailleRivet),
 		BackgroundColor3 = T.Rivet, ZIndex = 4, Parent = medaillon}, {trait(OMBRE, 1)})
 end
 
@@ -133,34 +137,40 @@ for i = 1, N_CRANS do
 end
 
 -- ===== Cœur : compteur de coups =====
-local coeur = rond({Position = auCentre(), Size = UDim2.fromOffset(78, 78), BackgroundColor3 = T.BoisSombre, ZIndex = 6,
+local diametreCoeur = if MOBILE then 38 else 78
+local coeur = rond({Position = auCentre(), Size = UDim2.fromOffset(diametreCoeur, diametreCoeur), BackgroundColor3 = T.BoisSombre, ZIndex = 6,
 	Parent = groupe}, {trait(T.OrFonce, 2), UI.degrade(T.Carte, T.BoisSombre, 90)})
 local compteur = texte({Text = "x1", Font = Enum.Font.GothamBlack, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(70, 40), ZIndex = 7, Parent = coeur}, 36)
+	Position = UDim2.fromScale(0.5, if MOBILE then 0.5 else 0.44), Size = UDim2.fromOffset(if MOBILE then 45 else 70, 40),
+	ZIndex = 7, Parent = coeur}, if MOBILE then 24 else 36)
 UI.dore(compteur, 2.5)
 local echelleCompteur = creer("UIScale", {Scale = 1, Parent = compteur})
-texte({Text = "COUPS", Font = Enum.Font.GothamBold, TextColor3 = T.Gris, AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.76), Size = UDim2.fromOffset(50, 11), ZIndex = 7, Parent = coeur}, 11)
+if not MOBILE then
+	texte({Text = "COUPS", Font = Enum.Font.GothamBold, TextColor3 = T.Gris, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.76), Size = UDim2.fromOffset(50, 11), ZIndex = 7, Parent = coeur}, 11)
+end
 
 -- ===== Surchauffe, cadence et solidité (à droite du médaillon sur mobile) =====
-local cote = 202 - CENTRE.X
+local cote = 138 - CENTRE.X
 local surchauffe = texte({Text = "SURCHAUFFE !", Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1),
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, -31) else auCentre(0, -76),
-	Size = UDim2.fromOffset(if MOBILE then 130 else 200, 24), ZIndex = 8, TextTransparency = 1, Parent = groupe}, if MOBILE then 19 else 24)
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, -17) else auCentre(0, -76),
+	Size = UDim2.fromOffset(if MOBILE then 130 else 200, if MOBILE then 15 else 24), ZIndex = 8,
+	TextTransparency = 1, Parent = groupe}, if MOBILE then 15 else 24)
 local traitSurchauffe = creer("UIStroke", {Color = OMBRE, Thickness = 2.5, Transparency = 1, Parent = surchauffe})
 local degradeSurchauffe = creer("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, T.Braise),
 	ColorSequenceKeypoint.new(0.5, BLANC_CHAUD), ColorSequenceKeypoint.new(1, T.Braise)}), Parent = surchauffe})
 
 -- ===== Cadence en clair, sous le médaillon =====
 local cadence = texte({Text = "CADENCE +0 %", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin,
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, -3) else auCentre(0, 72),
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, 0) else auCentre(0, 72),
 	Size = UDim2.fromOffset(if MOBILE then 130 else 200, 18), ZIndex = 8,
 	Parent = groupe}, 16)
 creer("UIStroke", {Color = OMBRE, Thickness = 2, Parent = cadence})
 
 -- ===== Solidité du minerai : barre de cristal à encoches =====
-local plaqueSolidite = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, 25) else auCentre(0, 96),
-	Size = UDim2.fromOffset(if MOBILE then 130 else 190, 16), BackgroundColor3 = T.Pierre, ZIndex = 8, Visible = false, Parent = groupe},
+local plaqueSolidite = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = if MOBILE then auCentre(cote, 16) else auCentre(0, 96),
+	Size = UDim2.fromOffset(if MOBILE then 130 else 190, if MOBILE then 11 else 16),
+	BackgroundColor3 = T.Pierre, ZIndex = 8, Visible = false, Parent = groupe},
 	{coin(0.5), trait(OMBRE, 2)})
 local fondSolidite = creer("Frame", {Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6),
 	BackgroundColor3 = T.FerSombre, ZIndex = 9, ClipsDescendants = true, Parent = plaqueSolidite}, {coin(0.5)})
