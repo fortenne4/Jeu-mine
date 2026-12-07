@@ -451,8 +451,8 @@ local TONS_NOTIF: {[string]: TonNotif} = {
 		fondHaut = Color3.fromRGB(80, 52, 26), chiffre = "#FFD45C"},
 	erreur = {accent = Color3.fromRGB(240, 84, 54), clair = Color3.fromRGB(255, 188, 150), fond = Color3.fromRGB(30, 13, 10),
 		fondHaut = Color3.fromRGB(88, 30, 20), chiffre = "#FFC27A", titre = "ATTENTION"},
-	info = {accent = Color3.fromRGB(150, 186, 214), clair = Color3.fromRGB(226, 238, 248), fond = Color3.fromRGB(20, 22, 26),
-		fondHaut = Color3.fromRGB(54, 60, 68), chiffre = "#FFD45C", titre = "INFO"},
+	info = {accent = Color3.fromRGB(211, 166, 93), clair = T.Parchemin, fond = T.BoisSombre,
+		fondHaut = T.Bois, chiffre = "#FFD45C", titre = "INFO"},
 }
 local TITRES_NOTIF: {[string]: string} = {piece = "BUTIN", pepite = "MINERAI", coffre = "TRÉSOR", flamme = "FOURNAISE",
 	wagon = "WAGONNET", quete = "QUÊTE", gemme = "RELIQUE", etoile = "ÉVÉNEMENT", ok = "RÉUSSITE"}

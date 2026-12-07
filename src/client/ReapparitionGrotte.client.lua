@@ -48,8 +48,10 @@ local acheter = UI.boutonPrincipal({AnchorPoint = Vector2.new(0.5, 0), Position 
 acheter.definir("RÉAPPARAÎTRE ICI ·  " .. PRIX, T.Vert, true)
 
 local village = creer("TextButton", {Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.74),
-	Size = UDim2.fromScale(0.6, 0.13), BackgroundColor3 = Color3.fromRGB(70, 60, 52), Parent = panneau}, {coin(0.3)})
-local texteVillage = texte({Text = "RETOUR AU VILLAGE", Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1),
+	Size = UDim2.fromScale(0.6, 0.13), BackgroundColor3 = Gloire.BOIS, Parent = panneau}, {coin(0.3)})
+Gloire.bois(village)
+Gloire.cadreOr(village, 1.5)
+local texteVillage = texte({Text = "RETOUR AU VILLAGE", Font = Enum.Font.GothamBlack, TextColor3 = Gloire.SOUS_TITRE,
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.7), Parent = village}, 16)
 creer("UIStroke", {Thickness = 1.5, Color = Color3.new(0, 0, 0), Parent = texteVillage})
 UI.reactif(village, 1.04)

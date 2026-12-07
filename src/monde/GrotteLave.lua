@@ -317,28 +317,11 @@ function GrotteLave.decorer(ctx, infos, outils)
 						-- la corniche : une dalle de basalte qui dépasse un peu dans la salle
 						local cfD = CFrame.lookAt(bord - n * 3.2 + Vector3.new(0, -0.6, 0), bord - n * 3.2 + Vector3.new(0, -0.6, 0) - n)
 						T.solide(m, Vector3.new(10, 1.2, 9.4), cfD, P.basalteClair, Enum.Material.Basalt, "Dalle")
-						-- trésor : de l'or et des éclats d'obsidienne
-						local MineraisModeles = require(game:GetService("ReplicatedStorage"):WaitForChild("Partage"):WaitForChild("MineraisModeles"))
-						for i, t in {{"Gold", 9}, {"Gold", 9}} do
+						-- Trésor : deux minerais d'or à casser et des éclats d'obsidienne décoratifs.
+						for i = 1, 2 do
 							local pos = (cfD * CFrame.new((i - 1.5) * 4, 0.6, -2.5)).Position
-							local sz = MineraisModeles.VISUEL[t[1]].taille
-							local mm, coeur = MineraisModeles.construire(t[1], CFrame.new(pos - Vector3.new(0, 1.25 * sz - 0.1, 0)), Random.new(rng:NextInteger(1, 1e6)), true)
-							for _, p in mm:GetChildren() do
-								if p:IsA("BasePart") then
-									p.CanQuery = p == coeur
-								end
-							end
-							coeur:SetAttribute("Type", t[1])
-							coeur:SetAttribute("Taille", sz)
-							coeur:SetAttribute("PV", t[2])
-							coeur:SetAttribute("PVMax", t[2])
-							coeur:SetAttribute("Proprietaire", ctx.proprietaire)
-							if ctx.invite then
-								coeur:SetAttribute("Invite", ctx.invite)
-							end
+							local coeur = outils.mineraiSurDalle(m, {id = "Gold", pv = 9}, pos, rng:NextInteger(1, 1e6))
 							coeur:SetAttribute("Secret", true)
-							T.tag(coeur, "Minerai")
-							mm.Parent = m
 						end
 						for _ = 1, 4 do
 							local h = rng:NextNumber(1.5, 3.5)

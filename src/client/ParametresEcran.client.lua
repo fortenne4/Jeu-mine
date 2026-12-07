@@ -106,7 +106,7 @@ local muet = creer("TextButton", {Name = "Muet", Text = "🔊", Font = Enum.Font
 	{coin(0.3), trait(Gloire.OR_SOMBRE, 1.5)})
 UI.reactif(muet, 1.1)
 local rail = creer("TextButton", {Name = "Rail", Text = "", AutoButtonColor = false, Position = UDim2.new(0, 48, 0, 42),
-	Size = UDim2.new(1, -64, 0, 12), BackgroundColor3 = T.FerSombre, ZIndex = 12, Parent = carteMusique}, {coin(0.5), trait(T.BoisSombre, 1.5)})
+	Size = UDim2.new(1, -64, 0, 12), BackgroundColor3 = Gloire.ENCRE, ZIndex = 12, Parent = carteMusique}, {coin(0.5), trait(Gloire.OR_SOMBRE, 1.5)})
 local rempli = creer("Frame", {Name = "Rempli", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Or, BorderSizePixel = 0, ZIndex = 13,
 	Parent = rail}, {coin(0.5), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Gloire.OR_CLAIR, Gloire.OR_MOYEN)})})
 local poignee = creer("Frame", {Name = "Poignee", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(1, 0.5),

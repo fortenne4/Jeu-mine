@@ -19,6 +19,7 @@ local SoundService = game:GetService("SoundService")
 local Peche = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Peche"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local IK = require(script.Parent:WaitForChild("RigIK"))
+local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
 local creer, coin, trait, texte = UI.creer, UI.coin, UI.trait, UI.texte
 local lisse, sortie, entree = IK.lisse, IK.sortie, IK.entree
 
@@ -37,13 +38,15 @@ local gui = creer("ScreenGui", {Name = "PecheGrotte", ResetOnSpawn = false, Igno
 	Parent = joueur:WaitForChild("PlayerGui")})
 local toast = UI.toast(gui)
 
-local jeu = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.fromScale(0.36, 0.15),
-	BackgroundColor3 = Color3.fromRGB(14, 20, 30), BackgroundTransparency = 0.2, Visible = false, Parent = gui},
-	{coin(0.15), trait(Color3.fromRGB(90, 200, 255), 2, 0.3), creer("UISizeConstraint", {MinSize = Vector2.new(300, 110), MaxSize = Vector2.new(560, 150)})})
-local consigne = texte({Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(150, 235, 255), Position = UDim2.fromScale(0.05, 0.06),
+local jeu = creer("Frame", {Name = "Ferrer", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.fromScale(0.36, 0.15),
+	BackgroundColor3 = Gloire.BOIS, BackgroundTransparency = 0.08, Visible = false, Parent = gui},
+	{coin(0.15), creer("UISizeConstraint", {MinSize = Vector2.new(300, 110), MaxSize = Vector2.new(560, 150)})})
+Gloire.bois(jeu)
+Gloire.cadreOr(jeu, 2)
+local consigne = texte({Font = Enum.Font.GothamBlack, TextColor3 = Gloire.OR_CLAIR, Position = UDim2.fromScale(0.05, 0.06),
 	Size = UDim2.fromScale(0.9, 0.26), Parent = jeu}, 26)
 local barre = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.88, 0.22),
-	BackgroundColor3 = Color3.fromRGB(30, 40, 55), Parent = jeu}, {coin(0.4)})
+	BackgroundColor3 = Gloire.ENCRE, Parent = jeu}, {coin(0.4), trait(Gloire.OR_SOMBRE, 1.5)})
 local zoneVerte = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromScale(0.25, 1), BackgroundColor3 = Color3.fromRGB(80, 220, 120),
 	Parent = barre}, {coin(0.4)})
 local curseur = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 6, 1.5, 0),
@@ -53,9 +56,10 @@ local points = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDi
 	HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center})})
 
 -- carte de la prise
-local carte = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1.4, 0.45), Size = UDim2.fromScale(0.26, 0.3),
-	BackgroundColor3 = Color3.fromRGB(14, 18, 28), BackgroundTransparency = 0.1, Visible = false, Parent = gui},
+local carte = creer("Frame", {Name = "CartePrise", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1.4, 0.45), Size = UDim2.fromScale(0.26, 0.3),
+	BackgroundColor3 = Gloire.BOIS, BackgroundTransparency = 0.1, Visible = false, Parent = gui},
 	{coin(0.08), creer("UISizeConstraint", {MinSize = Vector2.new(260, 200), MaxSize = Vector2.new(380, 280)})})
+Gloire.bois(carte)
 local bordCarte = trait(Color3.new(1, 1, 1), 3)
 bordCarte.Parent = carte
 local carteNouveau = texte({Text = "NOUVEAU AU CARNET !", Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(255, 215, 90),
@@ -66,7 +70,7 @@ local carteTexte = texte({Font = Enum.Font.Garamond, TextColor3 = Color3.fromRGB
 	Position = UDim2.fromScale(0.08, 0.48), Size = UDim2.fromScale(0.84, 0.2), Parent = carte}, 22)
 local cartePieces = texte({Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(255, 205, 70), Position = UDim2.fromScale(0.06, 0.7),
 	Size = UDim2.fromScale(0.88, 0.13), Parent = carte}, 26)
-local carteCarnet = texte({Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(170, 190, 210), Position = UDim2.fromScale(0.06, 0.85),
+local carteCarnet = texte({Font = Enum.Font.GothamBold, TextColor3 = Gloire.SOUS_TITRE, Position = UDim2.fromScale(0.06, 0.85),
 	Size = UDim2.fromScale(0.88, 0.09), Parent = carte}, 16)
 
 -- « ! » au-dessus du bouchon quand ça mord
@@ -320,7 +324,7 @@ local function majPoints()
 		return
 	end
 	for i, p in partie.pastilles do
-		p.BackgroundColor3 = if i <= partie.reussis then Color3.fromRGB(90, 230, 130) else Color3.fromRGB(50, 60, 75)
+		p.BackgroundColor3 = if i <= partie.reussis then Color3.fromRGB(90, 230, 130) else Gloire.OR_SOMBRE
 	end
 end
 
@@ -416,7 +420,7 @@ local function debutTouche(p, now: number)
 	consigne.Text = "ÇA MORD ! Ferre dans la zone verte"
 	for i = 1, p.touches do
 		p.pastilles[i] = creer("Frame", {Size = UDim2.fromScale(0.85, 0.85), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = Color3.fromRGB(50, 60, 75), LayoutOrder = i, Parent = points}, {coin(1)})
+			BackgroundColor3 = Gloire.OR_SOMBRE, LayoutOrder = i, Parent = points}, {coin(1)})
 	end
 	placerZone()
 	jeu.Visible = true

@@ -269,10 +269,10 @@ local temps = texte({Text = "", TextSize = 18, TextColor3 = StyleGloire.SOUS_TIT
 	Size = UDim2.fromScale(0.76, 0.76), TextXAlignment = Enum.TextXAlignment.Left, Parent = plaqueTemps})
 
 -- ---------- Barre d'XP rivetée ----------
-local casse = creer("Frame", {Position = UDim2.fromScale(X0, 0.118), Size = UDim2.fromScale(0.99 - X0, 0.08), BackgroundColor3 = T.Fer,
-	Parent = fenetre}, {coin(0.5), trait(ENCRE, 2), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(210, 210, 218)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(130, 130, 138)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 60, 66))})})})
+local casse = creer("Frame", {Position = UDim2.fromScale(X0, 0.118), Size = UDim2.fromScale(0.99 - X0, 0.08), BackgroundColor3 = StyleGloire.BOIS,
+	Parent = fenetre}, {coin(0.5)})
+StyleGloire.bois(casse)
+StyleGloire.cadreOr(casse, 2)
 local fondXP = creer("Frame", {Position = UDim2.new(0, 14, 0.2, 0), Size = UDim2.new(1, -28, 0.6, 0), BackgroundColor3 = Color3.fromRGB(16, 12, 10),
 	ClipsDescendants = true, Parent = casse}, {coin(0.5), trait(NOIR, 1.5, 0.3)})
 UI.rivet(casse, UDim2.new(0, 7, 0.5, 0), 0.32)
@@ -308,15 +308,15 @@ local LIBRE_H, RAIL_Y = 0.43, 0.5 -- dans la zone : voie libre 0 → 0.43, rail 
 
 -- bannières à gauche
 local banLibre = creer("Frame", {Position = UDim2.fromScale(0.008, ZONE_Y), Size = UDim2.fromScale(COL_G - 0.004, ZONE_H * LIBRE_H),
-	BackgroundColor3 = Color3.fromRGB(66, 62, 64), Parent = fenetre}, {coin(0.1), trait(ENCRE, 2.5), creer("UIGradient", {Rotation = 90,
-	Color = ColorSequence.new(Color3.fromRGB(235, 235, 240), Color3.fromRGB(120, 116, 120))})})
+	BackgroundColor3 = StyleGloire.BOIS, Parent = fenetre}, {coin(0.1), trait(StyleGloire.OR_SOMBRE, 2.5)})
+StyleGloire.bois(banLibre)
 UI.rivet(banLibre, UDim2.new(0, 8, 0, 8), 0.06)
 UI.rivet(banLibre, UDim2.new(1, -8, 0, 8), 0.06)
 local tl = texte({Text = "VOIE\nLIBRE", TextSize = 24, Position = UDim2.fromScale(0.06, 0.16), Size = UDim2.fromScale(0.88, 0.5),
 	Parent = banLibre})
 cerne(tl, 2.5)
 ombreTexte(tl, 1, 3)
-texte({Text = "gratuite", Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = T.Gris, Position = UDim2.fromScale(0.06, 0.68),
+texte({Text = "gratuite", Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = StyleGloire.SOUS_TITRE, Position = UDim2.fromScale(0.06, 0.68),
 	Size = UDim2.fromScale(0.88, 0.18), Parent = banLibre})
 
 local banDore = creer("Frame", {Position = UDim2.fromScale(0.008, ZONE_Y + ZONE_H * (1 - LIBRE_H)), Size = UDim2.fromScale(COL_G - 0.004, ZONE_H * LIBRE_H),
@@ -361,9 +361,10 @@ local defile = creer("ScrollingFrame", {Position = UDim2.fromScale(X0, ZONE_Y), 
 	HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar, CanvasSize = UDim2.fromOffset(NIVEAUX * 110 + 8, 0),
 	AutomaticCanvasSize = Enum.AutomaticSize.None, ElasticBehavior = Enum.ElasticBehavior.Always, Selectable = false, Parent = fenetre},
 	{coin(0.04), trait(ENCRE, 2)})
--- bande de pierre (voie libre) et bande d'or (voie dorée)
-creer("Frame", {Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, LIBRE_H), BackgroundColor3 = Color3.fromRGB(52, 46, 44), BorderSizePixel = 0,
-	ZIndex = 0, Parent = defile}, {creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(200, 196, 200), Color3.fromRGB(120, 110, 110))})})
+-- bande de bois (voie libre) et bande d'or (voie dorée)
+local bandeLibre = creer("Frame", {Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, LIBRE_H), BackgroundColor3 = StyleGloire.BOIS,
+	BorderSizePixel = 0, ZIndex = 0, Parent = defile})
+StyleGloire.bois(bandeLibre)
 local bandeDore = creer("Frame", {Position = UDim2.fromScale(0, 1 - LIBRE_H), Size = UDim2.fromScale(1, LIBRE_H), BackgroundColor3 = Color3.fromRGB(120, 78, 22),
 	BorderSizePixel = 0, ZIndex = 0, Parent = defile})
 do -- vagues d'or (fixes ; le mouvement vient du reflet qui balaie)
@@ -472,9 +473,9 @@ local function carte(parent: Instance, i: number, dore: boolean): Carte
 		Parent = parent}, {coin(0.12), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 246, 230)), ColorSequenceKeypoint.new(0.6, Color3.fromRGB(200, 184, 168)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 104, 94))})})})
-	-- liseré intérieur (or pour la voie dorée, fer pour la libre)
+	-- liseré intérieur (or pour la voie dorée, bronze pour la libre)
 	creer("Frame", {Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, ZIndex = 1, Parent = b},
-		{coin(0.11), trait(if dore then OR_PALE else Color3.fromRGB(150, 150, 158), 1, if dore then 0.35 else 0.6)})
+		{coin(0.11), trait(if dore then OR_PALE else StyleGloire.OR_MOYEN, 1, if dore then 0.35 else 0.6)})
 	-- socle lumineux derrière l'icône
 	local socle = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromScale(0.62, 0.62),
 		SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundColor3 = T.Or, BackgroundTransparency = 0.72, ZIndex = 2, Parent = b},
@@ -484,7 +485,7 @@ local function carte(parent: Instance, i: number, dore: boolean): Carte
 	-- plaque du montant
 	local plaque = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -8, 0.3, 0),
 		BackgroundColor3 = Color3.fromRGB(20, 12, 8), BackgroundTransparency = 0.25, ZIndex = 5, Parent = b},
-		{coin(0.3), trait(if dore then StyleGloire.OR_MOYEN else Color3.fromRGB(90, 90, 98), 1, 0.3)})
+		{coin(0.3), trait(if dore then StyleGloire.OR_MOYEN else StyleGloire.OR_SOMBRE, 1, 0.3)})
 	local t = texte({Text = "", TextSize = 22, Size = UDim2.new(1, -6, 0.92, 0), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		ZIndex = 6, Parent = plaque})
 	cerne(t, 2.5)
@@ -509,7 +510,7 @@ local function carte(parent: Instance, i: number, dore: boolean): Carte
 		Position = UDim2.fromScale(0.5, 0.55), ZIndex = 14, Parent = etiquette})
 	cerne(pret, 2)
 	-- liseré de rareté : couleur du genre (voie libre), or au reflet tournant (voie dorée), braise pour les grands paliers
-	local liseret = UI.rarete(b, if grand then GRAND elseif dore then T.Or else Color3.fromRGB(110, 110, 118), if grand then 5 elseif dore then 3 else 1,
+	local liseret = UI.rarete(b, if grand then GRAND elseif dore then T.Or else StyleGloire.OR_SOMBRE, if grand then 5 elseif dore then 3 else 1,
 		boucles)
 	if grand then
 		for _, p in {UDim2.fromScale(0.06, 0.06), UDim2.fromScale(0.94, 0.62)} do
@@ -537,8 +538,8 @@ for i = 1, NIVEAUX do
 	end
 	local noeud = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, RAIL_Y),
 		Size = UDim2.fromScale(if grand then 0.15 else 0.12, if grand then 0.15 else 0.12), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = T.FerSombre, ZIndex = 6, Parent = col}, {coin(0.5), trait(ENCRE, 2)})
-	creer("UIGradient", {Rotation = 55, Color = ColorSequence.new(BLANC, Color3.fromRGB(150, 150, 150)), Parent = noeud})
+		BackgroundColor3 = StyleGloire.BOIS_SOMBRE, ZIndex = 6, Parent = col}, {coin(0.5), trait(ENCRE, 2)})
+	StyleGloire.bois(noeud)
 	local numero = texte({Text = tostring(i), TextSize = if grand then 22 else 17, Size = UDim2.fromScale(0.9, 0.9),
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), ZIndex = 7, Parent = noeud})
 	cerne(numero, 2)
@@ -747,7 +748,7 @@ function majFenetre()
 		local p = etat.paliers[i]
 		if p then
 			local debloque = i <= etat.niveau
-			col.noeud.BackgroundColor3 = if debloque then T.Or elseif i == etat.niveau + 1 then Color3.fromRGB(120, 70, 30) else T.FerSombre
+			col.noeud.BackgroundColor3 = if debloque then T.Or elseif i == etat.niveau + 1 then Color3.fromRGB(120, 70, 30) else StyleGloire.BOIS_SOMBRE
 			col.numero.TextColor3 = if debloque then Color3.fromRGB(60, 30, 6) else T.Parchemin
 			;(col.numero:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if debloque then Color3.fromRGB(255, 240, 190) else ENCRE
 			if i == etat.niveau + 1 then

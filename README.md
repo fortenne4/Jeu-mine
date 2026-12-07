@@ -442,6 +442,7 @@ traverse les vieilles couches de plus en plus vite.
   planche à cadre doré, cases serties d'or), plaque « Pioche 100 % » (`OutilsEtat.client.lua`), bandeau des couches
   (`CoucheMine.client.lua` : contour doré en relief, cristaux) et bouton REMONTER (`RemonterMine.client.lua`).
   Aucune taille ni place changée. Les icônes illustrées de la maquette demanderaient des images importées sur Roblox.
+- **Invites d'interaction** (`InvitesNaines.client.lua`) : le wagonnet, les portes, les leviers et les autres invites standard utilisent une carte bois et laiton. Les notifications, la pêche, le retour au village et les éléments gris du passe, du combo et des réglages reprennent aussi les couleurs du jeu.
 - **Jauge de cadence remontée** (`ComboMinage.client.lua`, `BAS` = 138 au lieu de 104) : elle ne cache plus la plaque
   « Pioche 100 % · Épée » (`OutilsEtat.client.lua`).
 - **Combo de minage sur téléphone** (`ComboMinage.client.lua`) : le compteur compact se place en haut à gauche, juste sous les barres de vie, de stamina et d'or.
@@ -1482,6 +1483,7 @@ thèmes 2 à 5 partagent `src/monde/GrotteTheme.lua` (sol / plafond / parois, d�
 gisements, budget de lumières et éclairage de lisibilité, zones « GrotteZone », veines et galets, fil du guide,
 **fosse traversée de ponts** jusqu'à un pilier central dans la salle qui laisse le plus de place). Chaque thème
 pose ses zones d'ambiance (musique de `SonsGrotte` par alias) et le dossier `Guide` (feux follets, boussole).
+Dans les grottes 4 et 5, les cristaux et pointes visibles des gisements peuvent être frappés à la pioche. Ils s'effacent après la casse, y compris les minerais d'or de la corniche secrète des Rivières de lave.
 
 | Palier | Thème | Ce qu'on y trouve |
 |---|---|---|

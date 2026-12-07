@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
 local creer, coin, trait, texte, T = UI.creer, UI.coin, UI.trait, UI.texte, UI.T
 
 local joueur = Players.LocalPlayer
@@ -115,16 +116,17 @@ local degradeFeu = creer("UIGradient", {Color = ColorSequence.new({
 	Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.45, 0),
 		NumberSequenceKeypoint.new(0.55, 0), NumberSequenceKeypoint.new(1, 0.9)}), Parent = traitFeu})
 
--- ===== Médaillon de fer riveté =====
+-- ===== Médaillon de bronze riveté =====
 local diametreMedaillon = if MOBILE then 49 else 112
-local medaillon = rond({Position = auCentre(), Size = UDim2.fromOffset(diametreMedaillon, diametreMedaillon), BackgroundColor3 = T.FerSombre, ZIndex = 3,
-	Parent = groupe}, {trait(OMBRE, 3), UI.degrade(T.Fer, T.FerSombre, 120)})
+local medaillon = rond({Position = auCentre(), Size = UDim2.fromOffset(diametreMedaillon, diametreMedaillon), BackgroundColor3 = Gloire.BOIS, ZIndex = 3,
+	Parent = groupe}, {UI.degrade(Gloire.OR_CLAIR, Gloire.OR_SOMBRE, 120)})
+Gloire.cadreOr(medaillon, 2)
 for k = 0, 7 do
 	local a = k * math.pi / 4 + math.pi / 8
 	local rayon = diametreMedaillon / 2 - 6
 	local tailleRivet = if MOBILE then 2 else 5
 	rond({Position = UDim2.new(0.5, math.sin(a) * rayon, 0.5, -math.cos(a) * rayon), Size = UDim2.fromOffset(tailleRivet, tailleRivet),
-		BackgroundColor3 = T.Rivet, ZIndex = 4, Parent = medaillon}, {trait(OMBRE, 1)})
+		BackgroundColor3 = Gloire.OR_MOYEN, ZIndex = 4, Parent = medaillon}, {trait(OMBRE, 1)})
 end
 
 -- ===== Crans qui chauffent (arc de 270° autour du compteur) =====

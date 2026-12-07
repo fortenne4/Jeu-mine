@@ -432,6 +432,7 @@ CollectionService:GetInstanceRemovedSignal("Minerai"):Connect(function(coeur)
 	for _, d in modele:GetDescendants() do
 		if d:IsA("BasePart") and d ~= coeur then
 			d.CanCollide = false
+			d.CanQuery = false
 			TweenService:Create(d, TweenInfo.new(0.35), {Transparency = 1, Size = d.Size * 0.5}):Play()
 		end
 	end
@@ -457,8 +458,11 @@ local function poserMinerai(ctx, f, def, sol, echelle, graine)
 	local visuel = MineraisModeles.VISUEL[def.id]
 	local modele, coeur = MineraisModeles.construire(def.id, sol, Random.new(graine), true)
 	if echelle ~= 1 then modele:ScaleTo(echelle) end -- autour du cœur (PrimaryPart) : reste affleurant
+	-- Dans les grottes de lave et du Cœur, le rocher affleure derrière ses pointes et cristaux.
+	-- Un coup sur une partie visible du même modèle doit atteindre le cœur.
+	local viserEclats = ctx.niveau.id == 4 or ctx.niveau.id == 5
 	for _, p in modele:GetChildren() do
-		if p:IsA("BasePart") then p.CanQuery = p == coeur end -- la visée ne touche que le cœur
+		if p:IsA("BasePart") then p.CanQuery = p == coeur or viserEclats end
 	end
 	coeur:SetAttribute("Type", def.id)
 	coeur:SetAttribute("Taille", visuel.taille * echelle)
@@ -469,6 +473,7 @@ local function poserMinerai(ctx, f, def, sol, echelle, graine)
 	modele.Parent = f
 	CollectionService:AddTag(coeur, "Minerai")
 	noeuds[coeur] = modele
+	return coeur
 end
 
 -- Gisements (« zones de chaleur ») : `total` nœuds (1 nœud = 1 minerai) en 3-4 grappes de 2 à 5, chacune dans
@@ -762,6 +767,11 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 			lancer = lancer, paroi = paroi, solSous = solSous, plat = plat, axeVers = axeVers,
 			lumiere = lumiere, torche = torche, pointe = pointe, cristaux = cristaux,
 			minerai = function(def, o, d, e, v) return mineraiTheme(ctx, def, o, d, e, v) end,
+			mineraiSurDalle = function(parent, def, surface, graine)
+				local visuel = MineraisModeles.VISUEL[def.id]
+				local sol = CFrame.new(surface - Vector3.yAxis * (1.25 * visuel.taille - 0.1))
+				return poserMinerai(ctx, parent, def, sol, 1, graine)
+			end,
 		})
 		if not ok then warn("[Grottes] décor incomplet : " .. tostring(err)) end
 	end
