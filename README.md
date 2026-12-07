@@ -1011,6 +1011,11 @@ Deux tableaux sur la place du village, remplis par `server/Classements.server.lu
 - **Toutes les 30 s**, chaque serveur écrit les valeurs de ses joueurs (si elles ont changé ; aussi à leur départ),
   relit les 10 premiers de tous les serveurs, y mêle ses joueurs en direct et met les panneaux à jour.
 - Dans Studio, rien n'est écrit dans les DataStores : seuls les joueurs de la partie de test sont classés.
+- **Habillage (07/12)** : au démarrage, `Classements.server` remplace le SurfaceGui de chaque tableau (tag `Classement`) par
+  `PanneauClassement` : polices de la boutique (LuckiestGuy / FredokaOne), double cadre doré et gemmes aux coins, ruban
+  rouge (mineurs) ou bleu (profondeur) au titre dégradé or, « TOUS LES SERVEURS », podium des 3 premiers (médaille or /
+  argent / bronze, cadre assorti, plus grand), lignes 4 à 10 rayées, **avatar** de chaque joueur (`rbxthumb` AvatarHeadShot),
+  valeur alignée à droite.
 
 ## Langues (français / anglais)
 

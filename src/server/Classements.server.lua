@@ -22,6 +22,7 @@ local ACTUALISATION = 30 -- s : écriture des joueurs d'ici, relecture des 10 pr
 local studio = RunService:IsStudio()
 
 local TITRES = {Minerais = "Meilleurs Mineurs", Profondeur = "Plus Profonds"}
+local TITRES_PANNEAU = {Minerais = "MEILLEURS MINEURS", Profondeur = "PLUS PROFONDS"}
 local UNITES = {Minerais = " ⛏", Profondeur = " m"}
 local STORES = {Minerais = "ClassementMinerais", Profondeur = "ClassementProfondeur"}
 local ALIAS = {Pieces = "Minerais"} -- stat des anciens tableaux déjà posés dans la place
@@ -169,36 +170,165 @@ local function milliers(n: number): string
 	return (r:gsub("^ ", ""))
 end
 
+-- ================= Habillage des panneaux (07/12) =================
+-- L'ancien SurfaceGui (posé par Monde › Batiments.classement ou déjà dans la place) est remplacé au démarrage par un
+-- panneau plus riche : bannière à ruban, polices LuckiestGuy / FredokaOne (celles de la boutique), podium des 3 premiers
+-- (médaille, avatar, cadre doré / argent / bronze), lignes 4 à 10 rayées avec avatar, valeur alignée à droite.
+local TITRE = Enum.Font.LuckiestGuy
+local CORPS = Enum.Font.FredokaOne
+local OR = Color3.fromRGB(255, 206, 84)
+local OR_CLAIR = Color3.fromRGB(255, 240, 170)
+local ENCRE = Color3.fromRGB(14, 8, 6)
+local BLANC = Color3.new(1, 1, 1)
+local MEDAILLES = {
+	{Color3.fromRGB(255, 214, 80), Color3.fromRGB(190, 120, 20)},
+	{Color3.fromRGB(230, 236, 245), Color3.fromRGB(140, 150, 168)},
+	{Color3.fromRGB(240, 160, 96), Color3.fromRGB(150, 80, 36)},
+}
+local COULEURS = { -- accent de chaque classement : ruban et fond
+	Minerais = {ruban = Color3.fromRGB(176, 36, 46), fond = Color3.fromRGB(40, 22, 30), icone = "⛏"},
+	Profondeur = {ruban = Color3.fromRGB(40, 92, 190), fond = Color3.fromRGB(18, 26, 46), icone = "⬇"},
+}
+
+local function creer(classe: string, props: {[string]: any}, enfants: {Instance}?): any
+	local o = Instance.new(classe)
+	for k, v in props do
+		if k ~= "Parent" then
+			(o :: any)[k] = v
+		end
+	end
+	for _, e in enfants or {} do
+		e.Parent = o
+	end
+	o.Parent = props.Parent
+	return o
+end
+local function coin(r: number): UICorner
+	return creer("UICorner", {CornerRadius = UDim.new(r, 0)})
+end
+local function trait(c: Color3, e: number, tr: number?): UIStroke
+	return creer("UIStroke", {Color = c, Thickness = e, Transparency = tr or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+end
+local function degrade(haut: Color3, bas: Color3, rotation: number?): UIGradient
+	return creer("UIGradient", {Rotation = rotation or 90, Color = ColorSequence.new(haut, bas)})
+end
+local function texte(props: {[string]: any}, contour: number?): TextLabel
+	props.BackgroundTransparency = 1
+	props.TextScaled = true
+	props.Font = props.Font or CORPS
+	local l = creer("TextLabel", props)
+	if contour then
+		creer("UIStroke", {Thickness = contour, Color = ENCRE, Transparency = 0.05, Parent = l})
+	end
+	return l
+end
+
+type LigneUI = {cadre: Frame, avatar: ImageLabel, nom: TextLabel, valeur: TextLabel}
+local panneaux: {[Instance]: {LigneUI}} = {}
+
+local function construire(tableau: BasePart, stat: string): {LigneUI}
+	for _, g in tableau:GetChildren() do
+		if g:IsA("SurfaceGui") then g:Destroy() end
+	end
+	local style = COULEURS[stat]
+	local g = creer("SurfaceGui", {Name = "PanneauClassement", Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 60, LightInfluence = 0.15, Brightness = 1.4, Parent = tableau})
+	local fond = creer("Frame", {Name = "Fond", Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BorderSizePixel = 0, Parent = g},
+		{degrade(style.fond:Lerp(BLANC, 0.08), style.fond:Lerp(ENCRE, 0.6))})
+	-- double cadre doré
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10),
+		BackgroundTransparency = 1, Parent = fond}, {trait(OR, 7), coin(0.02)})
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -30, 1, -30),
+		BackgroundTransparency = 1, Parent = fond}, {trait(OR, 2, 0.45), coin(0.02)})
+	-- gemmes aux coins
+	for _, c in {{0, 0}, {1, 0}, {0, 1}, {1, 1}} do
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(c[1], if c[1] == 0 then 14 else -14, c[2], if c[2] == 0 then 14 else -14),
+			Size = UDim2.fromOffset(24, 24), Rotation = 45, BackgroundColor3 = style.ruban:Lerp(BLANC, 0.25), Parent = fond},
+			{trait(OR, 3), degrade(BLANC, Color3.fromRGB(150, 150, 150))})
+	end
+	-- halo lumineux derrière la bannière
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.1), Size = UDim2.fromScale(1.1, 0.3), BackgroundColor3 = style.ruban:Lerp(BLANC, 0.3),
+		BorderSizePixel = 0, Parent = fond}, {coin(0.5), creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1)})})})
+	-- bannière : ruban coloré à bords dorés, queues de ruban, icônes de part et d'autre
+	for _, s in {-1, 1} do
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + s * 0.4, 0.105), Size = UDim2.fromScale(0.16, 0.075),
+			BackgroundColor3 = style.ruban:Lerp(ENCRE, 0.4), Parent = fond}, {trait(ENCRE, 3), coin(0.15)})
+	end
+	local ruban = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.09), Size = UDim2.fromScale(0.8, 0.105),
+		BackgroundColor3 = style.ruban, Parent = fond}, {coin(0.25), trait(ENCRE, 4), degrade(BLANC, Color3.fromRGB(150, 150, 150))})
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1,
+		Parent = ruban}, {coin(0.25), trait(OR, 2.5)})
+	local titre = texte({Name = "Titre", Text = TITRES_PANNEAU[stat], Font = TITRE, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromScale(0.8, 0.7), Parent = ruban}, 3)
+	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(OR_CLAIR, OR), Parent = titre})
+	for _, s in {-1, 1} do
+		texte({Text = style.icone, Font = Enum.Font.GothamBold, TextColor3 = OR_CLAIR, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5 + s * 0.455, 0.09), Size = UDim2.fromScale(0.1, 0.075), Parent = fond}, 2):SetAttribute("PasTraduire", true)
+	end
+	texte({Name = "SousTitre", Text = "TOUS LES SERVEURS", Font = TITRE, TextColor3 = Color3.fromRGB(230, 214, 186), AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.15), Size = UDim2.fromScale(0.6, 0.035), Parent = fond}, 1.5)
+
+	-- lignes : podium (1 à 3) plus grand, puis 4 à 10
+	local liste = creer("Frame", {Name = "Liste", Position = UDim2.fromScale(0.06, 0.205), Size = UDim2.fromScale(0.88, 0.77), BackgroundTransparency = 1,
+		Parent = fond}, {creer("UIListLayout", {Padding = UDim.new(0.012, 0), SortOrder = Enum.SortOrder.LayoutOrder})})
+	local lignes: {LigneUI} = {}
+	for i = 1, TAILLE do
+		local podium = i <= 3
+		local medaille = MEDAILLES[i]
+		local cadre = creer("Frame", {Name = "Rang" .. i, LayoutOrder = i, Size = UDim2.fromScale(1, if podium then 0.118 else 0.077),
+			BackgroundColor3 = if podium then medaille[2]:Lerp(ENCRE, 0.45) else (if i % 2 == 0 then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(200, 200, 220)),
+			BackgroundTransparency = if podium then 0.05 else (if i % 2 == 0 then 0.9 else 0.94), Parent = liste}, {coin(0.3)})
+		if podium then
+			trait(medaille[1], 3).Parent = cadre
+			degrade(BLANC, Color3.fromRGB(120, 120, 120)).Parent = cadre
+		end
+		-- médaille / numéro
+		local rond = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.02, 0.5), Size = UDim2.fromScale(if podium then 0.8 else 0.7, if podium then 0.8 else 0.7),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = if podium then BLANC else Color3.fromRGB(60, 52, 64), Parent = cadre},
+			{coin(0.5), trait(if podium then ENCRE else OR, if podium then 3 else 1.5, if podium then 0 else 0.5)})
+		if podium then
+			degrade(medaille[1], medaille[2], 60).Parent = rond
+		end
+		texte({Text = tostring(i), Font = TITRE, TextColor3 = if podium then BLANC else Color3.fromRGB(230, 220, 200), AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.54), Size = UDim2.fromScale(0.65, 0.65), Parent = rond}, if podium then 2.5 else nil):SetAttribute("PasTraduire", true)
+		-- avatar (vignette Roblox de la tête)
+		local avatar = creer("ImageLabel", {Name = "Avatar", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(if podium then 0.15 else 0.12, 0.5),
+			Size = UDim2.fromScale(if podium then 0.85 else 0.8, if podium then 0.85 else 0.8), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = Color3.fromRGB(40, 34, 46), Image = "", Visible = false, Parent = cadre},
+			{coin(0.5), trait(if podium then medaille[1] else Color3.fromRGB(120, 110, 130), if podium then 2.5 else 1.5)})
+		local nom = texte({Name = "Nom", Text = "—", Font = if podium then TITRE else CORPS, TextColor3 = if podium then BLANC else Color3.fromRGB(236, 228, 214),
+			TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromScale(if podium then 0.29 else 0.24, 0.16),
+			Size = UDim2.fromScale(0.42, 0.68), Parent = cadre}, if podium then 2 else 1.2)
+		nom:SetAttribute("PasTraduire", true)
+		local val = texte({Name = "Valeur", Text = "", Font = TITRE, TextColor3 = if podium then medaille[1]:Lerp(BLANC, 0.3) else OR,
+			TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromScale(0.7, 0.18), Size = UDim2.fromScale(0.27, 0.64), Parent = cadre},
+			if podium then 2 else 1.2)
+		val:SetAttribute("PasTraduire", true)
+		table.insert(lignes, {cadre = cadre, avatar = avatar, nom = nom, valeur = val})
+	end
+	return lignes
+end
+
 local function afficher(tableau: Instance, lignes: {Ligne})
 	local stat = statDe(tableau)
-	if not stat then
+	if not stat or not tableau:IsA("BasePart") then
 		return
 	end
-	local g = tableau:FindFirstChildOfClass("SurfaceGui")
-	local fond = g and g:FindFirstChildOfClass("Frame")
-	if not fond then
-		return
+	local ui = panneaux[tableau]
+	if not ui or not tableau:FindFirstChild("PanneauClassement") then
+		ui = construire(tableau, stat)
+		panneaux[tableau] = ui
 	end
-	-- titre (pour les tableaux déjà posés dans la place avec l'ancien titre)
-	for _, e in fond:GetChildren() do
-		if e:IsA("TextLabel") and e.Text ~= TITRES[stat] then
-			e.Text = TITRES[stat]
-		end
-	end
-	local liste = fond:FindFirstChild("Liste")
-	if not liste then
-		return
-	end
-	for i = 1, TAILLE do
-		local l = liste:FindFirstChild("Rang" .. i)
-		if l and l:IsA("TextLabel") then
-			local d = lignes[i]
-			local texte = if d then string.format("%d.  %s  —  %s%s", i, d.nom, milliers(d.valeur), UNITES[stat]) else i .. ".  —"
-			l:SetAttribute("PasTraduire", true) -- pseudos et nombres : jamais traduits
-			if l.Text ~= texte then
-				l.Text = texte
-			end
-		end
+	for i, l in ui do
+		local d = lignes[i]
+		local nom = if d then d.nom else "—"
+		local valeurTexte = if d then milliers(d.valeur) .. UNITES[stat] else ""
+		if l.nom.Text ~= nom then l.nom.Text = nom end
+		if l.valeur.Text ~= valeurTexte then l.valeur.Text = valeurTexte end
+		local image = if d and d.id > 0 then string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", d.id) else ""
+		if l.avatar.Image ~= image then l.avatar.Image = image end
+		l.avatar.Visible = image ~= ""
 	end
 end
 
@@ -213,6 +343,9 @@ local function majPanneaux()
 	end
 end
 
+CollectionService:GetInstanceRemovedSignal("Classement"):Connect(function(t)
+	panneaux[t] = nil
+end)
 CollectionService:GetInstanceAddedSignal("Classement"):Connect(function()
 	task.defer(majPanneaux)
 end)
