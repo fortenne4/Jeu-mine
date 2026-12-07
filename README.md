@@ -295,6 +295,8 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   après le coup en cours. C'est le serveur qui enchaîne les coups (mêmes contrôles qu'un clic).
 - **Accélération** : chaque coup enchaîné sans pause ajoute +3,5 % de vitesse, jusqu'à +30 %. Une pause remet à zéro.
   La cadence ne descend jamais sous 0,35 s par coup (durée du geste).
+- Les combos, leur jauge et les éclats parfaits sont réservés à la mine publique, aux mines privées et aux expéditions.
+  Au village ou dans une arène, la pioche frappe à sa cadence normale.
 - **Éclat parfait** : un minerai cassé d'une seule série (commencée sur le minerai intact, sans viser ailleurs)
   donne **+1 minerai** dans le sac. Seulement pour les minerais qui demandent au moins 3 coups.
 - Une jauge « Cadence » et la « Solidité » du minerai s'affichent au-dessus de la barre d'objets pendant la série.
@@ -1684,6 +1686,7 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
 - **Verrou de caméra** (`src/client/VerrouCamera.client.lua`) : bouton sous le logo du boss, touche C (croix gauche à la manette) : « Caméra verrouillée » (visée au centre) ↔ « Caméra libre » (souris libre, caméra Roblox classique). Attribut `CameraVerrouillee` du joueur, lu par `CameraVisee`.
 - **Parade à l'épée** (`src/server/Parade.lua`, `EpeeAnimation.client.lua`) : maintenir clic droit (L2, bouton « Parade » sur téléphone) : garde lame en travers, marche ralentie, coûte de l'endurance. Pare 85 % des coups au corps à corps et projectiles devant soi (cône 120°), 100 % + mob étourdi si la garde est levée moins de 0,25 s avant l'impact. Ne pare ni feu, ni lave, ni brûlure, ni chutes, ni attaques de zone.
 - **Combo d'épée** (`EpeeAnimation.client.lua`, `Epee.server.lua`) : 4 coups, droite→gauche, gauche→droite, **fendoir à deux mains** (remplace l'ancien coup vertical, dégâts ×1,5) puis **coup montant**.
+- La parade est indisponible en position assise. S'asseoir pendant une garde la coupe.
 - **Coups à valider** (`src/client/CoupsEpeeAValider.lua`) : aperçu **en Studio seulement**, l'épée en main : Y estoc fendu, U moulinet (pas encore dans le combo) ; J coup montant et K fendoir sont validés et déjà dans le combo.
 - **Ciblage** : le boss attaque au hasard un des mineurs à moins de 24 studs de lui et change de cible toutes les
   2,5 à 4,5 s ; si sa cible s'éloigne, il passe à un mineur proche (ou au plus proche).

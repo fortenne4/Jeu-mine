@@ -37,7 +37,7 @@ local remote = Instance.new("RemoteEvent")
 remote.Name = "ParadeEpee"
 remote.Parent = ReplicatedStorage
 
-type Garde = {debut: number, perso: Model, outil: Tool, cx: RBXScriptConnection?}
+type Garde = {debut: number, perso: Model, outil: Tool, cx: RBXScriptConnection?, assise: RBXScriptConnection?}
 local gardes: {[Player]: Garde} = {}
 local fins: {[Player]: number} = {}
 
@@ -86,6 +86,10 @@ local function epeeEnMain(perso: Model): Tool?
 	return if outil and outil:GetAttribute("Epee") then outil else nil
 end
 
+local function assis(hum: Humanoid): boolean
+	return hum.Sit or hum.SeatPart ~= nil
+end
+
 function Parade.finir(joueur: Player)
 	local g = gardes[joueur]
 	if g then
@@ -94,6 +98,9 @@ function Parade.finir(joueur: Player)
 		fins[joueur] = os.clock()
 		if g.cx then
 			g.cx:Disconnect()
+		end
+		if g.assise then
+			g.assise:Disconnect()
 		end
 		if g.perso.Parent then
 			g.perso:SetAttribute("EpeeParade", nil)
@@ -104,7 +111,7 @@ end
 local function commencer(joueur: Player)
 	local perso = joueur.Character
 	local hum = perso and perso:FindFirstChildOfClass("Humanoid")
-	if not perso or not hum or hum.Health <= 0 or gardes[joueur] then
+	if not perso or not hum or hum.Health <= 0 or assis(hum) or gardes[joueur] then
 		return
 	end
 	local outil = epeeEnMain(perso)
@@ -115,10 +122,15 @@ local function commencer(joueur: Player)
 	if not depenser(joueur, Parade.COUT_GARDE) then
 		return -- à bout de souffle : pas de garde
 	end
-	local g: Garde = {debut = t, perso = perso, outil = outil, cx = nil}
+	local g: Garde = {debut = t, perso = perso, outil = outil, cx = nil, assise = nil}
 	gardes[joueur] = g
 	g.cx = outil.Unequipped:Once(function()
 		Parade.finir(joueur)
+	end)
+	g.assise = hum.Seated:Connect(function(occupe)
+		if occupe and gardes[joueur] == g then
+			Parade.finir(joueur)
+		end
 	end)
 	perso:SetAttribute("EpeeParade", true)
 	task.delay(Parade.DUREE_MAX, function()
@@ -148,8 +160,9 @@ function Parade.bloque(joueur: Player, source: Vector3, typeCoup: string): (numb
 	local t = os.clock()
 	local perso = g.perso
 	local hrp = perso:FindFirstChild("HumanoidRootPart")
+	local hum = perso:FindFirstChildOfClass("Humanoid")
 	if joueur.Character ~= perso or t - g.debut > Parade.DUREE_MAX or g.outil.Parent ~= perso
-		or not (hrp and hrp:IsA("BasePart")) or endurance(joueur).epuise then
+		or not (hrp and hrp:IsA("BasePart")) or not hum or assis(hum) or endurance(joueur).epuise then
 		Parade.finir(joueur)
 		return 0, false
 	end

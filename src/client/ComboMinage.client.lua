@@ -308,6 +308,8 @@ end
 combo.OnClientEvent:Connect(function(genre: string, a: any, b: any, c: any, _d: any)
 	if genre == "ramasse" then
 		ramasser()
+	elseif genre == "finSerie" and visible then
+		eteindre()
 	elseif genre == "serie" and typeof(a) == "number" and typeof(b) == "number" then
 		allumer()
 		local part = math.clamp((b - 1) / ACCEL_MAX, 0, 1)

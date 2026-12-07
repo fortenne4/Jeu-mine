@@ -341,7 +341,7 @@ local function essayerGarde()
 	local perso = joueur.Character
 	local h = perso and perso:FindFirstChildOfClass("Humanoid")
 	local outil = perso and perso:FindFirstChildOfClass("Tool")
-	if enGarde or not perso or not h or h.Health <= 0 or not outil or not outil:GetAttribute("Epee")
+	if enGarde or not perso or not h or h.Health <= 0 or h.Sit or h.SeatPart or not outil or not outil:GetAttribute("Epee")
 		or Curseur.estLibre() or os.clock() - finGarde < RECHARGE_GARDE or not Stamina.consommer(COUT_GARDE) then
 		return
 	end
@@ -373,6 +373,12 @@ local function presser(on: boolean)
 end
 
 local function majGardeLocale(dt: number)
+	local perso = joueur.Character
+	local h = perso and perso:FindFirstChildOfClass("Humanoid")
+	if h and (h.Sit or h.SeatPart) then
+		presser(false)
+		return
+	end
 	if not enGarde then
 		if voulue then
 			essayerGarde()
@@ -380,7 +386,6 @@ local function majGardeLocale(dt: number)
 		return
 	end
 	Stamina.drainer(DRAIN_GARDE * dt)
-	local perso = joueur.Character
 	local outil = perso and perso:FindFirstChildOfClass("Tool")
 	if Stamina.estEpuise() or os.clock() - debutGarde > DUREE_MAX_GARDE or Curseur.estLibre()
 		or not (outil and outil:GetAttribute("Epee")) then

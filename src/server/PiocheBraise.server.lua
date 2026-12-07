@@ -31,7 +31,9 @@ local AuraPioche = require(script.Parent:WaitForChild("AuraPioche"))
 -- Modèles 3D Blender des pioches
 local PiochesModeles = require(script.Parent:WaitForChild("PiochesModeles"))
 -- Mines privées : creusage des blocs (tag "BlocMine") dans la mine du joueur uniquement
-local MinePrivee = require(ServerStorage:WaitForChild("Monde"):WaitForChild("MinePrivee"))
+local Monde = ServerStorage:WaitForChild("Monde")
+local MinePrivee = require(Monde:WaitForChild("MinePrivee"))
+local Disposition = require(Monde:WaitForChild("Disposition"))
 -- Sac du joueur : les minerais extraits de la mine privée y vont (vendus ensuite au marchand)
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local UsureOutils = require(script.Parent:WaitForChild("UsureOutils")) -- usure et améliorations (refonte de l'économie)
@@ -271,6 +273,33 @@ local function mineraiVise(perso: Model, joueur: Player?, origine: Vector3, cibl
 	return meilleur
 end
 
+-- Position du mineur au moment du coup : zones du monde, limites de sa galerie et boîte de son expédition.
+local limitesMine = MinePrivee.LIMITES
+local function dansMine(joueur: Player, p: Vector3): boolean
+	if Disposition.dansZoneMine(p, p) then return true end
+	local mine = MinePrivee.trouver(joueur)
+	if mine and mine.modele.Parent then
+		local rel = mine.base:PointToObjectSpace(p)
+		if math.abs(rel.X) <= limitesMine.demiLargeur and rel.Y >= limitesMine.yMin and rel.Y <= limitesMine.yMax
+			and rel.Z >= limitesMine.zMin and rel.Z <= limitesMine.zMax then
+			return true
+		end
+	end
+	local grottes = workspace:FindFirstChild("Grottes")
+	if not grottes then return false end
+	for _, grotte in grottes:GetChildren() do
+		local centre, demi = grotte:GetAttribute("Centre"), grotte:GetAttribute("DemiTaille")
+		if typeof(centre) == "Vector3" and typeof(demi) == "Vector3" then
+			local ecart = p - centre
+			if math.abs(ecart.X) <= demi.X and math.abs(ecart.Y) <= demi.Y and math.abs(ecart.Z) <= demi.Z
+				and Grottes.estMembre(grotte, joueur.UserId) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- ================= L'outil =================
 
 local function creerPioche(def: Pioches.Pioche): Tool
@@ -355,26 +384,39 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		return def.recharge / (tool:GetAttribute("Vitesse") or 1)
 	end
 
+	local function finirSerie(joueur: Player?)
+		if serie == 0 then return end
+		serie, mineraiSerie, serieIntacte = 0, nil, false
+		tool:SetAttribute("Vitesse", 1)
+		if joueur then comboEvent:FireClient(joueur, "finSerie") end
+	end
+
 	local function coup()
 		local perso = tool.Parent
 		if not perso or not perso:IsA("Model") then return end
 		local humanoid = perso:FindFirstChildOfClass("Humanoid")
 		local racine = perso:FindFirstChild("HumanoidRootPart")
-		if not humanoid or humanoid.Health <= 0 or not racine then return end
-		local figeur = Players:GetPlayerFromCharacter(perso)
-		if figeur and figeur:GetAttribute("Fige") then return end -- découverte d'un minerai en cours (Minerais.server)
+		if not humanoid or humanoid.Health <= 0 or not (racine and racine:IsA("BasePart")) then return end
+		local joueur = Players:GetPlayerFromCharacter(perso)
+		if joueur and joueur:GetAttribute("Fige") then return end -- découverte d'un minerai en cours (Minerais.server)
 		local maintenant = os.clock()
 		if occupe or maintenant - dernierCoup < recharge() then return end
-		if maintenant - dernierCoup > recharge() + CONFIG.PAUSE_SERIE then
-			serie, mineraiSerie = 0, nil -- pause : la série retombe
+		local serieMiniere = false
+		if joueur and dansMine(joueur, racine.Position) then
+			serieMiniere = true
+			if maintenant - dernierCoup > recharge() + CONFIG.PAUSE_SERIE then
+				serie, mineraiSerie, serieIntacte = 0, nil, false -- pause : la série retombe
+			end
+			serie += 1
+			local vitesse = 1 + math.min(CONFIG.ACCEL_MAX, (serie - 1) * CONFIG.ACCEL_PAR_COUP)
+			tool:SetAttribute("Vitesse", vitesse)
+			comboEvent:FireClient(joueur, "serie", serie, vitesse)
+		else
+			finirSerie(joueur)
+			if maintenant - dernierCoup < def.recharge then return end
 		end
-		serie += 1
-		local vitesse = 1 + math.min(CONFIG.ACCEL_MAX, (serie - 1) * CONFIG.ACCEL_PAR_COUP)
-		tool:SetAttribute("Vitesse", vitesse)
 		dernierCoup = maintenant
 		occupe = true
-		local joueurSerie = Players:GetPlayerFromCharacter(perso)
-		if joueurSerie then comboEvent:FireClient(joueurSerie, "serie", serie, vitesse) end
 
 		-- Geste animé par les clients (PiocheAnimation) ; traînée allumée par eux pendant la frappe
 		coupEvent:FireAllClients(perso)
@@ -385,6 +427,10 @@ local function creerPioche(def: Pioches.Pioche): Tool
 
 		task.wait(0.17)
 		if tool.Parent ~= perso then return end
+		if serieMiniere and joueur and not dansMine(joueur, racine.Position) then
+			serieMiniere = false
+			finirSerie(joueur)
+		end
 
 		local params = OverlapParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
@@ -392,7 +438,6 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		local zone = racine.CFrame * CFrame.new(0, -0.5, -CONFIG.PORTEE / 2)
 		local touches = workspace:GetPartBoundsInBox(zone, Vector3.new(4, 6, CONFIG.PORTEE), params)
 
-		local joueur = Players:GetPlayerFromCharacter(perso)
 		-- Visée du client : consommée à chaque coup, valable 0,35 s et à portée de la tête
 		local visee = joueur and visees[joueur]
 		if joueur then visees[joueur] = nil end
@@ -496,12 +541,12 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				degats *= CouchesMine.FACTEUR_DUR
 				if joueur then MinePrivee.avertir(joueur, "dur", math.clamp(1 - (pvAvant - degats) / pvMax, 0, 1)) end
 			end
-			if minerai ~= mineraiSerie then
+			if serieMiniere and minerai ~= mineraiSerie then
 				mineraiSerie = minerai
 				serieIntacte = pvAvant >= pvMax -- la série doit commencer sur le minerai intact
 			end
 			-- Éclat parfait : cassé d'une seule série, et assez solide pour demander plusieurs coups
-			local eclatParfait = serieIntacte and pvAvant - degats <= 0 and pvMax > degats * (CONFIG.COUPS_MIN_ECLAT - 1)
+			local eclatParfait = serieMiniere and serieIntacte and pvAvant - degats <= 0 and pvMax > degats * (CONFIG.COUPS_MIN_ECLAT - 1)
 			-- bonus lu par Minerais.server (récompense) : éclat parfait, et +1 pour un filon doré (FilonsDores.server)
 			local dore = minerai:GetAttribute("Dore") == true
 			if eclatParfait or dore then
@@ -521,7 +566,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				if joueur and dore then comboEvent:FireClient(joueur, "dore") end
 			end
 			if casse then mineraiSerie = nil end
-			if joueur then
+			if joueur and serieMiniere then
 				comboEvent:FireClient(joueur, "minerai", math.max(0, pvAvant - degats), pvMax, casse and eclatParfait, position)
 			end
 		end
@@ -548,6 +593,9 @@ local function creerPioche(def: Pioches.Pioche): Tool
 	end)
 	tool.Unequipped:Connect(function()
 		tenu = false
+		local parent = tool.Parent
+		local joueur = parent and (if parent:IsA("Model") then Players:GetPlayerFromCharacter(parent) else parent.Parent)
+		finirSerie(if joueur and joueur:IsA("Player") then joueur else nil)
 	end)
 	tool.Equipped:Connect(function()
 		son(handle, SONS.EQUIPER, 0.5)
