@@ -159,29 +159,21 @@ TweenService:Create(refletAnneau, TweenInfo.new(7, Enum.EasingStyle.Linear, Enum
 -- liseré sombre entre l'or et le portrait
 creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.95, 0.95),
 	BackgroundColor3 = Gloire.ENCRE, BorderSizePixel = 0, ZIndex = 5, Parent = anneau}, {coin(0.5)})
--- Fond rond noir : CanvasGroup + UICorner (comme la vitrine 3D de la boutique, qui y affiche un ViewportFrame sans souci)
+-- Fond rond noir : le CanvasGroup découpe la photo de profil et ses reflets.
 local portrait = creer("CanvasGroup", {Name = "Portrait", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromScale(0.935, 0.935), BackgroundColor3 = Color3.fromRGB(8, 8, 10), ZIndex = 6, Parent = anneau}, {coin(0.5)})
--- fond quasi noir DANS un Frame à part : un UIGradient posé sur le CanvasGroup teinterait tout son contenu,
--- personnage compris (il sortait noir sur noir)
+-- Le dégradé teinte le fond derrière la vignette.
 creer("Frame", {Name = "Fond", Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = 5, Parent = portrait}, {
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(26, 24, 30), Color3.fromRGB(4, 4, 6))})})
--- repli : vignette Roblox du joueur, cachée dès que la tête 3D est prête
+-- Même vignette de compte que dans les classements, indépendante de la tenue du mineur.
 local photo = creer("ImageLabel", {Name = "Photo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop,
+	Image = if joueur.UserId > 0 then string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", joueur.UserId) else "",
 	ZIndex = 6, Parent = portrait})
--- Même principe que le personnage du sac (Sac.client.lua, recloner) : ViewportFrame + WorldModel + clone complet du perso.
--- Lumière claire de face (même convention que le sac : le perso regarde +Z, la caméra est en +Z, la lumière va vers -Z).
-local FOV_PORTRAIT = 24
-local vuePortrait = creer("ViewportFrame", {Name = "Vue", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 7,
-	Ambient = Color3.fromRGB(200, 200, 200), LightColor = BLANC, LightDirection = Vector3.new(-0.35, -0.6, -1), Parent = portrait})
-local mondePortrait = creer("WorldModel", {Parent = vuePortrait})
-local camPortrait = creer("Camera", {FieldOfView = FOV_PORTRAIT, Parent = vuePortrait})
-vuePortrait.CurrentCamera = camPortrait
 local function teinterPortrait(couleur: Color3, info: TweenInfo?)
 	if info then
-		TweenService:Create(vuePortrait, info, {ImageColor3 = couleur}):Play()
+		TweenService:Create(photo, info, {ImageColor3 = couleur}):Play()
 	else
-		vuePortrait.ImageColor3 = couleur
+		photo.ImageColor3 = couleur
 	end
 end
 -- ombre basse (profondeur) + reflet de verre en haut à gauche + voile rouge des coups
@@ -575,166 +567,6 @@ local function lireSante(instantane: boolean)
 	majTextePV()
 end
 
--- ================= Portrait : « photo de profil » du mineur (tête, cou, haut des épaules, casque porté) =================
--- Comme le sac (Sac.client.lua, recloner) : clone COMPLET du personnage (Archivable forcé le temps du Clone), scripts /
--- sons supprimés, pièces ancrées, LocalTransparencyModifier = 0 (1re personne), posé face caméra dans le WorldModel.
--- Le mineur est un rig R15 invisible habillé de MeshParts (TenueMineur3D) + armures (EquipementVisuel) : le clone
--- complet garde tout tel quel (visibilités, textures, casque). Outils et pioches / épées portés sont retirés.
--- Cadrage : tête + épaules, recul adapté à la hauteur réelle tête + casque (rien de coupé en haut).
--- Reconstruit seulement quand le personnage change (respawn, armure équipée / retirée, tenue posée), jamais par image.
-local clonePortrait: Model? = nil
-local portraitDemande = false
-local FACE_CAMERA = CFrame.Angles(0, math.pi, 0) -- le perso regarde +Z, vers la caméra
-
-local function estArme(i: Instance): boolean
-	if i:IsA("Tool") then
-		return true
-	end
-	local n = string.lower(i.Name)
-	return string.find(n, "pioche", 1, true) ~= nil or string.find(n, "epee", 1, true) ~= nil or string.find(n, "épée", 1, true) ~= nil
-end
-
--- Étendue d'une pièce (repère du portrait) : haut, bas, demi-largeur depuis l'axe
-local function etendue(c: BasePart): (number, number, number)
-	local cf, taille = c.CFrame, c.Size
-	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
-	local hx, hy, hz = taille.X / 2, taille.Y / 2, taille.Z / 2
-	local ey = math.abs(r.Y) * hx + math.abs(u.Y) * hy + math.abs(l.Y) * hz
-	local ex = math.abs(r.X) * hx + math.abs(u.X) * hy + math.abs(l.X) * hz
-	return cf.Y + ey, cf.Y - ey, math.abs(cf.X) + ex
-end
-
--- journal dans l'Output, une fois par état (pour savoir ce qui s'affiche vraiment)
-local dernierAvis = ""
-local function avis(message: string, erreur: boolean?)
-	if message ~= dernierAvis then
-		dernierAvis = message
-		if erreur then
-			warn("[Hud] portrait : " .. message)
-		else
-			print("[Hud] portrait : " .. message)
-		end
-	end
-end
-
-local function construirePortrait()
-	mondePortrait:ClearAllChildren()
-	clonePortrait = nil
-	local perso = joueur.Character
-	if not perso then
-		photo.Visible = true
-		avis("pas de personnage, mode=vignette (vide en Studio)", true)
-		return
-	end
-	local archivable = perso.Archivable
-	perso.Archivable = true
-	local ok, copie = pcall(perso.Clone, perso)
-	perso.Archivable = archivable
-	if not ok or not copie then
-		photo.Visible = true
-		avis("clone du personnage impossible (" .. tostring(copie) .. "), mode=vignette (vide en Studio)", true)
-		return
-	end
-	local m = copie :: Model
-	-- retire armes / outils d'abord (une arme entière d'un coup), puis nettoie le reste
-	for _, d in m:GetDescendants() do
-		if d.Parent and estArme(d) and not d:IsA("BasePart") then
-			d:Destroy()
-		end
-	end
-	local nb = 0
-	for _, d in m:GetDescendants() do
-		if d:IsA("BaseScript") or d:IsA("ModuleScript") or d:IsA("Sound") or d:IsA("ForceField") or d:IsA("ParticleEmitter")
-			or d:IsA("BillboardGui") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			if estArme(d) then
-				d:Destroy()
-			else
-				d.Anchored = true
-				d.CanCollide = false
-				d.CastShadow = false
-				d.LocalTransparencyModifier = 0 -- 1re personne : la caméra masque tête et casque du vrai perso, pas du portrait
-				if d.Transparency < 0.98 then
-					nb += 1
-				end
-			end
-		elseif d:IsA("Decal") then
-			d.LocalTransparencyModifier = 0
-		end
-	end
-	local h = m:FindFirstChildOfClass("Humanoid")
-	if h then
-		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	end
-	local tete = m:FindFirstChild("Head")
-	if not (tete and tete:IsA("BasePart")) then
-		m:Destroy()
-		photo.Visible = true
-		avis(string.format("%d pièces visibles, tête=absente, mode=vignette (vide en Studio)", nb), true)
-		return
-	end
-	-- repère : tête au centre, orienté comme le torse puis tourné face caméra (+Z)
-	local torse = m:FindFirstChild("UpperTorso") or m:FindFirstChild("Torso")
-	local repere = CFrame.new(tete.Position) * (if torse and torse:IsA("BasePart") then torse.CFrame.Rotation else tete.CFrame.Rotation)
-	m:PivotTo(FACE_CAMERA * repere:ToObjectSpace(m:GetPivot()))
-	m.Parent = mondePortrait
-
-	-- pièces de la tête et du casque (le rond ne doit pas les couper en haut) : visibles, au-dessus du menton, près de l'axe
-	local hauteurTete = math.clamp(math.min(tete.Size.Y, tete.Size.Z), 0.6, 3)
-	local menton = -hauteurTete / 2
-	local sommet, demiLarg = hauteurTete / 2, hauteurTete / 2
-	local limite = hauteurTete * 3 -- une antenne géante ne réduit pas le portrait à un point
-	local nbTete = 0
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.98 and d.Name ~= "HumanoidRootPart" then
-			local p = d.Position
-			if p.Y > menton and math.abs(p.X) < hauteurTete * 1.3 and math.abs(p.Z) < hauteurTete * 1.5 then
-				nbTete += 1
-				local haut, _, larg = etendue(d)
-				sommet = math.max(sommet, math.min(haut, limite))
-				demiLarg = math.max(demiLarg, math.min(larg, limite))
-			end
-		end
-	end
-	local rv = math.max((sommet - menton) / 1.12, demiLarg / 0.84) -- tête + casque = 112 % du rayon, marges sur les côtés
-	local yc = sommet - 0.86 * rv -- 14 % du rayon d'air au-dessus du casque ; le bas du rond tombe sur les épaules
-	local dist = rv / math.tan(math.rad(FOV_PORTRAIT / 2)) + hauteurTete / 2
-	local cible = Vector3.new(0, yc, 0)
-	local oeil = cible + CFrame.Angles(0, math.rad(8), 0):VectorToWorldSpace(Vector3.new(0, 0, dist))
-	camPortrait.CFrame = CFrame.lookAt(oeil, cible)
-	clonePortrait = m
-	photo.Visible = false
-	avis(string.format("%d pièces visibles (%d pour la tête), tête=%s (%s), mode=3D", nb, nbTete, tete.Name, tete.ClassName))
-end
-
-local function demanderPortrait()
-	if portraitDemande then
-		return
-	end
-	portraitDemande = true
-	-- petit délai : le casque, ses soudures et le masquage des cheveux arrivent du serveur en plusieurs paquets
-	task.delay(0.35, function()
-		portraitDemande = false
-		local ok, err = pcall(construirePortrait)
-		if not ok then
-			warn("[Hud] portrait :", err)
-			photo.Visible = true
-		end
-	end)
-end
-
--- repli : vignette Roblox (si la copie 3D échoue)
-task.spawn(function()
-	local ok, image = pcall(function()
-		return Players:GetUserThumbnailAsync(joueur.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
-	end)
-	if ok and type(image) == "string" then
-		photo.Image = image
-	end
-end)
-
 -- ================= Course =================
 local bascule = false -- mode L3 / mobile
 local immobile = 0
@@ -849,11 +681,7 @@ local function lierPerso(perso: Model)
 		majTextePV()
 		teinterPortrait(Color3.fromRGB(110, 100, 100), UI.DOUX) -- portrait éteint
 	end))
-	-- portrait : nouveau perso, casque équipé / retiré, tête ou accessoires chargés
 	teinterPortrait(BLANC)
-	demanderPortrait()
-	table.insert(connexionsPerso, perso.ChildAdded:Connect(demanderPortrait))
-	table.insert(connexionsPerso, perso.ChildRemoved:Connect(demanderPortrait))
 end
 joueur.CharacterAdded:Connect(lierPerso)
 if joueur.Character then

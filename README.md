@@ -447,11 +447,8 @@ traverse les vieilles couches de plus en plus vite.
   cercle ; longue barre de PV rouge « verre » (reflet clair en haut, sombre en bas, bouts arrondis) dans un cadre doré
   à pointe effilée ; dessous, la stamina bleue (≈ 2/3 de la longueur). Valeurs chiffrées discrètes à droite des barres.
 - **Solde d’or** sous la stamina : la bourse dorée des boutiques affiche les `Pièces` (`leaderstats`) et se met à jour à chaque gain ou dépense.
-- **Portrait** dans l'anneau (« photo de profil » du mineur) : comme le personnage du sac (`Sac.client.lua`, `recloner`),
-  clone complet du perso (rig R15 + tenue 3D `TenueMineur3D` + armures, casque compris ; outils, pioches et épées retirés)
-  dans un ViewportFrame + WorldModel, rond (CanvasGroup), de face, cadré tête + épaules ; le recul suit la hauteur tête +
-  casque (rien de coupé en haut). Lumière claire de face sur fond noir. Reconstruit au respawn et quand une armure change ;
-  grisé à la mort. Ligne « [Hud] portrait : N pièces…, mode=3D / vignette » dans l'Output ; repli : vignette Roblox.
+- **Portrait** dans l'anneau : vignette de la tête de l'avatar du compte Roblox (`AvatarHeadShot`), cadrée sur un fond rond
+  sombre. Elle ne dépend pas de l'équipement du mineur et se grise à sa mort.
 - Habillage : anneau d'or poli dont le reflet tourne, double filet doré, rubis haut / bas, aura chaude qui respire, ombre
   portée ; éclats avec rayons diagonaux et reflet en croix ; barres avec arête lumineuse, reflet de verre, bande de
   lumière qui balaie le remplissage, front lumineux au bout ; braises qui montent des éclats et gerbe rouge à chaque coup.
@@ -460,7 +457,6 @@ traverse les vieilles couches de plus en plus vite.
   des éclats. Stamina : lueur bleue pendant la course, « ÉPUISÉ » en gris clignotant. La touche Maj / L3 suit la
   pointe de la stamina (cachée sur mobile, où le bouton « Courir » reste).
 - Taille : 27 % de la largeur de l'écran (48 % sous 900 px), soit ~520 × 75 px en 1080p (AspectType ScaleWithParentSize).
-  Portrait : personnage éclairé en lumière claire de face sur fond noir ; ligne « [Hud] portrait : … » dans l'Output.
 
 ### Rail repliable et sons de minage (30/11)
 
