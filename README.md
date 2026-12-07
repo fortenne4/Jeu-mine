@@ -555,8 +555,9 @@ bois et or :
   à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
   bouton « PROCHAIN DANS 5:12:03 »).
 - **Récompenses** (`Recompenses.client.lua`) : le pop-up s'ouvre trois minutes après chaque connexion. « Récupérer la
-  récompense » crédite 200 pièces une fois par profil. La confirmation s'affiche dans le même panneau, qui invite
-  les joueurs à soutenir le jeu sur sa page Roblox. Si « Cadeau du jour » est ouvert ou attend la fin du guide
+  récompense » crédite 200 pièces une fois par profil. Le panneau affiche ensuite la confirmation et les boutons de
+  soutien. « Ajouter aux favoris » ouvre la boîte de dialogue Roblox et « Aimer le jeu » indique où voter.
+  Si « Cadeau du jour » est ouvert ou attend la fin du guide
   de découverte, le bonus de connexion attend la fermeture de cette fenêtre.
 - **Boosts** (`Boosts.lua`) : boosts temporaires sauvegardés (`profil.boosts`, le temps continue hors ligne) ; « vente » ×2 chez
   Gaspard (`Marchand.server.lua`). Servira aussi aux produits Robux.

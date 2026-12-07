@@ -1,3 +1,4 @@
+local AvatarEditorService = game:GetService("AvatarEditorService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -72,13 +73,31 @@ local couleurVerte = Color3.fromRGB(49, 109, 67)
 local couleurGrise = Color3.fromRGB(89, 77, 65)
 UI.dore(message("Montant", string.format("+%d pièces", Recompenses.PIECES), 0.25, 0.08, 0.31, 40), 1.5)
 local statut = message("Statut", "", 0.08, 0.37, 0.13, 18)
-message("Conseil", "Un J’aime ou un favori sur Roblox aide Mine Kingdom à grandir.", 0.10, 0.52, 0.13, 17)
+local conseil =
+	message("Conseil", "Un J’aime ou un favori sur Roblox aide Mine Kingdom à grandir.", 0.10, 0.52, 0.13, 17)
 local recuperer = StyleNain.bouton({
 	Name = "Recuperer",
 	Position = UDim2.fromScale(0.15, 0.70),
 	Size = UDim2.fromScale(0.70, 0.23),
 	Parent = carte,
 }, couleurVerte, 22)
+
+local aimer = StyleNain.bouton({
+	Name = "Aimer",
+	Text = "Aimer le jeu",
+	Position = UDim2.fromScale(0.08, 0.70),
+	Size = UDim2.fromScale(0.40, 0.23),
+	Visible = false,
+	Parent = carte,
+}, Color3.fromRGB(51, 91, 126), 20)
+local favori = StyleNain.bouton({
+	Name = "Favori",
+	Text = "Ajouter aux favoris",
+	Position = UDim2.fromScale(0.52, 0.70),
+	Size = UDim2.fromScale(0.40, 0.23),
+	Visible = false,
+	Parent = carte,
+}, Color3.fromRGB(145, 98, 36), 20)
 
 local remote = ReplicatedStorage:WaitForChild(Recompenses.REMOTE) :: RemoteFunction
 local enCours = false
@@ -100,6 +119,10 @@ local function afficher(erreur: string?)
 		then "Réclamé"
 		elseif enCours then "Récupération…"
 		else "Récupérer la récompense"
+	local afficherSoutien = reclamee and not enCours
+	recuperer.Visible = not afficherSoutien
+	aimer.Visible = afficherSoutien
+	favori.Visible = afficherSoutien
 end
 
 local function reclamer()
@@ -124,6 +147,22 @@ local function reclamer()
 end
 
 recuperer.Activated:Connect(reclamer)
+aimer.Activated:Connect(function()
+	conseil.Text = "Sur la page Roblox de Mine Kingdom, clique sur le pouce levé."
+end)
+favori.Activated:Connect(function()
+	local ok = pcall(function()
+		AvatarEditorService:PromptSetFavorite(Recompenses.PLACE_ACCUEIL, Enum.AvatarItemType.Asset, true)
+	end)
+	if not ok then
+		conseil.Text = "Tu peux ajouter Mine Kingdom aux favoris depuis la page Roblox du jeu."
+	end
+end)
+AvatarEditorService.PromptSetFavoriteCompleted:Connect(function(resultat)
+	if fenetre.estOuverte() and favori.Visible and resultat == Enum.AvatarPromptResult.Failed then
+		conseil.Text = "Tu peux ajouter Mine Kingdom aux favoris depuis la page Roblox du jeu."
+	end
+end)
 joueur:GetAttributeChangedSignal(Recompenses.ATTRIBUT):Connect(function()
 	reclamee = joueur:GetAttribute(Recompenses.ATTRIBUT) == true
 	afficher()
