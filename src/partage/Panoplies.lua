@@ -7,7 +7,8 @@
 -- `prix` doit rester égal au prix du Creator Hub.
 -- Les pièces obtenues sont permanentes : gardées après une renaissance, refusées par Gaspard (composition vide = prix 0),
 -- et redonnées à la connexion si elles ont disparu du coffre (fait « pn<cle><type> »).
--- Équilibrage : défense et dégâts au-dessus de la Néantite (casque 347, épée 576) mais sous l'Épée des astres (900).
+-- Équilibrage (07/12) : défense totale 410 / 430 / 450, juste au-dessus du set de néantite (≈ 400) et au plafond de
+-- réduction (75 % à 450, Grottes.lua) ; plastron > jambières > casque. Dégâts au-dessus de la néantite (576), sous l'Épée des astres (900).
 
 local Panoplies = {}
 
@@ -23,9 +24,9 @@ Panoplies.LISTE = {
 		couleur = Color3.fromRGB(236, 230, 218), fond = Color3.fromRGB(58, 20, 24), accent = Color3.fromRGB(196, 32, 42),
 		lueur = Color3.fromRGB(255, 90, 90),
 		pieces = {
-			{type = "Casque", modele = "CasqueAssassin", nom = "Capuche de l'Assassin", valeur = 300, prix = 149, id = 3741162419},
-			{type = "Plastron", modele = "PlastronAssassin", nom = "Tunique de l'Assassin", valeur = 480, prix = 199, id = 3741162556},
-			{type = "Jambieres", modele = "JambieresAssassin", nom = "Jambières de l'Assassin", valeur = 390, prix = 149, id = 3741162662},
+			{type = "Casque", modele = "CasqueAssassin", nom = "Capuche de l'Assassin", valeur = 105, prix = 149, id = 3741162419},
+			{type = "Plastron", modele = "PlastronAssassin", nom = "Tunique de l'Assassin", valeur = 170, prix = 199, id = 3741162556},
+			{type = "Jambieres", modele = "JambieresAssassin", nom = "Jambières de l'Assassin", valeur = 135, prix = 149, id = 3741162662},
 			{type = "Epee", modele = "EpeeAssassin", nom = "Dague de l'Assassin", valeur = 600, prix = 179, id = 3741162757},
 		}},
 	{cle = "Lion", nom = "Armure du Général-lion", titre = "LE ROI CONQUÉRANT", rarete = "MYTHIQUE", prix = 799, id = 3741162262,
@@ -33,9 +34,9 @@ Panoplies.LISTE = {
 		couleur = Color3.fromRGB(226, 172, 60), fond = Color3.fromRGB(70, 30, 12), accent = Color3.fromRGB(255, 196, 64),
 		lueur = Color3.fromRGB(255, 150, 40), deuxMains = true,
 		pieces = {
-			{type = "Casque", modele = "CasqueLion", nom = "Heaume du Général-lion", valeur = 360, prix = 229, id = 3741162858},
-			{type = "Plastron", modele = "PlastronLion", nom = "Cuirasse du Général-lion", valeur = 580, prix = 299, id = 3741162965},
-			{type = "Jambieres", modele = "JambieresLion", nom = "Jambières du Général-lion", valeur = 470, prix = 229, id = 3741163083},
+			{type = "Casque", modele = "CasqueLion", nom = "Heaume du Général-lion", valeur = 110, prix = 229, id = 3741162858},
+			{type = "Plastron", modele = "PlastronLion", nom = "Cuirasse du Général-lion", valeur = 180, prix = 299, id = 3741162965},
+			{type = "Jambieres", modele = "JambieresLion", nom = "Jambières du Général-lion", valeur = 140, prix = 229, id = 3741163083},
 			{type = "Epee", modele = "EpeeLion", nom = "Lames jumelles du Lion", valeur = 700, prix = 279, id = 3741163185},
 		}},
 	{cle = "Samourai", nom = "Armure du Samouraï", titre = "LE DÉMON D'OR", rarete = "DIVIN", prix = 1199, id = 3741162302,
@@ -43,9 +44,9 @@ Panoplies.LISTE = {
 		couleur = Color3.fromRGB(30, 28, 32), fond = Color3.fromRGB(16, 14, 20), accent = Color3.fromRGB(232, 186, 74),
 		lueur = Color3.fromRGB(255, 196, 90),
 		pieces = {
-			{type = "Casque", modele = "CasqueSamourai", nom = "Kabuto du Samouraï", valeur = 420, prix = 349, id = 3741163299},
-			{type = "Plastron", modele = "PlastronSamourai", nom = "Plastron du Samouraï", valeur = 670, prix = 449, id = 3741163396},
-			{type = "Jambieres", modele = "JambieresSamourai", nom = "Jambières du Samouraï", valeur = 545, prix = 349, id = 3741163525},
+			{type = "Casque", modele = "CasqueSamourai", nom = "Kabuto du Samouraï", valeur = 115, prix = 349, id = 3741163299},
+			{type = "Plastron", modele = "PlastronSamourai", nom = "Plastron du Samouraï", valeur = 190, prix = 449, id = 3741163396},
+			{type = "Jambieres", modele = "JambieresSamourai", nom = "Jambières du Samouraï", valeur = 145, prix = 349, id = 3741163525},
 			{type = "Epee", modele = "EpeeSamourai", nom = "Katana du Samouraï", valeur = 800, prix = 399, id = 3741163638},
 		}},
 } :: {Panoplie}

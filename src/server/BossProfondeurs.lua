@@ -126,7 +126,7 @@ end
 
 local function blesser(j: Player, hum: Humanoid, degats: number)
 	local defense = j:GetAttribute("StatDefense")
-	hum:TakeDamage(degats * Grottes.reductionDefense(if type(defense) == "number" then defense else 0))
+	hum:TakeDamage(Grottes.plafonnerCoup(hum, degats * Grottes.reductionDefense(if type(defense) == "number" then defense else 0)))
 end
 
 -- le joueur saute-t-il ? (hauteur du HumanoidRootPart au-dessus du sol, comparée à sa hauteur debout)

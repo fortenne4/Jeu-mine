@@ -4,6 +4,7 @@
 -- Chaque client anime tous les personnages (C0 décalé de pose * Transform⁻¹, comme PiocheDosAnimation) :
 -- le coup du joueur local est joué tout de suite puis relayé par le serveur (RemoteEvent CoupEpee).
 -- IK 2 segments (épaule + coude), poignet orienté pour diriger la lame, taille tournée.
+-- Deux lames (Général-lion) : le bras gauche rejoue chaque coup en miroir avec la seconde lame.
 -- Parade : clic droit / L2 / bouton tactile maintenu = garde (lame en travers, main gauche sur la lame).
 -- Le serveur (Parade.lua, RemoteEvent ParadeEpee) valide et pose « EpeeParade » sur le personnage (vu par tous) ;
 -- attribut local « EpeeGarde » sur le LocalPlayer (Hud.client : marche ralentie). Coût : stamina (Stamina.lua).
@@ -115,6 +116,7 @@ type Etat = {
 	p0: Vector3, d0: Vector3, n0: Vector3, trail: Trail?, trailOn: boolean, grip: CFrame,
 	pieces: {BasePart}, cache: boolean, son: Sound?,
 	gauche: Bras?, garde: boolean, parade: boolean, tg: number, sortieG: number, choc: number,
+	double: boolean, trailG: Trail?, -- deux lames (Général-lion : modèle « EpeeMainGauche » soudé à la main gauche)
 }
 
 local etats: {[Model]: Etat} = {}
@@ -127,6 +129,7 @@ local function etatDe(perso: Model): Etat
 			yaw = 0, pitch = 0, yaw0 = 0, pitch0 = 0, p0 = Vector3.zero, d0 = Vector3.zero, n0 = DROITE,
 			trail = nil, trailOn = false, grip = CFrame.identity, pieces = {}, cache = false, son = nil,
 			gauche = nil, garde = false, parade = false, tg = 0, sortieG = 0, choc = 0,
+			double = false, trailG = nil,
 		}
 		etats[perso] = e
 		perso.Destroying:Once(function()
@@ -143,7 +146,16 @@ local function trainee(e: Etat, on: boolean)
 		if tr and tr.Parent then
 			tr.Enabled = on
 		end
+		local trG = e.trailG
+		if trG and trG.Parent then
+			trG.Enabled = on
+		end
 	end
+end
+
+-- Deux lames (07/12) : le bras gauche rejoue le coup du bras droit en miroir (X inversé dans le repère du torse)
+local function miroir(v: Vector3): Vector3
+	return Vector3.new(-v.X, v.Y, v.Z)
 end
 
 -- Épée cachée tant que la main ne l'a pas saisie au fourreau (dégainage)
@@ -160,10 +172,11 @@ end
 local function finir(e: Etat)
 	trainee(e, false)
 	cacher(e, false)
-	if e.coup and e.coup.deuxMains then
+	if e.coup and (e.coup.deuxMains or e.double) then
 		IK.relacherBras(e.gauche)
 	end
 	e.coup = nil
+	e.double = false
 	e.poids, e.yaw, e.pitch = 0, 0, 0
 	e.perso:SetAttribute("EpeeGeste", nil)
 	IK.relacherBras(e.bras)
@@ -193,10 +206,14 @@ local function demarrerCoup(e: Etat, c: Coup?)
 	if not outil or not outil:GetAttribute("Epee") or not c then
 		return
 	end
-	if e.coup and e.coup.deuxMains then
+	if e.coup and (e.coup.deuxMains or e.double) then
 		IK.relacherBras(e.gauche)
 	end
-	if c.deuxMains and not IK.brasValide(e.gauche) then
+	local lameG = e.perso:FindFirstChild("EpeeMainGauche")
+	e.double = lameG ~= nil
+	local trG = lameG and lameG:FindFirstChild("TraineeEpee", true)
+	e.trailG = if trG and trG:IsA("Trail") then trG else nil
+	if (c.deuxMains or e.double) and not IK.brasValide(e.gauche) then
 		e.gauche = IK.preparerBras(e.perso, "Left")
 	end
 	if e.parade then
@@ -710,7 +727,11 @@ local function avancer(e: Etat, dt: number)
 
 	IK.poserBras(b, S + p * L, pole, d.Unit, na:Lerp(nb, v), e.grip, w)
 	local dm, g = c.deuxMains, e.gauche
-	if dm and g and IK.brasValide(g) then
+	if e.double and g and IK.brasValide(g) then
+		-- seconde lame : même coup, en miroir (les deux lames frappent ensemble)
+		local Sg, Lg = g.epaule.c0Origine.Position, g.l1 + g.l2
+		IK.poserBras(g, Sg + miroir(p) * Lg, miroir(pole), miroir(d.Unit), miroir(na:Lerp(nb, v)), e.grip, w)
+	elseif dm and g and IK.brasValide(g) then
 		IK.poserBras(g, S + p * L + d.Unit * dm, GAUCHE_C, d.Unit, na:Lerp(nb, v), e.grip, w * lisse(u / 0.25))
 	end
 

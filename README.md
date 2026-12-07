@@ -655,17 +655,18 @@ Catalogue : `src/partage/Panoplies.lua` ; modèles : `ArmuresVoxels/<Type><Cle>`
 
 | Panoplie | Pack | Casque | Plastron | Jambières | Arme |
 |---|---|---|---|---|---|
-| **Tenue de l'Assassin** (Légendaire) | 499 | 300 déf · 149 | 480 · 199 | 390 · 149 | Dague 600 dégâts · 179 |
-| **Armure du Général-lion** (Mythique) | 799 | 360 · 229 | 580 · 299 | 470 · 229 | Lames jumelles 700 · 279 (une dans chaque main) |
-| **Armure du Samouraï** (Divin) | 1 199 | 420 · 349 | 670 · 449 | 545 · 349 | Katana 800 · 399 |
+| **Tenue de l'Assassin** (Légendaire) | 499 | 105 déf · 149 | 170 · 199 | 135 · 149 | Dague 600 dégâts · 179 |
+| **Armure du Général-lion** (Mythique) | 799 | 110 · 229 | 180 · 299 | 140 · 229 | Lames jumelles 700 · 279 (une dans chaque main) |
+| **Armure du Samouraï** (Divin) | 1 199 | 115 · 349 | 190 · 449 | 145 · 349 | Katana 800 · 399 |
 
 - Achats : **Developer Products** (genre panoplie dans `Robux.server.lua`, même reçu sûr que les autres produits). Les 15
   produits (3 packs + 12 pièces) ont été créés sur le Creator Hub le 07/12 (tarification gérée désactivée, sans image pour
   l'instant) ; leurs `id` sont dans `Panoplies.lua`. Garder le même prix que sur le Creator Hub.
 - Une pièce obtenue est **permanente** : fait `pn<cle><type>` dans le profil, gardée après une renaissance, refusée par Gaspard
   (pas de minerais), redonnée à la connexion si elle manque au coffre (coffre plein au moment de l'achat).
-- Général-lion : `Epee.server.lua` soude une seconde lame décorative à la main gauche quand l'épée est en main.
-- Boutique : section « PANOPLIES LÉGENDAIRES » sous les offres (`src/client/BoutiquePanoplies.lua`) : mannequin 3D qui tourne,
+- Général-lion : `Epee.server.lua` soude une seconde lame (avec traînée) à la main gauche quand l'épée est en main ;
+  `EpeeAnimation.client.lua` fait rejouer chaque coup au bras gauche en miroir : les deux lames frappent ensemble.
+- Boutique : section « SKINS EXCLUSIFS » sous les offres (`src/client/BoutiquePanoplies.lua`) : mannequin 3D qui tourne,
   rareté, défense et dégâts, 4 pièces à l'unité et pack complet avec l'économie affichée.
 - **Code secret** : champ sous les panoplies. Un code valide offre une panoplie complète, une fois par compte (fait
   `code<CODE>`), 6 essais par minute. Les codes sont dans la table `CODES` de `Robux.server.lua` (jamais envoyés au client).
@@ -862,7 +863,7 @@ de fer teintés. Chaque pièce prend la base d'un palier existant de même valeu
 diamant, orichalque et néantite passent au-dessus des marées. Le **rang** affiché est recalculé au chargement en triant par base
 (jamais lu dans la sauvegarde). Mélanger deux minerais de la mine privée (sauf lunarite + magmaïte) ne donne pas d'épée / casque.
 
-| Minerai | Défense casque | Dégâts épée | Rareté (casque / épée) |
+| Minerai | Base casque (× 0,30 depuis le 07/12) | Dégâts épée | Rareté (casque / épée) |
 |---|---|---|---|
 | Soufre | 11 | 14 | Commun |
 | Quartz | 15 | 19 | Peu commun |
@@ -887,7 +888,19 @@ mithril + magmaïte 190, lunarite + magmaïte 190, diamant + orichalque 257, sou
 prennent eux aussi leur modèle mélange (valeur de l'alliage libre). Modèles `ArmuresVoxels/<Type><A><B>` générés par
 `blender/armes/armures_melanges.py` (sans Blender) : forme du minerai le plus rare, une partie des couleurs repeinte avec l'autre.
 La rareté d'un casque ou d'une épée de l'échelle = celle de son minerai le plus rare.
-Plastrons et jambières acceptent aussi ces minerais (alliages libres, force 2,5 pour le soufre … 29 pour la néantite).
+Plastrons et jambières acceptent aussi ces minerais (alliages libres).
+
+**Équilibrage des armures (07/12)** : casque, plastron et jambières partent de la même base par minerai
+(`Forge.BASE_ARMURE` = la base du casque ci-dessus) × part du set (`mult` de `Forge.TYPES`) : **plastron 0,47 > jambières 0,38 >
+casque 0,30**. Un set d'un seul minerai vaut ≈ 1,15 × la base : charbon 9, fer 24, or 64, rubis 87, mithril 118, magmaïte 158,
+diamant 218, orichalque 296, **néantite 399** (casque 104, plastron 163, jambières 132), proche des défenses conseillées des
+grottes (25 … 380) et sous le plafond de réduction (75 % atteint à 450). Avant, le casque portait presque toute la défense
+(néantite 347 contre 46 pour le plastron). Les armures déjà forgées sont recalculées au chargement de la sauvegarde
+(`Donnees.lua`, depuis leur composition) ; les pièces des skins Robux reprennent leur valeur de `Panoplies.lua`.
+**Anti « mort en un coup »** : l'armure portée donne aussi des **PV max** (0,63 PV par point de défense,
+`Grottes.VIE_PAR_DEFENSE`, appliqué par `Vie.server.lua` : fer +15, diamant +137, néantite +251 soit 401 PV), et un coup
+de mob ou de boss n'enlève jamais plus de **60 % des PV max** (`Grottes.PLAFOND_COUP` via `Grottes.plafonnerCoup` :
+`MobsGrotte`, `BossProfondeurs`, `BossVillage`, `TroneLave`). Les dangers du décor (chute, lave, geyser) ne sont pas plafonnés.
 Forgés avec **un seul** de ces minerais, ils prennent leur modèle 3D assorti au casque et à l'épée (`ArmuresVoxels/Plastron<Minerai>`,
 `Jambieres<Minerai>`, générés par `blender/armes/armures_minerais.py`, aperçus `previews/armes/sets_minerais/`) ; même valeur que l'alliage libre.
 

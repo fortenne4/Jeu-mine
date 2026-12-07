@@ -101,10 +101,19 @@ Forge.ORDRE_TYPES = {"Epee", "Casque", "Plastron", "Jambieres"}
 -- min / max = bornes du total (1 seul minerai → MAX_MINERAIS minerais), gardées pour les formules de valeur.
 Forge.TYPES = {
 	Epee = {id = "Epee", nom = "Épée", icone = "🗡️", stat = "Dégâts", mult = 2, requis = 5, frais = 150},
-	Casque = {id = "Casque", nom = "Casque", icone = "⛑️", stat = "Défense", mult = 1, requis = 6, frais = 120},
-	Plastron = {id = "Plastron", nom = "Plastron", icone = "🛡️", stat = "Défense", mult = 1.6, requis = 9, frais = 250},
-	Jambieres = {id = "Jambieres", nom = "Jambières", icone = "👖", stat = "Défense", mult = 1.3, requis = 7, frais = 200},
+	Casque = {id = "Casque", nom = "Casque", icone = "⛑️", stat = "Défense", mult = 0.30, requis = 6, frais = 120},
+	Plastron = {id = "Plastron", nom = "Plastron", icone = "🛡️", stat = "Défense", mult = 0.47, requis = 9, frais = 250},
+	Jambieres = {id = "Jambieres", nom = "Jambières", icone = "👖", stat = "Défense", mult = 0.38, requis = 7, frais = 200},
 } :: any
+-- 07/12 · équilibrage des armures : les trois pièces partent de la même base par minerai (BASE_ARMURE = base du casque
+-- d'un seul minerai dans l'échelle) × mult : plastron 0,47 > jambières 0,38 > casque 0,30. Total d'un set d'un minerai
+-- ≈ 1,15 × base (néantite ≈ 400, sous le plafond de réduction de 75 % atteint à 450 de défense, Grottes.lua).
+-- Avant : casque en échelle exponentielle (néantite 347) mais plastron 46 et jambières 38 (force linéaire).
+Forge.BASE_ARMURE = {
+	Charbon = 8, Soufre = 11, Bronze = 11, Quartz = 15, Fer = 21, Argent = 21, Obsidienne = 29, Givrite = 40, Gold = 55,
+	Emeraude = 55, Rubis = 75, Saphir = 75, Mithril = 102, Lunarite = 102, Magmaite = 138, Diamant = 190, Orichalque = 257,
+	Neantite = 347,
+} :: {[string]: number}
 for _, t in Forge.TYPES do
 	t.min, t.max = t.requis, t.requis * Forge.MAX_MINERAIS
 end
@@ -421,7 +430,7 @@ function Forge.calculer(typeId: any, composition: any): (Resultat?, string?)
 	for _, e in liste do
 		local m = Forge.MINERAIS[e[1]]
 		local p = e[2] / total
-		force += m.force * p
+		force += (Forge.BASE_ARMURE[e[1]] or m.force) * p -- 07/12 : base d'armure du minerai
 		r += m.couleur.R * p
 		g += m.couleur.G * p
 		b += m.couleur.B * p
@@ -441,6 +450,9 @@ function Forge.calculer(typeId: any, composition: any): (Resultat?, string?)
 			m = 1 + Forge.BONUS_PROPORTION * (2 * fort[2] / total - 1)
 		end
 		local valeur = math.min(math.floor(p.base * math.min(q * m, Forge.FACTEUR_MAX)), plafonds[p] or math.huge)
+		if t.stat == "Défense" then
+			valeur = math.max(1, math.floor(valeur * t.mult + 0.5)) -- casque : part du set (07/12)
+		end
 		return {
 			type = t.id,
 			nom = nomAffiche(p),
@@ -496,6 +508,21 @@ function Forge.calculer(typeId: any, composition: any): (Resultat?, string?)
 		alliage = alliage and alliage.nom,
 		composition = liste,
 	}, nil
+end
+
+-- Valeur maximale d'un type (barres du sac) : casque néantite au bonus maximal, même plafond pour plastron et jambières
+function Forge.statMax(typeId: string): number
+	local t = Forge.TYPES[typeId]
+	if not t then return 1 end
+	local echelle = Forge.ECHELLES[typeId]
+	if t.stat ~= "Défense" and echelle then
+		local m = 0
+		for _, p in echelle do
+			m = math.max(m, p.base)
+		end
+		return math.floor(m * Forge.FACTEUR_MAX)
+	end
+	return math.max(1, math.floor(Forge.BASE_ARMURE.Neantite * Forge.FACTEUR_MAX * t.mult))
 end
 
 return Forge

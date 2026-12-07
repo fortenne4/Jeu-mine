@@ -5,6 +5,8 @@
 -- REGEN_REPOS par seconde après DELAI_REPOS s sans perdre de PV.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Grottes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Grottes"))
 
 local PV_MAX = 150
 local REGEN_COMBAT = 0.005 -- 0,5 % des PV max / s (refonte de l'économie ; avant 1 %)
@@ -15,10 +17,12 @@ local PAS = 0.25
 local suivis: {[Humanoid]: number} = {} -- humanoïde → os.clock() du dernier dégât
 
 -- PV max = PV_MAX + bonus d'équipement (attribut joueur « BonusVie », posé par CasqueMagma.server)
+-- + PV de l'armure portée (attribut « StatDefense », posé par Grottes.server ; Grottes.vieArmure)
 local function pvMax(perso: Model): number
 	local j = Players:GetPlayerFromCharacter(perso)
-	local bonus = j and j:GetAttribute("BonusVie")
-	return PV_MAX + (if type(bonus) == "number" then math.clamp(bonus, 0, 1000) else 0)
+	if not j then return PV_MAX end
+	local bonus = j:GetAttribute("BonusVie")
+	return PV_MAX + (if type(bonus) == "number" then math.clamp(bonus, 0, 1000) else 0) + Grottes.vieArmure(j:GetAttribute("StatDefense"))
 end
 
 local function appliquer(perso: Model)
@@ -42,8 +46,8 @@ end
 
 local function lier(joueur: Player)
 	joueur.CharacterAdded:Connect(appliquer)
-	-- casque équipé / retiré : PV max ajustés tout de suite, en gardant la même proportion de vie
-	joueur:GetAttributeChangedSignal("BonusVie"):Connect(function()
+	-- casque / armure équipés ou retirés : PV max ajustés tout de suite, en gardant la même proportion de vie
+	local function ajuster()
 		local perso = joueur.Character
 		local h = perso and perso:FindFirstChildOfClass("Humanoid")
 		if perso and h and h.Health > 0 then
@@ -51,7 +55,9 @@ local function lier(joueur: Player)
 			h.MaxHealth = pvMax(perso)
 			h.Health = math.min(h.MaxHealth, h.MaxHealth * part)
 		end
-	end)
+	end
+	joueur:GetAttributeChangedSignal("BonusVie"):Connect(ajuster)
+	joueur:GetAttributeChangedSignal("StatDefense"):Connect(ajuster)
 	if joueur.Character then
 		task.spawn(appliquer, joueur.Character)
 	end

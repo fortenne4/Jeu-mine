@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
+local Panoplies = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Panoplies"))
 local SacMineur = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SacMineur"))
 local PrixMinerais = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("PrixMinerais"))
 local OffresRobux = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
@@ -147,8 +148,24 @@ local function lireObjet(o: any): Objet?
 	if palier then
 		modele = palier.modele
 	end
+	-- 07/12 · équilibrage des armures : la défense d'un casque / plastron / jambières est recalculée depuis sa composition
+	-- (Forge.calculer), et celle d'une pièce de panoplie Robux depuis Panoplies ; sinon la valeur sauvegardée est gardée.
+	local valeur = entier(o.valeur, 1e6) :: number
+	if Forge.TYPES[o.type].stat == "Défense" then
+		if #compo > 0 then
+			local ok, res = pcall(Forge.calculer, o.type, compo)
+			if ok and type(res) == "table" and type(res.valeur) == "number" then
+				valeur = res.valeur
+			end
+		else
+			local _, piece = Panoplies.parModele(modele)
+			if piece then
+				valeur = piece.valeur
+			end
+		end
+	end
 	return {id = o.id, type = o.type, modele = modele, rang = palier and palier.rang, nom = o.nom, couleur = o.couleur, stat = o.stat,
-		valeur = entier(o.valeur, 1e6) :: number, composition = compo}
+		valeur = valeur, composition = compo}
 end
 
 -- Nettoie une sauvegarde lue (types, pioches inconnues) : jamais de confiance aveugle

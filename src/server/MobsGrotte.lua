@@ -338,7 +338,7 @@ local function frapper(h, m, maintenant: number)
 		etat(m, "Hurt")
 	end
 	if reduction >= 1 then return end
-	degats *= 1 - reduction
+	degats = Grottes.plafonnerCoup(hum, degats * (1 - reduction))
 	if m.def.toucher then
 		m.def.toucher(joueur, hum, degats)
 	else

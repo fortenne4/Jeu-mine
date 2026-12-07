@@ -188,6 +188,23 @@ local function mainGauche(outil: Tool, modele: string)
 				end
 			end
 			gabarit.Name = "EpeeMainGauche"
+			-- traînée de la seconde lame, allumée par EpeeAnimation.client pendant la frappe
+			local lame = gabarit:FindFirstChild("Lame", true)
+			if lame and lame:IsA("BasePart") then
+				local trail = Instance.new("Trail")
+				trail.Name = "TraineeEpee"
+				trail.Attachment0 = attache(lame, "TrailA", -lame.Size.Y / 2)
+				trail.Attachment1 = attache(lame, "TrailB", lame.Size.Y / 2)
+				trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
+				trail.LightEmission = 1
+				trail.Brightness = 2
+				trail.Lifetime = 0.15
+				trail.MinLength = 0.05
+				trail.Transparency = NumberSequence.new(0.15, 1)
+				trail.WidthScale = NumberSequence.new(1, 0.5)
+				trail.Enabled = false
+				trail.Parent = lame
+			end
 			lamesGauches[modele] = gabarit
 		end
 		local m = gabarit:Clone()

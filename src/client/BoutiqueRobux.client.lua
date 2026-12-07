@@ -76,7 +76,7 @@ end
 
 -- ================= Boutons du HUD =================
 local railBoutique = RailHUD.bouton({nom = "Boutique", ordre = 2, icone = "👑", texte = "BOUTIQUE", couleur = Color3.fromRGB(110, 74, 24),
-	sousTitre = "Offres · Panoplies"})
+	sousTitre = "Offres · Skins"})
 local boutonBoutique = railBoutique.bouton
 local railVendre = RailHUD.bouton({nom = "VendreDistance", ordre = 4, icone = "📦", texte = "VENDRE LE SAC", couleur = Color3.fromRGB(40, 92, 44),
 	sousTitre = "Depuis n'importe où"})

@@ -141,11 +141,7 @@ local function rareteObjet(o: Objet): (string, Color3, number)
 end
 
 local function statMax(typeId: string): number
-	local t, echelle = Forge.TYPES[typeId], Forge.ECHELLES[typeId]
-	if echelle then
-		return math.floor(echelle[#echelle].base * Forge.FACTEUR_MAX)
-	end
-	return if t then math.max(1, math.floor(FORCE_MAX * 1.6 * t.mult * math.sqrt(t.max / t.min) + 0.5)) else 1
+	return Forge.statMax(typeId) -- 07/12 : même base d'armure pour casque, plastron et jambières (Forge.BASE_ARMURE)
 end
 
 local function abrege(q: number): string

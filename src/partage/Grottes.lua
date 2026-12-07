@@ -366,6 +366,21 @@ function Grottes.reductionDefense(defense: number): number
 	return 1 - math.min(Grottes.REDUCTION_MAX, defense / (defense + Grottes.DEFENSE_MOITIE))
 end
 
+-- Anti « mort en un coup » (07/12) : l'armure donne des PV max (VIE_PAR_DEFENSE par point de défense, lu par
+-- Vie.server : néantite complète 399 → +251 PV) et un coup de mob / boss n'enlève jamais plus de PLAFOND_COUP
+-- des PV max (les dangers du décor : chute, lave… ne sont pas plafonnés).
+Grottes.VIE_PAR_DEFENSE = 0.63
+Grottes.PLAFOND_COUP = 0.6
+
+function Grottes.vieArmure(defense: any): number
+	if type(defense) ~= "number" then return 0 end
+	return math.floor(math.clamp(defense, 0, 1000) * Grottes.VIE_PAR_DEFENSE + 0.5)
+end
+
+function Grottes.plafonnerCoup(hum: Humanoid, degats: number): number
+	return math.min(degats, hum.MaxHealth * Grottes.PLAFOND_COUP)
+end
+
 export type Stats = {pioche: number, epee: number, defense: number}
 
 -- Danger d'un palier pour cet équipement : 0 = largement équipé … 1 = mortel.

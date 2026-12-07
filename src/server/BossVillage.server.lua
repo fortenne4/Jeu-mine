@@ -365,7 +365,7 @@ local function blesserZone(c, test: (Vector3) -> boolean, degats: number, hauteu
 				local feu = if c.def.id == "SeigneurBraise" then j:GetAttribute("ResistanceFeu") else nil
 				local resFeu = if type(feu) == "number" then math.clamp(feu, 0, 0.9) else 0
 				local pare = if parable then Parade.bloque(j, parable.source, parable.type) else 0
-				humain:TakeDamage(degats * Grottes.reductionDefense(if type(defense) == "number" then defense else 0) * (1 - resFeu) * (1 - pare))
+				humain:TakeDamage(Grottes.plafonnerCoup(humain, degats * Grottes.reductionDefense(if type(defense) == "number" then defense else 0) * (1 - resFeu) * (1 - pare)))
 			end
 		end
 	end

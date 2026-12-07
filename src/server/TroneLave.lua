@@ -277,7 +277,7 @@ local function brulerJoueur(j: Player, degats: number, mult: number)
 	end
 	degats *= mult
 	local defense = j:GetAttribute("StatDefense")
-	hum:TakeDamage(Brulure.degatsFeu(j, degats * Grottes.reductionDefense(if type(defense) == "number" then defense else 0)))
+	hum:TakeDamage(Grottes.plafonnerCoup(hum, Brulure.degatsFeu(j, degats * Grottes.reductionDefense(if type(defense) == "number" then defense else 0))))
 	Brulure.appliquer(j, SPECIALE_BRULURE)
 end
 

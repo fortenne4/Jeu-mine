@@ -151,7 +151,7 @@ function Module.monter(ctx: Contexte)
 		end
 	end
 
-	ctx.section(ctx.ordre, "PANOPLIES LÉGENDAIRES", Color3.fromRGB(150, 22, 34)):Destroy()
+	ctx.section(ctx.ordre, "SKINS EXCLUSIFS", Color3.fromRGB(150, 22, 34)):Destroy()
 	local liste = creer("Frame", {Name = "Panoplies", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1, LayoutOrder = ctx.ordre + 1, ZIndex = 4, Parent = ctx.defile},
 		{creer("UIListLayout", {Padding = UDim.new(0, 18), SortOrder = Enum.SortOrder.LayoutOrder})})
@@ -162,8 +162,8 @@ function Module.monter(ctx: Contexte)
 			if pc.type == "Epee" then degats = pc.valeur else defense += pc.valeur end
 		end
 		local clair = pano.accent:Lerp(BLANC, 0.35)
-		local carte = creer("Frame", {Name = pano.cle, LayoutOrder = rang, Size = UDim2.new(1, -8, 0, 0), BackgroundColor3 = pano.fond,
-			ZIndex = 4, Parent = liste}, {coin(0.045), trait(ENCRE, 4), creer("UIAspectRatioConstraint", {AspectRatio = 2.25}),
+		local carte = creer("Frame", {Name = pano.cle, LayoutOrder = rang, Size = UDim2.new(1, -8, 0, 380), BackgroundColor3 = pano.fond,
+			ZIndex = 4, Parent = liste}, {coin(0.045), trait(ENCRE, 4),
 			creer("UIGradient", {Rotation = 25, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, pano.fond:Lerp(BLANC, 0.12)),
 				ColorSequenceKeypoint.new(0.45, pano.fond), ColorSequenceKeypoint.new(1, pano.fond:Lerp(NOIR, 0.55))})})})
 		-- liseré intérieur couleur de la panoplie qui respire, cadre or pour le plus rare
@@ -326,8 +326,8 @@ function Module.monter(ctx: Contexte)
 
 	-- ================= Code secret =================
 	ctx.section(ctx.ordre + 2, "CODE SECRET", Color3.fromRGB(70, 40, 130)):Destroy()
-	local panneau = creer("Frame", {Name = "Code", LayoutOrder = ctx.ordre + 3, Size = UDim2.new(1, -8, 0, 0), BackgroundColor3 = Color3.fromRGB(34, 26, 46),
-		ZIndex = 4, Parent = ctx.defile}, {coin(0.12), trait(ENCRE, 4), creer("UIAspectRatioConstraint", {AspectRatio = 6.5}),
+	local panneau = creer("Frame", {Name = "Code", LayoutOrder = ctx.ordre + 3, Size = UDim2.new(1, -8, 0, 130), BackgroundColor3 = Color3.fromRGB(34, 26, 46),
+		ZIndex = 4, Parent = ctx.defile}, {coin(0.12), trait(ENCRE, 4),
 		creer("UIGradient", {Rotation = 15, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 70, 170)),
 			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(60, 36, 96)), ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 16, 34))})})})
 	StyleGloire.cadreOr(creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10),
@@ -400,6 +400,31 @@ function Module.monter(ctx: Contexte)
 		if entree then envoyer() end
 	end)
 
+	-- ================= Hauteur des cartes =================
+	-- Proportions fixes (largeur / hauteur) calculées à la main : un UIAspectRatioConstraint sur une hauteur 0 écrasait
+	-- les cartes à rien. La hauteur est en pixels « avant UIScale » de la fenêtre, d'où la division par l'échelle.
+	local function echelle(g: Instance): number
+		local e = 1
+		local o: Instance? = g
+		while o do
+			local u = o:FindFirstChildOfClass("UIScale")
+			if u then e *= u.Scale end
+			o = o.Parent
+		end
+		return math.max(e, 0.05)
+	end
+	local function ajusterHauteurs()
+		local l = ctx.defile.AbsoluteWindowSize.X / echelle(ctx.defile)
+		if l < 60 then return end
+		local largeur = l - 24
+		for _, v in vitrines do
+			v.carte.Size = UDim2.new(1, -8, 0, math.floor(largeur / 2.25))
+		end
+		panneau.Size = UDim2.new(1, -8, 0, math.clamp(math.floor(largeur / 6.5), 90, 150))
+	end
+	ctx.defile:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(ajusterHauteurs)
+	task.defer(ajusterHauteurs)
+
 	-- ================= Rotation des mannequins =================
 	local function construire(v: Vitrine)
 		if v.pret then return end
@@ -435,6 +460,7 @@ function Module.monter(ctx: Contexte)
 	local api = {}
 	function api.ouvert(o: boolean)
 		ouvert = o
+		if o then task.defer(ajusterHauteurs) end
 	end
 	function api.peindre(etat: any)
 		local poss = etat and etat.panoplies or {}
