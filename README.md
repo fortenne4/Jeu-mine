@@ -647,6 +647,30 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   `:Invoke("butin", joueur)` (simule une mort en grotte).
 - Suite : calibrage en jouant à 4 (phase 5).
 
+### Panoplies Robux et code secret (07/12)
+
+Trois tenues complètes (casque, plastron, jambières, arme) vendues **uniquement en Robux**, en pack ou pièce par pièce.
+Catalogue : `src/partage/Panoplies.lua` ; modèles : `ArmuresVoxels/<Type><Cle>` et `ArmesVoxels/Epee<Cle>` (générés par
+`blender/armes/panoplie_assassin.py`, `panoplie_lion.py`, `panoplie_samourai.py`, aperçus dans `previews/armes/panoplies/`).
+
+| Panoplie | Pack | Casque | Plastron | Jambières | Arme |
+|---|---|---|---|---|---|
+| **Tenue de l'Assassin** (Légendaire) | 499 | 300 déf · 149 | 480 · 199 | 390 · 149 | Dague 600 dégâts · 179 |
+| **Armure du Général-lion** (Mythique) | 799 | 360 · 229 | 580 · 299 | 470 · 229 | Lames jumelles 700 · 279 (une dans chaque main) |
+| **Armure du Samouraï** (Divin) | 1 199 | 420 · 349 | 670 · 449 | 545 · 349 | Katana 800 · 399 |
+
+- Achats : **Developer Products** (genre panoplie dans `Robux.server.lua`, même reçu sûr que les autres produits). Les 15
+  produits (3 packs + 12 pièces) ont été créés sur le Creator Hub le 07/12 (tarification gérée désactivée, sans image pour
+  l'instant) ; leurs `id` sont dans `Panoplies.lua`. Garder le même prix que sur le Creator Hub.
+- Une pièce obtenue est **permanente** : fait `pn<cle><type>` dans le profil, gardée après une renaissance, refusée par Gaspard
+  (pas de minerais), redonnée à la connexion si elle manque au coffre (coffre plein au moment de l'achat).
+- Général-lion : `Epee.server.lua` soude une seconde lame décorative à la main gauche quand l'épée est en main.
+- Boutique : section « PANOPLIES LÉGENDAIRES » sous les offres (`src/client/BoutiquePanoplies.lua`) : mannequin 3D qui tourne,
+  rareté, défense et dégâts, 4 pièces à l'unité et pack complet avec l'économie affichée.
+- **Code secret** : champ sous les panoplies. Un code valide offre une panoplie complète, une fois par compte (fait
+  `code<CODE>`), 6 essais par minute. Les codes sont dans la table `CODES` de `Robux.server.lua` (jamais envoyés au client).
+- Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("panoplie", joueur, "Samourai")`.
+
 ### Offres collectives (05/12, phase 1 du plan de monétisation)
 
 Un joueur paie, tout le serveur (ou son groupe) en profite, et l'acheteur est annoncé à tous. Plan complet : note

@@ -162,6 +162,54 @@ local function choix(joueur: Player): (string, number, string, string)
 	return b.modele, b.valeur, b.nom, ""
 end
 
+-- Panoplie Général-lion (07/12, Partage › Panoplies, deuxMains) : une seconde lame, décorative, soudée à la main gauche
+-- tant que l'épée est en main (même prise que la main droite : LeftGripAttachment × Grip). Les coups restent ceux de l'épée.
+local MODELES_DEUX_MAINS: {[string]: boolean} = {EpeeLion = true}
+local lamesGauches: {[string]: Model} = {}
+local function mainGauche(outil: Tool, modele: string)
+	local copie: Model? = nil
+	local function retirer()
+		if copie then
+			copie:Destroy()
+			copie = nil
+		end
+	end
+	outil.Equipped:Connect(function()
+		retirer()
+		local perso = outil.Parent
+		local main = perso and perso:FindFirstChild("LeftHand")
+		if not (main and main:IsA("BasePart")) then return end
+		local gabarit = lamesGauches[modele]
+		if not gabarit then
+			gabarit = modeleEpee(modele)
+			for _, d in gabarit:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, false, false, false, true
+				end
+			end
+			gabarit.Name = "EpeeMainGauche"
+			lamesGauches[modele] = gabarit
+		end
+		local m = gabarit:Clone()
+		local poignee = (m.PrimaryPart or m:FindFirstChild("Poignee", true)) :: BasePart?
+		if not poignee then
+			m:Destroy()
+			return
+		end
+		local prise = main:FindFirstChild("LeftGripAttachment")
+		local w = Instance.new("Weld")
+		w.Part0 = main
+		w.Part1 = poignee
+		w.C0 = if prise and prise:IsA("Attachment") then prise.CFrame else CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+		w.C1 = outil.Grip
+		w.Parent = poignee
+		m.Parent = perso
+		copie = m
+	end)
+	outil.Unequipped:Connect(retirer)
+	outil.Destroying:Connect(retirer)
+end
+
 -- Donne l'épée voulue ; remplace l'ancienne si elle a changé (et la remet en main si elle y était)
 local function donner(joueur: Player)
 	local sac = joueur:WaitForChild("Backpack")
@@ -188,6 +236,9 @@ local function donner(joueur: Player)
 	outil:SetAttribute("Degats", valeur)
 	outil:SetAttribute("Modele", modele)
 	outil:SetAttribute("ObjetId", idObjet)
+	if MODELES_DEUX_MAINS[modele] then
+		mainGauche(outil, modele)
+	end
 	outil.Parent = sac
 	local h = enMain and perso and perso:FindFirstChildOfClass("Humanoid")
 	if h then

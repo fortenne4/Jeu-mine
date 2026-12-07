@@ -12,7 +12,11 @@
 --   (une seule offre payante par mort).
 -- * Offres collectives (05/12, genres serveur / pluie / groupe / cor) : Collectif.lua ; chaque achat compte pour les
 --   mécènes (Mecenes.lua : cumul du joueur et classements affichés dans la boutique).
+-- * Panoplies (07/12, Partage › Panoplies) : produits de genre panoplie (pack ou pièce), pièces permanentes marquées
+--   « pn<cle><type> » dans les faits et redonnées à la connexion si absentes du coffre. Codes (table CODES ci-dessous) :
+--   une panoplie complète offerte, une fois par compte, 6 essais par minute.
 -- Remotes : « RobuxAction » (RemoteFunction) {action = "etat"} → catalogue et état ; {action = "acheter", cle} → ouvre l'achat ;
+--   {action = "panoplie", cle, type?} → achat d'un pack (type absent) ou d'une pièce ; {action = "code", code} → code cadeau ;
 --   « RobuxMaj » (RemoteEvent, serveur → client) : {genre = "achat", message} | {genre = "butin", n, fin} | {genre = "etat"}.
 -- Tests (Studio seulement, sans payer) : game.ServerStorage.RobuxAPI:Invoke("pass", joueur, "VIP")
 --   ou :Invoke("produit", joueur, "PiecesM") simulent l'achat ; "butin" simule une mort en grotte (10 Charbon perdus).
@@ -31,6 +35,16 @@ local Boosts = require(script.Parent:WaitForChild("Boosts"))
 local Carnet = require(script.Parent:WaitForChild("Carnet"))
 local Collectif = require(script.Parent:WaitForChild("Collectif")) -- offres pour tout le serveur ou le groupe (05/12)
 local Mecenes = require(script.Parent:WaitForChild("Mecenes")) -- cumul des Robux dépensés, classements (05/12)
+local Panoplies = require(Partage:WaitForChild("Panoplies")) -- tenues Robux (07/12)
+
+-- ===== Codes (07/12) =====
+-- Code (en majuscules, espaces ignorés) → panoplie complète offerte, une seule fois par compte (fait « code<CODE> »).
+-- Gardés ici, côté serveur : le client ne les voit jamais.
+local CODES: {[string]: string} = {
+	MIRA = "Assassin",
+	OWEN = "Lion",
+	NOAH = "Samourai",
+}
 
 local action = Instance.new("RemoteFunction")
 action.Name = "RobuxAction"
@@ -135,6 +149,110 @@ local function donnerPieces(joueur: Player, p: Donnees.Profil, minutes: number, 
 	return n
 end
 
+-- ===== Panoplies (07/12) =====
+-- Marque la pièce comme possédée (définitif) puis la range dans le coffre si elle n'y est pas déjà.
+-- Renvoie false seulement si le coffre est plein (la pièce reste acquise : redonnée dès qu'il y a de la place).
+local function donnerPiece(joueur: Player, p: Donnees.Profil, pano: Panoplies.Panoplie, piece: Panoplies.Piece): boolean
+	local cle = Panoplies.cleFait(pano.cle, piece.type)
+	if not p.faits[cle] then
+		p.faits[cle] = os.time()
+	end
+	for _, o in p.objets do
+		if o.modele == piece.modele then return true end
+	end
+	if #p.objets >= Donnees.MAX_OBJETS then return false end
+	table.insert(p.objets, {id = tostring(p.prochainId), type = piece.type, modele = piece.modele, rang = nil, nom = piece.nom,
+		couleur = pano.couleur:ToHex(), stat = if piece.type == "Epee" then "Dégâts" else "Défense", valeur = piece.valeur,
+		composition = {}})
+	p.prochainId += 1
+	return true
+end
+
+-- Donne une pièce (ou tout le pack si piece = nil) ; renvoie le message affiché
+local function donnerPanoplie(joueur: Player, pano: Panoplies.Panoplie, piece: Panoplies.Piece?): string?
+	local p = Donnees.profil(joueur)
+	if not p then return nil end
+	local plein = false
+	for _, pc in pano.pieces do
+		if piece == nil or pc == piece then
+			if not donnerPiece(joueur, p, pano, pc) then plein = true end
+		end
+	end
+	Donnees.notifier(joueur)
+	local nom = if piece then piece.nom else pano.nom
+	if plein then
+		return nom .. " acquis ! Coffre plein : libère de la place, il arrivera à ta prochaine connexion."
+	end
+	return nom .. " débloqué ! Équipe-le depuis ton sac."
+end
+
+-- À la connexion : pièces possédées absentes du coffre (coffre plein au moment de l'achat) → redonnées
+local function restaurerPanoplies(joueur: Player)
+	if not Donnees.attendre(joueur) then return end
+	local p = Donnees.profil(joueur)
+	if not p then return end
+	local change = false
+	for _, pano in Panoplies.LISTE do
+		for _, pc in pano.pieces do
+			if p.faits[Panoplies.cleFait(pano.cle, pc.type)] then
+				local present = false
+				for _, o in p.objets do
+					if o.modele == pc.modele then present = true break end
+				end
+				if not present and donnerPiece(joueur, p, pano, pc) then change = true end
+			end
+		end
+	end
+	if change then Donnees.notifier(joueur) end
+end
+
+local function possedees(p: Donnees.Profil?): {[string]: {[string]: boolean}}
+	local res = {}
+	for _, pano in Panoplies.LISTE do
+		local t = {}
+		for _, pc in pano.pieces do
+			t[pc.type] = p ~= nil and p.faits[Panoplies.cleFait(pano.cle, pc.type)] ~= nil
+		end
+		res[pano.cle] = t
+	end
+	return res
+end
+
+local function toutPossede(p: Donnees.Profil?, pano: Panoplies.Panoplie, piece: Panoplies.Piece?): boolean
+	if not p then return false end
+	for _, pc in pano.pieces do
+		if (piece == nil or pc == piece) and not p.faits[Panoplies.cleFait(pano.cle, pc.type)] then return false end
+	end
+	return true
+end
+
+-- Code saisi : vrai + message, ou faux + raison
+local tentativesCode: {[Player]: {n: number, t: number}} = {}
+local function utiliserCode(joueur: Player, brut: any): (boolean, string)
+	if type(brut) ~= "string" or #brut > 40 then return false, "Code invalide" end
+	local t = os.clock()
+	local essai = tentativesCode[joueur]
+	if not essai or t - essai.t > 60 then
+		essai = {n = 0, t = t}
+		tentativesCode[joueur] = essai
+	end
+	essai.n += 1
+	if essai.n > 6 then return false, "Trop d'essais, réessaie dans une minute" end
+	local code = string.upper((string.gsub(brut, "%s", "")))
+	local cle = CODES[code]
+	local pano = cle and Panoplies.get(cle)
+	if not pano then return false, "Ce code n'existe pas" end
+	local p = Donnees.profil(joueur)
+	if not p then return false, "Patiente un instant…" end
+	local fait = "code" .. code
+	if p.faits[fait] then return false, "Tu as déjà utilisé ce code" end
+	p.faits[fait] = os.time()
+	local message = donnerPanoplie(joueur, pano, nil) or (pano.nom .. " débloqué !")
+	print(string.format("[Robux] %s utilise le code %s → %s", joueur.Name, code, pano.cle))
+	task.spawn(Donnees.sauvegarderMaintenant, joueur)
+	return true, message
+end
+
 -- Donne le contenu d'un produit ; renvoie le message affiché au joueur, ou nil si impossible maintenant
 local function accorder(joueur: Player, def: Offres.Produit): string?
 	local p = Donnees.profil(joueur)
@@ -186,7 +304,11 @@ end
 
 MarketplaceService.ProcessReceipt = function(info: any)
 	local joueur = Players:GetPlayerByUserId(info.PlayerId)
-	local def = Offres.produitParId(info.ProductId)
+	local def: any = Offres.produitParId(info.ProductId)
+	local pano, piece = Panoplies.parId(info.ProductId) -- tenue Robux (07/12) : pack (piece = nil) ou pièce
+	if pano and not def then
+		def = {cle = "Panoplie" .. pano.cle .. (if piece then piece.type else ""), prix = if piece then piece.prix else pano.prix}
+	end
 	if not joueur or not def then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -198,7 +320,7 @@ MarketplaceService.ProcessReceipt = function(info: any)
 	if table.find(p.recus, recu) then
 		return Enum.ProductPurchaseDecision.PurchaseGranted -- déjà donné (sauvegarde précédente ratée)
 	end
-	local message = accorder(joueur, def)
+	local message = if pano then donnerPanoplie(joueur, pano, piece) else accorder(joueur, def)
 	if not message then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -246,7 +368,7 @@ local function etat(joueur: Player): {[string]: any}
 		end
 	end
 	return {passes = passes, montants = montants, carnetDore = p ~= nil and p.carnet.premium == true,
-		mecenes = Mecenes.classements(), mesRobux = p and p.faits.robux or 0}
+		mecenes = Mecenes.classements(), mesRobux = p and p.faits.robux or 0, panoplies = possedees(p)}
 end
 
 local derniere: {[Player]: number} = {}
@@ -260,6 +382,24 @@ action.OnServerInvoke = function(joueur: Player, demande: any)
 	if demande.action == "etat" then
 		reverifierPasses(joueur)
 		return {ok = true, etat = etat(joueur)}
+	elseif demande.action == "code" then
+		local ok, message = utiliserCode(joueur, demande.code)
+		if ok then
+			mesurer("offre", joueur, {cle = "Code", etape = "utilise"})
+		end
+		return {ok = ok, message = message, etat = if ok then etat(joueur) else nil}
+	elseif demande.action == "panoplie" and type(demande.cle) == "string" then
+		-- pack complet (type = nil) ou une pièce (type = "Casque"…)
+		local pano = Panoplies.get(demande.cle)
+		if not pano then return {ok = false, message = "Requête invalide"} end
+		local piece = if type(demande.type) == "string" then Panoplies.piece(pano, demande.type) else nil
+		if demande.type ~= nil and not piece then return {ok = false, message = "Requête invalide"} end
+		if toutPossede(Donnees.profil(joueur), pano, piece) then return {ok = false, message = "Tu l'as déjà !"} end
+		local id = if piece then piece.id else pano.id
+		if id == 0 then return {ok = false, message = "Bientôt disponible !"} end
+		MarketplaceService:PromptProductPurchase(joueur, id)
+		mesurer("offre", joueur, {cle = "Panoplie" .. pano.cle .. (if piece then piece.type else ""), etape = "fenetre"})
+		return {ok = true}
 	elseif demande.action == "acheter" and type(demande.cle) == "string" then
 		local pass = Offres.pass(demande.cle)
 		if pass then
@@ -301,11 +441,14 @@ end
 -- ===== Joueurs =====
 Players.PlayerAdded:Connect(function(joueur)
 	task.spawn(verifierPasses, joueur)
+	task.spawn(restaurerPanoplies, joueur)
 end)
 for _, j in Players:GetPlayers() do
 	task.spawn(verifierPasses, j)
+	task.spawn(restaurerPanoplies, j)
 end
 Players.PlayerRemoving:Connect(function(j)
+	tentativesCode[j] = nil
 	enAttente[j] = nil
 	derniere[j] = nil
 	derniereVerif[j] = nil
@@ -332,12 +475,16 @@ if RunService:IsStudio() then
 				Mecenes.ajouter(joueur, def.prix) -- classement des mécènes en mémoire (Studio)
 			end
 			return tostring(message)
+		elseif commande == "panoplie" and type(cle) == "string" and Panoplies.get(cle) then
+			local message = donnerPanoplie(joueur, Panoplies.get(cle) :: Panoplies.Panoplie, nil)
+			evMaj:FireClient(joueur, {genre = "achat", cle = "Panoplie" .. cle, message = message})
+			return tostring(message)
 		elseif commande == "butin" then
 			Donnees.ajouterMinerai(joueur, "Charbon", -10)
 			butinPerdu:Fire(joueur, {Charbon = 10}, 10)
 			return "10 Charbon perdus, seconde chance proposée"
 		end
-		return "commandes : pass <cle>, produit <cle>, butin"
+		return "commandes : pass <cle>, produit <cle>, panoplie <cle>, butin"
 	end
 	api.Parent = ServerStorage
 end

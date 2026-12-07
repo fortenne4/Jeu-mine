@@ -76,7 +76,7 @@ end
 
 -- ================= Boutons du HUD =================
 local railBoutique = RailHUD.bouton({nom = "Boutique", ordre = 2, icone = "👑", texte = "BOUTIQUE", couleur = Color3.fromRGB(110, 74, 24),
-	sousTitre = "Avantages · Offres"})
+	sousTitre = "Offres · Panoplies"})
 local boutonBoutique = railBoutique.bouton
 local railVendre = RailHUD.bouton({nom = "VendreDistance", ordre = 4, icone = "📦", texte = "VENDRE LE SAC", couleur = Color3.fromRGB(40, 92, 44),
 	sousTitre = "Depuis n'importe où"})
@@ -252,10 +252,15 @@ for _, def in Offres.PRODUITS do
 	end
 end
 
+-- 07/12 · panoplies Robux (pack ou pièce par pièce) et code secret : BoutiquePanoplies.lua
+local rafraichirPlusTard: () -> () = function() end
+local panoplies = require(script.Parent:WaitForChild("BoutiquePanoplies")).monter({defile = defile, ordre = 10, boucles = boucles,
+	scene = fenetre, action = action, toast = toast, rafraichir = function() rafraichirPlusTard() end, section = section})
+
 -- ================= Mécènes (05/12) : 10 premiers de la semaine et de toujours (Mecenes.lua) =================
 local tableauMecenes = creer("Frame", {Name = "Mecenes", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-	BackgroundTransparency = 1, LayoutOrder = 8, ZIndex = 4, Parent = defile})
-section(7, "MÉCÈNES DU ROYAUME", Color3.fromRGB(120, 40, 140)):Destroy() -- seulement le ruban (la grille vide est retirée)
+	BackgroundTransparency = 1, LayoutOrder = 21, ZIndex = 4, Parent = defile})
+section(20, "MÉCÈNES DU ROYAUME", Color3.fromRGB(120, 40, 140)):Destroy() -- seulement le ruban (la grille vide est retirée)
 creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 	Padding = UDim.new(0.02, 0), Parent = tableauMecenes})
 local colonnesMecenes: {[string]: Frame} = {}
@@ -269,7 +274,7 @@ for k, info in {{"semaine", "CETTE SEMAINE"}, {"total", "DE TOUS LES TEMPS"}} do
 	contour(t, 2)
 	colonnesMecenes[info[1]] = col
 end
-local moiMecene = texte({Name = "MoiMecene", Text = "", Font = Style.CORPS, TextSize = 17, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 9,
+local moiMecene = texte({Name = "MoiMecene", Text = "", Font = Style.CORPS, TextSize = 17, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 22,
 	ZIndex = 4, Parent = defile})
 contour(moiMecene, 1.5)
 
@@ -361,6 +366,7 @@ local function peindre()
 		c.ligne1.TextColor3 = if montant then StyleGloire.OR_CLAIR else T.Parchemin
 	end
 	majEnCours()
+	panoplies.peindre(etat)
 	if etat then
 		peindreMecenes(etat.mecenes)
 		local mes = tonumber(etat.mesRobux) or 0
@@ -376,6 +382,7 @@ local function rafraichir()
 	end
 	peindre()
 end
+rafraichirPlusTard = rafraichir
 
 local function fermerFenetre()
 	ouvert = false
@@ -383,6 +390,7 @@ local function fermerFenetre()
 end
 F.surFermeture.Event:Connect(function()
 	ouvert = false
+	panoplies.ouvert(false)
 	for _, t in boucles do
 		t:Pause()
 	end
@@ -394,6 +402,7 @@ end)
 local function ouvrir()
 	rafraichir()
 	ouvert = true
+	panoplies.ouvert(true)
 	F.ouvrir()
 	for _, t in boucles do
 		t:Play()
