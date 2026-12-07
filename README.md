@@ -554,6 +554,12 @@ bois et or :
   Depuis le 04/12 : le bouton « Cadeau du jour » reste toujours dans le rail (« PRÊT ! » + pastille rouge, sinon le compte
   à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
   bouton « PROCHAIN DANS 5:12:03 »).
+- **Récompenses** (`Recompenses.client.lua`) : onglet sous « Cadeau du jour », avec 15 pièces prévues pour un vote positif
+  et 25 pour un favori. Le vote individuel est indisponible en jeu, car son API exige la session web du joueur.
+  Pour activer les favoris, déployer `outils/recompenses/favoris.mjs` sur un Worker de l’équipe, ajouter le même secret
+  `RECOMPENSES_FAVORIS` au Worker et au Creator Hub (restreint à son domaine), renseigner `URL_RELAIS` dans
+  `Recompenses.server.lua` et activer les requêtes HTTP. Le jeu crédite les 25 pièces une fois par profil après confirmation
+  du favori dans les données publiques de Roblox.
 - **Boosts** (`Boosts.lua`) : boosts temporaires sauvegardés (`profil.boosts`, le temps continue hors ligne) ; « vente » ×2 chez
   Gaspard (`Marchand.server.lua`). Servira aussi aux produits Robux.
   Affichage (04/12, `BonusActifs.client.lua`) : en bas à droite, un médaillon par bonus actif (logo dessiné « vente ×2 »,
