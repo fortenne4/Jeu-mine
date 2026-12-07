@@ -573,7 +573,8 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   non récupérées sont perdues : le compte à rebours pousse à revenir.
 - **XP de carnet** à chaque action : minerai cassé 1 (Charbon) à 7 (Néantite) selon son prix, mob 4, boss 60, contrat de la
   Guilde 40, quête d'histoire ou du Pic Doré 80, objet forgé 25, pioche achetée 30, expédition 20 (+1 par 10 m), poisson 8,
-  cadeau du jour 50. **30 niveaux** : 100 XP pour le 1er (≈ 10 min), +25 par niveau, 13 875 XP au total (≈ 23 h de jeu sur la saison).
+  cadeau du jour 50. **30 niveaux** : de 100 à 325 XP par niveau jusqu'au niveau 10, puis de 350 à 470 XP par niveau du niveau 11 au niveau 30.
+  Il faut 10 500 XP au total, soit environ 17 h 30 à 600 XP/h.
 - **Deux voies de récompenses** par niveau : **libre** (gratuite) et **dorée** (achat Robux en phase 4, verrouillée 🔒 en
   attendant, déjà visible pour donner envie). Genres : pièces (minutes de gains au palier de la meilleure pioche, comme le
   cadeau du jour), minerais pour la **prochaine pioche à acheter** (20 à 60 % de ce qu'elle demande), vente ×2 de 10 à 45 min,

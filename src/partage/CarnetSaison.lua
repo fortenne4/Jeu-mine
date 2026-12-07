@@ -28,9 +28,14 @@ function CarnetSaison.xpMinerai(prix: number?): number
 	return 1 + math.floor((prix or 0) / 40) -- prix par rareté (28/11) : Charbon 1, Néantite 9
 end
 
--- XP pour passer du niveau n − 1 au niveau n : 100, 125, 150 … 825 (13 875 au total, environ 23 h de jeu)
+-- XP pour passer du niveau n − 1 au niveau n (10 500 XP au total).
 function CarnetSaison.xpNiveau(n: number): number
-	return 100 + 25 * (n - 1)
+	if n <= 10 then
+		return 100 + 25 * (n - 1)
+	elseif n <= 16 then
+		return 350 + 10 * (n - 11)
+	end
+	return 400 + 5 * (n - 16)
 end
 
 -- Niveau atteint, XP dans le niveau en cours et XP demandée pour le suivant (0 au niveau maximum)
