@@ -602,12 +602,25 @@ local mobVaincu = Instance.new("BindableEvent")
 mobVaincu.Name = "MobVaincu"
 mobVaincu.Parent = ServerStorage
 
+local volDeVie = Instance.new("RemoteEvent")
+volDeVie.Name = "VolDeVieMob"
+volDeVie.Parent = ReplicatedStorage
+
 local function mourir(h, m, tueur: Player?)
 	m.mort = true
 	m.prep = nil
 	m.cible = nil
 	m.finMort = os.clock() + (if m.boss then DUREE_MORT_BOSS else DUREE_MORT)
 	etat(m, "Death")
+	if tueur then
+		local _, humanoid = racineJoueur(tueur)
+		if humanoid and humanoid.Health < humanoid.MaxHealth then
+			local avant = humanoid.Health
+			humanoid.Health = if m.boss then humanoid.MaxHealth else math.min(humanoid.MaxHealth, avant + humanoid.MaxHealth * 0.1)
+			local origine = m.root.Position + Vector3.yAxis * (m.hauteur * 0.45)
+			volDeVie:FireClient(tueur, origine, humanoid.Health - avant, m.boss == true)
+		end
+	end
 	if h.surMort then
 		task.spawn(h.surMort, m.def.id, m.boss, tueur)
 	end

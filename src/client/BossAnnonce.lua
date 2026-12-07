@@ -27,6 +27,7 @@ local TOUCHES_REJOINDRE = {Enum.KeyCode.R, Enum.KeyCode.DPadUp}
 local TOUCHES_IGNORER = {Enum.KeyCode.X, Enum.KeyCode.DPadDown}
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local HudDroite = require(script.Parent:WaitForChild("HudDroite"))
 local Outils = require(script.Parent:WaitForChild("BossOutils"))
 local creer, coin, trait, texte, T = UI.creer, UI.coin, UI.trait, UI.texte, UI.T
 
@@ -477,108 +478,34 @@ function Annonce.init(ctx)
 		end
 	end
 
-	-- éléments du HUD déjà sur le bord droit : la carte « cote » se place dans un créneau libre entre eux
-	local function obstaclesDroite(largeurCarte: number): {{number}}
-		local liste: {{number}} = {}
-		local pg = joueur:FindFirstChildOfClass("PlayerGui")
-		if not pg then return liste end
-		local ecran = gui.AbsoluteSize.X
-		local function ajouter(o: Instance?)
-			if not o or not o:IsA("GuiObject") or not o.Visible then return end
-			local sg = o:FindFirstAncestorOfClass("ScreenGui")
-			if not sg or not sg.Enabled then return end
-			local pos, taille = o.AbsolutePosition, o.AbsoluteSize
-			if taille.Y <= 0 then return end
-			-- hauteur réelle : les enfants qui dépassent du cadre (en-tête, pastilles) comptent aussi
-			local haut, bas = pos.Y, pos.Y + taille.Y
-			local function montre(d: GuiObject): boolean -- visible avec tous ses parents (un corps replié ne compte pas)
-				local x: Instance? = d
-				while x and x ~= o do
-					if x:IsA("GuiObject") and not x.Visible then return false end
-					x = x.Parent
-				end
-				return true
-			end
-			for _, d in o:GetDescendants() do
-				if d:IsA("GuiObject") and d.AbsoluteSize.Y > 0 and d.AbsoluteSize.Y < 400
-					and montre(d) then
-					haut = math.min(haut, d.AbsolutePosition.Y)
-					bas = math.max(bas, d.AbsolutePosition.Y + d.AbsoluteSize.Y)
-				end
-			end
-			-- seulement ce qui est à l'écran et dans la colonne de droite occupée par la carte
-			if pos.X < ecran and pos.X + taille.X > ecran - largeurCarte - MARGE_COTE - 10 then
-				table.insert(liste, {haut - 4, bas + 4})
-			end
-		end
-		local parametres = pg:FindFirstChild("Parametres") -- roue dentée en haut à droite
-		ajouter(parametres and parametres:FindFirstChild("Bouton"))
-		local suivi = pg:FindFirstChild("SuiviQuetes")
-		ajouter(suivi and suivi:FindFirstChild("Panneau"))
-		local reliques = pg:FindFirstChild("ReliquesMagmaHUD")
-		ajouter(reliques and reliques:FindFirstChild("Compteur"))
-		local remonter = pg:FindFirstChild("RemonterMine")
-		ajouter(remonter and remonter:FindFirstChildOfClass("TextButton"))
-		-- médaillons des bonus actifs (en bas à droite, BonusActifs.client)
-		local bonus = pg:FindFirstChild("BonusActifs")
-		local pile = bonus and bonus:FindFirstChild("Pile")
-		if pile then
-			for _, m in pile:GetChildren() do
-				ajouter(m)
-			end
-		end
-		return liste
-	end
-	-- créneau libre pour une carte d'échelle s (nil s'il n'y en a aucun) et position voulue
-	local function creneauCote(s: number): (number?, number)
-		local h, l = F.hauteur * s, F.largeur * s
-		local H = gui.AbsoluteSize.Y
-		local mini = 8
-		local maxi = math.max(mini, H - h - (if tactile() then 120 else 16)) -- téléphone : le bas reste aux boutons (saut, courir)
-		local voulu = math.clamp(H * 0.42 - h / 2, mini, maxi) -- centré, un peu au-dessus du milieu
-		local obstacles = obstaclesDroite(l)
-		local function libre(y: number): boolean
-			if y < mini or y > maxi then return false end
-			for _, o in obstacles do
-				if y < o[2] + 8 and y + h > o[1] - 8 then return false end
-			end
-			return true
-		end
-		local candidats = {voulu, mini}
-		for _, o in obstacles do
-			table.insert(candidats, o[2] + 8)
-			table.insert(candidats, o[1] - 8 - h)
-		end
-		local meilleur: number? = nil
-		for _, y in candidats do
-			if libre(y) and (meilleur == nil or math.abs(y - voulu) < math.abs(meilleur - voulu)) then meilleur = y end
-		end
-		return meilleur, voulu
-	end
-	local function hautCote(): number
-		-- taille normale d'abord ; sans créneau libre, la carte rétrécit (jusqu'à 45 %) plutôt que de chevaucher
-		-- le suivi des quêtes ou le bouton « Remonter »
+	local function positionCote(): (number, number)
+		-- On réduit la carte ou on la décale à gauche quand la colonne droite est déjà occupée.
 		local camera = workspace.CurrentCamera
 		local base = if camera then echelleCote(camera.ViewportSize) else echelle.Scale
-		local repli = 0
-		for _, r in {1, 0.9, 0.8, 0.7, 0.6, 0.52, 0.45} do
-			local y, voulu = creneauCote(base * r)
-			repli = voulu
-			if y then
-				reductionCote = r
-				echelle.Scale = base * r
-				return y
+		local ecran = gui.AbsoluteSize
+		local bas = ecran.Y - (if tactile() then 120 else 16)
+		local obstacles = HudDroite.obstacles(gui, true)
+		local bord = ecran.X - MARGE_COTE
+		for _, droite in {bord, HudDroite.colonneVoisine(obstacles, bord)} do
+			for _, r in {1, 0.9, 0.8, 0.7, 0.6, 0.52, 0.45} do
+				local taille = Vector2.new(F.largeur, F.hauteur) * (base * r)
+				local y = HudDroite.creneau(obstacles, droite, taille, ecran.Y * 0.42 - taille.Y / 2, 8, bas)
+				if y then
+					reductionCote = r
+					echelle.Scale = base * r
+					return droite - ecran.X, y
+				end
 			end
 		end
 		reductionCote = 0.45
 		echelle.Scale = base * 0.45
-		return repli
+		return -MARGE_COTE, 8
 	end
 
-	local yCote = 0
+	local xCote, yCote = -MARGE_COTE, 0
 	local function posVisible(): UDim2
 		-- format haut : remonte de 30 px dans la barre Roblox (le centre de cette barre est libre)
-		return if format == "cote" then UDim2.new(1, -MARGE_COTE, 0, yCote) else UDim2.new(0.5, 0, 0, -26)
+		return if format == "cote" then UDim2.new(1, xCote, 0, yCote) else UDim2.new(0.5, 0, 0, -26)
 	end
 	local function posCachee(): UDim2
 		local s = echelle.Scale
@@ -675,7 +602,7 @@ function Annonce.init(ctx)
 			enTeleportation = false
 			disposer(lieu())
 			majEchelle()
-			if format == "cote" then yCote = hautCote() end
+			if format == "cote" then xCote, yCote = positionCote() end
 			ancre.Visible = true
 			ancre.Position = posCachee()
 			glisser(posVisible(), if format == "cote" then ENTREE_COTE else ENTREE_HAUT)
@@ -697,7 +624,7 @@ function Annonce.init(ctx)
 			end
 			disposer(nouveau)
 			majEchelle()
-			if format == "cote" then yCote = hautCote() end
+			if format == "cote" then xCote, yCote = positionCote() end
 			ancre.Position = posCachee()
 			glisser(posVisible(), if format == "cote" then ENTREE_COTE else ENTREE_HAUT)
 			effetsEntree(false)
@@ -758,10 +685,11 @@ function Annonce.init(ctx)
 			if voulu ~= format then
 				basculer(voulu)
 			elseif format == "cote" then
-				local y = hautCote()
-				if math.abs(y - yCote) > 6 then
-					yCote = y
-					glisser(posVisible(), TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
+				local x, y = positionCote()
+				if math.abs(x - xCote) > 1 or math.abs(y - yCote) > 1 then
+					xCote, yCote = x, y
+					if tweenAncre then tweenAncre:Cancel() end
+					ancre.Position = posVisible()
 				end
 			end
 		end

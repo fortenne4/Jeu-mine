@@ -38,7 +38,7 @@ puce.Text = ""
 puce.AutoButtonColor = false
 puce.AnchorPoint = Vector2.new(0, 1)
 puce.Position = UDim2.new(0, 14, 1, -58)
-puce.Size = UDim2.fromOffset(176, 40)
+puce.Size = UDim2.fromOffset(220, 40)
 puce.BackgroundColor3 = BOIS
 puce.BackgroundTransparency = 0.25
 puce.Parent = gui
@@ -103,10 +103,14 @@ etiquette.Position = UDim2.new(0, 84, 0, 0)
 etiquette.Size = UDim2.new(1, -90, 1, 0)
 etiquette.Font = Enum.Font.GothamBold
 etiquette.TextColor3 = Color3.fromRGB(245, 232, 210)
-etiquette.TextSize = 14
+etiquette.TextScaled = true
 etiquette.TextXAlignment = Enum.TextXAlignment.Left
 etiquette.Text = "Viser le boss"
 etiquette.Parent = puce
+local tailleTexte = Instance.new("UITextSizeConstraint")
+tailleTexte.MaxTextSize = 14
+tailleTexte.MinTextSize = 10
+tailleTexte.Parent = etiquette
 
 -- téléphone détecté une fois au lancement : la puce reste à droite même si une touche clavier arrive (émulateur)
 local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled

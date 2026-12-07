@@ -20,7 +20,7 @@ local BOIS = Color3.fromRGB(40, 25, 16)
 local CREME = Color3.fromRGB(245, 232, 210)
 
 local LARGEUR, HAUTEUR = 220, 40
-local X_LOGO_BOSS, LARGEUR_LOGO_BOSS, Y_BAS = 14, 176, -58 -- logo de VerrouBoss.client
+local X_LOGO_BOSS, Y_BAS = 14, -58 -- logo de VerrouBoss.client
 local ECART = 8
 -- juste en dessous du logo du boss (demande du collaborateur), aligné à gauche
 local POS_DESSOUS = UDim2.new(0, X_LOGO_BOSS, 1, Y_BAS + HAUTEUR + ECART)

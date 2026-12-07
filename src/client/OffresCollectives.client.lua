@@ -13,8 +13,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local HudDroite = require(script.Parent:WaitForChild("HudDroite"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
@@ -299,13 +301,44 @@ local function feuxArtifice(duree: number)
 end
 
 -- ================= 4. Boutons d'occasion =================
-local pile = creer("Frame", {Name = "Occasions", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.58, 0),
-	Size = UDim2.fromOffset(280, 200), BackgroundTransparency = 1, Parent = gui}, {creer("UIListLayout", {Padding = UDim.new(0, 10),
-	HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder})})
+local LARGEUR, HAUTEUR, ECART = 270, 62, 10
+local pile = creer("Frame", {Name = "Occasions", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(LARGEUR, 0),
+	BackgroundTransparency = 1, Visible = false, Parent = gui}, {creer("UIListLayout", {Padding = UDim.new(0, ECART),
+	HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder})})
+local echellePile = creer("UIScale", {Parent = pile}) :: UIScale
+local tactile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local function placerPile(nombre: number)
+	if nombre == 0 then
+		pile.Visible = false
+		return
+	end
+	local ecran = gui.AbsoluteSize
+	local hauteur = nombre * (HAUTEUR + ECART) - ECART
+	local echelle = if tactile then math.clamp(ecran.Y / 680, 0.6, 0.85) else 1
+	local bas = ecran.Y - (if tactile then 120 else 16)
+	local obstacles = HudDroite.obstacles(gui, false)
+	local bord = ecran.X - 16
+	for _, droite in {bord, HudDroite.colonneVoisine(obstacles, bord)} do
+		for _, facteur in {1, 0.85, 0.7} do
+			local s = echelle * facteur
+			local taille = Vector2.new(LARGEUR, hauteur) * s
+			local y = HudDroite.creneau(obstacles, droite, taille, ecran.Y * 0.58 - taille.Y / 2, 8, bas)
+			if y then
+				echellePile.Scale = s
+				pile.Size = UDim2.fromOffset(LARGEUR, hauteur)
+				pile.Position = UDim2.new(1, droite - ecran.X, 0, y)
+				pile.Visible = true
+				return
+			end
+		end
+	end
+	pile.Visible = false
+end
 
 -- `icone` : clé de l'offre dont la vitrine (IconesOffres, même dessin que la fenêtre d'achat Roblox) s'affiche à gauche
 local function occasion(ordre: number, titre: string, sousTitre: string, couleur: Color3, cle: string?, icone: string?)
-	local cadre = creer(if cle then "TextButton" else "Frame", {Name = cle or "Rappel", LayoutOrder = ordre, Size = UDim2.fromOffset(270, 62),
+	local cadre = creer(if cle then "TextButton" else "Frame", {Name = cle or "Rappel", LayoutOrder = ordre, Size = UDim2.fromOffset(LARGEUR, HAUTEUR),
 		BackgroundColor3 = couleur, Visible = false, Parent = pile}, {coin(0.2), trait(ENCRE, 3),
 		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))})})
 	if cadre:IsA("TextButton") then
@@ -371,6 +404,7 @@ task.spawn(function()
 		boutonButin.Visible = enGrotte and offert == nil
 		rappelButin.Visible = enGrotte and type(offert) == "string"
 		if type(offert) == "string" then sousRappel.Text = "Offert par " .. offert end
+		placerPile((if voirCor then 1 else 0) + (if boutonButin.Visible or rappelButin.Visible then 1 else 0))
 		task.wait(0.5)
 	end
 end)
