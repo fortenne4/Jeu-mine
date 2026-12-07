@@ -2477,6 +2477,7 @@ return {
 	["Sommet"] = "Summit",
 	["Son onde de choc frappe en anneau : saute-la, ou colle-toi à lui."] = "His shockwave hits in a ring: jump over it, or stick close to him.",
 	["Sonder les profondeurs"] = "Probing the Depths",
+	["Sors de ta mine par le cercle « Sortie », puis reprends le wagonnet pour remonter au village."] = "Leave your mine through the \"Exit\" circle, then take the minecart back up to the village.",
 	["Sortie"] = "Exit",
 	["Soubassement"] = "Base",
 	["Soudure"] = "Weld",

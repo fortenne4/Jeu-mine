@@ -209,9 +209,13 @@ local function cibleEtape(id: string): (Vector3?, string?, Instance?)
 			local c = cercle and cercle:GetAttribute("Centre")
 			return if typeof(c) == "Vector3" then c else nil, "SORTIE", nil
 		elseif l == "caverne" then
-			return cible("Quai"), "WAGONNET", nil
+			-- 07/12 : wagonnet du quai (repli : bout du rail souterrain si la cible n'est pas encore publiée)
+			return cible("Quai") or Vector3.new(0, -58, -401), "WAGONNET", nil
 		end
 		return nil, nil, nil
+	elseif (id == "vendre" or id == "acheter" or id == "margot") and lieu() ~= "village" then
+		-- 07/12 : cible au village mais joueur sous terre : sortie de la mine puis wagonnet (jamais au plus court)
+		return cibleEtape("retour")
 	elseif id == "vendre" then
 		return cible("Gaspard"), "GASPARD", nil
 	elseif id == "acheter" then
@@ -242,6 +246,15 @@ end
 -- consigne de l'étape (et progression 0..1 éventuelle)
 local function consigne(id: string): (string, number?, string?)
 	local action = toucheAction()
+	-- 07/12 : étape au village mais joueur encore sous terre : d'abord la sortie, puis le wagonnet du quai
+	if id == "vendre" or id == "acheter" or id == "margot" then
+		local l = lieu()
+		if l == "mine" then
+			return "Sors de ta mine par le cercle « Sortie », puis reprends le wagonnet pour remonter au village.", nil, nil
+		elseif l == "caverne" then
+			return "Monte dans le wagonnet du quai (" .. action .. ") pour remonter au village.", nil, nil
+		end
+	end
 	if id == "gare" then
 		if relance then
 			return "Encore " .. math.max(0, PRIX_SILEX - pieces()) .. " pièces pour la Silex : retourne miner ! Suis les flèches jusqu'au wagonnet.", nil, nil

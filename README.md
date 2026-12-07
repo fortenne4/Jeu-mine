@@ -769,7 +769,9 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   Brom. Paliers gardés dans `profil.guide` : `tutoSilexAchetee`, `tutoEssai` (une reconnexion reprend la 2e partie). Guidage : carte d'objectif en haut (portrait du nain, étape, consigne adaptée au
   clavier / tactile / manette, barre de progression, « X » deux fois pour passer), chevrons dorés qui coulent au sol jusqu'à
   la cible (PathfindingService puis chemin « tendu » : lignes droites dès que la voie est libre ; sinon ligne droite), balise lumineuse et flèche au-dessus de la cible, flèche au bord de
-  l'écran quand elle est hors champ, surbrillance du minerai le plus proche. Les étapes suivent ce que le joueur fait vraiment
+  l'écran quand elle est hors champ, surbrillance du minerai le plus proche. Sous terre, une étape au village (vendre,
+  acheter, Margot) ne guide jamais au plus court : la flèche mène d'abord au cercle « Sortie » de la mine, puis au
+  wagonnet du quai (07/12). Les étapes suivent ce que le joueur fait vraiment
   (les 330 pièces du cadeau du jour ne sautent rien). Concerne seulement les joueurs avec la pioche du Bûcheron, sans
   renaissance, sans `tutoFini` / `tutoPasse` dans `profil.guide`. Positions des PNJ, wagons et cercles publiées par le
   serveur dans `ReplicatedStorage.TutoCibles` (streaming). `Emplacements.client` publie l'attribut local `TouchePioche`.
@@ -1130,6 +1132,10 @@ couleur et sa matière de roche (limites légèrement ondulées), ses minerais e
 Au viseur (`ViseurPioche.client`) : rond blanc = normal, **orange « TRÈS DUR »** + jauge de progression (envoyée par
 le serveur), **rouge « TROP DUR » + cadenas** = hors de portée (affichage seulement, d'après l'attribut `Palier` des blocs).
 
+**Repère des minerais** (`src/client/RepereMinerais.client.lua`, 07/12) : à moins de 14 studs, un minerai minable (tag
+`Minerai`) est entouré d'un contour jaune-orangé (Highlight local, mode « Occluded » : rien à travers la roche), en fondu,
+qui disparaît en s'éloignant. Seuls les 4 plus proches sont entourés (Roblox limite le nombre de Highlight affichés).
+
 **À l'écran** (`src/client/CoucheMine.client.lua`) : dès qu'on est dans sa mine, un bandeau en haut (dans la barre du haut de Roblox, au centre) affiche
 « COUCHE 4 · BASALTE · −142 m », la barre de profondeur découpée en couches avec un repère, et les minerais de la couche
 (silhouette « ? » tant qu'on n'en a jamais miné). En descendant dans une couche plus profonde : grande annonce
@@ -1397,10 +1403,12 @@ gisements ni à l'arrivée) :
   l'ancien passage de 5 studs laissait une fente où le joueur ne passait pas. Seules les grottes générées après ce
   changement en profitent.
 - **Barre des coéquipiers** (`src/client/BarreEquipe.client.lua`, toutes les grottes, 04/12) : à 2, 3 ou 4, une
-  petite barre juste au-dessus de la plaque « Pioche 87 % » montre chaque coéquipier : son nom en petit et une
-  flèche qui pointe vers lui (selon la caméra). Couleur selon la distance rapportée à la taille de la grotte
+  barre juste au-dessus de la plaque « Pioche 87 % » montre chaque coéquipier : son nom et une **boussole** (07/12,
+  façon emoji ⬆️ ↗️ ➡️ : carré arrondi de 32 px, flèche tige + pointe qui tourne librement à 360° en douceur ;
+  tout droit devant la caméra = vers le haut, à droite = 90°, derrière = vers le bas). Couleur de la flèche et du
+  bord selon la distance rapportée à la taille de la grotte
   (12 / 25 / 42 % de sa largeur, avec un minimum de 30 / 60 / 110 studs) : blanc tout près, puis jaune, orange,
-  rouge. Coéquipier hors de la grotte (mort, au village) : point gris. Le médaillon de combo remonte d'autant
+  rouge. Coéquipier hors de la grotte (mort, au village) : point gris à la place de la flèche. Le médaillon de combo remonte d'autant
   (attribut client `BarreEquipe`) pour ne rien chevaucher.
 - **Cristaux de lueur** : un amas de cristal minable au pied d'une veine par salle (8 max ; nœud « Minerai » de type
   `Lueur`, cassé par `PiocheBraise` comme les minerais de la grotte) : +4 pièces et 12 % de chance d'un fragment.

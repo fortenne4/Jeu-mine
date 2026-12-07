@@ -1,7 +1,8 @@
 --!strict
 -- Barre des coéquipiers en grotte · SCRIPT CLIENT
 -- Expédition à 2, 3 ou 4 : petite barre au-dessus de la plaque « Pioche 87 % » (OutilsEtat.client), une pastille
--- par coéquipier : une flèche qui pointe vers lui (par rapport à la caméra) et son nom en petit.
+-- par coéquipier : une boussole (flèche façon emoji ⬆️ ↗️ ➡️, qui tourne à 360° vers lui par rapport à la caméra :
+-- tout droit = vers le haut, à droite = 90°) et son nom.
 -- Couleur de la flèche selon la distance, rapportée à la taille de la grotte (attribut DemiTaille) :
 -- blanc = tout près, jaune, orange, rouge = loin. Un seuil minimum en studs : dans une petite grotte, même
 -- l'autre bout n'est jamais « rouge ».
@@ -16,7 +17,9 @@ local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
 local joueur = Players.LocalPlayer
 
 local BAS = 138 -- juste au-dessus de la plaque d'usure (112 à 134 px du bas)
-local HAUTEUR = 24
+local HAUTEUR = 40 -- 07/12 : 24 → 40 px pour la boussole
+local BOUSSOLE = 32 -- côté du carré de la flèche (px)
+local LISSAGE = 14 -- vitesse de rotation de la flèche (plus grand = plus vif)
 local MARGE = 6 -- espace laissé au-dessus de la barre (médaillon de combo)
 
 -- distance / largeur de la grotte → couleur ; le 2e nombre est le minimum en studs
@@ -51,7 +54,7 @@ liste.Padding = UDim.new(0, 6)
 liste.SortOrder = Enum.SortOrder.LayoutOrder
 liste.Parent = barre
 
-type Pastille = {cadre: Frame, fleche: TextLabel, nom: TextLabel}
+type Pastille = {cadre: Frame, fleche: Frame, bord: UIStroke, point: Frame, nom: TextLabel, angle: number?}
 local pastilles: {[number]: Pastille} = {}
 
 local function creerPastille(id: number, nom: string): Pastille
@@ -68,37 +71,84 @@ local function creerPastille(id: number, nom: string): Pastille
 	coin.Parent = cadre
 	Gloire.cadreOr(cadre, 1.2)
 	local marge = Instance.new("UIPadding")
-	marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 6), UDim.new(0, 9)
+	marge.PaddingLeft, marge.PaddingRight = UDim.new(0, 4), UDim.new(0, 10)
 	marge.Parent = cadre
 	local l = Instance.new("UIListLayout")
 	l.FillDirection = Enum.FillDirection.Horizontal
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	l.Padding = UDim.new(0, 4)
+	l.Padding = UDim.new(0, 6)
 	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.Parent = cadre
-	local fleche = Instance.new("TextLabel")
+	-- 07/12 : boussole façon emoji ⬆️ ↗️ ➡️ : carré arrondi fixe, flèche (tige + pointe) qui tourne à 360°
+	local boussole = Instance.new("Frame")
+	boussole.Name = "Boussole"
+	boussole.Size = UDim2.fromOffset(BOUSSOLE, BOUSSOLE)
+	boussole.BackgroundColor3 = Color3.fromRGB(28, 20, 14)
+	boussole.LayoutOrder = 1
+	boussole.Parent = cadre
+	local coinB = Instance.new("UICorner")
+	coinB.CornerRadius = UDim.new(0, 8)
+	coinB.Parent = boussole
+	local bord = Instance.new("UIStroke")
+	bord.Thickness = 2
+	bord.Color = PALIERS[1][3]
+	bord.Parent = boussole
+	local fleche = Instance.new("Frame")
 	fleche.Name = "Fleche"
-	fleche.Size = UDim2.fromOffset(16, 16)
+	fleche.AnchorPoint = Vector2.new(0.5, 0.5)
+	fleche.Position = UDim2.fromScale(0.5, 0.5)
+	fleche.Size = UDim2.fromOffset(BOUSSOLE - 6, BOUSSOLE - 6)
 	fleche.BackgroundTransparency = 1
-	fleche.Font = Enum.Font.GothamBlack
-	fleche.Text = "▲"
-	fleche.TextSize = 13
-	fleche.TextColor3 = PALIERS[1][3]
-	fleche.TextStrokeTransparency = 0.4
-	fleche.LayoutOrder = 1
-	fleche.Parent = cadre
+	fleche.Parent = boussole
+	local cote = BOUSSOLE - 6
+	local function trait(nom: string, taille: Vector2, centre: Vector2, angle: number)
+		local f = Instance.new("Frame")
+		f.Name = nom
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromOffset(centre.X, centre.Y)
+		f.Size = UDim2.fromOffset(taille.X, taille.Y)
+		f.Rotation = angle
+		f.BackgroundColor3 = PALIERS[1][3]
+		f.BorderSizePixel = 0
+		f.Parent = fleche
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+		local s = Instance.new("UIStroke")
+		s.Thickness = 1.2
+		s.Color = Color3.fromRGB(18, 10, 6)
+		s.Parent = f
+	end
+	local mi, ep = cote / 2, 5 -- milieu, épaisseur des traits
+	local pointe = Vector2.new(mi, 3) -- pointe en haut : 0° = tout droit
+	local branche = cote * 0.42
+	trait("Tige", Vector2.new(ep, cote - 6), Vector2.new(mi, cote / 2 + 1), 0)
+	local d = branche / 2 * math.sqrt(0.5)
+	trait("BrancheG", Vector2.new(branche, ep), pointe + Vector2.new(-d, d), -45)
+	trait("BrancheD", Vector2.new(branche, ep), pointe + Vector2.new(d, d), 45)
+	local point = Instance.new("Frame") -- coéquipier absent : rond gris à la place de la flèche
+	point.Name = "Absent"
+	point.AnchorPoint = Vector2.new(0.5, 0.5)
+	point.Position = UDim2.fromScale(0.5, 0.5)
+	point.Size = UDim2.fromOffset(10, 10)
+	point.BackgroundColor3 = GRIS
+	point.Visible = false
+	point.Parent = boussole
+	local coinP = Instance.new("UICorner")
+	coinP.CornerRadius = UDim.new(0.5, 0)
+	coinP.Parent = point
 	local etiquette = Instance.new("TextLabel")
 	etiquette.Name = "Nom"
-	etiquette.Size = UDim2.fromOffset(0, 16)
+	etiquette.Size = UDim2.fromOffset(0, 18)
 	etiquette.AutomaticSize = Enum.AutomaticSize.X
 	etiquette.BackgroundTransparency = 1
 	etiquette.Font = Enum.Font.GothamBold
 	etiquette.Text = nom
-	etiquette.TextSize = 12
+	etiquette.TextSize = 14
 	etiquette.TextColor3 = Color3.fromRGB(240, 226, 200)
 	etiquette.LayoutOrder = 2
 	etiquette.Parent = cadre
-	return {cadre = cadre, fleche = fleche, nom = etiquette}
+	return {cadre = cadre, fleche = fleche, bord = bord, point = point, nom = etiquette, angle = nil}
 end
 
 -- grotte où se trouve le joueur local (boîtes Centre / DemiTaille, comme SonsGrotte.client)
@@ -174,7 +224,7 @@ local prochainScan = 0
 local grotte: Instance? = nil
 local equipe: {Player} = {}
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt: number)
 	local t = os.clock()
 	if t >= prochainScan then -- la liste change rarement : on la relit 2 fois par seconde
 		prochainScan = t + 0.5
@@ -206,22 +256,44 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	local largeur = 2 * math.max(d.X, d.Z)
+	-- repère caméra à plat (le haut de la boussole = là où regarde la caméra, même inclinée vers le sol)
+	local regard = cam.CFrame.LookVector
+	local devant = Vector3.new(regard.X, 0, regard.Z)
+	if devant.Magnitude < 0.05 then -- caméra à la verticale : on prend son « haut »
+		local haut = cam.CFrame.UpVector
+		devant = Vector3.new(haut.X, 0, haut.Z)
+	end
+	devant = if devant.Magnitude > 0.001 then devant.Unit else Vector3.new(0, 0, -1)
+	local droite = Vector3.new(-devant.Z, 0, devant.X)
+	local alpha = 1 - math.exp(-LISSAGE * dt)
 	for _, p in equipe do
 		local pa = pastilles[p.UserId]
 		local r = racineDe(p)
 		if pa then
 			if r and dansBoite(grotte, r.Position) then
 				local vers = r.Position - moi.Position
-				-- direction vue de la caméra, à plat : 0° = devant (flèche vers le haut)
-				local loc = cam.CFrame:VectorToObjectSpace(Vector3.new(vers.X, 0, vers.Z))
-				pa.fleche.Rotation = math.deg(math.atan2(loc.X, -loc.Z))
-				pa.fleche.Text = "▲"
-				pa.fleche.TextColor3 = couleurDistance(vers.Magnitude, largeur)
+				-- 0° = tout droit (flèche vers le haut), 90° = à droite, 180° = derrière, -90° = à gauche
+				local cible = math.deg(math.atan2(vers:Dot(droite), vers:Dot(devant)))
+				local angle: number = pa.angle or cible
+				local ecart = (cible - angle + 540) % 360 - 180 -- plus court chemin autour du cercle
+				angle = (angle + ecart * alpha + 180) % 360 - 180
+				pa.angle = angle
+				pa.fleche.Rotation = angle
+				pa.fleche.Visible = true
+				pa.point.Visible = false
+				local couleur = couleurDistance(vers.Magnitude, largeur)
+				for _, enfant in pa.fleche:GetChildren() do
+					if enfant:IsA("Frame") then
+						enfant.BackgroundColor3 = couleur
+					end
+				end
+				pa.bord.Color = couleur
 				pa.nom.TextTransparency = 0
 			else -- mort, au village ou parti : grisé
-				pa.fleche.Rotation = 0
-				pa.fleche.Text = "●"
-				pa.fleche.TextColor3 = GRIS
+				pa.angle = nil
+				pa.fleche.Visible = false
+				pa.point.Visible = true
+				pa.bord.Color = GRIS
 				pa.nom.TextTransparency = 0.45
 			end
 		end
