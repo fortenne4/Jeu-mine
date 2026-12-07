@@ -105,7 +105,36 @@ local function calculer(camera: Camera)
 	end
 	local cf, taille = englober(parties)
 	if game:GetService("CollectionService"):HasTag(parties[1], "Minerai") then
-		taille += Vector3.one * 0.15 -- nœud de minerai : il dépasse de la paroi, la boîte entière se voit bien
+		-- nœud de minerai : boîte calée sur ses pièces VISIBLES seulement (sa zone de frappe invisible est plus grosse
+		-- que le caillou et faisait un carré trop large), à peine plus grande que le minerai
+		local modele = parties[1].Parent
+		if modele and modele:IsA("Model") then
+			local visibles: {BasePart} = {}
+			for _, d in modele:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 0.5 then -- ni zone de frappe invisible ni halo translucide
+					table.insert(visibles, d)
+				end
+			end
+			if #visibles > 0 then
+				local repere = (modele.PrimaryPart or visibles[1]).CFrame
+				local mini, maxi = Vector3.one * math.huge, -Vector3.one * math.huge
+				for _, p in visibles do
+					-- coins de chaque pièce dans le repère du nœud (pièces tournées comprises)
+					local demi = p.Size / 2
+					for _, sx in {-1, 1} do
+						for _, sy in {-1, 1} do
+							for _, sz in {-1, 1} do
+								local c = repere:PointToObjectSpace(p.CFrame:PointToWorldSpace(Vector3.new(sx * demi.X, sy * demi.Y, sz * demi.Z)))
+								mini = mini:Min(c)
+								maxi = maxi:Max(c)
+							end
+						end
+					end
+				end
+				cf, taille = repere * CFrame.new((mini + maxi) / 2), maxi - mini
+			end
+		end
+		taille += Vector3.one * 0.2 -- un peu plus grand que le minerai
 	else
 		cf, taille = faceVisible(cf, taille, camera)
 	end

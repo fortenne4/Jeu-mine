@@ -66,13 +66,13 @@ Pioches.LISTE = {
 		metal = Color3.fromRGB(152, 162, 177), manche = Color3.fromRGB(53, 36, 26),
 	},
 	{
-		id = "Givre", nom = "Pioche de Givre", rarete = "Peu commun", prix = 15200, puissance = 2.4, recharge = 0.53,
+		id = "Givre", nom = "Pioche de Givre", rarete = "Rare", prix = 15200, puissance = 2.4, recharge = 0.53,
 		description = "Forgée dans la glace des sommets. Le minerai gèle et se fend deux fois plus vite.",
 		lueur = Color3.fromRGB(140, 215, 255), lueur2 = Color3.fromRGB(60, 140, 255),
 		metal = Color3.fromRGB(176, 214, 236), manche = Color3.fromRGB(70, 84, 104),
 	},
 	{
-		id = "Volcan", nom = "Pioche du Volcan", rarete = "Rare", prix = 48000, puissance = 3.2, recharge = 0.5,
+		id = "Volcan", nom = "Pioche du Volcan", rarete = "Épique", prix = 48000, puissance = 3.2, recharge = 0.5,
 		description = "Une tête de basalte où coule encore la lave. Rien ne lui résiste longtemps.",
 		lueur = Color3.fromRGB(255, 90, 20), lueur2 = Color3.fromRGB(200, 30, 10),
 		metal = Color3.fromRGB(46, 38, 36), manche = Color3.fromRGB(74, 42, 26),

@@ -363,7 +363,12 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
   (Charbon, Soufre, Quartz), Peu commun vert (Bronze, Argent, Fer), Rare bleu (Obsidienne, Givrite, Or), Épique violet
   (Émeraude, Rubis, Saphir), Légendaire orange (Mithril, Lunarite, Magmaïte), Mythique rouge (Diamant, Orichalque), Divin
   jaune (Néantite). Prix inchangés. Le sac, le comptoir de Gaspard et la forge rangent les minerais dans cet ordre
-  (`Forge.ORDRE_RARETE`). XP de carnet par minerai : 1 + prix / 40.
+  (`Forge.ORDRE_RARETE`). XP de carnet par minerai : 1 + prix / 125 (07/12, était / 40).
+- **Prix relevés (07/12)**, strictement croissants par rareté, Rare au moins 60 : Charbon 6, Soufre 8, Quartz 12 · Bronze 20,
+  Fer 30, Argent 40 · Obsidienne 60, Givrite 80, Or 100 · Émeraude 130, Rubis 150, Saphir 170 · Mithril 230, Lunarite 260,
+  Magmaïte 290 · Diamant 500, Orichalque 700 · Néantite 1000. Revenus du minage ≈ ×2 à ×2,5 au-delà des Peu communs : prix
+  des pioches inchangés, les dernières deviennent bien plus accessibles. Raretés des pioches remises en ordre croissant :
+  Givre Rare (était Peu commun), Volcan Épique (était Rare).
 - **Grotte 1** : le coffre du sanctuaire ne s'ouvre qu'une fois par joueur, pour toujours (`Donnees.faits.coffreSanctuaire`) ;
   l'arène du temple est rejouable et payée toutes les 10 minutes par joueur (`RECHARGE_JOUEUR`, `Donnees.faits.arene`) ;
   un joueur encore en recharge peut combattre mais n'est pas payé. Nouveau champ de sauvegarde `faits` (clé → os.time).

@@ -8,7 +8,7 @@
 local PrixMinerais = {}
 
 -- Paliers de rareté (28/11) : plus un minerai est rare, plus il vaut cher. Fourchettes de prix :
--- Commun 4-5 · Peu commun 10-12 · Rare 25-35 · Épique 50-80 · Légendaire 100-120 · Mythique 180-220 · Divin 320.
+-- 07/12 : Commun 6-12 · Peu commun 20-40 · Rare 60-100 · Épique 130-170 · Légendaire 230-290 · Mythique 500-700 · Divin 1000.
 PrixMinerais.RARETE = {
 	-- 02/12 : mêmes paliers que la forge (MineraisModeles / MineraisPropositions) ; prix inchangés
 	Charbon = "Commun", Soufre = "Commun", Quartz = "Commun",
@@ -21,26 +21,33 @@ PrixMinerais.RARETE = {
 } :: {[string]: string}
 
 PrixMinerais.PRIX = {
-	-- Mine publique
-	Charbon = 4,
-	Bronze = 10,
-	Fer = 25,
-	Gold = 100,
-	-- Minerais de la mine privée
-	Soufre = 5,
+	-- 07/12 : prix relevés, strictement croissants d'une rareté à l'autre, Rare au moins 60 (revenus du minage
+	-- environ ×2 à ×2,5 au-delà des Peu communs : les dernières pioches de Liesel deviennent atteignables)
+	-- Commun
+	Charbon = 6,
+	Soufre = 8,
 	Quartz = 12,
-	Argent = 28,
-	Obsidienne = 35,
-	Givrite = 50,
-	Emeraude = 60,
-	Rubis = 65,
-	Saphir = 80, -- grottes de −1 200 m seulement
-	Mithril = 100, -- grottes de −1 200 m seulement
-	Lunarite = 110,
-	Magmaite = 120,
-	Diamant = 180,
-	Orichalque = 220,
-	Neantite = 320,
+	-- Peu commun
+	Bronze = 20,
+	Fer = 30,
+	Argent = 40,
+	-- Rare
+	Obsidienne = 60,
+	Givrite = 80,
+	Gold = 100,
+	-- Épique
+	Emeraude = 130,
+	Rubis = 150,
+	Saphir = 170, -- grottes de −1 200 m seulement
+	-- Légendaire
+	Mithril = 230, -- grottes de −1 200 m seulement
+	Lunarite = 260,
+	Magmaite = 290,
+	-- Mythique
+	Diamant = 500,
+	Orichalque = 700,
+	-- Divin
+	Neantite = 1000,
 } :: {[string]: number}
 
 -- Paliers de rareté dans l'ordre, et leur couleur (message de ramassage, annonces : Ramassage.client)

@@ -25,7 +25,7 @@ CarnetSaison.XP = {
 	cadeau = 50, -- cadeau du jour récupéré
 }
 function CarnetSaison.xpMinerai(prix: number?): number
-	return 1 + math.floor((prix or 0) / 40) -- prix par rareté (28/11) : Charbon 1, Néantite 9
+	return 1 + math.floor((prix or 0) / 125) -- prix relevés le 07/12 : Charbon 1, Néantite 9 (XP du carnet inchangée)
 end
 
 -- XP pour passer du niveau n − 1 au niveau n (10 500 XP au total).
