@@ -16,6 +16,7 @@ local Partage = ReplicatedStorage:WaitForChild("Partage")
 local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
 local PiochesVoxels = require(Partage:WaitForChild("PiochesVoxels"))
 local ArmesVoxels = require(Partage:WaitForChild("ArmesVoxels"))
+local ModelesOffres = require(script.Parent:WaitForChild("ModelesOffres"))
 
 export type Options = {
 	vitesse: number?, -- rad/s, 0 = fixe (défaut 0.6)
@@ -276,6 +277,11 @@ local function construire(genre: string, id: string, opts: Options): Model?
 	elseif genre == "bourse" then
 		m = bourse()
 		centrer(m, CFrame.Angles(0, math.pi, 0))
+	elseif genre == "offre" then -- offres de la boutique Robux (ModelesOffres)
+		m = ModelesOffres.construire(id)
+		if m then
+			centrer(m, CFrame.identity)
+		end
 	end
 	if not m then
 		return nil
@@ -401,6 +407,8 @@ function Icones.armure(id: string, parent: Instance?, teinte: Color3?, opts: Opt
 	o.hauteur = o.hauteur or 0.2
 	return nouvelle("armure")(id, parent, o)
 end
+-- Offre de la boutique Robux (ModelesOffres) : couronne, sac, coffre…
+Icones.offre = nouvelle("offre")
 -- Bourse de mineur (bouton du sac)
 function Icones.bourse(parent: Instance?, opts: Options?): ViewportFrame
 	return nouvelle("bourse")("Cuir", parent, opts)

@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local IconesCarnet = require(script.Parent:WaitForChild("IconesCarnet"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
+local ModelesOffres = require(script.Parent:WaitForChild("ModelesOffres"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
 local Offres = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
@@ -110,6 +111,21 @@ end
 local TAS = {PiecesS = 1, PiecesM = 2, PiecesL = 3}
 -- Dessine l'icône d'une offre (passe ou produit) dans une boîte IconesCarnet
 function IconesOffres.dessiner(boite: Frame, def: any)
+	-- 07/12 : vrai modèle 3D (ModelesOffres) pour les offres de la boutique ; pastilles gardées par-dessus
+	if ModelesOffres.existe(def.cle) then
+		local vp = Icones.offre(def.cle, boite, {vitesse = 0.5, hauteur = 0.32, marge = 0.78})
+		vp.ZIndex = 2
+		vp.Ambient = Color3.fromRGB(140, 130, 122)
+		vp.LightColor = Color3.fromRGB(255, 244, 225)
+		if def.genre == "boost" then
+			local s = def.s or 1800
+			pastille(boite, if s >= 3600 then string.format("%d H", s // 3600) else string.format("%d MIN", s // 60), Color3.fromRGB(150, 70, 230),
+				0.19, 0.84, 0.42, 0.26)
+		elseif def.cle == "Benediction" then
+			pastille(boite, "×" .. (string.gsub(tostring(def.mult or 1.5), "%.", ",")), Color3.fromRGB(235, 100, 40), 0.76, 0.86, 0.44, 0.24)
+		end
+		return
+	end
 	if def.cle == "VIP" then
 		IconesCarnet.couronne(boite)
 	elseif def.cle == "GrandSac" then
@@ -180,7 +196,7 @@ function IconesOffres.vitrine(parent: Instance, def: any, opts: OptionsVitrine?)
 	local boucles: {Tween} = o.boucles or {}
 	local props = table.clone(o.props or {})
 	props.Name = props.Name or "Vitrine"
-	props.BackgroundColor3 = accent:Lerp(NOIR, 0.62)
+	props.BackgroundColor3 = accent:Lerp(NOIR, 0.8) -- 07/12 : fond plus profond, l'objet 3D ressort
 	props.ZIndex = props.ZIndex or 5
 	props.Parent = parent
 	local enfants = {creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(150, 150, 150), BLANC)})}
@@ -190,6 +206,11 @@ function IconesOffres.vitrine(parent: Instance, def: any, opts: OptionsVitrine?)
 	end
 	local vitrine = creer("Frame", props, enfants)
 	local z = vitrine.ZIndex
+	-- faisceau de lumière qui tombe d'en haut sur l'objet (projecteur de vitrine)
+	creer("Frame", {Name = "Faisceau", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.55, 0.95),
+		BackgroundColor3 = accent:Lerp(BLANC, 0.6), BorderSizePixel = 0, ZIndex = z, Parent = vitrine}, {creer("UIGradient", {Rotation = 90,
+		Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.7, 0.88), NumberSequenceKeypoint.new(1, 1)})}),
+		coin(0.5)}) -- un seul UIGradient par cadre : les bords adoucis viennent de l'arrondi
 	local halo = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.9, 0.9),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = accent, BorderSizePixel = 0, ZIndex = z, Parent = vitrine}, {coin(0.5),
 		creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1)})})})

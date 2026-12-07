@@ -94,7 +94,7 @@ Style.liseret(F.cadre, {AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOf
 Style.coins(F.cadre, 40, 9)
 
 -- ================= Bannière : couronne, titre doré, trésor =================
-local banniere = creer("Frame", {Name = "Banniere", Position = UDim2.fromScale(0.015, 0.025), Size = UDim2.fromScale(0.97, 0.17),
+local banniere = creer("Frame", {Name = "Banniere", Position = UDim2.fromScale(0.015, 0.02), Size = UDim2.fromScale(0.97, 0.14),
 	BackgroundColor3 = Color3.fromRGB(96, 52, 26), ZIndex = 4, Parent = fenetre}, {coin(0.2)})
 StyleGloire.bois(banniere)
 StyleGloire.cadreOr(banniere, 3)
@@ -132,7 +132,30 @@ end
 Style.reflet(banniere, boucles, {z = 9, arrondi = 0.2, force = 0.35, duree = 1.4, pause = 3.2})
 
 -- ================= Liste défilante =================
-local defile = creer("ScrollingFrame", {Position = UDim2.fromScale(0.015, 0.215), Size = UDim2.fromScale(0.97, 0.77), BackgroundTransparency = 1,
+-- 07/12 · fond animé : paillettes dorées qui montent lentement derrière le contenu (cadre coupé aux bords)
+local ciel = creer("Frame", {Name = "Paillettes", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 3, Parent = fenetre})
+for k = 1, 14 do
+	local x = (k * 0.137) % 1
+	local taille = 4 + (k % 4) * 2
+	local p = creer("Frame", {Name = "Paillette", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 1.05), Size = UDim2.fromOffset(taille, taille),
+		Rotation = 45, BackgroundColor3 = if k % 3 == 0 then StyleGloire.CRISTAL else StyleGloire.OR_CLAIR, BackgroundTransparency = 0.55, BorderSizePixel = 0,
+		ZIndex = 3, Parent = ciel}, {coin(0.2)})
+	local t = TweenService:Create(p, TweenInfo.new(9 + (k % 5) * 2.3, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false, (k % 7) * 0.9),
+		{Position = UDim2.fromScale(x + (if k % 2 == 0 then 0.04 else -0.04), -0.05), BackgroundTransparency = 0.95})
+	table.insert(boucles, t)
+end
+
+-- 07/12 · onglets à gauche (catégories) : un clic fait défiler la liste jusqu'à la section, l'onglet actif suit le défilement
+local rail = creer("Frame", {Name = "Onglets", Position = UDim2.fromScale(0.015, 0.175), Size = UDim2.fromScale(0.165, 0.81), BackgroundColor3 = Color3.fromRGB(28, 20, 14),
+	BackgroundTransparency = 0.15, ZIndex = 4, Parent = fenetre}, {coin(0.05), trait(ENCRE, 3)})
+StyleGloire.cadreOr(creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -6, 1, -6),
+	BackgroundTransparency = 1, ZIndex = 4, Parent = rail}, {coin(0.045)}), 1.5)
+-- liste des onglets dans son propre cadre (sinon le UIListLayout range aussi le liseré doré et pousse les onglets hors du rail)
+local listeOnglets = creer("Frame", {Name = "Liste", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4, Parent = rail}, {
+	creer("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center}),
+	creer("UIPadding", {PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6)})})
+
+local defile = creer("ScrollingFrame", {Position = UDim2.fromScale(0.19, 0.175), Size = UDim2.fromScale(0.795, 0.81), BackgroundTransparency = 1,
 	ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 8, ScrollBarImageColor3 = T.Or, CanvasSize = UDim2.new(),
 	AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 4, Parent = fenetre},
 	{creer("UIListLayout", {Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder}),
@@ -142,9 +165,11 @@ type Carte = {cle: string, bouton: TextButton, prix: number, ligne1: TextLabel, 
 	texteBouton: TextLabel, icone: Style.Emplacement, sceau: Frame, anneau: Frame, reflet: Frame, liseret: UIStroke, echelle: UIScale}
 local cartes: {Carte} = {}
 local grilles: {UIGridLayout} = {}
+local tetes: {[number]: Frame} = {} -- en-têtes de section par LayoutOrder (ancres des onglets)
 
 local function section(ordre: number, titre: string, couleur: Color3): Frame
 	local tete = creer("Frame", {Name = "Section", Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, LayoutOrder = ordre, ZIndex = 4, Parent = defile})
+	tetes[ordre] = tete
 	-- filets dorés de part et d'autre du ruban
 	for _, s in {0, 1} do
 		local filet = creer("Frame", {AnchorPoint = Vector2.new(s, 0.5), Position = UDim2.fromScale(s, 0.45), Size = UDim2.new(0.5, 0, 0, 3),
@@ -164,10 +189,31 @@ end
 
 -- Icônes et vitrines des offres : IconesOffres (même dessin que les images des passes et produits sur le Creator Hub)
 
+-- 07/12 · badges d'accroche sur certaines offres (ruban penché en haut à gauche, qui pulse)
+local BADGES: {[string]: {any}} = {
+	VIP = {"POPULAIRE", Color3.fromRGB(210, 40, 50)},
+	PiecesL = {"MEILLEURE VALEUR", Color3.fromRGB(30, 160, 80)},
+	GrandSac = {"INDISPENSABLE", Color3.fromRGB(220, 120, 30)},
+	Boost30 = {"PETIT PRIX", Color3.fromRGB(50, 120, 220)},
+	FeteRoyale = {"ÉPIQUE", Color3.fromRGB(150, 60, 210)},
+	CarnetDore = {"SAISON", Color3.fromRGB(200, 150, 30)},
+}
+local function badge(c: Frame, info: {any}, ordre: number)
+	local f = creer("Frame", {Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.2, 0.035), Size = UDim2.fromScale(0.62, 0.1),
+		Rotation = -8, BackgroundColor3 = info[2], ZIndex = 12, Parent = c}, {coin(0.35), trait(ENCRE, 2.5),
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(BLANC, Color3.fromRGB(165, 165, 165))})})
+	local t = texte({Text = info[1], TextSize = 17, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromScale(0.9, 0.75), ZIndex = 13, Parent = f})
+	contour(t, 2)
+	local e = creer("UIScale", {Parent = f})
+	table.insert(boucles, TweenService:Create(e, TweenInfo.new(0.65 + (ordre % 3) * 0.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Scale = 1.08}))
+	Style.reflet(f, boucles, {z = 14, arrondi = 0.35, force = 0.6, duree = 0.7, pause = 2.2 + (ordre % 4) * 0.4})
+end
+
 -- ================= Carte d'offre =================
 local function carte(parent: Instance, ordre: number, def: any, dore: boolean, estPasse: boolean)
 	local accent: Color3 = IconesOffres.GENRES[if estPasse then "pass" else def.genre][1]
-	local c = creer("Frame", {Name = def.cle, LayoutOrder = ordre, BackgroundColor3 = if dore then Color3.fromRGB(84, 56, 26) else Color3.fromRGB(52, 40, 32),
+	local c = creer("Frame", {Name = def.cle, LayoutOrder = ordre, BackgroundColor3 = if dore then Color3.fromRGB(78, 52, 24) else Color3.fromRGB(42, 36, 40),
 		ZIndex = 4, Parent = parent}, {coin(0.08), trait(ENCRE, 3), creer("UIGradient", {Rotation = 90,
 		Color = ColorSequence.new(Color3.fromRGB(255, 245, 235), Color3.fromRGB(140, 120, 105))})})
 	local echelle = creer("UIScale", {Parent = c})
@@ -211,6 +257,9 @@ local function carte(parent: Instance, ordre: number, def: any, dore: boolean, e
 	b.Activated:Connect(function()
 		acheter(def.cle)
 	end)
+	if BADGES[def.cle] then
+		badge(c, BADGES[def.cle], ordre)
+	end
 	-- survol / sélection manette : la carte grossit un peu, son liseré s'épaissit, l'icône sautille
 	local base = lisTrait.Thickness
 	local function entrer()
@@ -230,11 +279,11 @@ local function carte(parent: Instance, ordre: number, def: any, dore: boolean, e
 		texteBouton = texteBouton, icone = icone, sceau = sceau, anneau = anneau, reflet = reflet, liseret = lisTrait, echelle = echelle})
 end
 
-local grillePasses = section(1, "AVANTAGES À VIE", Color3.fromRGB(160, 34, 40))
+local grillePasses = section(5, "AVANTAGES À VIE", Color3.fromRGB(160, 34, 40))
 for i, pass in Offres.PASSES do
 	carte(grillePasses, i, pass, true, true)
 end
-local grilleProduits = section(3, "OFFRES", Color3.fromRGB(40, 92, 160))
+local grilleProduits = section(7, "OFFRES", Color3.fromRGB(40, 92, 160))
 local n = 0
 for _, def in Offres.PRODUITS do
 	if not def.cache and def.genre ~= "serveur" and def.genre ~= "pluie" then
@@ -243,7 +292,7 @@ for _, def in Offres.PRODUITS do
 	end
 end
 -- 05/12 · offres collectives (Collectif.lua) : l'acheteur est annoncé, tout le serveur en profite
-local grilleServeur = section(5, "POUR TOUT LE SERVEUR", Color3.fromRGB(176, 70, 24))
+local grilleServeur = section(9, "POUR TOUT LE SERVEUR", Color3.fromRGB(176, 70, 24))
 n = 0
 for _, def in Offres.PRODUITS do
 	if not def.cache and (def.genre == "serveur" or def.genre == "pluie") then
@@ -254,7 +303,7 @@ end
 
 -- 07/12 · panoplies Robux (pack ou pièce par pièce) et code secret : BoutiquePanoplies.lua
 local rafraichirPlusTard: () -> () = function() end
-local panoplies = require(script.Parent:WaitForChild("BoutiquePanoplies")).monter({defile = defile, ordre = 10, boucles = boucles,
+local panoplies = require(script.Parent:WaitForChild("BoutiquePanoplies")).monter({defile = defile, ordre = 1, boucles = boucles,
 	scene = fenetre, action = action, toast = toast, rafraichir = function() rafraichirPlusTard() end, section = section})
 
 -- ================= Mécènes (05/12) : 10 premiers de la semaine et de toujours (Mecenes.lua) =================
@@ -298,6 +347,119 @@ local function peindreMecenes(m: any)
 	end
 end
 
+-- ================= À la une (07/12) : carrousel en tête de liste (BoutiqueALaUne.lua) =================
+local allerA: (ancre: string) -> () = function() end
+local alaune = require(script.Parent:WaitForChild("BoutiqueALaUne")).monter({defile = defile, ordre = 0, boucles = boucles, acheter = acheter,
+	allerA = function(a) allerA(a) end})
+
+-- ================= Onglets =================
+type Onglet = {cle: string, ancre: GuiObject, bouton: TextButton, fond: UIGradient, nom: TextLabel, icone: TextLabel, fleche: Frame}
+local onglets: {Onglet} = {}
+local ONGLETS = {
+	{"une", "⭐", "À LA UNE", alaune.cadre},
+	{"skins", "⚔️", "SKINS", tetes[1], true},
+	{"code", "🔑", "CODE", tetes[3]},
+	{"avantages", "👑", "AVANTAGES", tetes[5]},
+	{"offres", "💰", "OFFRES", tetes[7]},
+	{"serveur", "🎉", "SERVEUR", tetes[9]},
+	{"mecenes", "🏆", "MÉCÈNES", tetes[20]},
+}
+local function echelleListe(): number
+	local e = 1
+	local o: Instance? = defile
+	while o do
+		local u = o:FindFirstChildOfClass("UIScale")
+		if u then e *= u.Scale end
+		o = o.Parent
+	end
+	return math.max(e, 0.05)
+end
+local actif = ""
+local function marquer(cle: string)
+	if cle == actif then return end
+	actif = cle
+	for _, o in onglets do
+		local on = o.cle == cle
+		TweenService:Create(o.bouton, FAST, {BackgroundColor3 = if on then BLANC else Color3.fromRGB(62, 44, 30)}):Play()
+		TweenService:Create(o.nom, FAST, {TextColor3 = if on then BLANC else T.Parchemin}):Play()
+		TweenService:Create(o.fleche, FAST, {BackgroundTransparency = if on then 0 else 1}):Play()
+		o.fond.Enabled = on
+	end
+end
+local defilement: Tween? = nil
+allerA = function(cle: string)
+	for _, o in onglets do
+		if o.cle == cle then
+			local s = echelleListe()
+			local cible = (o.ancre.AbsolutePosition.Y - defile.AbsolutePosition.Y) / s + defile.CanvasPosition.Y - 6
+			local maxi = math.max(0, (defile.AbsoluteCanvasSize.Y - defile.AbsoluteWindowSize.Y) / s)
+			if defilement then defilement:Cancel() end
+			defilement = TweenService:Create(defile, TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+				{CanvasPosition = Vector2.new(0, math.clamp(cible, 0, maxi))})
+			;(defilement :: Tween):Play()
+			marquer(cle)
+			UI.jouer("page")
+		end
+	end
+end
+for k, info in ONGLETS do
+	if not info[4] then continue end
+	local b = creer("TextButton", {Name = info[1], Text = "", AutoButtonColor = false, LayoutOrder = k, Size = UDim2.new(1, 0, 1 / #ONGLETS, -6),
+		BackgroundColor3 = Color3.fromRGB(62, 44, 30), ZIndex = 5, Parent = listeOnglets}, {coin(0.22), trait(ENCRE, 2.5)})
+	local fond = StyleGloire.fondOr(b, 90)
+	fond.Enabled = false
+	local icone = texte({Text = info[2], Font = Enum.Font.GothamBold, TextSize = 30, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.05, 0.5),
+		Size = UDim2.fromScale(0.3, 0.75), ZIndex = 7, Parent = b})
+	local nom = texte({Text = info[3], TextSize = 19, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.36, 0.52), Size = UDim2.fromScale(0.6, 0.6),
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = b})
+	contour(nom, 2)
+	local fleche = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 4, 0.5, 0), Size = UDim2.fromOffset(10, 10), Rotation = 45,
+		BackgroundColor3 = StyleGloire.OR_CLAIR, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 8, Parent = b})
+	if info[5] then -- pastille « NEW » qui pulse sur l'onglet des skins
+		local new = creer("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -5), Size = UDim2.fromOffset(38, 17), Rotation = 8,
+			BackgroundColor3 = Color3.fromRGB(220, 40, 50), ZIndex = 9, Parent = b}, {coin(0.5), trait(ENCRE, 2)})
+		local tn = texte({Text = "NEW", TextSize = 13, TextColor3 = BLANC, Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = new})
+		contour(tn, 1.5)
+		local e = creer("UIScale", {Parent = new})
+		table.insert(boucles, TweenService:Create(e, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Scale = 1.15}))
+	end
+	UI.reactif(b, 1.05)
+	b.Activated:Connect(function()
+		allerA(info[1])
+	end)
+	table.insert(onglets, {cle = info[1], ancre = info[4], bouton = b, fond = fond, nom = nom, icone = icone, fleche = fleche})
+end
+-- onglet actif = dernière section dont le haut est passé sous le haut de la liste
+defile:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+	local s = echelleListe()
+	local haut = defile.AbsolutePosition.Y + 70 * s
+	local maxi = (defile.AbsoluteCanvasSize.Y - defile.AbsoluteWindowSize.Y) / s
+	local choix = onglets[1] and onglets[1].cle or ""
+	if maxi > 0 and defile.CanvasPosition.Y >= maxi - 4 then
+		choix = onglets[#onglets].cle
+	else
+		local meilleur = -math.huge
+		for _, o in onglets do
+			local y = o.ancre.AbsolutePosition.Y
+			if y <= haut and y > meilleur then
+				meilleur, choix = y, o.cle
+			end
+		end
+	end
+	marquer(choix)
+end)
+-- rail étroit (téléphone) : icônes seules
+rail:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	local etroit = rail.AbsoluteSize.X / echelleListe() < 120
+	for _, o in onglets do
+		o.nom.Visible = not etroit
+		o.icone.Position = UDim2.fromScale(if etroit then 0.5 else 0.05, 0.5)
+		o.icone.AnchorPoint = Vector2.new(if etroit then 0.5 else 0, 0.5)
+		o.icone.Size = UDim2.fromScale(if etroit then 0.8 else 0.3, 0.75)
+	end
+end)
+marquer("une")
+
 -- Grille responsive : 4 colonnes sur grand écran, 3 puis 2 sur téléphone ; hauteur des cartes proportionnelle
 local function ajusterGrilles()
 	local e = F.cadre:FindFirstChildOfClass("UIScale")
@@ -305,7 +467,7 @@ local function ajusterGrilles()
 	if l < 60 then
 		return
 	end
-	local cols = math.clamp(math.floor(l / 215), 2, 4)
+	local cols = math.clamp(math.floor(l / 200), 2, 4)
 	local h = math.clamp(math.floor((l / cols - 12) * 1.22), 210, 300)
 	for _, g in grilles do
 		g.CellSize = UDim2.new(1 / cols, -12, 0, h)
@@ -367,6 +529,7 @@ local function peindre()
 	end
 	majEnCours()
 	panoplies.peindre(etat)
+	alaune.peindre(etat)
 	if etat then
 		peindreMecenes(etat.mecenes)
 		local mes = tonumber(etat.mesRobux) or 0
@@ -391,6 +554,7 @@ end
 F.surFermeture.Event:Connect(function()
 	ouvert = false
 	panoplies.ouvert(false)
+	alaune.ouvert(false)
 	for _, t in boucles do
 		t:Pause()
 	end
@@ -403,6 +567,7 @@ local function ouvrir()
 	rafraichir()
 	ouvert = true
 	panoplies.ouvert(true)
+	alaune.ouvert(true)
 	F.ouvrir()
 	for _, t in boucles do
 		t:Play()

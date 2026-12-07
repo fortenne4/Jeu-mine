@@ -647,6 +647,24 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   `:Invoke("butin", joueur)` (simule une mort en grotte).
 - Suite : calibrage en jouant à 4 (phase 5).
 
+### Refonte de la boutique Robux (07/12)
+
+- **Onglets à gauche** (`BoutiqueRobux.client.lua`) : À la une, Skins (pastille « NEW » qui pulse), Code, Avantages, Offres,
+  Serveur, Mécènes. Un clic fait défiler la liste jusqu'à la section ; l'onglet actif (fond or, flèche) suit le défilement.
+  Sur téléphone (rail < 120 px) : icônes seules.
+- **« À LA UNE »** (`BoutiqueALaUne.lua`) : grand carrousel en tête (skins exclusifs avec le katana 3D qui tourne, Mineur VIP,
+  Trésor de pièces, Fête royale, Voie dorée). Fond teinté, rayons qui tournent, vitrine qui se balance, pastille d'accroche,
+  gros bouton prix (ou « DÉCOUVRIR » vers les skins). Défile seul toutes les 6 s (pause au survol), flèches et points.
+- **Badges** sur les cartes (`BADGES`) : POPULAIRE (VIP), MEILLEURE VALEUR (Trésor), INDISPENSABLE (Grand sac), PETIT PRIX
+  (Vente ×2 30 min), ÉPIQUE (Fête royale), SAISON (Voie dorée).
+- Nouvel ordre : à la une, skins + code secret, avantages à vie, offres, pour tout le serveur, mécènes. Paillettes dorées qui
+  montent en fond. Visuel seulement : prix et achats inchangés (le serveur décide).
+- **Offres en vrai 3D** (`ModelesOffres.lua`, genre « offre » d'`IconesObjets`, utilisé par `IconesOffres.dessiner`) : couronne royale
+  (VIP), grand sac de cuir qui déborde d'or, caisse + portail bleu (vente à distance), enclume et lingot chauffé (outils), éclair
+  de cristal et sablier (boosts), bourse / coffre ouvert / montagne de trésor (pièces S, M, L), livre relié d'or (voie dorée),
+  couronne sur halo (bénédiction), pluie de pièces, couronne et feux d'artifice (fête royale). Métal, cuir, bois, verre et néon,
+  qui tournent dans la vitrine. Vitrines plus sombres avec un faisceau de lumière ; cartes en pierre sombre.
+
 ### Panoplies Robux et code secret (07/12)
 
 Trois tenues complètes (casque, plastron, jambières, arme) vendues **uniquement en Robux**, en pack ou pièce par pièce.
