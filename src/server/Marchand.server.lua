@@ -25,6 +25,7 @@ local Offres = require(Partage:WaitForChild("OffresRobux")) -- bonus du passe VI
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Boosts = require(script.Parent:WaitForChild("Boosts")) -- boost « vente » ×2 (récompense quotidienne, Robux)
 local EquipementVisuel = require(script.Parent:WaitForChild("EquipementVisuel")) -- objet porté vendu : on le retire du perso
+local ParcoursTuto = require(script.Parent:WaitForChild("ParcoursTuto")) -- tutoriel : vente seulement à son étape (08/12)
 
 local CONFIG = {
 	SERVICE = "Vente", -- attribut « Service » du PNJ Gaspard (Village.lua)
@@ -202,6 +203,17 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 	if type(demande) ~= "table" or type(demande.action) ~= "string" then
 		return reponse(p, false, "Requête invalide")
 	end
+	-- Tutoriel : les minerais du tuto ne se vendent qu'à l'étape « vente » (après la première épée), et l'épée du tuto
+	-- (comme tout objet forgé) ne se revend pas avant la fin du tuto
+	local etapeTuto = ParcoursTuto.etape(joueur)
+	if etapeTuto and (demande.action == "vendreObjet"
+		or ((demande.action == "vendre" or demande.action == "toutVendre") and etapeTuto ~= "vente")) then
+		local refus = "Suis d'abord les conseils du tutoriel"
+		if demande.action == "vendreObjet" then
+			return {ok = false, message = refus, objets = listeObjets(joueur, p)}
+		end
+		return reponse(p, false, refus)
+	end
 	-- passe Robux « Vente à distance » : « Tout vendre » marche de partout (bouton du HUD, BoutiqueRobux.client.lua)
 	local aDistance = demande.action == "toutVendre" and demande.distance == true and joueur:GetAttribute("PassVenteDistance") == true
 	if not aDistance and not procheDeGaspard(joueur) then
@@ -232,6 +244,7 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 			return reponse(p, false, "Vente impossible")
 		end
 		print(string.format("[Marchand] %s vend %d %s (+%d %s)", joueur.Name, q, id, gain, CONFIG.MONNAIE))
+		if etapeTuto then ParcoursTuto.surVente(joueur) end
 		return reponse(p, true, string.format("%d %s vendu%s : +%d pièces", q, nomMinerai(id), if q > 1 then "s" else "", gain), gain)
 	elseif demande.action == "objets" then
 		return {ok = true, message = "", objets = listeObjets(joueur, p)}
@@ -253,6 +266,7 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 			return reponse(p, false, "Rien à vendre, va miner !")
 		end
 		print(string.format("[Marchand] %s vend tout : %d minerais (+%d %s)", joueur.Name, nombre, total, CONFIG.MONNAIE))
+		if etapeTuto then ParcoursTuto.surVente(joueur) end
 		return reponse(p, true, string.format("%d minerais vendus : +%d pièces", nombre, total), total)
 	end
 	return reponse(p, false, "Requête invalide")

@@ -335,6 +335,40 @@ bouton.Activated:Connect(function()
 	end
 end)
 
+-- Ouverture automatique (08/12) : 10 s après la fin du tutoriel pour un nouveau joueur (attribut « TutoEtape »
+-- posé par ParcoursTuto : étape du tuto, « fini », ou « aucun » hors tuto), sinon 10 s après l'apparition sur la carte.
+local DELAI_CADEAU = 10
+local apparition = os.clock()
+if not joueur.Character then
+	task.spawn(function()
+		joueur.CharacterAdded:Wait()
+		apparition = os.clock() -- apparition réelle sur la carte
+	end)
+end
+local function ouvrirPlusTard()
+	-- le bonus de connexion (Recompenses.client) attend aussi : il passera après le cadeau, jamais pendant le tuto
+	gui:SetAttribute("CadeauDuJourEnCours", true)
+	local t0 = os.clock()
+	while joueur:GetAttribute("TutoEtape") == nil and os.clock() - t0 < 20 do
+		task.wait(0.5)
+	end
+	local etape = joueur:GetAttribute("TutoEtape")
+	if etape ~= nil and etape ~= "aucun" and etape ~= "fini" then
+		-- tuto en cours : on attend sa fin (la bannière « TUTORIEL TERMINÉ ! » passe d'abord)
+		while joueur.Parent and joueur:GetAttribute("TutoEtape") ~= "fini" and joueur:GetAttribute("TutoEtape") ~= "aucun" do
+			joueur:GetAttributeChangedSignal("TutoEtape"):Wait()
+		end
+		task.wait(DELAI_CADEAU)
+	else
+		task.wait(math.max(0, DELAI_CADEAU - (os.clock() - apparition)))
+	end
+	if joueur.Parent and etat and etat.disponible and not F.estOuverte() then
+		ouvrir()
+	elseif not F.estOuverte() then
+		gui:SetAttribute("CadeauDuJourEnCours", false)
+	end
+end
+
 task.spawn(function()
 	local ev = ReplicatedStorage:WaitForChild("Quotidien", 60)
 	if ev and ev:IsA("RemoteEvent") then
@@ -343,7 +377,7 @@ task.spawn(function()
 			local premier = etat == nil
 			etat = nouvel
 			if premier and etat.disponible then
-				ouvrir()
+				task.spawn(ouvrirPlusTard)
 			else
 				majFenetre()
 			end

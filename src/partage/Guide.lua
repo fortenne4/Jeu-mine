@@ -46,27 +46,14 @@ Guide.SCENES = {
 } :: {[string]: Scene}
 
 -- ================= Tutoriel guidé (Tutoriel.client.lua) =================
--- Étapes du premier parcours : gare → wagonnet → mine privée → 10 minerais → retour → vente → Pioche de Silex,
--- puis 2e partie : retour dans sa mine → 10 minerais avec la Silex → sortie → grands cercles des grottes coop (Brom explique).
--- Les étapes suivent ce que le joueur fait (lieu, minerais cassés, vente) : on ne sauvegarde que les paliers de la 2e partie et la fin (clés ci-dessous).
+-- 08/12 : refonte du tuto (étapes contrôlées par le serveur : Partage › TutoParcours, ParcoursTuto.lua).
+-- Clés de profil.guide gardées pour l'ancien tuto : un joueur qui a « tutoFini » ou « tutoPasse » ne le refait jamais.
+-- Ces clés sont écrites par le serveur seulement (Guide.server refuse qu'un client les envoie).
 Guide.CLES_TUTO = {tutoFini = true, tutoPasse = true, tutoSilexAchetee = true, tutoEssai = true} :: {[string]: boolean}
-Guide.TUTO_RECOMPENSE = 25 -- pièces offertes à la fin (versées par le serveur, une seule fois, si la Silex est bien achetée)
-Guide.TUTO_MINERAIS_MINE = 10 -- minerais à casser dans sa mine privée avant la première vente
-Guide.TUTO_MINERAIS_SILEX = 10 -- minerais à casser avec la Silex dans sa mine (2e partie) avant les grottes coop
 
 Guide.SCENES.tutoIntro = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
 	"Bienvenue au village, jeune mineur ! Je vais te montrer comment devenir riche… à coups de pioche.",
-	"Ton but : miner, vendre, puis t'offrir la Pioche de Silex chez Liesel. Suis simplement les flèches dorées au sol !",
-}}
-Guide.SCENES.tutoSilex = {pnj = "Outils", nom = "Liesel", role = "Forgeronne de pioches", repliques = {
-	"Ta première vraie pioche ! Elle frappe bien plus fort que celle du bûcheron.",
-	"Va l'essayer dans ta mine privée : suis les flèches, tu vas sentir la différence !",
-}}
-Guide.SCENES.tutoFin = {pnj = "Forge", nom = "Brom", role = "Maître forgeron", repliques = {
-	"Voici les grottes coop ! Entre dans un de ces grands cercles, seul ou avec jusqu'à trois amis, puis choisis ta profondeur.",
-	"Là-dessous, tu combattras des monstres, tu ramasseras des minerais rares et tu feras avancer tes quêtes.",
-	"Mais attention : plus le niveau de la grotte est profond, plus les monstres sont coriaces… et plus le butin est beau !",
-	"La Guilde t'offre une petite prime. Va voir Margot à la taverne : elle a des quêtes pour toi. Bonne mine !",
+	"Voici ta première pioche ! Mine tes premiers minerais, forge ta première épée chez Brom, puis vends le reste à Gaspard. Suis simplement les flèches dorées au sol !",
 }}
 
 function Guide.existe(cle: any): boolean

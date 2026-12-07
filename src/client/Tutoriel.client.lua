@@ -1,17 +1,16 @@
--- Tutoriel guidé · SCRIPT CLIENT (clés et scènes : Partage › Guide ; prime et cibles : Guide.server.lua)
--- Premier parcours d'un nouveau joueur, pas à pas, jusqu'à sa première vraie pioche :
---   1 gare et wagonnet · 2 sa mine privée (cercle d'un tunnel) · 3 dix minerais dans sa mine (ou sac plein)
---   4 retour au village · 5 vente chez Gaspard · 6 Pioche de Silex chez Liesel · 7 retour dans sa mine · 8 dix minerais
---   avec la Silex · 9 sortie puis grands cercles des grottes coop (Brom explique monstres, minerais, quêtes, difficulté)
---   · bonus : aller voir Margot. Clés gardées (profil.guide) : tutoSilexAchetee, tutoEssai, tutoFini, tutoPasse.
--- (La caverne n'a plus de minerais depuis que tout se mine dans les mines privées.)
+-- Tutoriel guidé · SCRIPT CLIENT (refonte du 08/12 ; étapes et minerais : Partage › TutoParcours ; progression validée
+-- et sauvegardée par le serveur : ParcoursTuto.lua ; scène d'accueil : Partage › Guide « tutoIntro »)
+-- Premier parcours d'un nouveau joueur, sans rien d'autre à apprendre :
+--   accueil de Margot (première pioche) · 1 wagonnet de la gare · 2 tunnel privé n° 1 · 3 les 7 minerais, un à droite,
+--   un à gauche · 4 sortie du tunnel · 5 wagonnet du quai · 6 Brom forge l'Épée de charbon · 7 l'équiper · 8 vendre à Gaspard.
+-- L'étape vient du serveur (attribut « TutoEtape ») : le client ne fait qu'afficher. La sous-étape affichée dépend du
+-- lieu (village, caverne, mine privée) : mort, détour ou reconnexion ne cassent rien, les flèches suivent.
 -- Guidage : carte d'objectif en haut de l'écran (portrait du nain, étape, consigne adaptée au clavier / tactile / manette,
 -- barre de progression), chevrons dorés qui coulent au sol jusqu'à la cible (PathfindingService, sinon ligne droite),
--- balise lumineuse et flèche qui rebondit au-dessus de la cible, flèche au bord de l'écran quand la cible est hors champ,
--- surbrillance du minerai le plus proche. Une étape réussie : tampon « BIEN JOUÉ ! », gerbe d'éclats et carillon.
--- L'étape suit ce que le joueur a fait (lieu, minerais cassés, vente, pioche) : mort ou détour ne cassent rien ; après une
--- reconnexion on repart de la gare (ou de Gaspard si le sac est déjà rempli). Les pièces du cadeau du jour ne sautent rien.
--- Qui le suit : pioche du Bûcheron, aucune renaissance, ni « tutoFini » ni « tutoPasse » dans GuideVu.
+-- balise lumineuse, flèche au bord de l'écran quand la cible est hors champ, et pour les cibles à repérer (tunnel n° 1,
+-- minerai visé, wagonnet du quai) un contour orange avec un point d'exclamation qui rebondit.
+-- Dans les fenêtres (forge, sac, comptoir), le focus (module Focus) est posé par Forge.client, Sac.client et
+-- Marchand.client. À la fin : bannière « TUTORIEL TERMINÉ ! » (banniereFin), puis plus aucun guidage.
 -- Attributs locaux : « TutoActif » (vrai pendant le tuto ; Guide.client remplace alors « bienvenue » par « tutoIntro »
 -- et tait la scène du 1er minerai), « TutoDecide » (posé dès que le choix est fait), « GuideDemande » (scène à jouer).
 
@@ -26,17 +25,18 @@ local PathfindingService = game:GetService("PathfindingService")
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
+local Focus = require(script.Parent:WaitForChild("Focus"))
 local Partage = ReplicatedStorage:WaitForChild("Partage")
-local Guide = require(Partage:WaitForChild("Guide"))
-local Pioches = require(Partage:WaitForChild("Pioches"))
+local TutoParcours = require(Partage:WaitForChild("TutoParcours"))
 local T = UI.T
 
 local joueur = Players.LocalPlayer
 local OR = T.Or
+local ORANGE = Color3.fromRGB(255, 150, 40)
 local ENCRE = Color3.fromRGB(18, 10, 6)
-local DEPART = Pioches.DEPART
-local defSilex = Pioches.get("Pierre")
-local PRIX_SILEX = if defSilex then defSilex.prix else 50
+local JAUNE = Color3.fromRGB(255, 226, 40)
+local CREME = Color3.fromRGB(255, 250, 215)
+local NB_MINERAIS = #TutoParcours.MINERAIS
 
 -- ================= Lecture de l'état =================
 local function vus(): {[string]: boolean}
@@ -50,10 +50,13 @@ local function vus(): {[string]: boolean}
 	return r
 end
 
-local function pieces(): number
-	local stats = joueur:FindFirstChild("leaderstats")
-	local v = stats and stats:FindFirstChild("Pièces")
-	return if v and v:IsA("IntValue") then v.Value else 0
+local function etapeServeur(): string
+	local e = joueur:GetAttribute("TutoEtape")
+	return if type(e) == "string" then e else TutoParcours.AUCUN
+end
+
+local function masque(): number
+	return tonumber(joueur:GetAttribute("TutoMinerais")) or 0
 end
 
 local function racine(): BasePart?
@@ -66,11 +69,7 @@ end
 local function lieu(): string
 	local r = racine()
 	if not r then return "village" end
-	local p = r.Position
-	if p.X > 1000 then return "mine" end
-	if p.X < -1800 then return "grotte" end
-	if p.Y < -20 and p.Y > -120 and p.X > -115 and p.X < 115 and p.Z > -520 and p.Z < -195 then return "caverne" end
-	return "village"
+	return TutoParcours.lieu(r.Position)
 end
 
 local function tactile(): boolean
@@ -99,215 +98,176 @@ local function cible(nom: string): Vector3?
 	return if typeof(v) == "Vector3" then v else nil
 end
 
--- ================= Étapes =================
+-- ================= Étapes affichées =================
 type Etape = {id: string, numero: number, pnj: string, titre: string}
 local ETAPES: {Etape} = {
-	{id = "gare", numero = 1, pnj = "Taverne", titre = "Prends le wagonnet"},
-	{id = "tunnel", numero = 2, pnj = "Forge", titre = "Entre dans ta mine privée"},
-	{id = "remplir", numero = 3, pnj = "Vente", titre = "Casse des minerais"},
-	{id = "retour", numero = 4, pnj = "Taverne", titre = "Rentre au village"},
-	{id = "vendre", numero = 5, pnj = "Vente", titre = "Vends à Gaspard"},
-	{id = "acheter", numero = 6, pnj = "Outils", titre = "Achète la Pioche de Silex"},
-	-- 2e partie (06/12) : la Silex dans sa mine, puis les grottes coop
-	{id = "retourMine", numero = 7, pnj = "Outils", titre = "Retourne dans ta mine"},
-	{id = "essai", numero = 8, pnj = "Outils", titre = "Mine avec ta Silex"},
-	{id = "grottes", numero = 9, pnj = "Forge", titre = "Découvre les grottes coop"},
-	{id = "margot", numero = 10, pnj = "Taverne", titre = "Bonus : rends visite à Margot"},
+	{id = "wagon", numero = 1, pnj = "Taverne", titre = "Prends le wagonnet"},
+	{id = "tunnel", numero = 2, pnj = "Taverne", titre = "Entre dans le tunnel n° 1"},
+	{id = "minerais", numero = 3, pnj = "Vente", titre = "Mine les 7 minerais"},
+	{id = "sortie", numero = 4, pnj = "Taverne", titre = "Sors du tunnel"},
+	{id = "remonter", numero = 5, pnj = "Taverne", titre = "Remonte en wagonnet"},
+	{id = "forge", numero = 6, pnj = "Forge", titre = "Forge ton épée chez Brom"},
+	{id = "equiper", numero = 7, pnj = "Forge", titre = "Équipe ton épée"},
+	{id = "vente", numero = 8, pnj = "Vente", titre = "Vends tes minerais"},
 }
-local NB_ETAPES = 9
+local NB_ETAPES = #ETAPES
 local PAR_ID: {[string]: Etape} = {}
 for _, e in ETAPES do
 	PAR_ID[e.id] = e
 end
 
-local mineraisMine = 0 -- minerais cassés dans la mine privée pendant le tuto
-local sacRempli = false -- assez de minerais pour la première vente
-local vendu = false -- première vente faite chez Gaspard
-local venduA = 0
-local relance = false -- vente faite mais pas assez de pièces : on refait un tour
-local silex = false -- la Silex est achetée (clé « tutoSilexAchetee ») : 2e partie du tuto
-local mineraisSilex = 0 -- minerais cassés avec la Silex dans sa mine
-local essaiFini = false -- assez de minerais avec la Silex (clé « tutoEssai ») : direction les grottes coop
-local termine = false -- grottes coop découvertes : il ne reste que le bonus Margot
-
--- Les étapes suivent ce que le joueur a VRAIMENT fait (le cadeau du jour donne déjà des pièces à l'arrivée :
--- l'argent seul ne doit pas sauter la boucle miner → vendre).
+-- Sous-étape à afficher : étape du serveur + lieu du joueur (nil = rien à guider : scène d'accueil, expédition)
 local function etapeVoulue(): string?
+	local srv = etapeServeur()
 	local l = lieu()
-	if termine then return "margot" end
-	if silex then
-		if essaiFini then return "grottes" end
-		if l == "grotte" then return nil end
-		if l == "mine" then return "essai" end
-		return "retourMine"
+	if l == "grotte" or srv == "intro" then return nil end
+	if srv == "minage" then
+		if l == "mine" then return "minerais" end
+		if l == "caverne" then return "tunnel" end
+		return "wagon"
 	end
-	if l == "grotte" then return nil end
-	if vendu then
-		if pieces() >= PRIX_SILEX then return "acheter" end
-		-- vente faite mais pas assez de pièces (les pièces arrivent juste après le sac vidé : on laisse 3 s)
-		if os.clock() - venduA < 3 then return "vendre" end
-		vendu, sacRempli, mineraisMine = false, false, 0
-		relance = true
+	if srv == "retour" or srv == "forge" or srv == "equiper" or srv == "vente" then
+		-- encore sous terre : d'abord la sortie du tunnel, puis le wagonnet du quai
+		if l == "mine" then return "sortie" end
+		if l == "caverne" then return "remonter" end
+		if srv == "retour" then return "remonter" end -- arrivé au village : le serveur passe à la forge
+		return srv
 	end
-	if sacRempli then
-		return if l == "village" then "vendre" else "retour"
-	end
-	if l == "mine" then return "remplir" end
-	if l == "caverne" then return "tunnel" end
-	return "gare"
-end
-
--- ================= Minerais =================
-local monId = joueur.UserId
-local function positionDe(o: Instance): Vector3?
-	if o:IsA("BasePart") then return o.Position end
-	if o:IsA("Model") then return o:GetPivot().Position end
 	return nil
 end
-local function mineraiProche(rayon: number): (Instance?, Vector3?)
-	local r = racine()
-	if not r then return nil, nil end
-	local meilleur, pos, d2 = nil, nil, rayon * rayon
+
+-- ================= Objets à mettre en évidence =================
+local monId = joueur.UserId
+
+-- Minerai du tuto à miner maintenant (le plus à droite qui reste), s'il est chargé
+local function mineraiVise(): BasePart?
+	local index = TutoParcours.prochain(masque())
+	if not index then return nil end
 	for _, o in CollectionService:GetTagged("Minerai") do
-		local proprio = o:GetAttribute("Proprietaire")
-		if (proprio == nil or proprio == monId) and o:IsDescendantOf(workspace) and not o:GetAttribute("PNJ") then
-			local p = positionDe(o)
-			if p then
-				local d = (p - r.Position).Magnitude
-				if d * d < d2 then
-					meilleur, pos, d2 = o, p, d * d
+		if o:IsA("BasePart") and o:GetAttribute("TutoIndex") == index and o:GetAttribute("Proprietaire") == monId
+			and o:IsDescendantOf(workspace) then
+			return o
+		end
+	end
+	return nil
+end
+
+local function cercleTunnel(numero: number): Instance?
+	for _, m in CollectionService:GetTagged("CercleTunnel") do
+		if m:GetAttribute("Numero") == numero and m:IsDescendantOf(workspace) then return m end
+	end
+	return nil
+end
+
+-- Wagonnet du quai (bas de la caverne) qui remonte au village
+local function wagonQuai(): Instance?
+	local carte = workspace:FindFirstChild("Carte")
+	local mine = carte and carte:FindFirstChild("Mine")
+	local caverne = mine and mine:FindFirstChild("Caverne")
+	if not caverne then return nil end
+	for _, d in caverne:GetDescendants() do
+		if d:IsA("Seat") and d.Name == "SiegeWagon" and d.Parent and d.Parent:GetAttribute("WagonRetour") then
+			return d.Parent
+		end
+	end
+	return nil
+end
+
+-- Wagonnet de la gare du village (premier trajet vers la mine) : même contour + « ! » que celui du quai (08/12)
+local function wagonGare(): Instance?
+	local carte = workspace:FindFirstChild("Carte")
+	local mine = carte and carte:FindFirstChild("Mine")
+	local gare = mine and mine:FindFirstChild("Gare")
+	if not gare then return nil end
+	for _, d in gare:GetDescendants() do
+		if d:IsA("Seat") and d.Name == "SiegeWagon" and d.Parent then
+			return d:FindFirstAncestor("Wagonnet") or d.Parent
+		end
+	end
+	return nil
+end
+
+-- Cible de l'étape : position, nom affiché, objet à entourer (contour orange + « ! »)
+local function cibleEtape(id: string): (Vector3?, string?, Instance?)
+	local r = racine()
+	if id == "wagon" then
+		return cible("Gare") or Vector3.new(0, 3, -110), "WAGONNET", wagonGare()
+	elseif id == "tunnel" then
+		local c = cible("TunnelNumero1")
+		if not c then
+			-- repli : le cercle de tunnel le plus proche
+			local d = math.huge
+			for i = 1, 6 do
+				local t = cible("Tunnel" .. i)
+				if t and r and (t - r.Position).Magnitude < d then
+					c, d = t, (t - r.Position).Magnitude
 				end
 			end
 		end
-	end
-	return meilleur, pos
-end
-
--- cible de l'étape : position, nom affiché, objet à surligner
-local function cibleEtape(id: string): (Vector3?, string?, Instance?)
-	local r = racine()
-	if id == "gare" then
-		return cible("Gare") or Vector3.new(0, 3, -110), "WAGONNET", nil
-	elseif id == "remplir" then
-		local o, p = mineraiProche(70)
-		return p, "MINERAI", o
-	elseif id == "tunnel" then
-		local meilleur, d = nil, math.huge
-		for i = 1, 6 do
-			local c = cible("Tunnel" .. i)
-			if c and r and (c - r.Position).Magnitude < d then
-				meilleur, d = c, (c - r.Position).Magnitude
-			end
-		end
-		return meilleur, "TA MINE PRIVÉE", nil
-	elseif id == "retour" then
-		local l = lieu()
-		if l == "mine" then
-			local dossier = workspace:FindFirstChild("MinesPrivees")
-			local mine = dossier and dossier:FindFirstChild("MinePrivee_" .. monId)
-			local cercle = mine and mine:FindFirstChild("CercleRetour")
-			local c = cercle and cercle:GetAttribute("Centre")
-			return if typeof(c) == "Vector3" then c else nil, "SORTIE", nil
-		elseif l == "caverne" then
-			-- 07/12 : wagonnet du quai (repli : bout du rail souterrain si la cible n'est pas encore publiée)
-			return cible("Quai") or Vector3.new(0, -58, -401), "WAGONNET", nil
-		end
-		return nil, nil, nil
-	elseif (id == "vendre" or id == "acheter" or id == "margot") and lieu() ~= "village" then
-		-- 07/12 : cible au village mais joueur sous terre : sortie de la mine puis wagonnet (jamais au plus court)
-		return cibleEtape("retour")
-	elseif id == "vendre" then
+		return c, "TUNNEL N° 1", cercleTunnel(1)
+	elseif id == "minerais" then
+		local o = mineraiVise()
+		if not o then return nil, nil, nil end
+		-- point au sol devant le minerai : case d'air devant lui (mur, sol ou paroi du fond), posée par le serveur
+		local modele = if o.Parent and o.Parent:IsA("Model") then o.Parent else o -- tout le rocher est entouré
+		local devant = o:GetAttribute("TutoDevant")
+		return if typeof(devant) == "Vector3" then devant - Vector3.new(0, 1, 0) else o.Position, "MINERAI", modele
+	elseif id == "sortie" then
+		local dossier = workspace:FindFirstChild("MinesPrivees")
+		local mine = dossier and dossier:FindFirstChild("MinePrivee_" .. monId)
+		local cercle = mine and mine:FindFirstChild("CercleRetour")
+		local c = cercle and cercle:GetAttribute("Centre")
+		return if typeof(c) == "Vector3" then c else nil, "SORTIE", nil
+	elseif id == "remonter" then
+		local wagon = wagonQuai()
+		return cible("Quai") or Vector3.new(0, -58, -401), "WAGONNET", wagon
+	elseif id == "forge" then
+		return cible("Brom"), "BROM", nil
+	elseif id == "vente" then
 		return cible("Gaspard"), "GASPARD", nil
-	elseif id == "acheter" then
-		return cible("Liesel"), "LIESEL", nil
-	elseif id == "margot" then
-		return cible("Margot"), "MARGOT", nil
-	elseif id == "retourMine" then
-		return cibleEtape(if lieu() == "caverne" then "tunnel" else "gare")
-	elseif id == "essai" then
-		return cibleEtape("remplir")
-	elseif id == "grottes" then
-		local l = lieu()
-		if l == "mine" then return cibleEtape("retour") end
-		if l == "village" then return cibleEtape("gare") end
-		if l ~= "caverne" then return nil, nil, nil end
-		local meilleur, d = nil, math.huge
-		for i = 1, 4 do
-			local c = cible("Grotte" .. i)
-			if c and r and (c - r.Position).Magnitude < d then
-				meilleur, d = c, (c - r.Position).Magnitude
-			end
-		end
-		return meilleur, "GROTTES COOP", nil
 	end
-	return nil, nil, nil
+	return nil, nil, nil -- « equiper » : tout se passe dans le sac (focus de Sac.client)
 end
 
 -- consigne de l'étape (et progression 0..1 éventuelle)
 local function consigne(id: string): (string, number?, string?)
 	local action = toucheAction()
-	-- 07/12 : étape au village mais joueur encore sous terre : d'abord la sortie, puis le wagonnet du quai
-	if id == "vendre" or id == "acheter" or id == "margot" then
-		local l = lieu()
-		if l == "mine" then
-			return "Sors de ta mine par le cercle « Sortie », puis reprends le wagonnet pour remonter au village.", nil, nil
-		elseif l == "caverne" then
-			return "Monte dans le wagonnet du quai (" .. action .. ") pour remonter au village.", nil, nil
-		end
-	end
-	if id == "gare" then
-		if relance then
-			return "Encore " .. math.max(0, PRIX_SILEX - pieces()) .. " pièces pour la Silex : retourne miner ! Suis les flèches jusqu'au wagonnet.", nil, nil
-		end
-		return "Suis les flèches dorées jusqu'à la gare, puis " .. action .. " près du wagonnet.", nil, nil
+	if id == "wagon" then
+		return "Suis les flèches dorées jusqu'à la gare, puis " .. action .. " près du wagonnet pour descendre à la mine.", nil, nil
 	elseif id == "tunnel" then
-		return "Marche dans un cercle lumineux devant un tunnel : cette mine est rien qu'à toi, et pleine de minerais !", nil, nil
-	elseif id == "remplir" then
-		local n = math.min(mineraisMine, Guide.TUTO_MINERAIS_MINE)
+		return "Suis les flèches jusqu'au tunnel privé n° 1 entouré en orange, et marche dans son cercle lumineux.", nil, nil
+	elseif id == "minerais" then
+		local n = math.min(TutoParcours.nombreMines(masque()), NB_MINERAIS)
 		local txt
 		if not piocheEnMain() then
 			txt = if tactile() then "Touche ta pioche en bas de l'écran pour la prendre en main."
 				elseif manette() then "Prends ta pioche en main avec la croix directionnelle."
 				else "Prends ta pioche en main : touche " .. tostring(joueur:GetAttribute("TouchePioche") or 1) .. "."
 		elseif n == 0 then
-			txt = if tactile() then "Vise le minerai qui brille et touche l'écran pour frapper. Creuse la roche pour l'atteindre !"
-				elseif manette() then "Vise le minerai qui brille et appuie sur R2 pour frapper. Creuse la roche pour l'atteindre !"
-				else "Vise le minerai qui brille et clique pour frapper. Creuse la roche pour l'atteindre !"
+			txt = if tactile() then "Descends jusqu'au minerai entouré en orange, vise-le et touche l'écran pour frapper."
+				elseif manette() then "Descends jusqu'au minerai entouré en orange, vise-le et appuie sur R2 pour frapper."
+				else "Descends jusqu'au minerai entouré en orange, vise-le et clique pour frapper."
 		else
-			txt = "Super ! Continue : creuse vers le bas, les minerais filent dans ton sac."
+			txt = "Bien joué, il est dans ton sac ! Mine maintenant le minerai suivant, entouré en orange."
 		end
-		return txt, n / Guide.TUTO_MINERAIS_MINE, n .. " / " .. Guide.TUTO_MINERAIS_MINE .. " minerais"
-	elseif id == "retour" then
-		if lieu() == "mine" then
-			return "Sac bien rempli ! " .. (if joueur:GetAttribute("ProfondeurMine") then "Touche « Remonter », puis marche" else "Marche")
-				.. " dans le cercle « Sortie ».", nil, nil
+		return txt, n / NB_MINERAIS, n .. " / " .. NB_MINERAIS .. " minerais"
+	elseif id == "sortie" then
+		local bravo = etapeServeur() == "retour"
+		if joueur:GetAttribute("ProfondeurMine") then
+			return if bravo then "Bravo, tes 7 minerais sont dans ton sac ! Touche « Remonter », puis suis les flèches jusqu'au cercle « Sortie »."
+				else "Touche « Remonter », puis suis les flèches jusqu'au cercle « Sortie ».", nil, nil
 		end
-		return "Monte dans le wagonnet du quai (" .. action .. ") pour remonter au village.", nil, nil
-	elseif id == "vendre" then
-		return "Va au comptoir de Gaspard, " .. action .. ", choisis « Vendre mes minerais » puis « Tout vendre ».", nil, nil
-	elseif id == "acheter" then
-		return "Tu as " .. pieces() .. " pièces ! Va chez Liesel, " .. action .. " et achète la Pioche de Silex : elle frappe bien plus fort !", nil, nil
-	elseif id == "margot" then
-		return "Margot t'attend à la taverne avec tes premières quêtes (et leurs récompenses) !", nil, nil
-	elseif id == "retourMine" then
-		if lieu() == "caverne" then
-			return "Marche dans le cercle lumineux d'un tunnel pour retrouver ta mine privée.", nil, nil
-		end
-		return "Ta Silex est prête ! Suis les flèches jusqu'au wagonnet (" .. action .. ") et retourne dans ta mine l'essayer.", nil, nil
-	elseif id == "essai" then
-		local n = math.min(mineraisSilex, Guide.TUTO_MINERAIS_SILEX)
-		local txt = if not piocheEnMain() then (select(1, consigne("remplir")))
-			elseif n == 0 then "Frappe un minerai avec ta Silex : elle casse la roche bien plus vite que l'ancienne !"
-			else "Tu sens la différence ? Continue : plus tu descends, plus les minerais valent cher."
-		return txt, n / Guide.TUTO_MINERAIS_SILEX, n .. " / " .. Guide.TUTO_MINERAIS_SILEX .. " minerais"
-	elseif id == "grottes" then
-		local l = lieu()
-		if l == "mine" then
-			return "Bravo ! Sors de ta mine par le cercle « Sortie » : Brom veut te montrer les grottes coop.", nil, nil
-		elseif l == "village" then
-			return "Reprends le wagonnet (" .. action .. ") : les grottes coop sont dans la caverne, à côté des tunnels.", nil, nil
-		end
-		return "Suis les flèches jusqu'aux grands cercles des grottes coop, à droite du Tunnel VI.", nil, nil
+		return if bravo then "Bravo, tes 7 minerais sont dans ton sac ! Suis les flèches jusqu'au cercle « Sortie »."
+			else "Suis les flèches jusqu'au cercle « Sortie ».", nil, nil
+	elseif id == "remonter" then
+		return "Monte dans le wagonnet entouré en orange (" .. action .. ") pour remonter au village.", nil, nil
+	elseif id == "forge" then
+		return "Va voir Brom le forgeron et " .. action .. " : il va forger ta première épée avec ton charbon.", nil, nil
+	elseif id == "equiper" then
+		return if tactile() then "Touche ton sac et équipe ta nouvelle Épée de charbon."
+			else "Ouvre ton sac (touche B) et équipe ta nouvelle Épée de charbon.", nil, nil
+	elseif id == "vente" then
+		return "Va voir Gaspard le marchand et " .. action .. " pour vendre tes minerais.", nil, nil
 	end
 	return "", nil, nil
 end
@@ -449,16 +409,6 @@ for i = 1, NB_ETAPES do
 		Parent = frise}, {coin(0.5), trait(ENCRE, 1.5)})
 end
 
--- « Passer » : deux appuis (le second dans les 4 s) pour éviter les erreurs
-local passer = creer("TextButton", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(28, 16),
-	Text = "", BackgroundColor3 = Color3.fromRGB(70, 46, 30), AutoButtonColor = true, ZIndex = 6, Parent = carte}, {coin(0.3), trait(ENCRE, 1.5)})
-local passerTexte = UI.texte({Text = "×", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, Size = UDim2.fromScale(1, 1), ZIndex = 7,
-	Parent = passer}, 14)
--- bulle de confirmation sous la carte
-local bulle = creer("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 6), Size = UDim2.fromOffset(250, 30),
-	BackgroundColor3 = Color3.fromRGB(40, 24, 14), Visible = false, ZIndex = 6, Parent = carte}, {coin(0.3), trait(T.Rouge, 2)})
-local bulleTexte = UI.texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, Size = UDim2.new(1, -12, 1, -6),
-	Position = UDim2.fromOffset(6, 3), ZIndex = 7, Parent = bulle}, 13)
 
 local echelleBase = 1
 local rebond = 0 -- petit « pop » à l'arrivée d'une étape (s'amortit dans la boucle d'affichage)
@@ -603,11 +553,23 @@ local ESPACE = 3.2 -- studs entre deux chevrons
 local PORTEE = NB_CHEVRONS * ESPACE
 local BRAS_G = CFrame.lookAt(Vector3.new(-0.55, 0, -0.1), Vector3.new(-0.55, 0, -0.1) + Vector3.new(-1.1, 0, 1.2))
 local BRAS_D = CFrame.lookAt(Vector3.new(0.55, 0, -0.1), Vector3.new(0.55, 0, -0.1) + Vector3.new(1.1, 0, 1.2))
-local brasPieces: {BasePart} = {}
+-- 08/12 : chaque chevron = 2 bras lumineux + 2 halos plus larges dessous ; une vague de lumière court vers la cible
+-- (le chevron qu'elle traverse blanchit, se soulève et se cabre), les chevrons apparaissent / s'effacent en fondu.
+local brasPieces: {BasePart} = {} -- coeurs (2 par chevron)
+local haloPieces: {BasePart} = {} -- halos (2 par chevron)
 for i = 1, NB_CHEVRONS * 2 do
-	brasPieces[i] = piece({Name = "Chevron", Size = Vector3.new(0.42, 0.14, 1.65), Color = OR, Transparency = 1})
+	brasPieces[i] = piece({Name = "Chevron", Size = Vector3.new(0.55, 0.2, 2.2), Color = OR, Transparency = 1})
+	haloPieces[i] = piece({Name = "ChevronHalo", Size = Vector3.new(1.25, 0.06, 2.9), Color = ORANGE, Transparency = 1})
 end
+local HALO_G = BRAS_G * CFrame.new(0, -0.08, 0)
+local HALO_D = BRAS_D * CFrame.new(0, -0.08, 0)
 local CACHE = CFrame.new(0, -5000, 0)
+
+-- ondes au sol autour de la cible (PNJ, sortie) : deux disques lumineux qui s'élargissent et s'effacent
+local ondesSol: {BasePart} = {}
+for i = 1, 2 do
+	ondesSol[i] = piece({Name = "OndeSol", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, 2, 2), Color = JAUNE, Transparency = 1})
+end
 
 -- balise : colonne de lumière + flèche qui rebondit au-dessus de la cible
 local colonne = piece({Name = "Colonne", Classe = "Part", Shape = Enum.PartType.Cylinder, Size = Vector3.new(70, 1.4, 1.4), Color = OR,
@@ -624,14 +586,114 @@ local chevronCible = chevron(panneauCible, 54, OR, 2)
 chevronCible.Rotation = 90
 chevronCible.Position = UDim2.new(0.5, 0, 0, 78)
 
+-- contour orange de l'objet à repérer (tunnel n° 1, minerai visé, wagonnet du quai)
 local surbrillance = Instance.new("Highlight")
-surbrillance.Name = "TutoMinerai"
-surbrillance.FillColor = OR
-surbrillance.OutlineColor = Color3.fromRGB(255, 244, 200)
-surbrillance.FillTransparency = 0.65
+surbrillance.Name = "TutoContour"
+surbrillance.FillColor = ORANGE
+surbrillance.OutlineColor = ORANGE
+surbrillance.FillTransparency = 0.8
 surbrillance.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 surbrillance.Enabled = false
 surbrillance.Parent = gui
+
+-- « ! » au-dessus de l'objet à repérer (refait le 08/12, bien plus voyant) : grosse pastille dorée avec un « ! »
+-- crème qui se dandine, couronne de rayons qui tourne, deux ondes qui s'élargissent, étincelles en orbite,
+-- apparition en « pop », rebond, et une lumière qui éclaire l'objet (utile dans la mine sombre).
+-- Taille en studs + minimum en pixels : visible de loin comme de près.
+local ancreMarqueur = piece({Name = "AncreMarqueur", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1})
+local lumiereMarqueur = creer("PointLight", {Color = ORANGE, Brightness = 2.2, Range = 12, Shadows = false, Parent = ancreMarqueur})
+local marqueur = creer("BillboardGui", {Name = "TutoExclamation", Size = UDim2.new(5, 50, 5, 50), AlwaysOnTop = true, LightInfluence = 0,
+	MaxDistance = 800, Enabled = false, ClipsDescendants = false, Adornee = ancreMarqueur, Parent = gui})
+local corpsMarqueur = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = marqueur})
+local echelleMarqueur = creer("UIScale", {Parent = corpsMarqueur})
+local function rond(props: {[string]: any}, enfants: {Instance}?): Frame
+	props.AnchorPoint = Vector2.new(0.5, 0.5)
+	props.Position = props.Position or UDim2.fromScale(0.5, 0.5)
+	props.Parent = props.Parent or corpsMarqueur
+	local f = creer("Frame", props, enfants)
+	coin(0.5).Parent = f
+	return f
+end
+-- rayons (chaque barre traverse le centre : 2 rayons ; 8 barres = 16 rayons, la pastille cache le milieu)
+local rayons: {Frame} = {}
+for i = 1, 8 do
+	rayons[i] = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(if i % 2 == 0 then 0.95 else 1.2, 0.07), BackgroundColor3 = JAUNE, BorderSizePixel = 0,
+		Parent = corpsMarqueur}, {creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(0.5, 0.1), NumberSequenceKeypoint.new(0.7, 0.35),
+			NumberSequenceKeypoint.new(1, 1)})})})
+end
+-- halo doux et ondes
+local haloMarqueur = rond({Size = UDim2.fromScale(0.9, 0.9), BackgroundColor3 = ORANGE, BackgroundTransparency = 0.5}, {
+	creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.6, 0.6),
+		NumberSequenceKeypoint.new(1, 1)})})})
+local ondesMarqueur: {{f: Frame, s: UIStroke}} = {}
+for i = 1, 2 do
+	local traitOnde = trait(JAUNE, 4)
+	local f = rond({Size = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1}, {traitOnde})
+	ondesMarqueur[i] = {f = f, s = traitOnde}
+end
+-- pastille
+local pastille = rond({Size = UDim2.fromScale(0.56, 0.56), BackgroundColor3 = Color3.new(1, 1, 1)}, {
+	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 236, 110)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 165, 30)), ColorSequenceKeypoint.new(1, Color3.fromRGB(215, 90, 10))})}),
+	trait(Color3.fromRGB(60, 26, 4), 4),
+})
+local reflet = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.42, 0.1), Size = UDim2.fromScale(0.5, 0.22),
+	BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, Rotation = -18, Parent = pastille}, {coin(0.5)})
+local texteMarqueur = UI.texte({Text = "!", Font = Enum.Font.FredokaOne, TextColor3 = CREME, AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.9, 0.9), TextScaled = true, Parent = pastille}, 220)
+texteMarqueur:SetAttribute("PasTraduire", true)
+creer("UIStroke", {Thickness = 4, Color = Color3.fromRGB(70, 28, 4), Parent = texteMarqueur})
+-- étincelles en orbite
+local etincelles: {Frame} = {}
+for i = 1, 5 do
+	etincelles[i] = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.07, 0.07), Rotation = 45,
+		BackgroundColor3 = CREME, BorderSizePixel = 0, Parent = corpsMarqueur})
+end
+local popMarqueur = 1 -- 0 → 1 : apparition en « pop »
+local objetMarque: Instance? = nil
+
+-- animation du « ! » (appelée à chaque image quand il est affiché)
+local function animerMarqueur(dt: number, t: number)
+	popMarqueur = math.min(1, popMarqueur + dt / 0.5)
+	local x = popMarqueur - 1
+	local pop = 1 + 2.7 * x * x * x + 1.7 * x * x -- easing « back » : grossit, dépasse un peu, revient
+	local battement = 1 + 0.07 * math.max(0, math.sin(t * 6)) ^ 6 -- petit coup de cœur régulier
+	echelleMarqueur.Scale = math.max(0.01, pop * battement)
+	for i, r in rayons do
+		r.Rotation = t * 35 + i * 22.5
+		r.BackgroundTransparency = 0.15 + 0.25 * (0.5 + 0.5 * math.sin(t * 4 + i))
+	end
+	haloMarqueur.BackgroundTransparency = 0.45 + 0.2 * (0.5 + 0.5 * math.sin(t * 3))
+	for i, o in ondesMarqueur do
+		local ph = (t / 1.2 + (i - 1) * 0.5) % 1
+		local d = 0.5 + 0.75 * ph
+		o.f.Size = UDim2.fromScale(d, d)
+		o.s.Transparency = 0.1 + 0.9 * ph
+		o.s.Thickness = 5 - 3 * ph
+	end
+	texteMarqueur.Rotation = math.sin(t * 5) * 9 -- se dandine
+	reflet.BackgroundTransparency = 0.5 + 0.2 * math.sin(t * 2)
+	for i, e in etincelles do
+		local a = t * 1.6 + i * (math.pi * 2 / #etincelles)
+		local rr = 0.36 + 0.04 * math.sin(t * 3 + i)
+		e.Position = UDim2.fromScale(0.5 + rr * math.cos(a), 0.5 + rr * math.sin(a))
+		e.BackgroundTransparency = 0.6 * (0.5 + 0.5 * math.sin(t * 7 + i * 2))
+		e.Rotation = 45 + t * 120
+	end
+	lumiereMarqueur.Brightness = 1.6 + 1.2 * (0.5 + 0.5 * math.sin(t * 3))
+end
+
+-- haut de l'objet (pour poser le « ! » au-dessus)
+local function sommet(o: Instance): Vector3?
+	if o:IsA("BasePart") then return o.Position + Vector3.new(0, o.Size.Y / 2, 0) end
+	if o:IsA("Model") then
+		local cf, taille = o:GetBoundingBox()
+		return cf.Position + Vector3.new(0, taille.Y / 2, 0)
+	end
+	return nil
+end
 
 -- ================= Chemin =================
 local chemin: {Vector3} = {}
@@ -739,6 +801,12 @@ local function cacherChevrons()
 	for _, b in brasPieces do
 		b.CFrame = CACHE
 	end
+	for _, b in haloPieces do
+		b.CFrame = CACHE
+	end
+	for _, o in ondesSol do
+		o.CFrame = CACHE
+	end
 end
 
 local function cinematique(): boolean
@@ -766,6 +834,7 @@ RunService.RenderStepped:Connect(function(dt)
 		panneauCible.Enabled = false
 		flecheBord.Visible = false
 		surbrillance.Enabled = false
+		marqueur.Enabled = false
 		return
 	end
 	local but = cibleActuelle :: Vector3
@@ -778,22 +847,33 @@ RunService.RenderStepped:Connect(function(dt)
 	-- colonne discrète, cachée de près (le néon éblouit quand la caméra la touche)
 	colonne.Transparency = if dist < 24 then 1 else 0.86 + 0.08 * pulse
 	ancre.CFrame = CFrame.new(but)
-	panneauCible.Enabled = dist > 6
+	-- objet entouré : le « ! » suffit au-dessus de lui (pas de second panneau)
+	panneauCible.Enabled = dist > 6 and not (objetActuel and objetActuel.Parent)
 	panneauCible.StudsOffset = Vector3.new(0, 7 + math.abs(math.sin(temps * 3.2)) * 1.2, 0)
 	nomCible.Text = nomActuel or ""
 	distCible.Text = math.floor(dist / 2 + 0.5) .. " m"
 
-	-- surbrillance du minerai visé
-	if objetActuel and objetActuel.Parent then
+	-- contour orange + « ! » de l'objet à repérer
+	local haut = objetActuel and objetActuel.Parent and sommet(objetActuel)
+	if objetActuel and haut then
 		surbrillance.Adornee = objetActuel
 		surbrillance.Enabled = true
-		surbrillance.FillTransparency = 0.55 + 0.3 * pulse
+		surbrillance.FillTransparency = 0.7 + 0.2 * pulse
+		surbrillance.OutlineTransparency = 0.15 * pulse
+		if objetMarque ~= objetActuel or not marqueur.Enabled then
+			objetMarque = objetActuel
+			popMarqueur = 0 -- nouvel objet : le « ! » réapparaît en « pop »
+		end
+		ancreMarqueur.CFrame = CFrame.new(haut + Vector3.new(0, 3.4 + math.abs(math.sin(temps * 3.2)) * 1.3, 0))
+		marqueur.Enabled = true
+		animerMarqueur(dt, temps)
 	else
 		surbrillance.Enabled = false
+		marqueur.Enabled = false
 	end
 
-	-- chevrons au sol (pas pour les minerais : la surbrillance suffit, la roche gênerait le chemin)
-	local avecChemin = nomActuel ~= "MINERAI" and #chemin >= 2 and dist > 7
+	-- chevrons au sol jusqu'à la cible
+	local avecChemin = #chemin >= 2 and dist > 7
 	if avecChemin then
 		-- on repart du point du chemin le plus proche du joueur
 		local debut, meilleur = 1, math.huge
@@ -814,17 +894,30 @@ RunService.RenderStepped:Connect(function(dt)
 				i += 1
 			elseif s <= cumul + long then
 				local t = (s - cumul) / long
-				local p = a:Lerp(b, t) + Vector3.new(0, 0.35, 0)
+				-- vague : crête qui court vers la cible
+				local w = 0.5 + 0.5 * math.sin(temps * 5.5 - s * 0.55)
+				local crete = w * w * w * w
+				local p = a:Lerp(b, t) + Vector3.new(0, 0.3 + 0.45 * crete, 0)
 				local plat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
 				local cf = if plat.Magnitude > 0.01 then CFrame.lookAt(p, p + plat) else CFrame.new(p)
+				cf *= CFrame.Angles(math.rad(14 * crete), 0, 0) -- se cabre au passage de la crête
 				local fondu = math.clamp(s / 6, 0, 1) * math.clamp((PORTEE - s) / 12, 0, 1)
-				local tr = 1 - fondu * (0.55 + 0.35 * (0.5 + 0.5 * math.sin(temps * 5 - s * 0.6)))
+				local tr = 1 - fondu * (0.3 + 0.35 * w) -- 08/12 : éclairés mais pas éblouissants
+				local trHalo = 1 - fondu * (0.04 + 0.2 * crete)
+				local couleur = OR:Lerp(CREME, crete * 0.45)
 				local b1, b2 = brasPieces[k * 2 - 1], brasPieces[k * 2]
+				local h1, h2 = haloPieces[k * 2 - 1], haloPieces[k * 2]
 				b1.Transparency, b2.Transparency = tr, tr
+				b1.Color, b2.Color = couleur, couleur
+				h1.Transparency, h2.Transparency = trHalo, trHalo
 				table.insert(parts, b1)
 				table.insert(cfs, cf * BRAS_G)
 				table.insert(parts, b2)
 				table.insert(cfs, cf * BRAS_D)
+				table.insert(parts, h1)
+				table.insert(cfs, cf * HALO_G)
+				table.insert(parts, h2)
+				table.insert(cfs, cf * HALO_D)
 				k += 1
 				s += ESPACE
 			else
@@ -833,18 +926,36 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 		for j = k, NB_CHEVRONS do
-			table.insert(parts, brasPieces[j * 2 - 1])
-			table.insert(cfs, CACHE)
-			table.insert(parts, brasPieces[j * 2])
-			table.insert(cfs, CACHE)
+			for _, liste in {brasPieces, haloPieces} do
+				table.insert(parts, liste[j * 2 - 1])
+				table.insert(cfs, CACHE)
+				table.insert(parts, liste[j * 2])
+				table.insert(cfs, CACHE)
+			end
 		end
 		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	else
 		cacherChevrons()
 	end
+	-- ondes au sol autour d'une cible sans objet entouré (PNJ, sortie du tunnel)
+	if not (objetActuel and objetActuel.Parent) and dist < 90 then
+		local solBut = sol(but)
+		for i, o in ondesSol do
+			local ph = (temps / 1.4 + (i - 1) * 0.5) % 1
+			local d = 2 + 10 * ph
+			o.Size = Vector3.new(0.08, d, d)
+			o.CFrame = CFrame.new(solBut + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			o.Transparency = 0.6 + 0.4 * ph
+		end
+	else
+		for _, o in ondesSol do
+			o.CFrame = CACHE
+		end
+	end
+
 	-- nouveau chemin : cible changée, joueur éloigné du départ, ou toutes les 2 s
 	local bouge = cheminDepuis == nil or (pos - (cheminDepuis :: Vector3)).Magnitude > 7
-	if nomActuel ~= "MINERAI" and (cheminVers ~= but or (bouge and os.clock() - dernierCalcul > 0.7) or os.clock() - dernierCalcul > 2.5) then
+	if (cheminVers ~= but or (bouge and os.clock() - dernierCalcul > 0.7) or os.clock() - dernierCalcul > 2.5) then
 		recalculer(pos - Vector3.new(0, 2.5, 0), but)
 	end
 
@@ -869,25 +980,29 @@ RunService.RenderStepped:Connect(function(dt)
 		p = Vector2.new(p.X, math.clamp(p.Y, math.min(hautCarte, taille.Y / 2), taille.Y - 130))
 		flecheBord.Position = UDim2.fromOffset(p.X, p.Y)
 		flecheChevron.Rotation = math.deg(math.atan2(dir.Y, dir.X))
+		-- la flèche pousse vers la cible, et sa pastille bat
+		local pousse = 6 * math.abs(math.sin(temps * 4))
+		flecheChevron.Position = UDim2.new(0.5, dir.X * pousse, 0.5, dir.Y * pousse)
+		flecheBord.Size = UDim2.fromOffset(70 + 6 * math.max(0, math.sin(temps * 4)), 70 + 6 * math.max(0, math.sin(temps * 4)))
 		flecheDist.Text = math.floor(dist / 2 + 0.5) .. " m"
 		flecheBord.Visible = true
 	end
 end)
 
+
 -- ================= Mise à jour de la carte =================
 local function afficherEtape(id: string, celebrer: boolean)
 	local e = PAR_ID[id]
 	if not e then return end
-	local bonus = id == "margot"
-	entete.Text = if bonus then "TUTORIEL TERMINÉ · BONUS" else "TUTORIEL · ÉTAPE " .. e.numero .. " / " .. NB_ETAPES
-	numero.Text = if bonus then "+" else tostring(e.numero)
+	entete.Text = "TUTORIEL · ÉTAPE " .. e.numero .. " / " .. NB_ETAPES
+	numero.Text = tostring(e.numero)
 	titre.Text = StyleNain.majuscules(e.titre)
 	pnjAffiche = e.pnj
 	montrerPortrait()
 	for i, pt in points do
-		local fait = i < e.numero or bonus
+		local fait = i < e.numero
 		pt.BackgroundColor3 = if fait then OR elseif i == e.numero then Color3.fromRGB(255, 244, 200) else Color3.fromRGB(60, 44, 32)
-		pt.Size = if i == e.numero and not bonus then UDim2.fromOffset(12, 12) else UDim2.fromOffset(9, 9)
+		pt.Size = if i == e.numero then UDim2.fromOffset(12, 12) else UDim2.fromOffset(9, 9)
 	end
 	if celebrer then
 		UI.jouer("recompense")
@@ -912,39 +1027,100 @@ local function majTexte(id: string)
 	carte.Size = UDim2.fromOffset(LARGEUR, if progres then HAUTEUR + 10 else HAUTEUR)
 end
 
--- ================= Passer le tutoriel =================
+-- ================= Fin du tutoriel =================
+-- Bannière de fin (08/12) : voile sombre, rayons dorés qui tournent, ruban sombre bordé d'or qui s'écrase en place,
+-- titre en grosses lettres dorées avec reflet qui balaie, sous-titre, gerbe d'étincelles. ScreenGui à part : elle
+-- survit à la fermeture du guidage (arreter) et se détruit seule.
+local function banniereFin()
+	local g = creer("ScreenGui", {Name = "TutoFin", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 950,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = joueur:WaitForChild("PlayerGui")})
+	local voileFin = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1,
+		BorderSizePixel = 0, Parent = g}, {creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.6),
+		NumberSequenceKeypoint.new(0.5, 0.05), NumberSequenceKeypoint.new(1, 0.6)}), Rotation = 90})})
+	TweenService:Create(voileFin, TweenInfo.new(0.4), {BackgroundTransparency = 0.35}):Play()
+	-- rayons qui tournent derrière le ruban
+	local rayonsFin: {Frame} = {}
+	for i = 1, 12 do
+		rayonsFin[i] = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
+			Size = UDim2.new(0, 1400, 0, 46), BackgroundColor3 = JAUNE, BackgroundTransparency = 1, BorderSizePixel = 0, Parent = g},
+			{creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 0.75),
+				NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(0.58, 0.75), NumberSequenceKeypoint.new(1, 1)})})})
+	end
+	-- ruban
+	local ruban = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.new(0, 720, 0, 150),
+		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = g}, {coin(0.18), trait(OR, 4),
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(92, 56, 24)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(46, 26, 12)), ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 13, 6))})})})
+	local echelleRuban = creer("UIScale", {Scale = 2.2, Parent = ruban})
+	-- adapte la largeur aux petits écrans
+	local largeurEcran = g.AbsoluteSize.X
+	if largeurEcran > 0 and largeurEcran < 780 then
+		ruban.Size = UDim2.new(0, largeurEcran - 40, 0, 130)
+	end
+	local filet = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -16, 1, -16),
+		BackgroundTransparency = 1, Parent = ruban}, {coin(0.16), trait(Color3.fromRGB(255, 214, 120), 1.5, 0.45)})
+	local titreFin = UI.texte({Text = "TUTORIEL TERMINÉ !", Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1),
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.1), Size = UDim2.fromScale(0.92, 0.56), Parent = ruban}, 72)
+	creer("UIStroke", {Thickness = 3.5, Color = Color3.fromRGB(50, 22, 4), Parent = titreFin})
+	local refletTitre = creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 248, 190)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 205, 60)), ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 130, 20))}), Parent = titreFin})
+	local sousTitre = UI.texte({Text = "La mine est à toi. Bonne chance, mineur !", Font = Enum.Font.GothamBold, TextColor3 = CREME,
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.9), Size = UDim2.fromScale(0.86, 0.2), TextTransparency = 1,
+		Parent = ruban}, 24)
+	-- reflet blanc qui balaie le ruban
+	local balayage = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(-0.2, 0.5), Size = UDim2.new(0, 90, 1, 0),
+		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 2, Parent = ruban},
+		{creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2),
+			NumberSequenceKeypoint.new(1, 1)})})})
+	ruban.ClipsDescendants = true -- le reflet ne sort pas du ruban
+	-- entrée : le ruban s'écrase en place, puis le sous-titre apparaît
+	TweenService:Create(echelleRuban, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	task.delay(0.35, function()
+		UI.secouer(ruban, 8)
+		UI.gerbe(voileFin, OR, 30, Vector2.new(0.5, 0.42))
+		TweenService:Create(sousTitre, TweenInfo.new(0.4), {TextTransparency = 0}):Play()
+		TweenService:Create(balayage, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {Position = UDim2.fromScale(1.2, 0.5)}):Play()
+	end)
+	local t0 = os.clock()
+	local lien = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		local apparition = math.clamp(t / 0.5, 0, 1)
+		for i, r in rayonsFin do
+			r.Rotation = t * 18 + i * 15
+			r.BackgroundTransparency = 1 - apparition * (0.55 + 0.25 * math.sin(t * 3 + i))
+		end
+		refletTitre.Offset = Vector2.new(0, 0.12 * math.sin(t * 4))
+		titreFin.Rotation = math.sin(t * 2.2) * 1.5
+	end)
+	-- sortie
+	task.delay(4.2, function()
+		local info = TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		TweenService:Create(echelleRuban, info, {Scale = 0}):Play()
+		TweenService:Create(voileFin, TweenInfo.new(0.5), {BackgroundTransparency = 1}):Play()
+		for _, r in rayonsFin do
+			TweenService:Create(r, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
+		end
+		task.wait(0.6)
+		lien:Disconnect()
+		g:Destroy()
+	end)
+end
+-- Plus aucun guidage : carte, chevrons, balise, contours, « ! » et focus disparaissent
 local fin = false
-local armePasser = 0
 local function arreter()
 	fin = true
 	gui.Enabled = false
 	cacherChevrons()
 	surbrillance.Enabled = false
+	marqueur.Enabled = false
+	Focus.retirer()
 	joueur:SetAttribute("TutoActif", nil)
 	dossier:Destroy()
-end
-passer.Activated:Connect(function()
-	UI.jouer("clic")
-	if os.clock() - armePasser < 4 then
-		local ev = ReplicatedStorage:FindFirstChild("GuideVu")
-		if ev and ev:IsA("RemoteEvent") then
-			ev:FireServer("tutoPasse")
-		end
-		arreter()
-		return
-	end
-	armePasser = os.clock()
-	bulleTexte.Text = "Passer le tutoriel ? Appuie encore pour confirmer."
-	bulle.Visible = true
-	UI.pop(bulle, 0.8)
-	task.delay(4, function()
-		if os.clock() - armePasser >= 3.9 then bulle.Visible = false end
+	task.delay(6, function()
+		gui:Destroy()
 	end)
-end)
-passerTexte.Text = "X"
+end
 
--- ================= Fin du tutoriel =================
--- étape franchie, gardée par le serveur (profil.guide) : une reconnexion reprend la 2e partie au bon endroit
 local function noter(cle: string)
 	local ev = ReplicatedStorage:FindFirstChild("GuideVu")
 	if ev and ev:IsA("RemoteEvent") then
@@ -952,25 +1128,8 @@ local function noter(cle: string)
 	end
 end
 
-local function celebrerFin()
-	UI.jouer("trophee")
-	UI.celebrer(scene, OR, "TUTORIEL TERMINÉ !")
-	noter("tutoFini")
-end
-
--- ================= Démarrage =================
-local function eligible(): boolean
-	local v = vus()
-	if v.tutoFini or v.tutoPasse then return false end
-	if (joueur:GetAttribute("Renaissances") or 0) > 0 then return false end
-	if v.tutoSilexAchetee then return true end -- 2e partie en cours (Silex déjà achetée)
-	local pioche = joueur:GetAttribute("Pioche")
-	return pioche == nil or pioche == DEPART
-end
-
 local function attendreScene(cle: string)
 	-- la scène est demandée à Guide.client ; on attend qu'elle commence puis se termine (ou qu'elle soit déjà vue)
-	-- la carte d'objectif se range en haut pendant la scène (la boucle principale est en pause ici)
 	montre = false
 	cibleY = -260
 	joueur:SetAttribute("GuideDemande", cle)
@@ -983,12 +1142,20 @@ local function attendreScene(cle: string)
 	end
 end
 
+-- ================= Démarrage =================
+local function enCours(): boolean
+	local e = etapeServeur()
+	return e ~= TutoParcours.AUCUN and e ~= "fini"
+end
+
 task.spawn(function()
-	while not joueur:GetAttribute("DonneesChargees") or joueur:GetAttribute("GuideVu") == nil do
+	-- le serveur publie l'étape (« aucun » hors tuto) une fois le profil chargé
+	while not joueur:GetAttribute("DonneesChargees") or joueur:GetAttribute("GuideVu") == nil
+		or joueur:GetAttribute("TutoEtape") == nil do
 		task.wait(0.5)
 	end
 	task.wait(0.5)
-	if not eligible() then
+	if not enCours() then
 		joueur:SetAttribute("TutoDecide", true)
 		dossier:Destroy()
 		gui:Destroy()
@@ -997,85 +1164,51 @@ task.spawn(function()
 	joueur:SetAttribute("TutoActif", true)
 	joueur:SetAttribute("TutoDecide", true)
 
-	-- compteur des minerais cassés dans la caverne (attribut SacTotal du serveur)
-	-- compteurs des minerais cassés (attribut SacTotal du serveur) et détection de la vente
-	local sac = joueur:GetAttribute("SacTotal") or 0
-	sacRempli = sac >= Guide.TUTO_MINERAIS_MINE -- reconnexion avec un sac déjà plein : direction Gaspard
-	silex = vus().tutoSilexAchetee == true
-	essaiFini = vus().tutoEssai == true
-	local function finEssai()
-		if essaiFini then return end
-		essaiFini = true
-		noter("tutoEssai")
-	end
-	joueur:GetAttributeChangedSignal("SacTotal"):Connect(function()
-		local n = joueur:GetAttribute("SacTotal") or 0
-		local l = lieu()
-		if n > sac and silex then
-			-- 2e partie : minerais cassés avec la Silex dans sa mine
-			if l == "mine" and not essaiFini then
-				mineraisSilex += n - sac
-				if etapeActuelle == "essai" then UI.jouer("succes", 1.2) end
-				if mineraisSilex >= Guide.TUTO_MINERAIS_SILEX then finEssai() end
-			end
-		elseif n > sac then
-			if l == "mine" then
-				mineraisMine += n - sac
-				if etapeActuelle == "remplir" then UI.jouer("succes", 1.2) end
-				if mineraisMine >= Guide.TUTO_MINERAIS_MINE then sacRempli = true end
-			end
-		elseif n < sac and l == "village" and sacRempli then
-			vendu, venduA = true, os.clock() -- le sac s'est vidé au village : vente chez Gaspard
-		end
-		sac = n
-	end)
-	joueur:GetAttributeChangedSignal("SacPlein"):Connect(function()
-		if joueur:GetAttribute("SacPlein") and lieu() == "mine" then
-			if silex then finEssai() else sacRempli = true end
-		end
+	-- un minerai du tuto vient d'arriver dans le sac : petit son de réussite
+	local avant = TutoParcours.nombreMines(masque())
+	joueur:GetAttributeChangedSignal("TutoMinerais"):Connect(function()
+		local n = TutoParcours.nombreMines(masque())
+		if n > avant and n < NB_MINERAIS then UI.jouer("succes", 1.2) end
+		avant = n
 	end)
 
+	-- accueil de Margot (première pioche) : la scène est vue, le serveur passe au minage
 	task.wait(1.5)
-	if not vus().tutoIntro then
-		attendreScene("tutoIntro")
+	if etapeServeur() == "intro" then
+		if not vus().tutoIntro then
+			attendreScene("tutoIntro")
+		end
+		noter("tutoIntro")
 	end
 	ajusterTaille()
 	gui.Enabled = true
 	carte.Position = UDim2.new(0.5, 14, 0, -260)
 
-	local debutMargot = 0
-	local dernierMinerai = 0
+	local dernierObjet = 0
 	local dernierePlace = 0
 	local dernierPortrait = 0
 	prechargerPortraits()
 	while not fin do
-		-- Silex achetée : Liesel envoie le joueur l'essayer dans sa mine (2e partie)
-		if not silex and joueur:GetAttribute("Pioche") ~= nil and joueur:GetAttribute("Pioche") ~= DEPART then
-			silex = true
-			noter("tutoSilexAchetee")
+		-- fin du tuto (vente faite chez Gaspard) : célébration puis plus rien
+		if etapeServeur() == TutoParcours.AUCUN then
+			arreter() -- ne devrait pas arriver (le serveur ne retire pas un tuto en cours) : on s'efface sans fête
+			break
+		end
+		if etapeServeur() == "fini" then
 			guidageVisible = false
+			cibleActuelle, objetActuel = nil, nil
+			Focus.retirer()
+			-- on laisse le comptoir se refermer avant la fête
 			local t0 = os.clock()
-			while Curseur.estLibre() and os.clock() - t0 < 20 do -- boutique de Liesel encore ouverte : la scène attend
+			while Curseur.autreQue("Focus") and os.clock() - t0 < 4 do
 				task.wait(0.2)
 			end
-			attendreScene("tutoSilex")
-		end
-		-- grottes coop atteintes (près d'un grand cercle, ou déjà dans une grotte) : Brom explique, puis fin du tuto
-		if not termine and etapeActuelle == "grottes" and not cinematique() then
-			local r = racine()
-			local arrive = lieu() == "grotte"
-			for i = 1, 4 do
-				local c = cible("Grotte" .. i)
-				if c and r and (c - r.Position).Magnitude < 22 then arrive = true end
-			end
-			if arrive then
-				termine = true
-				guidageVisible = false
-				attendreScene("tutoFin")
-				celebrerFin()
-				task.wait(2.5)
-				debutMargot = os.clock()
-			end
+			montre, cibleY = false, -260
+			UI.jouer("trophee")
+			banniereFin()
+			task.wait(2.5)
+			arreter()
+			break
 		end
 		-- portraits pas encore pris (nains pas chargés) : on réessaie au village toutes les 3 s
 		if os.clock() - dernierPortrait > 3 and lieu() == "village" then
@@ -1085,52 +1218,40 @@ task.spawn(function()
 		end
 		local voulue = etapeVoulue()
 		if voulue ~= etapeActuelle and not cinematique() then -- on change d'étape une fois la cinématique (wagon…) finie
-			local avant = etapeActuelle and PAR_ID[etapeActuelle]
+			local precedente = etapeActuelle and PAR_ID[etapeActuelle]
 			etapeActuelle = voulue
 			if voulue then
 				local e = PAR_ID[voulue]
-				local celebrer = avant ~= nil and e ~= nil and e.numero > avant.numero and voulue ~= "margot"
+				local celebrer = precedente ~= nil and e ~= nil and e.numero > precedente.numero
 				afficherEtape(voulue, celebrer)
 			end
 		end
-		-- cible : minerai le plus proche recherché 2 fois par seconde, le reste à chaque tour
+		-- cible : objets cherchés 3 fois par seconde (minerai, cercle, wagon), le reste à chaque tour
 		if etapeActuelle then
-			if (etapeActuelle ~= "remplir" and etapeActuelle ~= "essai") or os.clock() - dernierMinerai > 0.5 then
-				dernierMinerai = os.clock()
+			if os.clock() - dernierObjet > 0.33 then
+				dernierObjet = os.clock()
 				cibleActuelle, nomActuel, objetActuel = cibleEtape(etapeActuelle)
 			end
 			majTexte(etapeActuelle)
-			guidageVisible = true
+			guidageVisible = cibleActuelle ~= nil
 		else
-			-- en expédition : rien à guider, la carte se fait discrète
 			cibleActuelle, objetActuel = nil, nil
 			guidageVisible = false
-			texte.Text = "Termine ton expédition, puis reprends le tutoriel au village."
-			barre.Visible = false
+			if lieu() == "grotte" then
+				-- en expédition : rien à guider, la carte se fait discrète
+				texte.Text = "Termine ton expédition, puis reprends le tutoriel au village."
+				barre.Visible = false
+			end
 		end
-		-- carte cachée pendant les scènes, cinématiques et fenêtres (boutique, comptoir…)
-		local cacher = cinematique() or (Curseur.estLibre() and etapeActuelle ~= "vendre" and etapeActuelle ~= "acheter")
-		local cacherFenetre = Curseur.estLibre()
+		-- carte cachée pendant les scènes, cinématiques, fenêtres (forge, sac, comptoir) et le focus
+		local cacher = cinematique() or Curseur.estLibre() or (etapeActuelle == nil and lieu() ~= "grotte")
 		montre = not cacher
 		ajusterTaille()
-		if cacher or cacherFenetre then
+		if cacher then
 			cibleY = -260
 		elseif os.clock() - dernierePlace > 0.5 then
 			dernierePlace = os.clock()
 			cibleY = placeLibre()
-		end
-		-- bonus Margot : fini près d'elle, ou au bout de 2 minutes
-		if etapeActuelle == "margot" then
-			local r = racine()
-			local m = cible("Margot")
-			if os.clock() - debutMargot > 120 or (r and m and (r.Position - m).Magnitude < 14) then
-				if r and m and (r.Position - m).Magnitude < 14 then
-					UI.jouer("recuperer")
-					UI.tampon(scene, "À TOI DE JOUER !", 0.3, 0.12)
-					task.wait(1.6)
-				end
-				arreter()
-			end
 		end
 		task.wait(0.15)
 	end

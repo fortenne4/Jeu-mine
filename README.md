@@ -560,8 +560,10 @@ bois et or :
   Depuis le 04/12 : le bouton « Cadeau du jour » reste toujours dans le rail (« PRÊT ! » + pastille rouge, sinon le compte
   à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
   bouton « PROCHAIN DANS 5:12:03 »).
-- **Récompenses** (`Recompenses.client.lua`) : le pop-up s'ouvre trois minutes après chaque connexion. « Récupérer la
-  récompense » crédite 200 pièces une fois par profil. Le panneau affiche ensuite la confirmation et les boutons de
+- **Récompenses** (`Recompenses.client.lua`) : le pop-up s'ouvre trois minutes après chaque connexion. « RÉCUPÉRER MES
+  PIÈCES » crédite 200 pièces une fois par profil. Fenêtre refaite le 08/12 : rayons dorés qui tournent, pile de
+  pièces qui flotte (la grosse pièce tourne), étiquette « GRATUIT », étincelles, gros « +200 » doré, bouton vert qui bat,
+  pluie de pièces à la réclamation. Le panneau affiche ensuite la confirmation et les boutons de
   soutien. « Ajouter aux favoris » ouvre la boîte de dialogue Roblox et « Aimer le jeu » indique où voter.
   Si « Cadeau du jour » est ouvert ou attend la fin du guide
   de découverte, le bonus de connexion attend la fermeture de cette fenêtre.
@@ -766,24 +768,43 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   compact (680 px de large au plus), texte en taille fixe (26, 20 sur téléphone). Les scènes vues sont sauvegardées
   (`profil.guide`, attribut `GuideVu`) : relancer le jeu ne rejoue rien. Pendant une scène (attribut local `GuideActif`), la
   fenêtre du cadeau du jour attend ; une scène attend aussi qu'aucune autre fenêtre ne soit ouverte.
-- **Tutoriel guidé** (`Tutoriel.client.lua`, clés et scènes dans `Partage/Guide.lua`, prime et cibles dans `Guide.server.lua`) :
-  premier parcours d'un nouveau joueur en 9 étapes, jusqu'aux grottes coop : 1 prendre le wagonnet, 2 entrer dans sa
-  mine privée, 3 casser 10 minerais (ou remplir le sac), 4 rentrer au village (cercle « Sortie » puis wagon du quai),
-  5 vendre chez Gaspard, 6 acheter la Pioche de Silex chez Liesel, puis la **2e partie** : 7 retourner dans sa mine (Liesel,
-  scène `tutoSilex`), 8 casser 10 minerais avec la Silex (`Guide.TUTO_MINERAIS_SILEX`), 9 sortir de la mine et aller aux grands
-  cercles des grottes coop (cibles `Grotte1..` dans `TutoCibles`) : Brom (scène `tutoFin`) explique monstres, minerais rares,
-  quêtes et difficulté qui monte avec la profondeur ; bonus : aller voir Margot. Intro de Margot (scène `tutoIntro`, remplace
-  « bienvenue »), « TUTORIEL TERMINÉ ! » + **25 pièces** versées par le serveur (si la Silex est bien achetée) après la scène de
-  Brom. Paliers gardés dans `profil.guide` : `tutoSilexAchetee`, `tutoEssai` (une reconnexion reprend la 2e partie). Guidage : carte d'objectif en haut (portrait du nain, étape, consigne adaptée au
-  clavier / tactile / manette, barre de progression, « X » deux fois pour passer), chevrons dorés qui coulent au sol jusqu'à
-  la cible (PathfindingService puis chemin « tendu » : lignes droites dès que la voie est libre ; sinon ligne droite), balise lumineuse et flèche au-dessus de la cible, flèche au bord de
-  l'écran quand elle est hors champ, surbrillance du minerai le plus proche. Sous terre, une étape au village (vendre,
-  acheter, Margot) ne guide jamais au plus court : la flèche mène d'abord au cercle « Sortie » de la mine, puis au
-  wagonnet du quai (07/12). Les étapes suivent ce que le joueur fait vraiment
-  (les 330 pièces du cadeau du jour ne sautent rien). Concerne seulement les joueurs avec la pioche du Bûcheron, sans
-  renaissance, sans `tutoFini` / `tutoPasse` dans `profil.guide`. Positions des PNJ, wagons et cercles publiées par le
-  serveur dans `ReplicatedStorage.TutoCibles` (streaming). `Emplacements.client` publie l'attribut local `TouchePioche`.
-  Réglages : `Guide.TUTO_MINERAIS_MINE` (10), `Guide.TUTO_RECOMPENSE` (25).
+- **Tutoriel guidé** (refonte du 08/12 · étapes et minerais : `Partage/TutoParcours.lua` ; progression validée et
+  sauvegardée par le serveur : `ParcoursTuto.lua`, démarré par `Tutoriel.server.lua` ; guidage : `Tutoriel.client.lua` ;
+  focus des fenêtres : `Focus.lua`) : 0 accueil de Margot (scène `tutoIntro`, « Voici ta première pioche ! »), 1 flèches
+  jusqu'au wagonnet de la gare (contour + « ! »), 2 flèches jusqu'au **tunnel privé n° 1** (contour orange + « ! »), 3 dans sa mine,
+  **exactement 7 minerais en surface** (3 charbon, 2 soufre, 2 bronze) posés naturellement autour de la descente (mur de droite,
+  sol, paroi du fond, mur de gauche ; disposition fixe), minés **de droite à gauche** : un seul visé à la fois (contour orange, « ! », flèches au sol), le suivant une fois le précédent
+  dans le sac ; 4 flèches vers le cercle « Sortie », 5 wagonnet du quai entouré (contour + « ! ») pour remonter au village,
+  6 flèches vers Brom qui ouvre directement la forge : **focus** sur le charbon (seul choix), puis sur FORGER → cinématique
+  de forge et **Épée de charbon** gratuite (3 charbons, 0 pièce : `TutoParcours.recetteEpee`), 7 focus sur le bouton du sac,
+  puis sur l'épée, puis ÉQUIPER (obligatoire), 8 flèches vers Gaspard qui ouvre directement son comptoir : focus sur « Tout
+  vendre » (obligatoire). Fin : bannière « TUTORIEL TERMINÉ ! » (ruban doré, rayons, police LuckiestGuy), puis plus aucun
+  guidage (flèches, contours, « ! », focus). Pas de bouton « passer ». Le **cadeau du jour** s'ouvre seul 10 s après la fin
+  du tuto (10 s après l'apparition pour un joueur qui l'a déjà fini ; `Retention.client`), le bonus de connexion ensuite.
+  Après le tuto, chaque épée forgée fait **équiper automatiquement l'épée la plus forte** du sac (`Forge.server`).
+  **Serveur autoritaire** : étape dans `profil.faits.tuto` (1 intro · 2 minage · 3 retour · 4 forge · 5 equiper · 6 vente ·
+  7 fini), minerais du tuto déjà cassés dans `profil.faits.tutoMin` (masque de bits : jamais régénérés, même après une
+  reconnexion), épée dans `profil.faits.tutoEpee` (champs existants : format des données inchangé). Attributs publiés :
+  `TutoEtape` (« aucun » hors tuto), `TutoMinerais`, `TutoEpee`. Le serveur avance seul : minerai cassé (`MineraiCasse`,
+  attribut `TutoIndex` posé par `MinePrivee`), retour au village, forge (`ParcoursTuto.forgerEpee` appelé par
+  `Forge.server`), épée équipée (profil), vente (`Marchand.server`). Pendant le tuto : forge limitée à l'épée du tuto, vente
+  des minerais seulement à l'étape vente, revente d'objets forgés refusée ; les clés `tutoFini` / `tutoPasse` ne peuvent plus
+  venir d'un client (`Guide.server`). Filets de sécurité : charbon manquant complété à l'étape forge, épée disparue reforgée,
+  bronze et soufre rendus s'il n'y a plus rien à vendre, minerais du tuto cassables même sac plein (`PiocheBraise`).
+  **Mine du tuto** (`MinePrivee.mineraisTuto`) : tant que l'étape minage n'est pas finie, la mine ne contient que les
+  minerais du tuto encore à casser (aucun nœud tiré au hasard, pas de mouchetures de filon, jamais dorés).
+  **Qui le suit** : profil sans progression (pioche du Bûcheron seule, aucun objet forgé, aucune renaissance, ni `tutoFini`,
+  `tutoPasse` ou `tutoSilexAchetee` de l'ancien tuto) ; les joueurs qui ont fini l'ancien tuto ne le refont pas.
+  **Focus** (`Focus.lua`, réutilisable) : `Focus.montrer(proprio, élément, consigne, {touches})` assombrit l'écran sauf
+  l'élément (contour orange, bulle, flèche), bloque clics, touches d'action et sélection manette ailleurs ; rappelé avec un
+  autre élément, le trou glisse jusqu'à lui ; `Focus.retirer(proprio)` l'enlève ; élément caché (fenêtre fermée,
+  cinématique) : le voile s'efface tout seul, jamais d'écran figé. Utilisé par `Forge.client`, `Sac.client`,
+  `Marchand.client` (attribut `TutoEtape`). `Curseur.autreQue(...)` dit si une autre fenêtre est ouverte.
+  Guidage monde : carte d'objectif en haut (portrait du nain, étape n / 8, consigne adaptée au clavier / tactile / manette,
+  barre « n / 7 minerais »), chevrons dorés au sol (PathfindingService puis chemin « tendu »), balise, flèche au bord de
+  l'écran ; la sous-étape suit le lieu (sous terre, une étape du village guide d'abord vers la sortie puis le wagonnet).
+  Cible du tunnel n° 1 : `TutoCibles.TunnelNumero1` (`Guide.server`). Test Studio :
+  `game.ServerStorage.TutoAPI:Invoke("recommencer", game.Players.TonNom)` remet le tuto au début (puis relancer la partie).
   La carte se place toute seule au premier endroit libre sous les textes des autres interfaces (bandeau de profondeur,
   annonce du boss…), juste sous le bandeau des couches dans sa mine, reste fixe (plus de flottement), un reflet doré la balaie toutes les 3,5 s et l'anneau du médaillon pulse. Les
   portraits des 4 nains sont pris au village (streaming) et restent affichés dans la mine.

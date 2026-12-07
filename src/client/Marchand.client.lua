@@ -23,6 +23,7 @@ local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local DecorMarchand = require(script.Parent:WaitForChild("DecorMarchand"))
 local DialoguePNJ = require(script.Parent:WaitForChild("DialoguePNJ")) -- Gaspard parle avant d'ouvrir le comptoir (06/12)
 local VenteEquipement = require(script.Parent:WaitForChild("VenteEquipement")) -- reprise des épées / armures forgées
+local Focus = require(script.Parent:WaitForChild("Focus")) -- tutoriel : focus sur « Tout vendre » (08/12)
 local evOuvrir = ReplicatedStorage:WaitForChild("MarchandOuvrir") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("MarchandAction") :: RemoteFunction
 
@@ -572,10 +573,17 @@ local function volerPieces(depuis: GuiObject, montant: number)
 end
 
 -- ================= Vente (le serveur décide) =================
+-- Tutoriel (08/12) : étape « vente » du tuto (attribut serveur « TutoEtape ») : comptoir ouvert directement, focus
+-- sur « Tout vendre » ; le serveur valide la vente (ParcoursTuto.surVente) et termine le tuto
+local function modeTuto(): boolean
+	return joueur:GetAttribute("TutoEtape") == "vente"
+end
+
 local function vendre(demande: {[string]: any}, depuis: GuiObject)
 	if enAttente then
 		return
 	end
+	local etaitTuto = modeTuto()
 	jouer("clic")
 	enAttente = true
 	rafraichirFiche()
@@ -599,6 +607,13 @@ local function vendre(demande: {[string]: any}, depuis: GuiObject)
 			local c = selection and cartes[selection]
 			if c then
 				pop(c.bouton, 0.85)
+			end
+			if etaitTuto then
+				-- tutoriel terminé : le comptoir se referme après la fête (Tutoriel.client célèbre la fin)
+				Focus.retirer("vente")
+				task.delay(1.8, function()
+					if F.estOuverte() then F.fermerFenetre() end
+				end)
 			end
 		else
 			jouer("clic", 0.6)
@@ -686,6 +701,8 @@ evOuvrir.OnClientEvent:Connect(function(nouvelEtat: any, position: any)
 	if type(nouvelEtat) == "table" and typeof(position) == "Vector3" then
 		if F.estOuverte() then
 			ouvrirComptoir(nouvelEtat, position) -- déjà ouvert : simple mise à jour, comme avant
+		elseif modeTuto() and not DialoguePNJ.estOuvert() and not VenteEquipement.estOuverte() then
+			ouvrirComptoir(nouvelEtat, position) -- tutoriel : Gaspard ouvre directement son comptoir
 		elseif not DialoguePNJ.estOuvert() and not VenteEquipement.estOuverte() then
 			parlerAGaspard(nouvelEtat, position)
 		end
@@ -731,6 +748,18 @@ task.spawn(function()
 	v.Changed:Connect(function(n)
 		majBourse(n)
 	end)
+end)
+
+-- Tutoriel : comptoir ouvert à l'étape « vente » → tout est assombri sauf « Tout vendre » (vente obligatoire)
+task.spawn(function()
+	while true do
+		task.wait(0.15)
+		if F.estOuverte() and modeTuto() and not enAttente then
+			Focus.montrer("vente", boutonTout, "Vends tes minerais à Gaspard : appuie sur « Tout vendre » !")
+		elseif Focus.proprietaire() == "vente" and not enAttente then
+			Focus.retirer("vente")
+		end
+	end
 end)
 
 -- On s'éloigne de Gaspard ou on meurt : le comptoir se ferme

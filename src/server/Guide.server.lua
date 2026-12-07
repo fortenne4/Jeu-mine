@@ -27,15 +27,9 @@ end
 ev.OnServerEvent:Connect(function(joueur: Player, cle: any)
 	local p = Donnees.profil(joueur)
 	if not p or not Guide.existe(cle) or p.guide[cle] then return end
-	if cle == "tutoFini" then
-		-- prime de fin du tutoriel : seulement si la première pioche est vraiment achetée, et jamais après un « passer »
-		if not (p.pioches.Pierre and not p.guide.tutoPasse) then return end
-		local stats = joueur:FindFirstChild("leaderstats")
-		local pieces = stats and stats:FindFirstChild("Pièces")
-		if pieces and pieces:IsA("IntValue") then
-			pieces.Value += Guide.TUTO_RECOMPENSE
-		end
-	end
+	-- 08/12 : les clés du tutoriel (fin, abandon…) sont écrites par le serveur seul (ParcoursTuto) : un client ne
+	-- peut plus finir ni passer le tuto en les envoyant
+	if Guide.CLES_TUTO[cle] then return end
 	p.guide[cle] = true
 	publier(joueur)
 	Donnees.notifier(joueur)
@@ -75,6 +69,11 @@ local function publierCibles()
 		local centre = modele:GetAttribute("Centre")
 		if typeof(centre) == "Vector3" then
 			cibles:SetAttribute("Tunnel" .. i, centre)
+			-- par numéro de tunnel (tuto 08/12 : le joueur est guidé vers le tunnel privé n° 1)
+			local numero = modele:GetAttribute("Numero")
+			if type(numero) == "number" then
+				cibles:SetAttribute("TunnelNumero" .. numero, centre)
+			end
 		end
 	end
 	-- grands cercles des grottes coop (2e partie du tuto : Brom les présente)

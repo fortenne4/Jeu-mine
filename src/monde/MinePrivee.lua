@@ -14,6 +14,7 @@ local Debris = game:GetService("Debris")
 local Partage = game:GetService("ReplicatedStorage"):WaitForChild("Partage")
 local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
 local CouchesMine = require(Partage:WaitForChild("CouchesMine"))
+local TutoParcours = require(Partage:WaitForChild("TutoParcours")) -- 7 minerais fixes du tutoriel (08/12)
 -- Grille du massif et forme du trou d'un coup : partagées avec le client (FrappeLocale, bloc cassé sans attendre)
 local G = require(Partage:WaitForChild("GeometrieMine"))
 local D = require(script.Parent.Disposition)
@@ -350,6 +351,8 @@ local function noeudDuPaquet(mine, I, J, K)
 end
 
 local function minerai(mine, i, j, k)
+	-- Mine du tutoriel : seulement ses minerais fixes (Partage › TutoParcours), aucun nœud tiré au hasard
+	if mine.tuto then return mine.tuto[indice(i, j, k)] end
 	local n = noeudDuPaquet(mine, (i - 1) // PAQUET, (j - 1) // PAQUET, (k - 1) // PAQUET)
 	return if n and n.indice == indice(i, j, k) then n.def else nil
 end
@@ -370,6 +373,16 @@ local function creerNoeud(mine, n, def, cf, i, j, k)
 	coeur:SetAttribute("PVMax", def.pv)
 	coeur:SetAttribute("Proprietaire", mine.proprietaire)
 	coeur:SetAttribute("Palier", CouchesMine.palierMinerai(def.id)) -- PiocheBraise (dégâts) et ViseurPioche.client
+	if def.tutoIndex then
+		-- minerai du tutoriel : repéré par le guidage (Tutoriel.client), compté par ParcoursTuto, jamais doré,
+		-- et cassable même sac plein (PiocheBraise) pour que le tuto ne bloque jamais
+		coeur:SetAttribute("TutoIndex", def.tutoIndex)
+		coeur:SetAttribute("Dore", false)
+		if def.face then
+			-- case d'air devant le minerai (monde) : le guidage y mène le joueur, quel que soit le mur ou le sol
+			coeur:SetAttribute("TutoDevant", (mine.base * CFrame.new(centreCase(i, j, k) + def.face * T)).Position)
+		end
+	end
 	modele.Parent = mine.massif
 	CollectionService:AddTag(coeur, "Minerai")
 	noeuds[coeur] = {mine = mine, n = n, i = i, j = j, k = k}
@@ -390,7 +403,7 @@ local function creerBloc(mine, i, j, k)
 	local bruit = math.noise(i * 0.31, j * 0.27, k * 0.33) + 0.5
 	local teinte = couche.couleur:Lerp(couche.couleur2, math.clamp(bruit, 0, 1))
 	-- près d'un filon : roche mouchetée, un peu teintée de la couleur du minerai (indice pour creuser)
-	local filon = if champVeine(mine, i, j, k) < SEUIL_MOUCHETE then mineraiRegion(mine, i, j, k) else nil
+	local filon = if not mine.tuto and champVeine(mine, i, j, k) < SEUIL_MOUCHETE then mineraiRegion(mine, i, j, k) else nil
 	local visuel = filon and MineraisModeles.VISUEL[filon.id]
 	if visuel then teinte = teinte:Lerp(visuel.couleur, 0.18) end
 	local bloc = O.bloc(mine.massif, Vector3.new(T, T, T), cf, teinte, couche.materiau, "BlocMine")
@@ -716,6 +729,18 @@ local function construire(joueur, index)
 	local mine = {modele = m, base = base, germe = ((joueur.UserId % 1000003) + visite * 1000003) * 131072, proprietaire = joueur.UserId}
 	local rv = Random.new(mine.germe + 3)
 	mine.decalageVeine = Vector3.new(rv:NextNumber(0, 400), rv:NextNumber(0, 400), rv:NextNumber(0, 400)) -- filons de cette visite
+	-- Tutoriel (08/12) : tant que le joueur n'a pas cassé ses 7 premiers minerais, sa mine ne contient QUE ceux qui
+	-- restent (ParcoursTuto fournit la liste) : posés autour de la descente, minés de droite à gauche, jamais régénérés une fois cassés
+	local restants = MinePrivee.mineraisTuto and MinePrivee.mineraisTuto(joueur)
+	if restants then
+		mine.tuto = {}
+		for index, m in TutoParcours.MINERAIS do
+			if restants[index] then
+				mine.tuto[indice(m.i, m.j, m.k)] = {id = m.id, chance = 0,
+					pv = CouchesMine.PV[m.id] or 2, tutoIndex = index, face = m.face}
+			end
+		end
+	end
 	massif(mine)
 	local retour = Cercle.construire(m, base * CFrame.new(0, 0, Z_RETOUR), "CercleRetour", {texte = "Sortie"})
 	m.Parent = dossier
@@ -724,6 +749,10 @@ local function construire(joueur, index)
 	mine.centreRetour = retour:GetAttribute("Centre")
 	return mine
 end
+
+-- Tutoriel : fonction (joueur) → {[index] = true} des minerais du tuto encore à casser, ou nil (mine normale).
+-- Posée par ParcoursTuto (ServerScriptService) ; lue à chaque construction de la mine.
+MinePrivee.mineraisTuto = nil
 
 -- Renvoie la mine du joueur (construite au premier appel, réutilisée ensuite)
 function MinePrivee.obtenir(joueur)

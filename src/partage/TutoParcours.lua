@@ -1,0 +1,106 @@
+--!strict
+-- Parcours du tutoriel principal · MODULE PARTAGÉ (refonte du 07/12)
+-- Source unique des étapes, des 7 minerais du tunnel privé et de la recette de la première épée, pour le serveur
+-- (ParcoursTuto.lua : progression validée et sauvegardée) et le client (Tutoriel.client : flèches, contours, « ! »,
+-- focus des interfaces de Brom, du sac et de Gaspard).
+--
+-- Déroulement : Margot accueille (scène tutoIntro) → wagonnet → tunnel privé n° 1 → 7 minerais posés autour de la descente, de droite à gauche →
+-- sortie du tunnel → wagonnet du quai → Brom forge l'Épée de charbon (gratuite, 3 charbons) → l'équiper dans le sac →
+-- vendre le reste à Gaspard → fin, plus aucun guidage.
+--
+-- Étape sauvegardée dans profil.faits.tuto (nombre, champ existant : pas de changement de format) :
+--   1 intro · 2 minage · 3 retour · 4 forge · 5 equiper · 6 vente · 7 fini.
+-- Minerais du tuto déjà cassés : profil.faits.tutoMin (masque de bits, 1 bit par minerai : jamais régénérés).
+-- Épée du tuto : profil.faits.tutoEpee (identifiant de l'objet forgé).
+-- Attributs joueur publiés par le serveur : « TutoEtape » (id d'étape, « aucun » hors tuto), « TutoMinerais » (masque),
+-- « TutoEpee » (id de l'épée, texte).
+
+local TutoParcours = {}
+
+TutoParcours.ETAPES = {"intro", "minage", "retour", "forge", "equiper", "vente", "fini"}
+TutoParcours.NUMERO = {} :: {[string]: number}
+for i, id in TutoParcours.ETAPES do
+	TutoParcours.NUMERO[id] = i
+end
+TutoParcours.FINI = TutoParcours.NUMERO.fini
+TutoParcours.AUCUN = "aucun" -- valeur de « TutoEtape » pour un joueur qui ne suit pas le tuto
+
+-- ===== Les 7 minerais du tunnel privé =====
+-- Posés naturellement tout autour de la descente ouverte (MinePrivee, mode tuto), en surface : rien à creuser.
+-- Disposition fixe (08/12) : mur de droite, sol, paroi du fond, mur de gauche, à des profondeurs et hauteurs variées.
+-- Ordre = ordre de minage : de droite (index 1) à gauche (index 7), vu depuis l'entrée de la mine.
+-- i, j, k = case de la grille (Partage › GeometrieMine : i colonne, 1 = gauche ; j rangée ; k couche, profondeur).
+-- face = décalage (di, dj, dk) vers la case d'air devant le minerai (où le guidage amène le joueur).
+-- Cases vérifiées contre la forme de la descente (|X| < 16, pente de 35°, sol vers Y = -11 en bas) :
+-- toutes exposées, à portée de pioche (hauteur au-dessus du sol entre -1 et 3,5 studs).
+TutoParcours.MINERAIS = {
+	{id = "Charbon", i = 49, j = 338, k = 38, face = Vector3.new(-1, 0, 0)}, -- mur de droite, mi-pente
+	{id = "Soufre", i = 46, j = 334, k = 44, face = Vector3.new(0, 1, 0)}, -- au sol, en bas à droite
+	{id = "Bronze", i = 43, j = 335, k = 49, face = Vector3.new(0, 0, -1)}, -- paroi du fond, à droite
+	{id = "Charbon", i = 40, j = 337, k = 36, face = Vector3.new(0, 1, 0)}, -- au sol, en haut de la pente
+	{id = "Soufre", i = 36, j = 334, k = 49, face = Vector3.new(0, 0, -1)}, -- paroi du fond, à gauche, bas
+	{id = "Bronze", i = 34, j = 335, k = 41, face = Vector3.new(0, 1, 0)}, -- au sol, à gauche
+	{id = "Charbon", i = 32, j = 339, k = 36, face = Vector3.new(1, 0, 0)}, -- mur de gauche
+}
+TutoParcours.TOUS = 2 ^ #TutoParcours.MINERAIS - 1 -- masque complet (127)
+
+function TutoParcours.mine(masque: number?, index: number): boolean
+	return math.floor((masque or 0) / 2 ^ (index - 1)) % 2 == 1
+end
+
+-- Prochain minerai à miner (le plus à droite qui reste), ou nil
+function TutoParcours.prochain(masque: number?): number?
+	for i = 1, #TutoParcours.MINERAIS do
+		if not TutoParcours.mine(masque, i) then
+			return i
+		end
+	end
+	return nil
+end
+
+function TutoParcours.nombreMines(masque: number?): number
+	local n = 0
+	for i = 1, #TutoParcours.MINERAIS do
+		if TutoParcours.mine(masque, i) then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Quantités ramassées pendant le tuto (Charbon 3, Soufre 2, Bronze 2)
+TutoParcours.QUANTITES = {} :: {[string]: number}
+for _, m in TutoParcours.MINERAIS do
+	TutoParcours.QUANTITES[m.id] = (TutoParcours.QUANTITES[m.id] or 0) + 1
+end
+
+-- ===== Première épée =====
+-- Forgée par Brom avec les 3 charbons du tuto, sans pièces. Stats et modèle de l'Épée de charbon normale
+-- (Forge.calculer avec la quantité requise), mais seulement QTE_EPEE charbons retirés du sac.
+TutoParcours.TYPE_EPEE = "Epee"
+TutoParcours.MINERAI_EPEE = "Charbon"
+TutoParcours.QTE_EPEE = TutoParcours.QUANTITES.Charbon
+
+local Forge = require(script.Parent:WaitForChild("Forge"))
+
+function TutoParcours.recetteEpee(): any
+	local t = Forge.TYPES[TutoParcours.TYPE_EPEE]
+	local res = Forge.calculer(TutoParcours.TYPE_EPEE, {{TutoParcours.MINERAI_EPEE, t.requis}})
+	if not res then return nil end
+	local r = table.clone(res :: any)
+	r.prix = 0
+	r.total = TutoParcours.QTE_EPEE
+	r.composition = {{TutoParcours.MINERAI_EPEE, TutoParcours.QTE_EPEE}}
+	return r
+end
+
+-- ===== Lieux (même découpage que l'ancien tutoriel) =====
+-- village, caverne (grande mine sous la montagne, tunnels et quai), mine (mine privée), grotte (expédition)
+function TutoParcours.lieu(p: Vector3): string
+	if p.X > 1000 then return "mine" end
+	if p.X < -1800 then return "grotte" end
+	if p.Y < -20 and p.Y > -120 and p.X > -115 and p.X < 115 and p.Z > -520 and p.Z < -195 then return "caverne" end
+	return "village"
+end
+
+return TutoParcours

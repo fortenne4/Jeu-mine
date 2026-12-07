@@ -13,4 +13,13 @@ function Curseur.estLibre(): boolean
 	return next(ouverts) ~= nil
 end
 
+-- Vrai si une fenêtre AUTRE que celles nommées est ouverte (tutoriel : le focus du sac attend que la forge soit fermée)
+function Curseur.autreQue(...: string): boolean
+	local sauf = {...}
+	for cle in ouverts do
+		if not table.find(sauf, cle) then return true end
+	end
+	return false
+end
+
 return Curseur

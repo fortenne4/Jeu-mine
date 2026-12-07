@@ -28,6 +28,7 @@ local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire")) -- style « Gloire des mineurs » (bouton du sac)
+local Focus = require(script.Parent:WaitForChild("Focus")) -- tutoriel : ouvrir le sac puis équiper l'épée (08/12)
 local evEtat = ReplicatedStorage:WaitForChild("SacEtat") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("SacAction") :: RemoteFunction
 
@@ -1665,6 +1666,55 @@ end)
 
 appliquerFiltre()
 rafraichirDetail()
+
+-- ================= Tutoriel : équiper la première épée (08/12) =================
+-- Étape « equiper » du tuto (attribut serveur « TutoEtape », épée : « TutoEpee ») : focus sur le bouton du sac, puis sur
+-- l'Épée de charbon dans la grille, puis sur ÉQUIPER. Le serveur constate l'équipement (ParcoursTuto) et passe à la vente ;
+-- le sac se referme alors tout seul. Une autre fenêtre ouverte (forge…) ou une cinématique : on attend.
+task.spawn(function()
+	local etaitTuto = false
+	while true do
+		task.wait(0.15)
+		local tuto = joueur:GetAttribute("TutoEtape") == "equiper"
+		local id = joueur:GetAttribute("TutoEpee")
+		local cam = workspace.CurrentCamera
+		local occupe = Curseur.autreQue("Sac", "Focus") or joueur:GetAttribute("GuideActif") == true
+			or joueur:GetAttribute("ForgeCinematique") == true or (cam ~= nil and cam.CameraType == Enum.CameraType.Scriptable)
+		if tuto and type(id) == "string" and not enAttente and not occupe then
+			etaitTuto = true
+			local cle = "o:" .. id
+			if not ouverte then
+				local consigne = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+					then "Touche ton sac pour l'ouvrir : ta nouvelle épée t'y attend."
+					else "Ouvre ton sac (touche B) : ta nouvelle épée t'y attend."
+				Focus.montrer("sac", boutonSac, consigne, {touches = {TOUCHE}})
+			elseif etat.equipement.Epee == id then
+				Focus.retirer("sac")
+			else
+				local c = cases[cle]
+				if c and not c.bouton.Visible and categorie ~= "tout" then
+					choisirCategorie("tout")
+				end
+				if c and selection ~= cle then
+					Focus.montrer("sac", c.bouton, "Choisis ton Épée de charbon.")
+				elseif c then
+					Focus.montrer("sac", boutonEquiper, "Équipe-la !")
+				else
+					Focus.retirer("sac")
+				end
+			end
+		elseif Focus.proprietaire() == "sac" then
+			Focus.retirer("sac")
+		end
+		if etaitTuto and not tuto then
+			-- épée équipée : étape suivante (vente), le sac se referme pour laisser voir les flèches
+			etaitTuto = false
+			task.delay(1.2, function()
+				if ouverte then basculer(false) end
+			end)
+		end
+	end
+end)
 
 -- État initial (au cas où l'envoi du serveur est arrivé avant ce script)
 task.spawn(function()

@@ -21,6 +21,8 @@ local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local DecorForge = require(script.Parent:WaitForChild("DecorForge"))
 local DialoguePNJ = require(script.Parent:WaitForChild("DialoguePNJ")) -- Brom parle avant d'ouvrir la forge (02/12)
+local Focus = require(script.Parent:WaitForChild("Focus")) -- tutoriel : focus sur le charbon puis sur « Forger » (08/12)
+local TutoParcours = require(Partage:WaitForChild("TutoParcours"))
 local evOuvrir = ReplicatedStorage:WaitForChild("ForgeOuvrir") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("ForgeAction") :: RemoteFunction
 
@@ -446,7 +448,16 @@ local function possede(id: string): number
 	return etat.minerais[id] or 0
 end
 
+-- Tutoriel (08/12) : à l'étape « forge » du tuto (attribut serveur « TutoEtape »), la première épée se forge avec les
+-- 3 charbons du tuto, sans pièces (TutoParcours.recetteEpee ; le serveur la refait : ParcoursTuto.forgerEpee)
+local function modeTuto(): boolean
+	return joueur:GetAttribute("TutoEtape") == "forge"
+end
+
 local function requis(): number
+	if modeTuto() and typeChoisi == TutoParcours.TYPE_EPEE then
+		return TutoParcours.QTE_EPEE
+	end
 	return Forge.TYPES[typeChoisi].requis
 end
 
@@ -666,7 +677,13 @@ local function rafraichirApercu()
 	local t = Forge.TYPES[typeChoisi]
 	local comp = composition()
 	local res, erreur = nil, nil
-	if #comp > 0 then
+	if #comp > 0 and modeTuto() then
+		if typeChoisi == TutoParcours.TYPE_EPEE and #comp == 1 and comp[1][1] == TutoParcours.MINERAI_EPEE then
+			res = TutoParcours.recetteEpee()
+		else
+			erreur = "Pour ta première épée, pose seulement ton charbon"
+		end
+	elseif #comp > 0 then
 		res, erreur = Forge.calculer(typeChoisi, comp)
 	end
 	local manque: string? = nil
@@ -826,7 +843,9 @@ end
 
 -- Cinématique de forge (ForgeCinematique.client pose l'attribut ForgeCinematique) : fenêtre masquée pendant,
 -- rendue après ; si elle ne démarre pas dans la seconde, ou dure plus de 10 s, on reprend la main
-local function attendreCinematique()
+-- fermer = vrai (tutoriel, 08/12) : la forge se referme pendant qu'elle est encore masquée, le joueur sort de
+-- l'interface dès la fin de l'animation de Brom (le tuto enchaîne sur le sac)
+local function attendreCinematique(fermer: boolean?)
 	local debut = os.clock()
 	gui.Enabled = false
 	while not joueur:GetAttribute("ForgeCinematique") and os.clock() - debut < 1 do
@@ -834,6 +853,10 @@ local function attendreCinematique()
 	end
 	while joueur:GetAttribute("ForgeCinematique") and os.clock() - debut < 10 do
 		task.wait(0.1)
+	end
+	if fermer and F.estOuverte() then
+		F.fermerFenetre() -- la ScreenGui reste éteinte : fenêtre fermée (rallumée par F.ouvrir)
+		return
 	end
 	gui.Enabled = F.estOuverte()
 end
@@ -870,8 +893,10 @@ boutonForger.Activated:Connect(function()
 	end)
 	task.wait(0.3)
 	local reussi = ok and type(rep) == "table" and rep.ok == true
+	local etaitTuto = modeTuto() or Focus.proprietaire() == "forge"
 	if reussi then
-		attendreCinematique()
+		Focus.retirer("forge")
+		attendreCinematique(etaitTuto)
 	end
 	enAttente = false
 	if ok and type(rep) == "table" then
@@ -884,7 +909,9 @@ boutonForger.Activated:Connect(function()
 	end
 	apresChangementSac()
 	if reussi then
-		celebrer(rep.objet)
+		if not etaitTuto then -- tutoriel : forge déjà refermée à la fin de l'animation (attendreCinematique)
+			celebrer(rep.objet)
+		end
 	else
 		jouer("clic", 0.6)
 		UI.secouer(boutonForger, 10)
@@ -916,6 +943,11 @@ local function ouvrirForge(nouvelEtat: Etat, part: BasePart)
 	end
 	-- aucun minerai proposé d'office : l'enclume garde seulement ce que le joueur avait posé et possède encore
 	modeAjout = false
+	if modeTuto() then
+		-- tutoriel : épée, enclume vide ; le focus guide vers le charbon puis « Forger »
+		typeChoisi = TutoParcours.TYPE_EPEE
+		table.clear(poses)
+	end
 	apresChangementSac()
 	F.ouvrir()
 	decor.demarrer()
@@ -951,6 +983,8 @@ evOuvrir.OnClientEvent:Connect(function(nouvelEtat: any, part: any)
 		and typeof(part) == "Instance" and part:IsA("BasePart") then
 		if F.estOuverte() then
 			ouvrirForge(nouvelEtat, part) -- déjà ouverte : simple mise à jour, comme avant
+		elseif modeTuto() and not DialoguePNJ.estOuvert() then
+			ouvrirForge(nouvelEtat, part) -- tutoriel : Brom ouvre directement la forge
 		elseif not DialoguePNJ.estOuvert() then
 			parlerABrom(nouvelEtat, part)
 		end
@@ -972,6 +1006,50 @@ task.spawn(function()
 			end
 		end)
 	end
+end)
+
+-- ================= Tutoriel : focus (08/12) =================
+-- Forge ouverte à l'étape « forge » du tuto : tout est assombri sauf le charbon du sac (seul choix possible), puis
+-- sauf le bouton FORGER. Fenêtre fermée, cinématique ou autre étape : le focus est retiré.
+task.spawn(function()
+	while true do
+		task.wait(0.15)
+		if F.estOuverte() and modeTuto() and not enAttente then
+			if typeChoisi ~= TutoParcours.TYPE_EPEE then
+				typeChoisi = TutoParcours.TYPE_EPEE
+				rafraichir()
+			end
+			local ligne = lignes[TutoParcours.MINERAI_EPEE]
+			if poses[1] == TutoParcours.MINERAI_EPEE and #poses == 1 then
+				Focus.montrer("forge", boutonForger, "Forge ta première épée ! Brom te l'offre : seulement tes 3 charbons.")
+			elseif ligne then
+				if #poses > 0 then
+					table.clear(poses)
+					rafraichir()
+				end
+				Focus.montrer("forge", ligne.bouton, "Choisis ton charbon pour le poser sur l'enclume.")
+			else
+				Focus.retirer("forge")
+			end
+		elseif Focus.proprietaire() == "forge" and not enAttente then
+			Focus.retirer("forge")
+		end
+	end
+end)
+
+-- Tutoriel : le serveur peut compléter le charbon du tuto pendant que la forge est ouverte (ParcoursTuto) : on suit le sac
+task.spawn(function()
+	local evSac = ReplicatedStorage:WaitForChild("SacEtat", 60)
+	if not (evSac and evSac:IsA("RemoteEvent")) then
+		return
+	end
+	evSac.OnClientEvent:Connect(function(s: any)
+		if F.estOuverte() and modeTuto() and not enAttente and type(s) == "table" and type(s.minerais) == "table"
+			and type(s.objets) == "table" then
+			etat = {minerais = s.minerais, objets = s.objets}
+			apresChangementSac()
+		end
+	end)
 end)
 
 -- On s'éloigne de Brom ou on meurt : la forge se ferme

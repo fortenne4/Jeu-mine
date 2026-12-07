@@ -17,6 +17,8 @@ local RunService = game:GetService("RunService")
 
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local ParcoursTuto = require(script.Parent:WaitForChild("ParcoursTuto")) -- tutoriel : première épée gratuite (08/12)
+local EquipementVisuel = require(script.Parent:WaitForChild("EquipementVisuel"))
 
 local CONFIG = {
 	SERVICE = "Forge", -- attribut « Service » du PNJ Brom (Village.lua)
@@ -88,6 +90,25 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 	if not procheDeBrom(joueur) then
 		return reponse(p, false, "Approche-toi de l'enclume de Brom")
 	end
+	-- Tutoriel : à l'étape « forge », seule l'Épée de charbon du tuto (3 charbons, sans pièces) ; aux autres étapes
+	-- du tuto, rien (les minerais du tuto restent au sac). Recette et débit : ParcoursTuto.forgerEpee.
+	local etapeTuto = ParcoursTuto.etape(joueur)
+	if etapeTuto then
+		if etapeTuto ~= "forge" or demande.type ~= "Epee" then
+			return reponse(p, false, "Suis d'abord les conseils du tutoriel")
+		end
+		local objet, refus = ParcoursTuto.forgerEpee(joueur)
+		if not objet then
+			return reponse(p, false, refus or "Forge impossible")
+		end
+		cinematique:FireClient(joueur, {type = objet.type, modele = objet.modele, couleur = objet.couleur})
+		local queteTuto = ServerStorage:FindFirstChild("QueteEvenement")
+		if queteTuto and queteTuto:IsA("BindableEvent") then
+			queteTuto:Fire("forger", joueur, objet.type)
+		end
+		print(string.format("[Forge] %s forge %s (tutoriel, gratuit)", joueur.Name, objet.nom))
+		return reponse(p, true, objet.nom .. " forgée !", objet)
+	end
 	local res, erreur = Forge.calculer(demande.type, demande.composition)
 	if not res then
 		return reponse(p, false, erreur or "Recette invalide")
@@ -113,7 +134,21 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 		stat = res.stat, valeur = res.valeur, composition = res.composition}
 	p.prochainId += 1
 	table.insert(p.objets, objet)
-	Donnees.notifier(joueur)
+	-- 08/12 : après le tutoriel, chaque épée forgée fait équiper la plus forte du sac (plus gros dégâts)
+	if res.type == "Epee" then
+		local meilleure: Donnees.Objet? = nil
+		for _, o in p.objets do
+			if o.type == "Epee" and type(o.valeur) == "number" and (not meilleure or o.valeur > (meilleure :: Donnees.Objet).valeur) then
+				meilleure = o
+			end
+		end
+		if meilleure and p.equipement.Epee ~= meilleure.id then
+			p.equipement.Epee = meilleure.id
+			p.inconnus.equipement.Epee = nil
+			EquipementVisuel.appliquer(joueur)
+		end
+	end
+	Donnees.notifier(joueur) -- Epee.server met en main l'épée équipée
 	cinematique:FireClient(joueur, {type = objet.type, modele = objet.modele, couleur = objet.couleur})
 	local quete = ServerStorage:FindFirstChild("QueteEvenement") -- Guilde des Mineurs (Quetes.server.lua)
 	if quete and quete:IsA("BindableEvent") then
