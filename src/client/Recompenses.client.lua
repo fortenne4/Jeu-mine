@@ -7,13 +7,14 @@ local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 
 local joueur = Players.LocalPlayer
+local playerGui = joueur:WaitForChild("PlayerGui")
 local gui = UI.creer("ScreenGui", {
 	Name = "Recompenses",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
 	-- Le guide de découverte (ordre 40) utilise une zone de clic plein écran.
 	DisplayOrder = 41,
-	Parent = joueur:WaitForChild("PlayerGui"),
+	Parent = playerGui,
 })
 local fenetre = StyleNain.fenetre(gui, {
 	nom = "Recompenses",
@@ -138,4 +139,14 @@ while type(ouverture) ~= "number" do
 	joueur:GetAttributeChangedSignal(Recompenses.OUVERTURE):Wait()
 	ouverture = joueur:GetAttribute(Recompenses.OUVERTURE)
 end
-task.delay(math.max(0, ouverture - workspace:GetServerTimeNow()), fenetre.ouvrir)
+task.delay(math.max(0, ouverture - workspace:GetServerTimeNow()), function()
+	local cadeauDuJour = playerGui:FindFirstChild("Retention")
+	if cadeauDuJour then
+		local changement = cadeauDuJour:GetAttributeChangedSignal("CadeauDuJourEnCours")
+		while cadeauDuJour:GetAttribute("CadeauDuJourEnCours") do
+			changement:Wait()
+			task.wait() -- La touche Échap qui ferme le cadeau ne doit pas fermer le bonus.
+		end
+	end
+	fenetre.ouvrir()
+end)

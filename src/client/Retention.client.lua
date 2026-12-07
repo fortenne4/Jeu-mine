@@ -283,6 +283,8 @@ local function majFenetre()
 end
 
 local function ouvrir()
+	-- Le bonus de connexion attend la fermeture du cadeau, même si le guide passe d'abord.
+	gui:SetAttribute("CadeauDuJourEnCours", true)
 	-- le guide de découverte (Guide.client.lua) passe d'abord
 	while joueur:GetAttribute("GuideActif") do
 		task.wait(0.5)
@@ -299,6 +301,7 @@ local function fermerFenetre()
 	F.fermerFenetre()
 end
 F.surFermeture.Event:Connect(function()
+	gui:SetAttribute("CadeauDuJourEnCours", false)
 	for _, t in boucles do
 		t:Pause()
 	end
