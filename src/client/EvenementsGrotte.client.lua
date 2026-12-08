@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local Reglages = require(script.Parent:WaitForChild("Reglages"))
 local creer, texte = UI.creer, UI.texte
 
 local joueur = Players.LocalPlayer
@@ -88,7 +89,7 @@ RunService:BindToRenderStep("SecousseGrotte", Enum.RenderPriority.Camera.Value +
 	secousse = math.max(0, secousse - dt * 0.35)
 	local cam = workspace.CurrentCamera
 	if cam then
-		local f = secousse * 0.04
+		local f = secousse * 0.04 * Reglages.facteurSecousse() -- réglage « Secousses » du joueur
 		cam.CFrame *= CFrame.Angles((math.random() - 0.5) * f, (math.random() - 0.5) * f, (math.random() - 0.5) * f * 0.5)
 	end
 end)

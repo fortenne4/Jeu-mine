@@ -9,6 +9,8 @@ local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 
 local fxEvent = ReplicatedStorage:WaitForChild("PiocheFX")
+local Players = game:GetService("Players")
+local Reglages = require(script.Parent:WaitForChild("Reglages"))
 -- Effets prédits par le mineur lui-même (FrappeLocale : joués au moment où sa pioche touche, sans attendre le serveur).
 -- Mêmes messages que PiocheFX, plus « recul » (à-coup de caméra de l'impact).
 local fxLocal = Instance.new("BindableEvent")
@@ -21,6 +23,20 @@ local BLANC = Color3.new(1, 1, 1)
 
 local secousse = 0
 local recul = 0 -- à-coup de l'impact (radians) : la vue plonge un instant puis revient, comme si la pioche résistait
+-- 08/12 (retours joueurs : ça gênait) : coup ordinaire moitié moins secoué, recul réduit d'un tiers ; les gros moments
+-- (géode, fracas, onde, minerai rare) gardent leur force. Les coups des AUTRES joueurs ne secouent plus ta caméra.
+-- Le tout est multiplié par le réglage « Secousses » (Reglages.facteurSecousse : 1 / 0,4 / 0).
+local SECOUSSE_COUP = 0.5
+local RECUL = 0.009
+-- Mes propres coups : FrappeLocale prédit chaque impact (fxLocal). Un impact venu du serveur juste après, tout près
+-- de moi, est aussi le mien (prédiction ratée) ; sinon c'est un autre joueur.
+local dernierMoi = -math.huge
+local function estAMoi(position: Vector3): boolean
+	if os.clock() - dernierMoi > 0.8 then return false end
+	local perso = Players.LocalPlayer.Character
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+	return racine ~= nil and (racine.Position - position).Magnitude <= 20
+end
 
 local flash = Instance.new("ColorCorrectionEffect")
 flash.Name = "PiocheFlash"
@@ -113,10 +129,10 @@ local function proximite(position: Vector3, portee: number): number
 	return math.clamp(1 - (position - camera.CFrame.Position).Magnitude / portee, 0, 1)
 end
 
-local function impact(position: Vector3, force: number, couleur: Color3)
+local function impact(position: Vector3, force: number, couleur: Color3, moi: boolean)
 	local proche = proximite(position, 80)
-	if proche > 0 then
-		secousse = math.max(secousse, force * proche)
+	if proche > 0 and moi then
+		secousse = math.max(secousse, force * proche * SECOUSSE_COUP)
 		-- (flash d'écran retiré : retour d'un joueur, trop fort ; la fonction eclair reste disponible)
 	end
 	if proximite(position, 140) <= 0 then return end
@@ -271,7 +287,6 @@ local function jouer(position: Vector3, recette: {{any}})
 end
 
 local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
-local Players = game:GetService("Players")
 
 -- ================= Compteur de butin de la série (lot 3, 08/12) =================
 -- Sous le viseur : « +5 minerais · 230 pièces », cumulé tant que le butin continue d'arriver (minerais arrivés dans
@@ -561,14 +576,18 @@ local function butin(position: Vector3, id: any, n: any)
 	end
 end
 
-local function traiter(genre: string, position: any, a: any, b: any, c: any, d: any)
+local function traiter(local_: boolean, genre: string, position: any, a: any, b: any, c: any, d: any)
+	if local_ then
+		dernierMoi = os.clock()
+	end
 	if genre == "recul" then
-		recul = math.max(recul, 0.014 * math.clamp(tonumber(position) or 1, 0, 2))
+		recul = math.max(recul, RECUL * math.clamp(tonumber(position) or 1, 0, 2))
 		return
 	end
 	if typeof(position) ~= "Vector3" then return end
 	if genre == "impact" then
-		impact(position, tonumber(a) or 1, if typeof(b) == "Color3" then b else Color3.fromRGB(255, 220, 160))
+		impact(position, tonumber(a) or 1, if typeof(b) == "Color3" then b else Color3.fromRGB(255, 220, 160),
+			local_ or estAMoi(position))
 	elseif genre == "eclats" then
 		eclats(position, a, b, c, if typeof(d) == "Color3" then d else BLANC)
 	elseif genre == "vide" then
@@ -602,13 +621,22 @@ local function traiter(genre: string, position: any, a: any, b: any, c: any, d: 
 		end
 	end
 end
-fxEvent.OnClientEvent:Connect(traiter)
-fxLocal.Event:Connect(traiter)
+fxEvent.OnClientEvent:Connect(function(...)
+	traiter(false, ...)
+end)
+fxLocal.Event:Connect(function(...)
+	traiter(true, ...)
+end)
 
 RunService:BindToRenderStep("PiocheSecousse", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local camera = workspace.CurrentCamera
+	local reglage = Reglages.facteurSecousse()
+	if reglage <= 0 then
+		recul, secousse = 0, 0
+		return
+	end
 	if recul > 0.0005 then
-		camera.CFrame = camera.CFrame * CFrame.Angles(-recul, 0, 0)
+		camera.CFrame = camera.CFrame * CFrame.Angles(-recul * reglage, 0, 0)
 		recul *= math.exp(-dt * 16)
 	else
 		recul = 0
@@ -618,9 +646,10 @@ RunService:BindToRenderStep("PiocheSecousse", Enum.RenderPriority.Camera.Value +
 		return
 	end
 	local t = os.clock() * 30
-	local rx = math.noise(t, 0.31) * secousse * 0.04
-	local ry = math.noise(0.73, t) * secousse * 0.04
-	local rz = math.noise(t, t * 0.5) * secousse * 0.02
+	local f = secousse * reglage
+	local rx = math.noise(t, 0.31) * f * 0.04
+	local ry = math.noise(0.73, t) * f * 0.04
+	local rz = math.noise(t, t * 0.5) * f * 0.02
 	camera.CFrame = camera.CFrame * CFrame.Angles(rx, ry, rz)
 	secousse *= math.exp(-dt * 6)
 end)

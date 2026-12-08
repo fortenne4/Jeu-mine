@@ -12,6 +12,7 @@ local GuiService = game:GetService("GuiService")
 local Debris = game:GetService("Debris")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local Reglages = require(script.Parent:WaitForChild("Reglages"))
 local PopupCoffre = require(script.Parent:WaitForChild("PopupCoffre"))
 
 local joueur = Players.LocalPlayer
@@ -365,7 +366,7 @@ local secousse = {force = 0, fin = 0}
 RunService:BindToRenderStep("SecousseGrotte", Enum.RenderPriority.Camera.Value + 2, function()
 	local reste = secousse.fin - os.clock()
 	if reste > 0 then
-		local f = secousse.force * math.min(1, reste)
+		local f = secousse.force * math.min(1, reste) * Reglages.facteurSecousse() -- réglage « Secousses » du joueur
 		local cam = workspace.CurrentCamera
 		cam.CFrame *= CFrame.Angles(math.rad((math.random() - 0.5) * f), math.rad((math.random() - 0.5) * f), 0)
 	end

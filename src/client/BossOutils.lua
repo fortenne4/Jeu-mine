@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local Reglages = require(script.Parent:WaitForChild("Reglages"))
 local creer = UI.creer
 
 local Outils = {}
@@ -59,9 +60,9 @@ RunService:BindToRenderStep("BossSecousseApres", Enum.RenderPriority.Camera.Valu
 	dernier = off
 end)
 
--- force 0..1 (0.25 léger, 0.5 fort, 0.9 énorme)
+-- force 0..1 (0.25 léger, 0.5 fort, 0.9 énorme), multipliée par le réglage « Secousses » du joueur
 function Outils.secouer(force: number)
-	trauma = math.min(1, trauma + force)
+	trauma = math.min(1, trauma + force * Reglages.facteurSecousse())
 end
 
 -- ================= Contrôles (module de contrôles par défaut, sans jamais l'attendre) =================

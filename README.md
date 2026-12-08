@@ -523,12 +523,19 @@ bois et or :
   (Transparency 1, valeur d'origine rendue quand on les rallume). Les lumières et l'interface ne changent pas.
 - **Musique** (curseur 0-100 %, bouton muet) : toutes les musiques (sons de SoundService dont le nom commence par
   « Musique » : ambiance, boss, grottes) passent par le SoundGroup « Musique ». Une nouvelle musique doit donc garder ce préfixe.
+- **Secousses** (08/12, NORMALES / RÉDUITES / AUCUNE) : multiplie les secousses de caméra en jeu par 1 / 0,4 / 0
+  (`Reglages.facteurSecousse()`, utilisé par `PiocheBraise.client`, `BossOutils.secouer`, `EvenementsGrotte`,
+  `MecaniquesGrotte`). Les cinématiques filmées gardent les leurs. Jamais réglé et option Roblox « réduire les
+  mouvements » activée : AUCUNE. Toute nouvelle secousse de caméra en jeu doit passer par ce facteur.
+  Le même jour, sur retour des joueurs : un coup de pioche ordinaire secoue moitié moins (`SECOUSSE_COUP`), le recul
+  baisse d'un tiers (`RECUL`), et les coups des autres joueurs ne secouent plus ta caméra (seuls tes impacts, prédits
+  par `FrappeLocale`, le font). Géode, fracas, onde et minerai rare gardent leur force.
 
 | Fichier | Rôle |
 |---|---|
 | `src/client/ParametresEcran.client.lua` | Bouton et panneau. |
-| `src/client/Reglages.lua` | Applique les réglages (SoundGroup « Musique », effets coupés) ; `Reglages.vfx()`, `Reglages.musique()`, `Reglages.changer()`. |
-| `src/server/Parametres.server.lua` | Sauvegarde dans le profil (`faits.ParamVFX`, `faits.ParamMusique` : pas de changement de format), attributs du joueur au chargement. |
+| `src/client/Reglages.lua` | Applique les réglages (SoundGroup « Musique », effets coupés, facteur des secousses) ; `Reglages.vfx()`, `Reglages.musique()`, `Reglages.secousses()`, `Reglages.facteurSecousse()`, `Reglages.changer()`. |
+| `src/server/Parametres.server.lua` | Sauvegarde dans le profil (`faits.ParamVFX`, `faits.ParamMusique`, `faits.ParamSecousses` : pas de changement de format), attributs du joueur au chargement. |
 
 ### Refonte de l'économie (phase 2b)
 

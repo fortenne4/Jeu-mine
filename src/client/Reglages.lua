@@ -4,9 +4,14 @@
 --     boss, grottes) passent par le SoundGroup « Musique », dont le volume suit le réglage (0 à 100 %).
 --   • VFX : coupés, les particules, traînées et rayons du monde deviennent invisibles (Transparency 1,
 --     valeur d'origine gardée et rendue quand on les rallume). Les lumières et l'interface ne changent pas.
--- Sauvegarde : serveur › Parametres.server (attributs ParamVFX / ParamMusique du joueur).
+--   • Secousses : 2 = normales, 1 = réduites, 0 = aucune. Les secousses de caméra en jeu (minage, boss, grottes)
+--     sont multipliées par Reglages.facteurSecousse() (1 / 0,4 / 0) : PiocheBraise, BossOutils.secouer,
+--     EvenementsGrotte, MecaniquesGrotte. Les cinématiques filmées (forge, minerai, wagon…) gardent les leurs.
+--     Jamais réglé et option Roblox « réduire les mouvements » activée : aucune.
+-- Sauvegarde : serveur › Parametres.server (attributs ParamVFX / ParamMusique / ParamSecousses du joueur).
 --   local Reglages = require(script.Parent:WaitForChild("Reglages"))
 --   Reglages.vfx() ; Reglages.musique() ; Reglages.changer("Musique", 60) ; Reglages.change.Event:Connect(fn)
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -15,11 +20,15 @@ local joueur = Players.LocalPlayer
 
 local Reglages = {}
 
-local etat = {vfx = true, musique = 100}
-local modifieIci = {vfx = false, musique = false} -- le joueur a déjà touché le réglage : l'attribut (arrivé plus tard) ne l'écrase pas
+-- option Roblox « réduire les mouvements » (pcall : propriété absente sur d'anciennes versions)
+local okMouv, mouvementsReduits = pcall(function()
+	return (GuiService :: any).ReducedMotionEnabled == true
+end)
+local etat = {vfx = true, musique = 100, secousses = if okMouv and mouvementsReduits then 0 else 2}
+local modifieIci = {vfx = false, musique = false, secousses = false} -- le joueur a déjà touché le réglage : l'attribut (arrivé plus tard) ne l'écrase pas
 
 local changeEvt = Instance.new("BindableEvent")
-Reglages.change = changeEvt -- (cle: "VFX" | "Musique")
+Reglages.change = changeEvt -- (cle: "VFX" | "Musique" | "Secousses")
 
 -- ================= Musique =================
 local groupe = Instance.new("SoundGroup")
@@ -143,6 +152,14 @@ function Reglages.musique(): number
 	return etat.musique
 end
 
+local FACTEURS_SECOUSSE = {[0] = 0, [1] = 0.4, [2] = 1}
+function Reglages.secousses(): number
+	return etat.secousses
+end
+function Reglages.facteurSecousse(): number
+	return FACTEURS_SECOUSSE[etat.secousses] or 1
+end
+
 local remote: RemoteEvent? = nil
 task.spawn(function()
 	remote = ReplicatedStorage:WaitForChild("Parametres", 30) :: RemoteEvent?
@@ -180,11 +197,14 @@ function Reglages.changer(cle: string, valeur: any)
 		modifieIci.musique = true
 		etat.musique = math.clamp(math.floor(valeur + 0.5), 0, 100)
 		appliquerMusique()
+	elseif cle == "Secousses" and (valeur == 0 or valeur == 1 or valeur == 2) then
+		modifieIci.secousses = true
+		etat.secousses = valeur
 	else
 		return
 	end
 	changeEvt:Fire(cle)
-	envoyer(cle, if cle == "VFX" then etat.vfx else etat.musique)
+	envoyer(cle, if cle == "VFX" then etat.vfx elseif cle == "Musique" then etat.musique else etat.secousses)
 end
 
 -- Valeurs sauvegardées (posées par le serveur au chargement du profil)
@@ -201,8 +221,14 @@ local function lireAttributs()
 		appliquerMusique()
 		changeEvt:Fire("Musique")
 	end
+	local s = joueur:GetAttribute("ParamSecousses")
+	if (s == 0 or s == 1 or s == 2) and not modifieIci.secousses and s ~= etat.secousses then
+		etat.secousses = s
+		changeEvt:Fire("Secousses")
+	end
 end
 joueur:GetAttributeChangedSignal("ParamVFX"):Connect(lireAttributs)
+joueur:GetAttributeChangedSignal("ParamSecousses"):Connect(lireAttributs)
 joueur:GetAttributeChangedSignal("ParamMusique"):Connect(lireAttributs)
 lireAttributs()
 

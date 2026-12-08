@@ -5,6 +5,7 @@
 --   • VFX : interrupteur (effets visuels allumés / coupés)
 --   • Musique : curseur de volume 0-100 %, et bouton muet (rend le volume d'avant au second clic)
 --   • Langue : FR / EN (par défaut, la langue du compte Roblox ; voir Partage › Langue)
+--   • Secousses : NORMALES / RÉDUITES / AUCUNE (tremblement de la caméra en jeu ; voir Reglages)
 -- Les réglages sont appliqués par Reglages.lua et sauvegardés par serveur › Parametres.server.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +22,7 @@ local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("L
 local T = UI.T
 local creer, coin, trait, texte = UI.creer, UI.coin, UI.trait, UI.texte
 
-local LARGEUR, HAUTEUR = 300, 308 -- panneau, en pixels à l'échelle 1
+local LARGEUR, HAUTEUR = 300, 414 -- panneau, en pixels à l'échelle 1
 local TAILLE_BOUTON = 52
 local Y_HAUT = 64 -- pixels depuis le haut : coin haut droit, sous la barre Roblox (le panneau des quêtes est plus bas à droite)
 local DOUX = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -209,15 +210,46 @@ end
 Langue.change.Event:Connect(majLangue)
 majLangue()
 
+-- ----- Secousses : trois boutons -----
+local carteSecousses = ligne("Secousses", 284, "SECOUSSES", "Tremblement de la caméra")
+carteSecousses.Size = UDim2.new(1, 0, 0, 96)
+local NIVEAUX: {{niveau: number, nom: string}} = {{niveau = 2, nom = "NORMALES"}, {niveau = 1, nom = "RÉDUITES"},
+	{niveau = 0, nom = "AUCUNE"}}
+local boutonsSecousses: {[number]: TextButton} = {}
+for i, n in NIVEAUX do
+	local niveau, nom = n.niveau, n.nom
+	local b = creer("TextButton", {Name = nom, Text = nom, Font = Enum.Font.GothamBlack, TextScaled = true,
+		TextColor3 = T.Parchemin, AutoButtonColor = false, Position = UDim2.new((i - 1) / 3, if i == 1 then 10 else 4, 0, 54),
+		Size = UDim2.new(1 / 3, -14, 0, 32), BackgroundColor3 = T.Inactif, ZIndex = 12, Parent = carteSecousses},
+		{coin(0.3), trait(T.BoisSombre, 2), creer("UITextSizeConstraint", {MaxTextSize = 15}),
+		creer("UIPadding", {PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7)})})
+	UI.reactif(b, 1.06)
+	b.Activated:Connect(function()
+		UI.jouer("clic")
+		Reglages.changer("Secousses", niveau)
+	end)
+	boutonsSecousses[niveau] = b
+end
+local function majSecousses()
+	for niveau, b in boutonsSecousses do
+		local actif = Reglages.secousses() == niveau
+		b.BackgroundColor3 = if actif then T.Vert else T.Inactif
+		b.TextColor3 = if actif then Color3.new(1, 1, 1) else T.Parchemin
+	end
+end
+
 Reglages.change.Event:Connect(function(cle: string)
 	if cle == "VFX" then
 		majVFX(true)
+	elseif cle == "Secousses" then
+		majSecousses()
 	else
 		majMusique()
 	end
 end)
 majVFX(false)
 majMusique()
+majSecousses()
 
 -- ================= Ouvrir / fermer =================
 local ouvert = false
