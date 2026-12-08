@@ -2,13 +2,14 @@
 -- Où : StarterPlayer > StarterPlayerScripts > Jeu
 -- Remplace la barre d'objets de Roblox par une barre en bois et laiton, aux couleurs de la boutique de Liesel :
 -- aperçu 3D de chaque outil, touche (1, 2, 3...), nom, et lisere doré sur l'outil en main.
--- Touches 1 à 9 ou clic : prendre / ranger l'outil.
+-- Touches 1 à 9 ou clic : prendre / ranger l'outil. Manette : L1 / R1 passent à l'outil précédent / suivant.
 
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
 
 local joueur = Players.LocalPlayer
 -- style « Gloire des mineurs » (30/11) : planche à cadre doré biseauté, cases serties d'or, touches en pièces dorées
@@ -78,6 +79,15 @@ local TAILLE = 74
 
 type Slot = {cadre: TextButton, vue: ViewportFrame, nom: TextLabel, touche: TextLabel, lisere: UIStroke, outil: Tool?}
 local slots: {Slot} = {}
+
+-- Repères LB / RB aux deux bouts de la planche, montrés seulement quand on joue à la manette
+local function repere(texte: string, ordre: number): TextLabel
+	return creer("TextLabel", {Name = "Repere" .. texte, Text = texte, Font = Enum.Font.GothamBlack, TextScaled = true,
+		TextColor3 = T.Bois, BackgroundColor3 = T.Laiton, Size = UDim2.fromOffset(34, 24), LayoutOrder = ordre, Visible = false,
+		Parent = planche}, {coin(0.3), trait(Gloire.OR_SOMBRE, 1.5),
+		creer("UIPadding", {PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3)})})
+end
+local repereGauche, repereDroite = repere("LB", 0), repere("RB", MAX + 1)
 
 for i = 1, MAX do
 	local cadre = creer("TextButton", {Name = "Emplacement" .. i, Text = "", AutoButtonColor = false, LayoutOrder = i,
@@ -322,6 +332,28 @@ local function basculer(i: number)
 	TweenService:Create(echelle :: UIScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
 end
 
+-- Manette : outil précédent (-1) / suivant (+1), en boucle. Rien en main : le premier (R1) ou le dernier (L1).
+local function cycler(sens: number)
+	local n = math.min(#ordre, MAX)
+	if n == 0 then return end
+	local enMain = outilEnMain()
+	local actuel = enMain and table.find(ordre, enMain)
+	if actuel and actuel > n then actuel = nil end
+	basculer(if actuel then (actuel - 1 + sens) % n + 1 elseif sens > 0 then 1 else n)
+end
+
+-- Chiffres au clavier, LB / RB à la manette
+local function majReperes()
+	local t = UserInputService:GetLastInputType()
+	local manette = string.sub(t.Name, 1, 7) == "Gamepad"
+	repereGauche.Visible, repereDroite.Visible = manette, manette
+	for _, s in slots do
+		s.touche.Visible = not manette
+	end
+end
+UserInputService.LastInputTypeChanged:Connect(majReperes)
+majReperes()
+
 for i, s in slots do
 	s.cadre.Activated:Connect(function()
 		basculer(i)
@@ -336,6 +368,11 @@ end
 
 UserInputService.InputBegan:Connect(function(input, traite)
 	if traite then return end
+	-- L1 / R1 servent aussi dans les menus (onglets du sac) : seulement quand aucun menu n'a la sélection
+	if (input.KeyCode == Enum.KeyCode.ButtonL1 or input.KeyCode == Enum.KeyCode.ButtonR1) and GuiService.SelectedObject == nil then
+		cycler(if input.KeyCode == Enum.KeyCode.ButtonR1 then 1 else -1)
+		return
+	end
 	for i, k in TOUCHES do
 		if input.KeyCode == k or input.KeyCode.Value == Enum.KeyCode.KeypadOne.Value + i - 1 then
 			basculer(i)

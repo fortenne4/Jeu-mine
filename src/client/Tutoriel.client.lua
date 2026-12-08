@@ -242,7 +242,7 @@ local function consigne(id: string): (string, number?, string?)
 		local txt
 		if not piocheEnMain() then
 			txt = if tactile() then "Touche ta pioche en bas de l'écran pour la prendre en main."
-				elseif manette() then "Prends ta pioche en main avec la croix directionnelle."
+				elseif manette() then "Prends ta pioche en main avec LB / RB."
 				else "Prends ta pioche en main : touche " .. tostring(joueur:GetAttribute("TouchePioche") or 1) .. "."
 		elseif n == 0 then
 			txt = if tactile() then "Descends jusqu'au minerai entouré en orange, vise-le et touche l'écran pour frapper."
@@ -266,6 +266,7 @@ local function consigne(id: string): (string, number?, string?)
 		return "Va voir Brom le forgeron et " .. action .. " : il va forger ta première épée avec ton charbon.", nil, nil
 	elseif id == "equiper" then
 		return if tactile() then "Touche ton sac et équipe ta nouvelle Épée de charbon."
+			elseif manette() then "Ouvre ton sac (croix droite) et équipe ta nouvelle Épée de charbon."
 			else "Ouvre ton sac (touche B) et équipe ta nouvelle Épée de charbon.", nil, nil
 	elseif id == "vente" then
 		return "Va voir Gaspard le marchand et " .. action .. " pour vendre tes minerais.", nil, nil

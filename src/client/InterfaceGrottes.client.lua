@@ -19,6 +19,7 @@ local MineraisModeles = require(ReplicatedStorage:WaitForChild("Partage"):WaitFo
 local PiochesVoxels = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("PiochesVoxels"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
+local Manette = require(script.Parent:WaitForChild("Manette"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local T, creer, coin, trait, texte, jouer = UI.T, UI.creer, UI.coin, UI.trait, UI.texte, UI.jouer
 
@@ -1547,6 +1548,7 @@ end
 
 local tweenVoile: Tween? = nil
 local jetonOuverture = 0
+local fermerParManette = function() end -- B à la manette (défini après fermerFenetre)
 local function ouvrirFenetre()
 	if ouverte then
 		return
@@ -1558,6 +1560,9 @@ local function ouvrirFenetre()
 	listePaliers.CanvasPosition = Vector2.zero
 	ouverte = true
 	Curseur.liberer("Grottes", true)
+	Manette.ouverte("Grottes", gui, function()
+		fermerParManette()
+	end)
 	gui.Enabled = true
 	for _, t in boucles do
 		t:Play()
@@ -1618,6 +1623,7 @@ local function fermerFenetre(prevenirServeur: boolean)
 	end
 	ouverte = false
 	Curseur.liberer("Grottes", false)
+	Manette.fermee("Grottes")
 	attente, choisiId, selectionTactile = false, nil, nil
 	if prevenirServeur then
 		evQuitter:FireServer()
@@ -1648,6 +1654,10 @@ fermer.Activated:Connect(function()
 	jouer("clic", 0.9)
 	fermerFenetre(true)
 end)
+fermerParManette = function()
+	jouer("clic", 0.9)
+	fermerFenetre(true)
+end
 
 -- ================= Invitations + notifications =================
 local notifs = creer("ScreenGui", {Name = "GrottesNotifs", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 12,

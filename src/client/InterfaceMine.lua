@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
+local Manette = require(script.Parent:WaitForChild("Manette"))
 
 local UI = {}
 
@@ -216,6 +217,16 @@ function UI.reactif(b: GuiButton, survol: number?, cible: GuiObject?)
 		end
 	end)
 	b.MouseLeave:Connect(function()
+		TweenService:Create(e, FAST, {Scale = 1}):Play()
+	end)
+	-- manette : la sélection (stick / croix) fait le même effet que le survol de la souris
+	b.SelectionGained:Connect(function()
+		if b.Active then
+			TweenService:Create(e, FAST, {Scale = s}):Play()
+			jouer("survol", 1.6)
+		end
+	end)
+	b.SelectionLost:Connect(function()
 		TweenService:Create(e, FAST, {Scale = 1}):Play()
 	end)
 	b.MouseButton1Down:Connect(function()
@@ -1260,6 +1271,7 @@ function UI.fenetre(gui: ScreenGui, o: Opts): Fenetre
 		end
 		ouverte = false
 		Curseur.liberer(gui.Name, false)
+		Manette.fermee(gui.Name)
 		for _, t in boucles do
 			t:Pause()
 		end
@@ -1291,6 +1303,11 @@ function UI.fenetre(gui: ScreenGui, o: Opts): Fenetre
 		end
 		ouverte = true
 		Curseur.liberer(gui.Name, true)
+		Manette.ouverte(gui.Name, racine, function()
+			if not Players.LocalPlayer:GetAttribute("ForgeCinematique") then
+				fermerFenetre()
+			end
+		end)
 		session += 1
 		local maSession = session
 		gui.Enabled = true
@@ -1331,7 +1348,7 @@ function UI.fenetre(gui: ScreenGui, o: Opts): Fenetre
 		end)
 	end
 
-	-- Fermeture : uniquement le bouton rouge ou la touche d'interaction (E / X manette), plus les fermetures
+	-- Fermeture : uniquement le bouton rouge, la touche d'interaction (E / X manette) ou B (manette), plus les fermetures
 	-- automatiques des scripts (on s'éloigne, on meurt). Cliquer à côté de la fenêtre ne la ferme plus.
 	fermer.Activated:Connect(function()
 		jouer("clic", 0.9)

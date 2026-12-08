@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Outils = require(script.Parent:WaitForChild("BossOutils"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
+local Manette = require(script.Parent:WaitForChild("Manette"))
 local creer, coin, trait, texte, T = UI.creer, UI.coin, UI.trait, UI.texte, UI.T
 
 local Resultats = {}
@@ -102,6 +103,7 @@ function Resultats.init(ctx)
 		ecran = nil
 		numeroEcran += 1
 		Curseur.liberer("BossResultats", false)
+		Manette.fermee("BossResultats")
 		if instantane then
 			e:Destroy()
 			return
@@ -324,7 +326,7 @@ function Resultats.init(ctx)
 		local auto = texte({Font = Enum.Font.GothamBold, TextColor3 = T.Gris, TextXAlignment = Enum.TextXAlignment.Right,
 			Position = UDim2.fromScale(0.7, 0.9), Size = UDim2.fromScale(0.27, 0.05), ZIndex = 22, Parent = interieur}, 16)
 		local demande = false
-		bouton.Activated:Connect(function()
+		local function valider()
 			if demande or numeroEcran ~= n then return end
 			Outils.jouer("clic")
 			if joueur:GetAttribute("DansArene") == true then
@@ -336,7 +338,10 @@ function Resultats.init(ctx)
 			else
 				fermer()
 			end
-		end)
+		end
+		bouton.Activated:Connect(valider)
+		-- manette : le bouton est sélectionné (A), B fait la même chose
+		Manette.ouverte("BossResultats", bouton, valider)
 		local finAuto = os.clock() + (tonumber(d.retour) or Config.RESULTATS)
 		task.spawn(function()
 			while numeroEcran == n do

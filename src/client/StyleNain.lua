@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
+local Manette = require(script.Parent:WaitForChild("Manette"))
 local T = UI.T
 
 local StyleNain = {}
@@ -142,6 +143,7 @@ function StyleNain.fenetre(gui: ScreenGui, o: {nom: string, titre: string, coule
 		ouvert = false
 		voile.Visible = false
 		Curseur.liberer(o.nom, false)
+		Manette.fermee(o.nom)
 		surFermeture:Fire()
 	end
 	local function ouvrir()
@@ -150,6 +152,7 @@ function StyleNain.fenetre(gui: ScreenGui, o: {nom: string, titre: string, coule
 		ouvert = true
 		voile.Visible = true
 		Curseur.liberer(o.nom, true)
+		Manette.ouverte(o.nom, cadre, fermerFenetre)
 		UI.pop(cadre, 0.9)
 		UI.jouer("page")
 	end

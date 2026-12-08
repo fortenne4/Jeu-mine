@@ -49,7 +49,8 @@ local DISTANCE = 15
 local CLE_CURSEUR = "DialoguePNJ"
 local TOUCHES_CHOIX = {[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
 	[Enum.KeyCode.KeypadOne] = 1, [Enum.KeyCode.KeypadTwo] = 2, [Enum.KeyCode.KeypadThree] = 3, [Enum.KeyCode.KeypadFour] = 4}
-local TOUCHES_PASSER = {[Enum.KeyCode.Space] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.E] = true}
+local TOUCHES_PASSER = {[Enum.KeyCode.Space] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.E] = true,
+	[Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonX] = true}
 local LENT = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local ENTREE = TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 

@@ -94,7 +94,8 @@ zone.Activated:Connect(function()
 	avancer:Fire()
 end)
 UserInputService.InputBegan:Connect(function(input, traite)
-	if gui.Enabled and not traite and (input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.E) then
+	if gui.Enabled and not traite and (input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.E
+		or input.KeyCode == Enum.KeyCode.ButtonA or input.KeyCode == Enum.KeyCode.ButtonX) then
 		avancer:Fire()
 	end
 end)

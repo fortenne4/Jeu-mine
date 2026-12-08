@@ -1,6 +1,7 @@
 --!strict
 -- Sac du mineur · SCRIPT CLIENT (bouton HUD + fenêtre d'inventaire)
--- Touche B (ou le bouton bourse) : ouvre / ferme. Manette : B ferme, L1 / R1 changent d'onglet, Y change le tri.
+-- Touche B (ou le bouton bourse) : ouvre / ferme. Manette : croix droite ouvre, B ferme, L1 / R1 changent d'onglet,
+-- Y change le tri.
 -- Gauche : ton personnage en 3D (glisse pour le tourner) entouré de ses emplacements d'équipement + Vie / Défense / Dégâts / Puissance.
 -- Centre : onglets (Tout / Minerais / Armes / Armures), tri (type, rareté, quantité), grille du sac (objets NON équipés).
 -- Droite : détail de la case choisie (grand aperçu 3D, rareté, stats en barres, composition, bouton Équiper / Retirer).
@@ -29,6 +30,7 @@ local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire")) -- style « Gloire des mineurs » (bouton du sac)
 local Focus = require(script.Parent:WaitForChild("Focus")) -- tutoriel : ouvrir le sac puis équiper l'épée (08/12)
+local Manette = require(script.Parent:WaitForChild("Manette"))
 local evEtat = ReplicatedStorage:WaitForChild("SacEtat") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("SacAction") :: RemoteFunction
 
@@ -41,6 +43,7 @@ local T = UI.T
 local creer, coin, trait, texte, jouer, pop = UI.creer, UI.coin, UI.trait, UI.texte, UI.jouer, UI.pop
 local FAST = UI.FAST
 local TOUCHE = Enum.KeyCode.B
+local TOUCHE_MANETTE = Enum.KeyCode.DPadRight -- croix droite : ouvre le sac (B le ferme, via Manette)
 local EPEE_3D = "EpeeFer"
 local ACIER = Color3.fromRGB(168, 174, 186)
 local BLANC = Color3.new(1, 1, 1)
@@ -1538,6 +1541,13 @@ local function basculer(ouvrir: boolean)
 	end
 	ouverte = ouvrir
 	Curseur.liberer("Sac", ouvrir)
+	if ouvrir then
+		Manette.ouverte("Sac", gui, function()
+			basculer(false)
+		end)
+	else
+		Manette.fermee("Sac")
+	end
 	for _, t in tweens do
 		t:Cancel()
 	end
@@ -1634,7 +1644,8 @@ boutonSac.Activated:Connect(function()
 	UI.gerbe(socle, T.Or, 8, Vector2.new(0.5, 0.4))
 	basculer(true)
 end)
--- Seuls la croix et la touche Échap ferment le sac : un clic dehors, B ou un équipement ne le ferment jamais.
+-- Seuls la croix, la touche Échap et B à la manette ferment le sac : un clic dehors, la touche B du clavier
+-- ou un équipement ne le ferment jamais.
 -- Échap ouvre aussi le menu Roblox, qui peut capter la touche : MenuOpened sert de relais.
 GuiService.MenuOpened:Connect(function()
 	basculer(false)
@@ -1646,7 +1657,8 @@ end)
 UserInputService.InputBegan:Connect(function(input, traite)
 	if input.KeyCode == Enum.KeyCode.Escape then
 		basculer(false)
-	elseif input.KeyCode == TOUCHE and not traite then
+	elseif (input.KeyCode == TOUCHE or input.KeyCode == TOUCHE_MANETTE
+		and (GuiService.SelectedObject == nil or GuiService.SelectedObject == boutonSac)) and not traite then
 		basculer(true)
 	elseif not ouverte then
 		return
@@ -1686,8 +1698,9 @@ task.spawn(function()
 			if not ouverte then
 				local consigne = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 					then "Touche ton sac pour l'ouvrir : ta nouvelle épée t'y attend."
+					elseif manetteActive() then "Ouvre ton sac (croix droite) : ta nouvelle épée t'y attend."
 					else "Ouvre ton sac (touche B) : ta nouvelle épée t'y attend."
-				Focus.montrer("sac", boutonSac, consigne, {touches = {TOUCHE}})
+				Focus.montrer("sac", boutonSac, consigne, {touches = {TOUCHE, TOUCHE_MANETTE}})
 			elseif etat.equipement.Epee == id then
 				Focus.retirer("sac")
 			else

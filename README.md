@@ -235,7 +235,7 @@ Approche-toi de Liesel (« Pioches & outils », à l'ouest de la place) et appui
 | `src/partage/Pioches.lua` | Catalogue : 11 pioches (Bois offerte, Pierre, Cuivre, Fer, Quartz, Givre → Légende), prix, puissance, vitesse, couleurs. Modifier ici pour équilibrer. |
 | `src/server/PiocheBraise.server.lua` | L'outil en main : modèle 3D, aura, frappe, minerais (plus de chaleur ni de Pioche de Braise). |
 | `src/server/PiocheDos.server.lua` + `src/client/PiocheDosAnimation.client.lua` | Pioche rangée dans le dos (manche en haut) et geste du bras droit pour la dégainer / ranger. Réglages de pose en tête du script serveur. |
-| `src/client/Emplacements.client.lua` | Barre d'objets en bois et laiton (remplace celle de Roblox) : aperçu 3D, touches 1 à 9 ou clic. |
+| `src/client/Emplacements.client.lua` | Barre d'objets en bois et laiton (remplace celle de Roblox) : aperçu 3D, touches 1 à 9 ou clic, L1 / R1 à la manette (repères LB / RB). |
 | `src/server/PiochesModeles.lua` | Prépare les modèles 3D Blender (outil en main et aperçu de la boutique). Sans import, pioches en blocs. |
 
 ### Pioches 3D dans la boutique
@@ -1051,6 +1051,37 @@ Deux tableaux sur la place du village, remplis par `server/Classements.server.lu
   rouge (mineurs) ou bleu (profondeur) au titre dégradé or, « TOUS LES SERVEURS », podium des 3 premiers (médaille or /
   argent / bronze, cadre assorti, plus grand), lignes 4 à 10 rayées, **avatar** de chaque joueur (`rbxthumb` AvatarHeadShot),
   valeur alignée à droite.
+
+## Appareils : ordinateur, téléphone, console (08/12)
+
+Le jeu doit se jouer au clavier et à la souris, au tactile et à la manette (Xbox, PlayStation, manette sur PC).
+Les appareils autorisés se règlent dans Studio : Paramètres du jeu › Infos de base › Appareils jouables (Console doit être coché).
+
+Manette :
+
+| Bouton | Action |
+| --- | --- |
+| R2 | Miner / attaquer (outil en main) |
+| L2 (maintenu) | Parade à l'épée |
+| L1 / R1 | Outil précédent / suivant (barre d'objets) |
+| A | Sauter ; dans un menu : valider ; passer un dialogue |
+| B | Fermer la fenêtre ouverte |
+| X | Interagir (PNJ, wagonnet, bancs…) |
+| Y | Boussole des feux follets (grottes), « Remonter » (mine privée), agrandir le sac (Gaspard) |
+| Croix droite | Ouvrir le sac |
+| Croix gauche | Caméra libre / verrouillée |
+| Croix haut / bas | Rejoindre / ignorer l'appel du boss |
+| L3 | Courir |
+| R3 | Verrouiller la cible (boss) |
+| Select | Navigation dans les boutons du HUD (Roblox) |
+
+`src/client/Manette.lua` sert à toutes les fenêtres : `Manette.ouverte(cle, racine, fermer, sansSelection?)` à
+l'ouverture, `Manette.fermee(cle)` à la fermeture. Manette active, le premier bouton (haut gauche, la croix de
+fermeture en dernier) est sélectionné ; B ferme la dernière fenêtre ouverte. `StyleNain.fenetre` et
+`InterfaceMine.fenetre` le font déjà ; le sac, les paramètres, les grottes, les résultats du boss et le fragment de carte
+(sans sélection, pour garder le stick au personnage) aussi. `UI.reactif` donne au bouton sélectionné le même effet que
+le survol de la souris. Toute nouvelle fenêtre doit passer par l'un de ces chemins, et toute nouvelle touche clavier doit
+avoir son bouton de manette et son bouton tactile.
 
 ## Langues (français / anglais)
 

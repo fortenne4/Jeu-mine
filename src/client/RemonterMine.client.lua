@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local creer, coin, trait, texte, T = UI.creer, UI.coin, UI.trait, UI.texte, UI.T
@@ -50,6 +51,16 @@ UI.dore(titre, 2)
 local sousTitre = texte({Text = "Profondeur 0 m", Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin,
 	TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(63, 36), Size = UDim2.fromOffset(120, 16), Parent = bouton}, 15)
 creer("UIStroke", {Thickness = 1.5, Color = OMBRE, Parent = sousTitre})
+
+-- touche affichée selon l'appareil : H au clavier, Y à la manette, rien au tactile
+local function majTouche()
+	local t = UserInputService:GetLastInputType()
+	titre.Text = if string.sub(t.Name, 1, 7) == "Gamepad" then "[Y] REMONTER"
+		elseif t == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then "REMONTER"
+		else "[H] REMONTER"
+end
+UserInputService.LastInputTypeChanged:Connect(majTouche)
+majTouche()
 
 -- ===== Place : sous le suivi des quêtes quand il est affiché =====
 local function placer()
@@ -138,7 +149,8 @@ local function remonter()
 	task.delay(2, function() occupe = false end)
 end
 bouton.Activated:Connect(remonter)
--- touche H : en 1re personne la souris est bloquée au centre (Alt la libère), la touche évite d'avoir à cliquer
-game:GetService("UserInputService").InputBegan:Connect(function(input, traite)
-	if not traite and input.KeyCode == Enum.KeyCode.H then remonter() end
+-- touche H : en 1re personne la souris est bloquée au centre (Alt la libère), la touche évite d'avoir à cliquer.
+-- Manette : Y (la boussole des feux follets, aussi sur Y, ne sert que dans les grottes, jamais dans la mine privée).
+UserInputService.InputBegan:Connect(function(input, traite)
+	if not traite and (input.KeyCode == Enum.KeyCode.H or input.KeyCode == Enum.KeyCode.ButtonY) then remonter() end
 end)

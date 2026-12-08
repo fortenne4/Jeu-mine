@@ -15,6 +15,7 @@ local joueur = Players.LocalPlayer
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Reglages = require(script.Parent:WaitForChild("Reglages"))
+local Manette = require(script.Parent:WaitForChild("Manette"))
 local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Langue"))
 
 local T = UI.T
@@ -228,6 +229,9 @@ local function basculer(etat: boolean)
 	TweenService:Create(roue, RESSORT, {Rotation = if etat then 90 else 0}):Play()
 	cadreBouton.Thickness = if etat then 4 else 3
 	if etat then
+		Manette.ouverte("Parametres", panneau, function()
+			basculer(false)
+		end)
 		UI.jouer("page")
 		panneau.Visible = true
 		echellePanneau.Scale = 0.85
@@ -235,6 +239,7 @@ local function basculer(etat: boolean)
 		TweenService:Create(echellePanneau, RESSORT, {Scale = 1}):Play()
 		TweenService:Create(panneau, RESSORT, {Position = UDim2.new(1, -(TAILLE_BOUTON + 22), 0, Y_HAUT)}):Play()
 	else
+		Manette.fermee("Parametres")
 		UI.jouer("clic")
 		local t = TweenService:Create(echellePanneau, DOUX, {Scale = 0.85})
 		TweenService:Create(panneau, DOUX, {Position = UDim2.new(1, -(TAILLE_BOUTON + 6), 0, Y_HAUT)}):Play()
