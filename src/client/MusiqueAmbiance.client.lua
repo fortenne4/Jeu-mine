@@ -46,7 +46,9 @@ local function dansUneGrotte(): boolean
 end
 
 local function audible(): boolean
-	return joueur:GetAttribute("DansArene") ~= true and not dansUneGrotte()
+	-- la cinématique d'arrivée a sa propre musique douce
+	return joueur:GetAttribute("DansArene") ~= true and joueur:GetAttribute("CinematiqueArrivee") ~= true
+		and not dansUneGrotte()
 end
 
 local tweenEnCours: Tween? = nil

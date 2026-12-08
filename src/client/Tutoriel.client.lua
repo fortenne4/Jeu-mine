@@ -21,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
@@ -797,6 +798,30 @@ local objetActuel: Instance? = nil
 local guidageVisible = false
 local montre = true -- carte et guidage montrés (cachés pendant scènes, cinématiques, fenêtres)
 
+-- Dès que le joueur a interagi avec l'objet marqué (invite du wagonnet, cercle du tunnel…), son « ! » et son contour
+-- s'effacent ; ils réapparaissent sur l'objet suivant (ou sur le même au bout de 20 s s'il ne s'est rien passé).
+local objetFait: Instance? = nil
+local tFait = 0
+local function interactionFaite()
+	if objetActuel then
+		objetFait, tFait = objetActuel, os.clock()
+	end
+end
+ProximityPromptService.PromptTriggered:Connect(function(invite)
+	local o = objetActuel
+	if not o then return end
+	local proche = invite:IsDescendantOf(o)
+	local p = invite.Parent
+	if not proche and cibleActuelle then
+		local pos = if p and p:IsA("BasePart") then p.Position elseif p and p:IsA("Attachment") then p.WorldPosition else nil
+		proche = pos ~= nil and (pos - (cibleActuelle :: Vector3)).Magnitude < 15
+	end
+	if proche then interactionFaite() end
+end)
+local function dejaFait(): boolean
+	return objetFait ~= nil and objetFait == objetActuel and os.clock() - tFait < 20
+end
+
 local function cacherChevrons()
 	for _, b in brasPieces do
 		b.CFrame = CACHE
@@ -853,9 +878,12 @@ RunService.RenderStepped:Connect(function(dt)
 	nomCible.Text = nomActuel or ""
 	distCible.Text = math.floor(dist / 2 + 0.5) .. " m"
 
-	-- contour orange + « ! » de l'objet à repérer
+	-- contour orange + « ! » de l'objet à repérer (effacés dès que le joueur l'a utilisé)
+	if etapeActuelle == "tunnel" and objetActuel and dist < 4.5 then
+		interactionFaite() -- entré dans le cercle du tunnel
+	end
 	local haut = objetActuel and objetActuel.Parent and sommet(objetActuel)
-	if objetActuel and haut then
+	if objetActuel and haut and not dejaFait() then
 		surbrillance.Adornee = objetActuel
 		surbrillance.Enabled = true
 		surbrillance.FillTransparency = 0.7 + 0.2 * pulse
@@ -1176,6 +1204,13 @@ task.spawn(function()
 	task.wait(1.5)
 	if etapeServeur() == "intro" then
 		if not vus().tutoIntro then
+			-- cinématique d'arrivée (pont, pioche trouvée) avant que Margot ne l'accueille
+			local ok, err = pcall(function()
+				require(script.Parent:WaitForChild("CinematiqueArrivee")).jouer()
+			end)
+			if not ok then
+				warn("[Tutoriel] cinématique d'arrivée :", err)
+			end
 			attendreScene("tutoIntro")
 		end
 		noter("tutoIntro")

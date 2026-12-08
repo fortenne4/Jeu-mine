@@ -53,7 +53,7 @@ Guide.CLES_TUTO = {tutoFini = true, tutoPasse = true, tutoSilexAchetee = true, t
 
 Guide.SCENES.tutoIntro = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
 	"Bienvenue au village, jeune mineur ! Je vais te montrer comment devenir riche… à coups de pioche.",
-	"Voici ta première pioche ! Mine tes premiers minerais, forge ta première épée chez Brom, puis vends le reste à Gaspard. Suis simplement les flèches dorées au sol !",
+	"Belle trouvaille, cette pioche sur le pont ! Elle est à toi maintenant. Mine tes premiers minerais, forge ta première épée chez Brom, puis vends le reste à Gaspard. Suis simplement les flèches dorées au sol !",
 }}
 
 function Guide.existe(cle: any): boolean

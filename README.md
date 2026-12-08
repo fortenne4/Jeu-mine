@@ -770,8 +770,12 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   fenêtre du cadeau du jour attend ; une scène attend aussi qu'aucune autre fenêtre ne soit ouverte.
 - **Tutoriel guidé** (refonte du 08/12 · étapes et minerais : `Partage/TutoParcours.lua` ; progression validée et
   sauvegardée par le serveur : `ParcoursTuto.lua`, démarré par `Tutoriel.server.lua` ; guidage : `Tutoriel.client.lua` ;
-  focus des fenêtres : `Focus.lua`) : 0 accueil de Margot (scène `tutoIntro`, « Voici ta première pioche ! »), 1 flèches
-  jusqu'au wagonnet de la gare (contour + « ! »), 2 flèches jusqu'au **tunnel privé n° 1** (contour orange + « ! »), 3 dans sa mine,
+  focus des fenêtres : `Focus.lua`) : avant tout, **cinématique d'arrivée** de 12 s (`CinematiqueArrivee.lua`, nouveaux
+  joueurs seulement, sans bouton Passer, bandes noires + musique douce) : un double local du joueur arrive lentement par le pont du sud en regardant autour de lui,
+  trouve sa pioche de départ couchée au milieu du pont (lueur dorée), s'accroupit, la saisit par le manche et la lève (éclat de lumière + son) ; 5 plans
+  (large au-dessus de la rivière, trajet testé pour qu'aucune maison ne cache la vue ; caméra basse dans le dos, gros plan sur la pioche, face, plan tournant) ; le joueur reprend sur le pont.
+  Puis 0 accueil de Margot (scène `tutoIntro`, « Belle trouvaille, cette pioche sur le pont ! »), 1 flèches
+  jusqu'au wagonnet de la gare (contour + « ! », effacés dès que le joueur a utilisé l'objet ; le « ! » suivant apparaît sur la cible d'après), 2 flèches jusqu'au **tunnel privé n° 1** (contour orange + « ! »), 3 dans sa mine,
   **exactement 7 minerais en surface** (3 charbon, 2 soufre, 2 bronze) posés naturellement autour de la descente (mur de droite,
   sol, paroi du fond, mur de gauche ; disposition fixe), minés **de droite à gauche** : un seul visé à la fois (contour orange, « ! », flèches au sol), le suivant une fois le précédent
   dans le sac ; 4 flèches vers le cercle « Sortie », 5 wagonnet du quai entouré (contour + « ! ») pour remonter au village,
