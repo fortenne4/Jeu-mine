@@ -13,7 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local UsureOutils = require(script.Parent:WaitForChild("UsureOutils")) -- usure et améliorations (refonte de l'économie)
-local Parade = require(script.Parent:WaitForChild("Parade")) -- crée le RemoteEvent ParadeEpee (garde au clic droit)
+local Parade = require(script.Parent:WaitForChild("Parade")) -- crée le RemoteEvent ParadeEpee (garde à la touche F)
 
 local NOM_OUTIL = "Épée"
 local CADENCE_MIN = 0.45 -- recharge minimale entre deux coups (le client attend RECHARGE = 0.5 s)

@@ -5,7 +5,7 @@
 -- le coup du joueur local est joué tout de suite puis relayé par le serveur (RemoteEvent CoupEpee).
 -- IK 2 segments (épaule + coude), poignet orienté pour diriger la lame, taille tournée.
 -- Deux lames (Général-lion) : le bras gauche rejoue chaque coup en miroir avec la seconde lame.
--- Parade : clic droit / L2 / bouton tactile maintenu = garde (lame en travers, main gauche sur la lame).
+-- Parade : touche F / L2 / bouton tactile maintenu = garde (lame en travers, main gauche sur la lame).
 -- Le serveur (Parade.lua, RemoteEvent ParadeEpee) valide et pose « EpeeParade » sur le personnage (vu par tous) ;
 -- attribut local « EpeeGarde » sur le LocalPlayer (Hud.client : marche ralentie). Coût : stamina (Stamina.lua).
 
@@ -394,24 +394,17 @@ local function majGardeLocale(dt: number)
 	end
 end
 
--- Clic droit : aussi la rotation de la caméra Roblox en caméra libre → on ne bloque rien (pas de Sink)
-UserInputService.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton2 and UserInputService:GetFocusedTextBox() == nil then
-		presser(true)
-	end
-end)
-UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton2 then
-		presser(false)
-	end
-end)
-
--- Manette (L2) et bouton tactile : liés seulement quand l'épée est en main
-local function actionParade(_nom: string, etat: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+-- Touche F, manette (L2) et bouton tactile : liés seulement quand l'épée est en main.
+-- Le clic droit reste à la caméra. F sert aussi à la boussole des feux follets : épée en main,
+-- la parade est liée en priorité haute et garde F pour elle (Sink).
+local function actionParade(_nom: string, etat: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
 	if etat == Enum.UserInputState.Begin then
 		presser(true)
 	elseif etat == Enum.UserInputState.End or etat == Enum.UserInputState.Cancel then
 		presser(false)
+	end
+	if input and input.KeyCode == Enum.KeyCode.F then
+		return Enum.ContextActionResult.Sink
 	end
 	return Enum.ContextActionResult.Pass
 end
@@ -499,7 +492,8 @@ local function lierParade(on: boolean)
 	lierApercu(on)
 	if on then
 		local tactile = UserInputService.TouchEnabled
-		ContextActionService:BindAction(ACTION_PARADE, actionParade, tactile, Enum.KeyCode.ButtonL2)
+		ContextActionService:BindActionAtPriority(ACTION_PARADE, actionParade, tactile,
+			Enum.ContextActionPriority.High.Value, Enum.KeyCode.F, Enum.KeyCode.ButtonL2)
 		if tactile then
 			ContextActionService:SetTitle(ACTION_PARADE, "Parade")
 			ContextActionService:SetPosition(ACTION_PARADE, UDim2.new(1, -235, 1, -95))

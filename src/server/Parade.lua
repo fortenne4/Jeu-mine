@@ -1,6 +1,6 @@
 --!strict
 -- Parade à l'épée · MODULE SERVEUR (ServerScriptService › Jeu › Parade)
--- Le client (EpeeAnimation.client) envoie ParadeEpee:FireServer(true / false) au clic droit / L2 / bouton tactile.
+-- Le client (EpeeAnimation.client) envoie ParadeEpee:FireServer(true / false) à la touche F / L2 / bouton tactile.
 -- Serveur autoritaire : épée réellement en main, vivant, recharge après chaque garde, durée max de garde.
 -- Endurance de garde tenue aussi par le serveur (05/12) : mêmes coûts que le client (EpeeAnimation : 6 pour lever,
 -- 8 par seconde, 10 par coup paré non parfait), même réserve (Stamina.lua : 100, +15/s après 0,8 s de repos, reprise à 25).
