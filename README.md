@@ -2004,7 +2004,9 @@ Réglages qui allègent le rendu chez tous les joueurs, sans perte visible :
   (60 par image) dans `workspace.ArbresLointains`, jamais répliquées, et suivent le streaming (détruites quand l'arbre est
   déchargé). Le niveau de détail automatique de Roblox ne réduisait presque rien (un pin restait à 56 000 triangles jusqu'à
   160 studs). Mesuré sur la vue du village (08/12, 3 519 pièces légères) : **18,1 → 7,9 millions de triangles par image**,
-  CPU 17,3 → 14,5 ms, GPU 19,4 → 16,2 ms ; aucune différence visible entre les deux captures.
+  CPU 17,3 → 14,5 ms, GPU 19,4 → 16,2 ms ; aucune différence visible entre les deux captures. Quand l'arbre détaillé est
+  déchargé par le streaming, sa copie légère reste affichée et l'arbre rechargé la reprend (repère nom + position) au lieu
+  d'en recréer 3 300 d'un coup au retour.
 - **Halos des cercles des grottes** (`src/client/HalosGrottes.client.lua`) : les 12 orbes qui tournent sont déplacées en un
   seul appel par image (`workspace:BulkMoveTo`) ; au-delà de 140 studs de la caméra, la couronne, les ondes et la lumière
   qui pulse sont mises en pause (elles reprennent où elles en étaient en revenant).
@@ -2027,11 +2029,17 @@ Mesuré dans Studio au point d'apparition : lumières à ombres 93 → 9, partic
 10 391 → 3 467), pièces à ombre 18 900 → 11 041.
 
 **Chargement par zone (streaming)** : seul ce qui est à moins de **600 studs** du joueur est chargé
-(`StreamingTargetRadius = 600`, `StreamingMinRadius = 128`, `StreamOutBehavior = Opportunistic` : ce qui est loin est déchargé).
-La vallée entière tient dans ce rayon depuis le spawn ; les grottes (≈ 3 700 studs) et les mines privées (≈ 1 800 studs)
-sont loin, donc en grotte le village est déchargé. Le château fort, les sommets lointains et l'horizon de la mine restent
+(`StreamingTargetRadius = 600`, `StreamingMinRadius = 128`). La vallée entière tient dans ce rayon depuis le spawn ; les
+grottes (≈ 3 700 studs) et les mines privées (≈ 1 800 studs) sont loin.
+**Depuis le 08/12 : `StreamOutBehavior = LowMemory`** (avant : `Opportunistic`). Ce qui a déjà été chargé n'est déchargé que
+si la mémoire de l'appareil manque. Avec `Opportunistic`, entrer en mine privée déchargeait ≈ 28 000 objets (hall et
+village) et la sortie les rechargeait tous d'un coup : images de 200 à 325 ms, 23 FPS pendant 2 à 4 s (« le PC chauffe en
+sortant de la mine »). Mesuré avec `LowMemory` : sortie de mine à 59-60 FPS, pire image 40 ms ; dans la mine et dans une
+grotte, coût identique (le village, caché par les parois, n'est pas dessiné : 0,05 million de triangles) ; mémoire
+inchangée. Seul cas qui coûte : regarder le village depuis l'extérieur à 3 700 studs, sans parois (+3 ms), ce qui n'arrive
+pas en jeu. Les petits appareils déchargent encore le loin quand leur mémoire est pleine. Le château fort, les sommets lointains et l'horizon de la mine restent
 toujours chargés (`ModelStreamingMode = Persistent`, posé par `Fluidite.server.lua`) pour garder l'horizon de la vallée.
-Mesuré : 25 855 pièces chargées au spawn, **6 174 dans une grotte** (village : 0), village rechargé en entier au retour.
+Mesuré avec l'ancien réglage : 25 855 pièces chargées au spawn, 6 174 dans une grotte (village : 0), village rechargé en entier au retour.
 ⚠ Rojo ne synchronise pas ces réglages en direct : ils sont réglés dans la place (Studio, barre de commande ou
 Propriétés de Workspace). L'entrée `Workspace` de `default.project.json` ne s'applique qu'avec `rojo build`.
 

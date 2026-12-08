@@ -6,6 +6,9 @@
 -- triangles. Les deux versions ont la même boîte englobante, donc la pièce légère prend exactement la place
 -- (CFrame, Size, couleur, matière) de la pièce détaillée. De près (< PRES studs), l'arbre détaillé revient.
 -- Rien n'est répliqué : le serveur et les autres joueurs ne voient aucune différence.
+-- Streaming : quand l'arbre détaillé est déchargé (mine privée, grottes), sa copie légère reste en place et visible
+-- (l'horizon garde ses arbres) ; au retour, l'arbre rechargé reprend la même copie (repérée par nom + position)
+-- au lieu d'en recréer 3 500 d'un coup : la sortie de mine faisait des images de 250 à 325 ms (mesuré le 08/12).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LOIN = 120 -- au-delà : version légère
@@ -32,9 +35,17 @@ local dossier = Instance.new("Folder")
 dossier.Name = "ArbresLointains"
 dossier.Parent = workspace
 
-type Arbre = {details: {MeshPart}, legers: {[MeshPart]: MeshPart}, loin: boolean, position: Vector3?}
+type Arbre = {cle: Instance, details: {MeshPart}, legers: {[MeshPart]: MeshPart}, loin: boolean, position: Vector3?}
 local arbres: {[Instance]: Arbre} = {}
+local arbreDuDetail: {[MeshPart]: Arbre} = {}
 local aCreer: {MeshPart} = {}
+local reserve: {[string]: MeshPart} = {} -- copies légères dont l'arbre détaillé est déchargé, par repère
+local opacite: {[MeshPart]: number} = {} -- transparence voulue de chaque copie quand elle est affichée
+
+local function repere(detail: MeshPart): string
+	local p = detail.Position
+	return string.format("%s|%.1f|%.1f|%.1f", detail.Name, p.X, p.Y, p.Z)
+end
 
 local function estArbre(p: Instance): boolean
 	if not p:IsA("MeshPart") or not legeres[p.Name] then
@@ -63,6 +74,9 @@ end
 
 local function afficher(a: Arbre, detail: MeshPart)
 	local l = a.legers[detail]
+	if l then
+		opacite[l] = detail.Transparency
+	end
 	if a.loin and l then
 		detail.LocalTransparencyModifier = 1
 		l.Transparency = detail.Transparency
@@ -74,20 +88,32 @@ local function afficher(a: Arbre, detail: MeshPart)
 	end
 end
 
+-- arbre détaillé déchargé (streaming) : sa copie légère reste affichée et attend son retour
 local function retirer(detail: MeshPart)
-	for cle, a in arbres do
-		local i = table.find(a.details, detail)
-		if i then
-			table.remove(a.details, i)
-			local l = a.legers[detail]
-			if l then
-				l:Destroy()
-				a.legers[detail] = nil
-			end
-			if #a.details == 0 then
-				arbres[cle] = nil
-			end
-			return
+	local a = arbreDuDetail[detail]
+	if not a then
+		return
+	end
+	arbreDuDetail[detail] = nil
+	local i = table.find(a.details, detail)
+	if i then
+		table.remove(a.details, i)
+	end
+	local l = a.legers[detail]
+	if l then
+		a.legers[detail] = nil
+		local r = repere(detail)
+		if reserve[r] then
+			l:Destroy()
+			opacite[l] = nil
+		else
+			reserve[r] = l
+			l.Transparency = opacite[l] or 0
+		end
+	end
+	if #a.details == 0 then
+		if arbres[a.cle] == a then
+			arbres[a.cle] = nil
 		end
 	end
 end
@@ -103,15 +129,27 @@ local function ajouter(p: Instance)
 	end
 	local a = arbres[cle]
 	if not a then
-		a = {details = {}, legers = {}, loin = false, position = nil}
+		-- déjà loin à l'arrivée (retour de mine) : version légère tout de suite, sans passer par le détail
+		local cam = workspace.CurrentCamera
+		local loin = cam ~= nil and (detail.Position - cam.CFrame.Position).Magnitude > LOIN
+		a = {cle = cle, details = {}, legers = {}, loin = loin, position = nil}
 		arbres[cle] = a
 	end
-	if table.find(a.details, detail) then
+	if arbreDuDetail[detail] then
 		return
 	end
 	table.insert(a.details, detail)
+	arbreDuDetail[detail] = a
 	a.position = a.position or detail.Position
-	table.insert(aCreer, detail)
+	local r = repere(detail)
+	local l = reserve[r]
+	if l then
+		reserve[r] = nil
+		a.legers[detail] = l
+		afficher(a, detail)
+	else
+		table.insert(aCreer, detail)
+	end
 	detail.AncestryChanged:Connect(function(_, parent)
 		if parent == nil or not detail:IsDescendantOf(workspace) then
 			retirer(detail)
@@ -123,12 +161,13 @@ for _, d in carte:GetDescendants() do
 	ajouter(d)
 end
 carte.DescendantAdded:Connect(function(d)
-	task.defer(ajouter, d) -- laisse arriver le nom et la taille définitifs
+	if d:IsA("MeshPart") then
+		task.defer(ajouter, d) -- laisse arriver le nom et la taille définitifs
+	end
 end)
 
 local function arbreDe(detail: MeshPart): Arbre?
-	local cle = detail.Parent
-	return cle and arbres[cle] or nil
+	return arbreDuDetail[detail]
 end
 
 -- création étalée des pièces légères
