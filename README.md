@@ -534,7 +534,8 @@ bois et or :
 - **Souris libre en 1re personne** (08/12) : en vue à la première personne, Roblox recentre la souris à chaque image et
   la souris faisait tourner la tête même caméra déverrouillée. `CameraVisee.client` montre alors un bouton invisible
   `Modal = true` (ScreenGui « CurseurModal ») dès que la souris doit être libre (caméra libre via `Curseur`, ou Alt
-  tenu) : c'est le seul moyen Roblox de libérer le curseur en 1re personne.
+  tenu) : c'est le seul moyen Roblox de libérer le curseur en 1re personne. Caméra libre (touche C) en 1re personne
+  (mine privée, zoom à fond) : la souris est aussi un curseur en permanence ; clic droit tenu pour regarder autour.
 
 | Fichier | Rôle |
 |---|---|

@@ -9,6 +9,7 @@
 --  • Caméra « libre » (bouton en bas à gauche, touche C, croix gauche manette ; voir VerrouCamera.client) :
 --    attribut CameraVerrouillee = false sur le LocalPlayer → caméra Roblox classique (souris libre, pas de
 --    décalage d'épaule). Pendant un verrou de boss (Ctrl), le personnage reste tourné vers la caméra.
+--    En 1re personne (mine privée, zoom à fond), la souris est libre aussi ; clic droit tenu pour regarder autour.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -48,18 +49,24 @@ boutonModal.Visible = false
 boutonModal.Parent = guiModal
 
 local altTenu = false
+local clicDroitTenu = false
 UserInputService.InputBegan:Connect(function(input)
 	if input.KeyCode == Enum.KeyCode.LeftAlt or input.KeyCode == Enum.KeyCode.RightAlt then
 		altTenu = true
+	elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+		clicDroitTenu = true
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
 	if input.KeyCode == Enum.KeyCode.LeftAlt or input.KeyCode == Enum.KeyCode.RightAlt then
 		altTenu = false
+	elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+		clicDroitTenu = false
 	end
 end)
 UserInputService.WindowFocusReleased:Connect(function()
 	altTenu = false
+	clicDroitTenu = false
 end)
 
 local etaitPremiere: boolean? = nil
@@ -126,7 +133,9 @@ local function miseAJour(dt: number)
 	-- Souris : libre dans les interfaces (et avec Alt), bloquée au centre sinon
 	local cacherIcone = false
 	-- Alt : aussi en caméra libre (en 1re personne, Roblox bloque la souris au centre : on ne pouvait plus cliquer le HUD)
-	local souris = libre or (altTenu and viserLibre)
+	-- Caméra libre en 1re personne (08/12) : la souris est un curseur (mines privées, zoom à fond). Clic droit tenu =
+	-- regarder autour, comme en 3e personne.
+	local souris = libre or (altTenu and viserLibre) or (viserLibre and not verrouillee and premiere and not clicDroitTenu)
 	if boutonModal.Visible ~= souris then
 		boutonModal.Visible = souris
 	end
