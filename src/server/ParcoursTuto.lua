@@ -32,6 +32,10 @@ local PAS = 0.5 -- période de la boucle de vérification
 -- Studio seulement, partie de test non sauvegardée : vrai = le tuto recommence à chaque Play (pour l'essayer).
 -- Aucun effet dans le vrai jeu. Remettre à false quand on n'en a plus besoin.
 local TEST_STUDIO = false
+-- Studio seulement : vrai = pas de tuto du tout (ni cinématique d'arrivée), pour tester le reste plus vite.
+-- Le profil n'est pas modifié : remis à false, le tuto reprend où il en était. Aucun effet dans le vrai jeu.
+local SANS_TUTO_STUDIO = true
+local sansTuto = SANS_TUTO_STUDIO and game:GetService("RunService"):IsStudio()
 
 -- ================= Lecture / écriture de l'état =================
 local function numero(p: Donnees.Profil): number?
@@ -43,7 +47,7 @@ end
 function ParcoursTuto.etape(joueur: Player): string?
 	local p = Donnees.profil(joueur)
 	local n = p and numero(p)
-	if not n or n >= TutoParcours.FINI then return nil end
+	if sansTuto or not n or n >= TutoParcours.FINI then return nil end
 	return TutoParcours.ETAPES[n]
 end
 
@@ -63,7 +67,7 @@ end
 local function publier(joueur: Player)
 	local p = Donnees.profil(joueur)
 	if not p or not joueur.Parent then return end
-	local n = numero(p)
+	local n = if sansTuto then nil else numero(p)
 	joueur:SetAttribute("TutoEtape", if n then TutoParcours.ETAPES[n] else TutoParcours.AUCUN)
 	joueur:SetAttribute("TutoMinerais", masque(p))
 	local epee = p.faits.tutoEpee
@@ -228,7 +232,7 @@ function ParcoursTuto.demarrer()
 	MinePrivee.mineraisTuto = function(joueur: Player): {[number]: boolean}?
 		local p = Donnees.profil(joueur)
 		local n = p and numero(p)
-		if not p or not n or n > NUM.minage then return nil end
+		if sansTuto or not p or not n or n > NUM.minage then return nil end
 		local m = masque(p)
 		local restants = {}
 		for i = 1, #TutoParcours.MINERAIS do
@@ -249,7 +253,9 @@ function ParcoursTuto.demarrer()
 	local function surJoueur(joueur: Player)
 		local p = Donnees.attendre(joueur)
 		if not p or not joueur.Parent then return end
-		if TEST_STUDIO and game:GetService("RunService"):IsStudio() and not Donnees.estSauvegarde(joueur) then
+		if sansTuto then
+			print("[Tuto] Studio : tutoriel désactivé (SANS_TUTO_STUDIO dans ParcoursTuto.lua)")
+		elseif TEST_STUDIO and game:GetService("RunService"):IsStudio() and not Donnees.estSauvegarde(joueur) then
 			-- Test Studio (partie jamais sauvegardée, Donnees.ARGENT_TEST_STUDIO) : le tuto repart du début à chaque Play
 			local faits, guide = p.faits :: any, p.guide :: any
 			faits.tuto, faits.tutoMin, faits.tutoEpee = NUM.intro, nil, nil

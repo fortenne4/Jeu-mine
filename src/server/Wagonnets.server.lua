@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local animations = ReplicatedStorage:FindFirstChild("EntreeWagonAnimation")
 if not animations then
@@ -152,7 +153,18 @@ local function preparer(wagon: Model)
 	invite.RequiresLineOfSight = false
 	invite.UIOffset = Vector2.new(0, -60)
 	invite.Parent = siege
-	invite.Triggered:Connect(function(joueur) entree(joueur, wagon, siege, invite) end)
+	invite.Triggered:Connect(function(joueur)
+		-- Hors tuto : voyage direct (fondu + téléportation, DepartWagon.server) ; pendant le tuto : enjambement + cinématique.
+		local etape = joueur:GetAttribute("TutoEtape")
+		if not (type(etape) == "string" and etape ~= "aucun" and etape ~= "fini") then
+			local direct = ServerStorage:FindFirstChild("VoyageWagonDirect")
+			if direct and direct:IsA("BindableFunction") then
+				direct:Invoke(joueur, wagon)
+				return
+			end
+		end
+		entree(joueur, wagon, siege, invite)
+	end)
 	siege:GetPropertyChangedSignal("Occupant"):Connect(function()
 		if invite.Parent then invite.Enabled = siege.Occupant == nil and not wagon:GetAttribute("MonteeEnCours") end
 	end)

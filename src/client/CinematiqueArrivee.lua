@@ -1,6 +1,7 @@
 -- Cinématique d'arrivée d'un nouveau joueur · MODULE CLIENT (08/12)
 -- Appelé par Tutoriel.client juste avant l'accueil de Margot (étape « intro », scène tutoIntro pas encore vue).
--- Petite histoire de 12 s, sans bouton Passer, bandes noires et musique douce :
+-- Petite histoire de 12 s, bandes noires et musique douce. Passer : maintenir Espace (manette A, tactile : doigt
+-- posé sur l'écran) pendant MAINTIEN_PASSER s ; seule la cinématique est passée, le tuto continue normalement :
 --   1. 0-3 s    plan large qui glisse le long de la rivière : il arrive à pied par le bout sud du pont,
 --               lentement, en regardant à gauche, à droite, vers le village, comme quelqu'un qui découvre les lieux ;
 --   2. 3-5,5 s  caméra basse dans son dos : il marche sur le pont ;
@@ -24,6 +25,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local ContentProvider = game:GetService("ContentProvider")
+local UserInputService = game:GetService("UserInputService")
 
 local IK = require(script.Parent:WaitForChild("RigIK"))
 local Partage = ReplicatedStorage:WaitForChild("Partage")
@@ -46,6 +48,7 @@ local T = {
 	leve = 10.85, -- pioche au-dessus de la tête (éclat de lumière)
 	fin = 11.55, duree = 12,
 }
+local MAINTIEN_PASSER = 2.5 -- secondes d'appui pour passer la cinématique
 local ANIM_MARCHE = "rbxassetid://507777826"
 local ANIM_REPOS = "rbxassetid://507766666"
 local VITESSE_ANIM = 6.4 -- vitesse (studs/s) pour laquelle la marche R15 joue à vitesse 1
@@ -744,10 +747,51 @@ function Cinematique.jouer()
 		TweenService:Create(musique, TweenInfo.new(1.5), {Volume = 0.45}):Play()
 		TweenService:Create(voile, TweenInfo.new(0.6), {BackgroundTransparency = 1}):Play()
 
+		-- Passer : jauge en bas à droite qui se remplit tant qu'on maintient Espace (A / doigt sur l'écran)
+		local tactile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		local aide = creer("Frame", {AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(300, 40),
+			BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, ZIndex = 12}, ecran)
+		creer("UICorner", {CornerRadius = UDim.new(0.5, 0)}, aide)
+		creer("UIStroke", {Color = Color3.fromRGB(255, 220, 140), Thickness = 1.5, Transparency = 0.4}, aide)
+		local jauge = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 200, 90),
+			BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 12}, aide)
+		creer("UICorner", {CornerRadius = UDim.new(0.5, 0)}, jauge)
+		creer("TextLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 17,
+			TextColor3 = Color3.new(1, 1, 1), ZIndex = 13,
+			Text = if tactile then "Garde le doigt appuyé pour passer" else "Maintiens ESPACE pour passer"}, aide)
+		local appuis: {[any]: boolean} = {}
+		local debut = UserInputService.InputBegan:Connect(function(input)
+			if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA
+				or input.UserInputType == Enum.UserInputType.Touch then
+				appuis[input] = true
+			end
+		end)
+		local finAppui = UserInputService.InputEnded:Connect(function(input)
+			appuis[input] = nil
+		end)
+		local tenu = 0
+		local dernier = os.clock()
+
 		local limite = os.clock() + T.duree + 6 -- garde-fou : jamais bloqué
 		while not fini and vraiPerso.Parent and os.clock() < limite do
 			task.wait()
+			local maintenant = os.clock()
+			local dt = maintenant - dernier
+			dernier = maintenant
+			tenu = if next(appuis) then tenu + dt else math.max(0, tenu - dt * 2)
+			jauge.Size = UDim2.fromScale(math.clamp(tenu / MAINTIEN_PASSER, 0, 1), 1)
+			if tenu >= MAINTIEN_PASSER and pret then
+				-- passée : fondu au noir, la musique s'éteint, puis retour au jeu là où est le double (sur le pont)
+				aide.Visible = false
+				TweenService:Create(voile, TweenInfo.new(0.3), {BackgroundTransparency = 0}):Play()
+				TweenService:Create(musique, TweenInfo.new(0.3), {Volume = 0}):Play()
+				task.wait(0.35)
+				break
+			end
 		end
+		debut:Disconnect()
+		finAppui:Disconnect()
+		aide:Destroy()
 		fini = true
 		avant:Disconnect()
 		apres:Disconnect()

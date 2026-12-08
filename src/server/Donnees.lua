@@ -28,6 +28,7 @@ local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
 local Panoplies = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Panoplies"))
 local SacMineur = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SacMineur"))
+local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CouchesMine"))
 local PrixMinerais = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("PrixMinerais"))
 local OffresRobux = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
 
@@ -71,6 +72,7 @@ export type Profil = {
 	quotidien: {dernier: number, serie: number}, -- récompense quotidienne : dernier jour réclamé (jours UTC) et série en cours
 	carnet: {saison: number, xp: number, libre: number, dore: number, premium: boolean}, -- carnet saisonnier (Carnet.lua) :
 	-- saison, XP gagnée, derniers niveaux récupérés sur la voie libre et la voie dorée, voie dorée achetée
+	force: number, -- Force du mineur (Partage › Force) : +1 × multiplicateur de la pioche à chaque coup ; gardée à la renaissance
 	renaissances: number, -- renaissances faites (Renaissance.server.lua) : +10 % de ventes chacune
 	guide: {[string]: boolean}, -- scènes du guide de découverte déjà vues (Guide.server.lua) : jamais rejouées
 	faits: {[string]: number}, -- moments marquants (clé → os.time) : coffre du sanctuaire ouvert, dernière arène (ArenaTemple.lua)
@@ -96,7 +98,7 @@ local enAttente: {[Player]: {thread}} = {}
 
 local function profilVide(): Profil
 	return {version = VERSION, pieces = 0, pioches = {[Pioches.DEPART] = true}, equipee = Pioches.DEPART,
-		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, carnet = {saison = 0, xp = 0, libre = 0, dore = 0, premium = false}, renaissances = 0, recus = {}, guide = {}, faits = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
+		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, carnet = {saison = 0, xp = 0, libre = 0, dore = 0, premium = false}, force = 0, renaissances = 0, recus = {}, guide = {}, faits = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
 end
 
 -- MIGRATIONS[v] transforme une sauvegarde de la version v en v + 1
@@ -202,6 +204,8 @@ local function lire(brut: any): Profil
 			serie = math.clamp(math.floor(tonumber(brut.quotidien.serie) or 0), 0, 7)}
 	end
 	p.renaissances = math.clamp(math.floor(tonumber(brut.renaissances) or 0), 0, 100)
+	local force = tonumber(brut.force) or 0
+	p.force = if force == force then math.clamp(force, 0, 1e15) else 0
 	if type(brut.faits) == "table" then
 		for cle, t in brut.faits do
 			if type(cle) == "string" and #cle <= 24 and type(t) == "number" then
@@ -246,6 +250,15 @@ local function lire(brut: any): Profil
 	end
 	if Pioches.get(brut.equipee) and p.pioches[brut.equipee] then
 		p.equipee = brut.equipee
+	end
+	-- 08/12 : la Force ouvre les couches. Profil d'avant la Force (champ absent) : on lui donne la Force de la couche que
+	-- sa meilleure pioche ouvrait, pour qu'il ne se retrouve pas bloqué plus haut qu'avant.
+	if brut.force == nil then
+		local palier = 1
+		for id in p.pioches do
+			palier = math.max(palier, CouchesMine.palierPioche(id))
+		end
+		p.force = math.max(p.force, CouchesMine.forceRequise(palier))
 	end
 	-- Minerais / objets inconnus de ce serveur : gardés tels quels dans « inconnus » et réécrits (jamais supprimés)
 	local inconnus = type(brut.inconnus) == "table" and brut.inconnus or {}
@@ -348,7 +361,7 @@ local function serialiser(p: Profil, verrou: any): any
 	end
 	return {version = VERSION, pieces = p.pieces, pioches = pioches, equipee = p.equipee,
 		minerais = table.clone(p.minerais), objets = table.clone(p.objets), prochainId = p.prochainId,
-		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien), carnet = table.clone(p.carnet), renaissances = p.renaissances, recus = table.clone(p.recus), guide = table.clone(p.guide), faits = table.clone(p.faits),
+		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien), carnet = table.clone(p.carnet), force = math.floor(p.force * 10) / 10, renaissances = p.renaissances, recus = table.clone(p.recus), guide = table.clone(p.guide), faits = table.clone(p.faits),
 		inconnus = if next(p.inconnus.minerais) or #p.inconnus.objets > 0 or next(p.inconnus.equipement) then p.inconnus else nil}
 end
 
@@ -716,6 +729,14 @@ function Donnees.recordArene(joueur: Player, vague: number): boolean
 end
 
 -- Sauvegarde tout de suite (achat Robux) ; vrai si c'est écrit, ou s'il n'y a rien à écrire (partie de test Studio)
+-- Force du mineur (PiocheBraise.server, à chaque coup validé) ; publiée en attribut « Force » pour le HUD
+function Donnees.ajouterForce(joueur: Player, n: number)
+	local p = Donnees.profil(joueur)
+	if not p or not (n > 0) then return end
+	p.force = math.min(1e15, (p.force or 0) + n)
+	joueur:SetAttribute("Force", p.force)
+end
+
 function Donnees.sauvegarderMaintenant(joueur: Player): boolean
 	return sauvegarder(joueur, false)
 end
@@ -787,6 +808,7 @@ local function surJoueur(joueur: Player)
 	sessions[joueur] = {profil = p, sauvegarde = sauvegarde, libere = false}
 	compteur(joueur).Value = p.pieces
 	joueur:SetAttribute("Pioche", p.equipee)
+	joueur:SetAttribute("Force", p.force)
 	publierDecouverts(joueur, p)
 	publierFragments(joueur, p)
 	publierPeche(joueur, p)

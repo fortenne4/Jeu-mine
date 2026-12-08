@@ -136,7 +136,7 @@ game:GetService("RunService").Heartbeat:Connect(function()
 	local perso = joueur.Character
 	local outil = perso and perso:FindFirstChildOfClass("Tool")
 	local palier = if perso and outil and outil:GetAttribute("PiocheId") then palierVise(perso) else nil
-	local ecart = if palier then CouchesMine.ecart(palier, (outil :: Tool):GetAttribute("PiocheId")) else 0
+	local ecart = if palier then CouchesMine.ecartForce(palier, joueur:GetAttribute("Force")) else 0 -- 08/12 : selon la Force
 	local couleur = if ecart >= 2 then ROUGE elseif ecart == 1 then ORANGE else Color3.new(1, 1, 1)
 	trait.Color = couleur
 	point.BackgroundColor3 = couleur

@@ -130,9 +130,10 @@ local function nomMinerai(id: string): string
 	return if m then m.nom else id
 end
 
--- Pioche la moins chère qui ouvre cette couche (nil si toutes conviennent)
-local function piocheRequise(c: number): any
-	return CouchesMine.piocheRequise(LISTE[c].palier)
+-- Force qui ouvre cette couche (08/12 : Partage › CouchesMine.FORCE_COUCHES ; 0 = ouverte à tous)
+local function forceTexte(n: number): string
+	local s = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1 "):reverse()
+	return (s:gsub("^ ", ""))
 end
 
 local coucheAffichee = 0
@@ -167,9 +168,9 @@ local function remplirCouche(c: number)
 	nom.Text = string.upper(couche.nom)
 	pastille.BackgroundColor3 = couche.couleur
 	lisere.Color = couche.couleur:Lerp(T.Or, 0.5)
-	local p = piocheRequise(c)
+	local requis = CouchesMine.forceRequise(couche.palier)
 	sousTitre.Text = string.format("%d – %d m", math.max(0, couche.debut), math.min(couche.fin, MAX))
-		.. (if p then " · pioche : " .. p.nom else "")
+		.. (if requis > 0 then " · 💪 " .. forceTexte(requis) else "")
 	for i, s in segments do
 		s.BackgroundTransparency = if i == c then 0 else 0.45
 	end
@@ -303,15 +304,16 @@ maj()
 local jetonAvis = 0
 local avisMine = ReplicatedStorage:WaitForChild("AvisMine") :: RemoteEvent
 avisMine.OnClientEvent:Connect(function(genre: any, c: any)
-	local p, quoi
+	local requis, quoi
 	if genre == "pioche" and type(c) == "number" and LISTE[c] then
-		p, quoi = piocheRequise(c), "cette couche"
+		requis, quoi = CouchesMine.forceRequise(LISTE[c].palier), "cette couche"
 	elseif genre == "minerai" and type(c) == "string" then
-		p, quoi = CouchesMine.piocheRequise(CouchesMine.palierMinerai(c)), "ce minerai (" .. nomMinerai(c) .. ")"
+		requis, quoi = CouchesMine.forceRequise(CouchesMine.palierMinerai(c)), "ce minerai (" .. nomMinerai(c) .. ")"
 	else
 		return
 	end
-	avis.Text = string.format("Il te faut une meilleure pioche (%s) pour %s", if p then p.nom else "?", quoi)
+	-- 08/12 : c'est la Force qui ouvre les couches (tape avec ta pioche pour en gagner)
+	avis.Text = string.format("Il te faut 💪 %s de Force pour %s", forceTexte(requis), quoi)
 	avis.Visible = true
 	UI.secouer(avis, 6)
 	jetonAvis += 1

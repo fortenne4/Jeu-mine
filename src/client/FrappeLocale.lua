@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local G = require(Partage:WaitForChild("GeometrieMine"))
 local CouchesMine = require(Partage:WaitForChild("CouchesMine"))
+local Force = require(Partage:WaitForChild("Force")) -- la Force fait compter un coup pour plus d'un (comme le serveur)
 local SonsMinage = require(Partage:WaitForChild("SonsMinage"))
 local Grottes = require(Partage:WaitForChild("Grottes"))
 local FissuresBlocs = require(script.Parent:WaitForChild("FissuresBlocs"))
@@ -89,7 +90,7 @@ local function restaurer(id: number)
 	for _, f in fendus or {} do
 		FissuresBlocs.confirmer(f.part, id, f.coups) -- fissures selon le serveur
 	end
-	local palier = paliers[id] or 1
+	local palier = paliers[id] or 0 -- Force au moment du coup
 	paliers[id] = nil
 	local liste = enAttente[id]
 	if not liste then return end
@@ -248,7 +249,7 @@ local function creuser(mine: Mine, racine: BasePart, palier: number, origine: Ve
 			if CollectionService:HasTag(p, "BlocMine") and p.CanQuery and #aSonNiveau < G.MAX_PAR_COUP then
 				local q = monde:PointToObjectSpace(p.Position)
 				if math.abs(q.X) <= demi.X and math.abs(q.Y) <= demi.Y and math.abs(q.Z) <= demi.Z then
-					local ecart = (tonumber(p:GetAttribute("Palier")) or 1) - palier
+					local ecart = CouchesMine.ecartForce(tonumber(p:GetAttribute("Palier")) or 1, palier) -- palier = Force (08/12)
 					if ecart >= 2 then
 						mur = mur or p
 					elseif ecart == 1 then
@@ -291,7 +292,7 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 	local piocheId = outil:GetAttribute("PiocheId")
 	local couleur = outil:GetAttribute("Lueur")
 	couleur = if typeof(couleur) == "Color3" then couleur else BLANC
-	local palier = CouchesMine.palierPioche(piocheId)
+	local palier = tonumber(joueur:GetAttribute("Force")) or 0 -- 08/12 : la Force ouvre les couches (CouchesMine.ecartForce)
 	local t = os.clock()
 	serie = if t - dernier > 1.2 then 1 else serie + 1
 	dernier = t
@@ -327,7 +328,7 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 	local fendus: {Fendu} = {}
 	if minerai then
 		local position = minerai.Position
-		if CouchesMine.ecart(tonumber(minerai:GetAttribute("Palier")) or 1, piocheId) >= 2 then
+		if CouchesMine.ecartForce(tonumber(minerai:GetAttribute("Palier")) or 1, palier) >= 2 then
 			issue = "bloque"
 			fx("melange", position, SonsMinage.recette(SonsMinage.TROP_DUR))
 			fx("impact", position, 0.3, TROP_DUR)
@@ -348,7 +349,8 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 		local mine = maMine()
 		local bloc: BasePart? = nil
 		if mine then
-			issue, caches, bloc, fendus = creuser(mine, racine, palier, origine, cible, if parfait then 1 else 0)
+			issue, caches, bloc, fendus = creuser(mine, racine, palier, origine, cible,
+				(if parfait then 1 else 0) + Force.bonusRoche(joueur:GetAttribute("Force")))
 		end
 		if issue == "roche" then
 			-- le bloc le plus proche du viseur éclate ; les autres du trou disparaissent avec lui
@@ -440,12 +442,13 @@ function FrappeLocale.apercu(outil: Tool): (string?, {BasePart})
 	local origine = tete.Position
 	local noeud = mineraiVise(perso, origine, point)
 	if noeud then
-		local ecart = CouchesMine.ecart(tonumber(noeud:GetAttribute("Palier")) or 1, outil:GetAttribute("PiocheId"))
+		local ecart = CouchesMine.ecartForce(tonumber(noeud:GetAttribute("Palier")) or 1, joueur:GetAttribute("Force"))
 		return if ecart >= 2 then "bloque" else "minerai", {noeud}
 	end
 	local mine = maMine()
 	if not mine then return nil, {} end
-	local issue, caches, bloc, fendus = creuser(mine, racine, CouchesMine.palierPioche(outil:GetAttribute("PiocheId")), origine, point)
+	local issue, caches, bloc, fendus = creuser(mine, racine, tonumber(joueur:GetAttribute("Force")) or 0, origine, point,
+		Force.bonusRoche(joueur:GetAttribute("Force")))
 	local parties = table.clone(caches)
 	for _, f in fendus do table.insert(parties, f.part) end
 	if #parties == 0 and bloc then table.insert(parties, bloc) end

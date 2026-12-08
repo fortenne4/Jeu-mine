@@ -31,6 +31,7 @@ local AurasPioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForCh
 local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CouchesMine"))
 local SonsMinage = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SonsMinage"))
 local Grottes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Grottes"))
+local Force = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Force")) -- 💪 gagnée à chaque coup
 local AuraPioche = require(script.Parent:WaitForChild("AuraPioche"))
 -- Modèles 3D Blender des pioches
 local PiochesModeles = require(script.Parent:WaitForChild("PiochesModeles"))
@@ -570,6 +571,10 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		-- Prochain coup permis : avec la vitesse de série À JOUR, celle que le client utilise pour le geste suivant
 		suivant = math.max(maintenant, suivant) + cadence()
 		dernierCoup = maintenant
+		-- Force : ce coup frappe avec la Force d'avant (celle que le client a prédite), puis elle monte
+		local forceAvant = appelant:GetAttribute("Force") -- ouvre les couches et les minerais (CouchesMine.ecartForce)
+		local multForce = Force.multiplicateur(forceAvant)
+		Donnees.ajouterForce(appelant, Force.gain(def.id))
 		-- (le geste a déjà été relayé aux autres joueurs au début du mouvement : GestePioche)
 
 		local params = OverlapParams.new()
@@ -627,7 +632,8 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		if not aTouche and joueur and Donnees.profil(joueur) then
 			-- Dans sa mine privée : la zone de coup retire quelques blocs de roche exposés (0 gain ; les
 			-- nœuds de minerai restent et se cassent comme dans la mine publique)
-			local bloc, resiste, impossible, nombre, fendu = MinePrivee.creuser(joueur, racine, cible, origine, if parfait then 1 else 0)
+			local bloc, resiste, impossible, nombre, fendu = MinePrivee.creuser(joueur, racine, cible, origine,
+				(if parfait then 1 else 0) + (multForce - 1))
 			if bloc then
 				local sauf = if predit == "roche" then joueur else nil -- déjà joué chez le mineur (FrappeLocale)
 				-- son de roche discret, hauteur un peu au hasard (Partage › SonsMinage) ; le grondement suit la série
@@ -642,7 +648,6 @@ local function creerPioche(def: Pioches.Pioche): Tool
 				trouvaille(joueur, bloc)
 				coupSpecial(joueur, bloc, def.id)
 				bloc:Destroy()
-				UsureOutils.user(joueur, "Pioche")
 				return
 			end
 			if fendu then
@@ -675,21 +680,21 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		-- ce que le client a dû montrer : « bloque » (minerai hors de portée), « minerai » ou « mob »
 		local issue = "mob"
 		if minerai then
-			issue = if CouchesMine.ecart(minerai:GetAttribute("Palier") or 1, def.id) >= 2 then "bloque" else "minerai"
+			issue = if CouchesMine.ecartForce(minerai:GetAttribute("Palier") or 1, forceAvant) >= 2 then "bloque" else "minerai"
 		end
 		local sauf = if joueur and predit == issue then joueur else nil
 		if issue ~= "bloque" then
 			impact(point or (racine.Position + racine.CFrame.LookVector * 3), 1, COULEUR, sauf)
 		end
 		if minerai then
-			-- MultPioche : niveau d'amélioration et usure (UsureOutils) ; une pioche cassée frappe moitié moins fort
+			-- MultPioche : niveau d'amélioration déjà acquis (UsureOutils ; plus d'usure depuis le 08/12)
 			local degats = CONFIG.DEGATS_MINERAI * def.puissance * (if joueur then (joueur:GetAttribute("MultPioche") or 1) else 1)
 			if parfait then degats *= CRITIQUE_MINERAI end
-			if joueur then UsureOutils.user(joueur, "Pioche") end
+			degats *= multForce -- Force du mineur (Partage › Force), en plus de la forge
 			local pvMax = minerai:GetAttribute("PVMax") or minerai:GetAttribute("PV") or 3
 			local pvAvant = minerai:GetAttribute("PV") or pvMax
 			-- Palier du minerai (attribut serveur, mine privée) : 1 au-dessus = dégâts × FACTEUR_DUR ; 2 et + = rien
-			local ecart = CouchesMine.ecart(minerai:GetAttribute("Palier") or 1, def.id)
+			local ecart = CouchesMine.ecartForce(minerai:GetAttribute("Palier") or 1, forceAvant)
 			if ecart >= 2 then
 				melangeIci(minerai.Position, SonsMinage.recette(SonsMinage.TROP_DUR), sauf)
 				impact(minerai.Position, 0.3, TROP_DUR, sauf)

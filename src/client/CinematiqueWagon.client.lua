@@ -420,6 +420,7 @@ local function depart(sens, wagon, points, arrivee, autre): boolean
 end
 
 evenement.OnClientEvent:Connect(function(action, sens, wagon, points, arrivee, autre)
+	if action == "direct" then fondu(1.3) return end -- hors tuto : téléportation directe, sans cinématique
 	if action ~= "depart" then return end
 	-- L'accusé déclenche la téléportation ; sans cinématique, simple fondu pendant la téléportation.
 	if depart(sens, wagon, points, arrivee, autre) then pret:FireServer() else fondu(2) end

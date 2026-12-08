@@ -242,9 +242,6 @@ task.spawn(function()
 		decouvrir("sacPlein", 0.3)
 	end)
 	-- 01/12 : plus aucun message à l'obtention d'une pioche (ni Liesel « pioche », ni Margot « legende »)
-	joueur:GetAttributeChangedSignal("AlerteUsure"):Connect(function()
-		decouvrir("usure", 0.5)
-	end)
 	local niveau = joueur:GetAttribute("CarnetNiveau") or 0
 	joueur:GetAttributeChangedSignal("CarnetNiveau"):Connect(function()
 		local n = joueur:GetAttribute("CarnetNiveau") or 0

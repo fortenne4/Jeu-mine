@@ -151,7 +151,7 @@ local function choix(joueur: Player): (string, number, string, string)
 	if p and id then
 		for _, o in p.objets do
 			if o.id == id and o.type == "Epee" then
-				-- dégâts × niveau d'amélioration et usure (UsureOutils) ; « +n » ajouté au nom
+				-- dégâts × niveau d'amélioration (UsureOutils ; plus d'usure depuis le 08/12) ; « +n » ajouté au nom
 				local niveau = (p.outils["Epee:" .. o.id] or {n = 0}).n
 				local nom = if niveau > 0 then string.format("%s +%d", o.nom, niveau) else o.nom
 				return o.modele, math.floor(o.valeur * UsureOutils.multiplicateur(p, "Epee") + 0.5), nom, o.id
@@ -310,7 +310,6 @@ remote.OnServerEvent:Connect(function(joueur: Player, coup: any)
 	end
 	if coup > 0 then
 		hook:Fire(joueur, coup, outil)
-		UsureOutils.user(joueur, "Epee")
 	end
 end)
 

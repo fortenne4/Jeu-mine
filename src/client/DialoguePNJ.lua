@@ -2,8 +2,7 @@
 -- Dialogue des PNJ de service · MODULE CLIENT (02/12)
 -- Brom (Forge.client) et Liesel (Boutique.client) : à l'interaction, le PNJ dit une réplique qui s'écrit (portrait 3D,
 -- plaque du nom, même habillage que les bulles du guide) puis le joueur choisit une réponse. Les choix ouvrent les
--- interfaces EXISTANTES (forge, boutique) ou demandent une réparation / amélioration au serveur (RemoteEvent « Outils »,
--- OutilsAtelier.server.lua), dont la réponse est dite par le PNJ.
+-- interfaces EXISTANTES (forge, boutique). (08/12 : choix « Réparer » retirés, les outils ne s'usent plus.)
 -- Souris / tactile : clic sur un choix, clic sur la bulle = finir la réplique.
 -- Manette : premier choix sélectionné d'office, A valide, B = « rien ». Clavier : 1 à 4, Espace / Entrée / E pour finir
 -- la réplique, Échap = « rien ». On s'éloigne ou on meurt : le dialogue se ferme. La souris est libérée (Curseur).
@@ -487,69 +486,7 @@ function Dialogue.ouvrir(o: Opts)
 	end)
 end
 
--- ================= Choix communs (réparation / amélioration, serveur : OutilsAtelier) =================
-local function demanderOutils(genre: string, action: string): string?
-	local ev = ReplicatedStorage:FindFirstChild("Outils")
-	if not (ev and ev:IsA("RemoteEvent")) then
-		return "Mon établi n'est pas encore prêt. Repasse dans un instant !"
-	end
-	local reponse: any = nil
-	local conn = ev.OnClientEvent:Connect(function(r)
-		reponse = r
-	end)
-	ev:FireServer(genre, action)
-	local t0 = os.clock()
-	while reponse == nil and os.clock() - t0 < 4 do
-		task.wait()
-	end
-	conn:Disconnect()
-	if type(reponse) ~= "table" then
-		return "Doucement, une chose à la fois ! Approche-toi de l'établi et redemande-moi."
-	end
-	local message = tostring(reponse.message or "")
-	if reponse.ok == true then
-		UI.jouer("succes")
-		return "Et voilà, du beau travail ! " .. message
-	end
-	UI.jouer("metal", 0.8)
-	return message .. "."
-end
-
-local function pourcentUsure(genre: string): string
-	local u = joueur:GetAttribute("Usure" .. genre)
-	return if type(u) == "number" then string.format(" · état %d %%", u) else ""
-end
-
-function Dialogue.choixReparer(genre: string): Choix
-	local cout = joueur:GetAttribute("Reparation" .. genre)
-	local detail, actif
-	if type(cout) ~= "number" then
-		detail, actif = if genre == "Pioche" then "Aucune pioche équipée" else "Équipe d'abord une épée forgée", false
-	elseif cout <= 0 then
-		detail, actif = if genre == "Pioche" then "Ta pioche est comme neuve" else "Ton épée est comme neuve", false
-	else
-		detail, actif = UI.milliers(cout) .. " pièces" .. pourcentUsure(genre), true
-	end
-	return {texte = if genre == "Pioche" then "Réparer ma pioche" else "Réparer mon épée", detail = detail, actif = actif,
-		agir = function()
-			return demanderOutils(genre, "Reparer")
-		end}
-end
-
--- Seules les pioches s'améliorent (02/12)
-function Dialogue.choixAmeliorer(genre: string): Choix
-	local cout = joueur:GetAttribute("Amelioration" .. genre)
-	local n = (tonumber(joueur:GetAttribute("Niveau" .. genre)) or 0) + 1
-	if type(cout) ~= "string" then
-		return {texte = "Améliorer ma pioche", detail = "Aucune pioche équipée", actif = false}
-	elseif cout == "" then
-		return {texte = "Améliorer ma pioche", detail = "Déjà au maximum (+" .. (n - 1) .. ")", actif = false}
-	end
-	return {texte = string.format("Améliorer ma pioche (+%d)", n), detail = cout, actif = true, agir = function()
-		return demanderOutils(genre, "Ameliorer")
-	end}
-end
-
+-- ================= Choix communs =================
 function Dialogue.choixRien(): Choix
 	return {texte = "Non, rien, c'est bon", rien = true, ferme = true}
 end

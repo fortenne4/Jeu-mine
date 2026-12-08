@@ -13,6 +13,7 @@ local StarterGui = game:GetService("StarterGui")
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire")) -- style « Gloire des mineurs » (cadres dorés, cristaux)
+local Force = require(game:GetService("ReplicatedStorage"):WaitForChild("Partage"):WaitForChild("Force"))
 local creer, coin, trait, texte, T = UI.creer, UI.coin, UI.trait, UI.texte, UI.T
 
 local joueur = Players.LocalPlayer
@@ -332,13 +333,28 @@ local barrePV = creerBarre("PV", X_BARRES, Y_PV - 45, 1690, Y_PV + 45, COUL_PV, 
 local barreSta = creerBarre("Stamina", X_BARRES, Y_PORTRAIT - 35, X_FIN_STAMINA, Y_PORTRAIT + 35,
 	COUL_STA, Color3.fromRGB(30, 40, 70), Color3.fromRGB(8, 10, 44), BLEU_COURSE, 30, 11)
 barreSta.retard.Visible = false
+-- Emoji au début de chaque barre (❤️ = vie, ⚡ = endurance), au-dessus du remplissage, avec une ombre pour rester lisible
+local function iconeBarre(barre: Barre, emoji: string, decalage: number)
+	local creux = barre.cadre:FindFirstChild("Creux")
+	if not creux then return end
+	-- pastille ronde sombre cerclée de blanc : l'emoji se détache du rouge comme du bleu
+	local rond = creer("Frame", {Name = "Icone", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(decalage, 0.5),
+		Size = UDim2.fromScale(1.1, 1.1), SizeConstraint = RELATIF_Y, BackgroundColor3 = Color3.fromRGB(20, 10, 8),
+		BackgroundTransparency = 0.15, ZIndex = 9, Parent = creux}, {coin(0.5),
+		creer("UIStroke", {Thickness = 2, Color = BLANC, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})})
+	creer("TextLabel", {Text = emoji, TextScaled = true, BackgroundTransparency = 1, Font = Enum.Font.GothamBlack,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromScale(0.78, 0.78), ZIndex = 10,
+		Parent = rond})
+end
+iconeBarre(barrePV, "❤️", 0.012)
+iconeBarre(barreSta, "⚡", 0.018)
 -- épine dorée sous le départ de la stamina (comme la maquette)
 losange(barreSta.cadre, UDim2.fromScale(0.012, 0.92), 0.36, 3)
 losange(barreSta.cadre, UDim2.fromScale(0.006, 1.12), 0.18, 3)
 
--- Même bourse que dans les boutiques, ancrée sous la stamina dans la plaque responsive.
+-- Même bourse que dans les boutiques, sous la Force (💪, qui a pris sa place sous la stamina).
 do
-	local position, taille = zone(X_BARRES, Y_OR - 50, X_BARRES + 648, Y_OR + 50)
+	local position, taille = zone(X_BARRES, Y_OR + 78, X_BARRES + 648, Y_OR + 178)
 	local solde = creer("Frame", {
 		Name = "SoldeOr",
 		Position = position,
@@ -398,6 +414,108 @@ task.spawn(function()
 		end
 	end
 end)
+
+-- ================= Force (💪) : sous la stamina, au-dessus des pièces =================
+-- Partage › Force : chaque coup de pioche (même dans le vide) ajoute le multiplicateur de la pioche. Plaque rouge,
+-- chiffres blancs ; à droite, le multiplicateur de la pioche équipée (×1, ×1,5… : ne change qu'avec la pioche).
+-- À chaque gain : « +N » qui s'envole, le biceps qui bat ; à chaque palier (100, 1 000, 10 000…) : éclair et étincelles.
+do
+	local ROUGE_VIF = Color3.fromRGB(235, 38, 38)
+	local ROUGE_FONCE = Color3.fromRGB(110, 8, 12)
+	local ENCRE_ROUGE = Color3.fromRGB(45, 4, 6)
+	local position, taille = zone(X_BARRES, Y_OR - 52, X_BARRES + 820, Y_OR + 68)
+	local cadre = creer("Frame", {Name = "Force", Position = position, Size = taille, BackgroundTransparency = 1, Visible = false,
+		Parent = plaque})
+	local fond = creer("Frame", {Name = "Fond", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5),
+		Size = UDim2.fromScale(1, 0.9), BackgroundColor3 = BLANC, ZIndex = 4, Parent = cadre}, {coin(0.5), trait(ENCRE_ROUGE, 2.5),
+		UI.degrade(Color3.fromRGB(255, 90, 80), ROUGE_FONCE)})
+	-- reflet clair en haut de la plaque
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08), Size = UDim2.fromScale(0.94, 0.3),
+		BackgroundColor3 = BLANC, BackgroundTransparency = 0.78, BorderSizePixel = 0, ZIndex = 5, Parent = fond}, {coin(0.5)})
+	local eclair = creer("Frame", {Name = "Eclair", Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BackgroundTransparency = 1,
+		ZIndex = 8, Parent = fond}, {coin(0.5)})
+	local medaille = creer("Frame", {Name = "Biceps", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.025, 0.5),
+		Size = UDim2.fromScale(0.84, 0.84), SizeConstraint = RELATIF_Y, BackgroundColor3 = ROUGE_FONCE, ZIndex = 6, Parent = fond},
+		{coin(0.5), trait(BLANC, 2.5), UI.degrade(ROUGE_VIF, Color3.fromRGB(80, 4, 8), 45)})
+	local echelleBiceps = creer("UIScale", {Parent = medaille})
+	texte({Text = "💪", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.78, 0.78),
+		ZIndex = 7, Parent = medaille}, 48)
+	local montant = texte({Font = Enum.Font.GothamBlack, TextColor3 = BLANC, TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromScale(0.15, 0.14), Size = UDim2.fromScale(0.52, 0.72), ZIndex = 6, Parent = fond}, 40)
+	creer("UIStroke", {Thickness = 2, Color = ENCRE_ROUGE, Parent = montant})
+	-- multiplicateur de la pioche équipée
+	local pastille = creer("Frame", {Name = "Pioche", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.975, 0.5),
+		Size = UDim2.fromScale(0.28, 0.7), BackgroundColor3 = ENCRE_ROUGE, BackgroundTransparency = 0.25, ZIndex = 6, Parent = fond},
+		{coin(0.5), trait(BLANC, 1.5, 0.3)})
+	local echellePastille = creer("UIScale", {Parent = pastille})
+	local mult = texte({Font = Enum.Font.GothamBlack, TextColor3 = BLANC, Position = UDim2.fromScale(0.08, 0.12), Size = UDim2.fromScale(0.84, 0.76),
+		ZIndex = 7, Parent = pastille}, 30)
+	creer("UIStroke", {Thickness = 1.5, Color = ENCRE_ROUGE, Parent = mult})
+	local majMontant = UI.compteur(montant, UI.milliers)
+
+	-- « +N » qui s'envolent (réserve fixe, réutilisée)
+	local envols: {TextLabel} = {}
+	local prochainEnvol = 1
+	for i = 1, 6 do
+		envols[i] = texte({Font = Enum.Font.GothamBlack, TextColor3 = BLANC, TextTransparency = 1,
+			AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromScale(0.3, 0.6), ZIndex = 9, Parent = cadre}, 30)
+		creer("UIStroke", {Thickness = 2, Color = ROUGE_FONCE, Transparency = 1, Parent = envols[i]})
+	end
+	local function decimal(n: number): string
+		local r = math.floor(n * 10 + 0.5) / 10
+		return if r == math.floor(r) then UI.milliers(r) else (string.format("%.1f", r):gsub("%.", ","))
+	end
+	local function envoler(gain: number)
+		local l = envols[prochainEnvol]
+		prochainEnvol = prochainEnvol % #envols + 1
+		local contour = l:FindFirstChildOfClass("UIStroke")
+		l.Text = "+" .. decimal(gain)
+		l.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.06, 0.4)
+		l.TextTransparency = 0
+		if contour then contour.Transparency = 0 end
+		local info = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(l, info, {Position = UDim2.fromScale(0.52, -0.6), TextTransparency = 1}):Play()
+		if contour then TweenService:Create(contour, info, {Transparency = 1}):Play() end
+	end
+	local function battre(e: UIScale, force: number)
+		e.Scale = force
+		TweenService:Create(e, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	end
+	local piocheAffichee: any = nil
+	local function majPioche()
+		local id = joueur:GetAttribute("Pioche")
+		mult.Text = "⛏ ×" .. decimal(Force.multPioche(id))
+		if piocheAffichee ~= nil and id ~= piocheAffichee then battre(echellePastille, 1.35) end
+		piocheAffichee = id
+	end
+
+	local derniere: number? = nil
+	local function maj()
+		local f = tonumber(joueur:GetAttribute("Force"))
+		if not f then return end
+		cadre.Visible = true
+		majMontant(f, derniere == nil)
+		if derniere and f > derniere then
+			envoler(f - derniere)
+			battre(echelleBiceps, 1.25)
+			if Force.palier(f) > Force.palier(derniere) then
+				-- palier franchi : éclair blanc, grosse pulsation, gerbe d'étincelles
+				eclair.BackgroundTransparency = 0.25
+				TweenService:Create(eclair, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 1}):Play()
+				battre(echelleBiceps, 1.7)
+				for _ = 1, 10 do
+					etincelle((X_BARRES + math.random() * 820) / L_HUD, (Y_OR - 45) / H_HUD, if math.random() < 0.5 then BLANC else ROUGE_VIF,
+						0.2 + math.random() * 0.25, 0.8 + math.random() * 0.6)
+				end
+			end
+		end
+		derniere = f
+	end
+	joueur:GetAttributeChangedSignal("Force"):Connect(maj)
+	joueur:GetAttributeChangedSignal("Pioche"):Connect(majPioche)
+	maj()
+	majPioche()
+end
 
 -- Touche de course (bureau : Maj · manette : L3), après la pointe de la stamina
 local touche = creer("TextLabel", {Name = "Touche", Text = "Maj", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = T.BoisSombre,

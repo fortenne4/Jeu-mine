@@ -27,10 +27,6 @@ Guide.SCENES = {
 		"Une pioche toute neuve ! Elle frappe plus fort et creuse plus vite.",
 		"Les suivantes demandent aussi des minerais rares : garde-en toujours un peu de côté.",
 	}},
-	usure = {pnj = "Outils", nom = "Liesel", role = "Forgeronne de pioches", repliques = {
-		"Ton outil s'use à force de cogner la roche. Cassé, il ne vaut plus grand-chose !",
-		"Viens me parler à mon atelier : je répare ta pioche. Pour l'épée, vois Brom.",
-	}},
 	carnet = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
 		"Ton Passe de combat du Mineur vient de monter d'un niveau ! Tout ce que tu fais le remplit : miner, combattre, forger, pêcher.",
 		"Ouvre-le avec le bouton Passe du Mineur et récupère tes récompenses avant la fin de la saison.",

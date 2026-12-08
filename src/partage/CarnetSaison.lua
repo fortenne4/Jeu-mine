@@ -68,13 +68,13 @@ end
 --   pieces     : `min` minutes de gains au palier de la meilleure pioche possédée (comme le cadeau du jour) ;
 --   minerais   : `part` des minerais demandés par la prochaine pioche à acheter (repli : 10 min de pièces) ;
 --   boost      : vente ×2 pendant `s` secondes ;
---   reparation : toutes les pioches et épées remises à neuf.
+-- (08/12 : l'ancienne récompense « outils remis à neuf » est devenue un boost de vente de 15 min : plus d'usure.)
 -- Les paliers 10, 20 et 30 sont des « grands » paliers (mis en avant à l'écran).
 type Recompense = {genre: string, min: number?, part: number?, s: number?}
 local function P(min: number): Recompense return {genre = "pieces", min = min} end
 local function M(part: number): Recompense return {genre = "minerais", part = part} end
 local function B(min: number): Recompense return {genre = "boost", s = min * 60} end
-local R: Recompense = {genre = "reparation"}
+local R: Recompense = B(15) -- ancienne réparation (08/12)
 
 CarnetSaison.LIBRE = {
 	P(8), M(0.2), B(10), P(10), R, M(0.25), P(10), B(15), M(0.25), P(30),

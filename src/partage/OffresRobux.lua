@@ -19,8 +19,7 @@ OffresRobux.PASSES = {
 		lignes = {"Sac 50 % plus grand", "à tous les niveaux"}},
 	{cle = "VenteDistance", nom = "Vente à distance", id = 2108864115, prix = 299, icone = "📦",
 		lignes = {"Vends tout ton sac", "de n'importe où"}},
-	{cle = "OutilsRenforces", nom = "Outils renforcés", id = 2108366215, prix = 199, icone = "🔧",
-		lignes = {"Pioches et épées", "s'usent 2 fois moins vite"}},
+	-- 08/12 : « Outils renforcés » (id 2108366215, usure ÷2) retiré : il n'y a plus d'usure. À mettre hors vente sur le Creator Hub.
 } :: {Pass}
 
 -- Achats consommables. genre : boost (vente ×2, `s` secondes) · pieces (`min` minutes de gains au palier de la
@@ -61,7 +60,6 @@ OffresRobux.PRODUITS = {
 OffresRobux.BONUS_VENTE_VIP = 20 -- %
 OffresRobux.BONUS_XP_VIP = 0.25
 OffresRobux.MULT_SAC = 1.5
-OffresRobux.MULT_USURE = 0.5
 OffresRobux.MULT_VENTE_MAX = 4 -- plafond du boost de vente personnel + bénédiction du serveur
 OffresRobux.DELAI_SECONDE_CHANCE = 30 -- secondes pour racheter son butin après une mort en grotte
 OffresRobux.DELAI_REAPPARITION = 15 -- secondes pour choisir de réapparaître dans la grotte (la réapparition au village attend)

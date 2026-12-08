@@ -76,7 +76,7 @@ local function concret(joueur: Player, p: any, r: Rec): {[string]: any}
 		local s = r.s or 600
 		return {texte = string.format("Vente ×2 · %d min", s // 60), icone = "boost", boost = s}
 	end
-	return {texte = "Outils remis à neuf", icone = "reparation", reparation = true}
+	return {texte = "Vente ×2 · 15 min", icone = "boost", boost = 15 * 60} -- ancienne réparation (08/12 : plus d'usure)
 end
 
 function Carnet.publier(joueur: Player)
@@ -137,8 +137,6 @@ local function donner(joueur: Player, p: any, r: Rec, pieces: IntValue): string
 		end
 	elseif k.boost then
 		Boosts.ajouter(joueur, "vente", k.boost)
-	elseif k.reparation then
-		UsureOutils.reparerTout(joueur)
 	end
 	return k.texte
 end

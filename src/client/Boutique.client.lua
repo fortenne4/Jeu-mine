@@ -13,6 +13,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local GuiService = game:GetService("GuiService")
 
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
+local Force = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Force")) -- puissance affichée = multiplicateur de Force
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local DecorPioches = require(script.Parent:WaitForChild("DecorPioches"))
@@ -31,8 +32,14 @@ local T = UI.T
 local creer, coin, trait, texte, jouer, pop, milliers = UI.creer, UI.coin, UI.trait, UI.texte, UI.jouer, UI.pop, UI.milliers
 local FAST, BOUNCY = UI.FAST, UI.BOUNCY
 local DISTANCE_FERMETURE = 16
-local PUISSANCE_MAX = Pioches.LISTE[#Pioches.LISTE].puissance
-local VITESSE_MAX = 1 / Pioches.LISTE[#Pioches.LISTE].recharge
+-- 08/12 : une seule stat, la PUISSANCE = Force gagnée par coup (Partage › Force : ×1 … ×40). Barre en racine carrée
+-- pour que les premières pioches ne soient pas des traits invisibles.
+local PUISSANCE_MAX = math.sqrt(Force.multPioche(Pioches.LISTE[#Pioches.LISTE].id))
+local function multTexte(n: number): string
+	local r = math.floor(n * 10 + 0.5) / 10
+	local t = if r == math.floor(r) then tostring(math.floor(r)) else string.format("%.1f", r)
+	return (t:gsub("%.", ","))
+end
 local NOIR = Color3.new(0, 0, 0)
 
 -- ================= Fenêtre =================
@@ -171,18 +178,20 @@ local rarete = texte({Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(
 	Size = UDim2.fromScale(0.88, 0.76), ZIndex = 5, Parent = badge}, 18)
 local description = texte({Name = "Description", Font = Enum.Font.Merriweather, TextColor3 = T.Parchemin, TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-	Position = UDim2.fromScale(0, 0.28), Size = UDim2.fromScale(1, 0.24), ZIndex = 4, Parent = col}, 16)
+	Position = UDim2.fromScale(0, 0.68), Size = UDim2.fromScale(1, 0.18), ZIndex = 4, Parent = col}, 16)
 
 -- Une stat : valeur animée, écart avec la pioche équipée (▲ vert / ▼ rouge), barre et repère « ta pioche »
 type Stat = {barre: Frame, fantome: Frame, ecart: TextLabel, maj: (number, boolean?) -> (), cache: boolean}
-local function ligneStat(y: number, libelle: string, format: (number) -> string): Stat
-	texte({Text = libelle, Font = Enum.Font.GothamBlack, TextColor3 = T.Gris, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(0.36, 0.065), ZIndex = 4, Parent = col}, 15)
+local function ligneStat(y: number, libelle: string, format: (number) -> string, g: number?): Stat
+	local k = g or 1 -- agrandissement (la puissance, seule stat depuis le 08/12, est en grand)
+	texte({Text = libelle, Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(255, 120, 100), TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(0.42, 0.065 * k), ZIndex = 4, Parent = col}, 15 * k)
 	local ecart = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Vert, TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromScale(0.36, y), Size = UDim2.fromScale(0.3, 0.065), ZIndex = 4, Parent = col}, 15)
-	local valeur = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Right,
-		Position = UDim2.fromScale(0.66, y), Size = UDim2.fromScale(0.34, 0.065), ZIndex = 4, Parent = col}, 17)
-	local rail = creer("Frame", {Position = UDim2.fromScale(0, y + 0.075), Size = UDim2.fromScale(1, 0.045),
+		Position = UDim2.fromScale(0.42, y), Size = UDim2.fromScale(0.26, 0.065 * k), ZIndex = 4, Parent = col}, 15 * k)
+	local valeur = texte({Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.fromScale(0.68, y), Size = UDim2.fromScale(0.32, 0.065 * k), ZIndex = 4, Parent = col}, 17 * k)
+	creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(60, 8, 8), Parent = valeur})
+	local rail = creer("Frame", {Position = UDim2.fromScale(0, y + 0.075 * k), Size = UDim2.fromScale(1, 0.045 * k),
 		BackgroundColor3 = T.Fond3D, ZIndex = 4, Parent = col}, {coin(0.5), trait(T.FerSombre, 1.5)})
 	local fantome = creer("Frame", {Name = "Equipee", Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Parchemin,
 		BackgroundTransparency = 0.78, ZIndex = 4, Parent = rail}, {coin(0.5)})
@@ -205,12 +214,9 @@ local function ligneStat(y: number, libelle: string, format: (number) -> string)
 	end)
 	return s
 end
-local statPuissance = ligneStat(0.55, "PUISSANCE", function(n)
-	return string.format("×%.1f", n)
-end)
-local statVitesse = ligneStat(0.72, "VITESSE", function(n)
-	return string.format("%.1f coups/s", n)
-end)
+local statPuissance = ligneStat(0.34, "💪 PUISSANCE", function(n)
+	return "×" .. multTexte(n * n) -- la barre est en racine carrée : on affiche le carré
+end, 1.6)
 
 local comparaison = creer("Frame", {Name = "Comparaison", Position = UDim2.fromScale(0, 0.89), Size = UDim2.fromScale(1, 0.11),
 	BackgroundColor3 = T.Fond3D, BackgroundTransparency = 0.3, ZIndex = 4, Parent = col}, {coin(0.3)})
@@ -361,7 +367,7 @@ local function definirBouton(b: EtatBouton)
 	anneauBouton.Visible = actif
 end
 
-local function majStat(s: Stat, valeur: number, equipee: number, max: number, format: string, couleur: Color3, cachee: boolean)
+local function majStat(s: Stat, valeur: number, equipee: number, max: number, d: number, couleur: Color3, cachee: boolean)
 	TweenService:Create(s.fantome, FAST, {Size = UDim2.fromScale(equipee / max, 1)}):Play()
 	s.cache = cachee
 	if cachee then
@@ -371,13 +377,12 @@ local function majStat(s: Stat, valeur: number, equipee: number, max: number, fo
 		return
 	end
 	s.maj(valeur)
-	local d = valeur - equipee
 	local avant = s.ecart.Text
 	if math.abs(d) < 1e-3 then
 		s.ecart.Text = "="
 		s.ecart.TextColor3 = T.Gris
 	else
-		s.ecart.Text = (if d > 0 then "▲ +" else "▼ ") .. string.format(format, d)
+		s.ecart.Text = (if d > 0 then "▲ +" else "▼ −") .. multTexte(math.abs(d))
 		s.ecart.TextColor3 = if d > 0 then T.Vert else T.Rouge
 	end
 	if s.ecart.Text ~= avant then
@@ -418,27 +423,27 @@ local function rafraichirFiche()
 		nomPioche.Text = "???"
 		rarete.Text = "RARETÉ INCONNUE"
 		badge.BackgroundColor3 = T.Inactif
-		description.Text = "Personne ne l'a encore vue... Achète la pioche d'avant pour la découvrir."
+		description.Text = ""
 		bandeau.Text = "QUELLE EST CETTE PIOCHE ?"
 	else
 		nomPioche.Text = def.nom
 		rarete.Text = string.upper(def.rarete) .. "  " .. string.rep("★", UI.NIVEAUX[def.rarete] or 1)
 		badge.BackgroundColor3 = couleurRarete
-		description.Text = def.description
+		description.Text = ""
 		local mats = materiauxDe(def)
 		if #mats > 0 and not etat.possedees[def.id] then
 			local morceaux = {}
 			for _, e in mats do
 				table.insert(morceaux, string.format("%s %d/%d", nomMinerai(e[1]), math.min(e[3], e[2]), e[2]))
 			end
-			description.Text = def.description .. "\n\nDemande aussi : " .. table.concat(morceaux, " · ")
+			description.Text = "Demande aussi : " .. table.concat(morceaux, " · ")
 		end
 		if not enDevoilement[def.id] and bandeau:GetAttribute("Revelation") ~= def.id then
 			bandeau.Text = ""
 		end
 	end
-	majStat(statPuissance, def.puissance, eq.puissance, PUISSANCE_MAX, "%.1f", couleurRarete, cachee)
-	majStat(statVitesse, 1 / def.recharge, 1 / eq.recharge, VITESSE_MAX, "%.2f", couleurRarete, cachee)
+	majStat(statPuissance, math.sqrt(Force.multPioche(def.id)), math.sqrt(Force.multPioche(eq.id)), PUISSANCE_MAX, Force.multPioche(def.id) - Force.multPioche(eq.id),
+		Color3.fromRGB(235, 45, 40), cachee)
 	Icones.definir(vignetteEquipee, "pioche", eq.id, {vitesse = 0, hauteur = 0.1})
 	texteComparaison.Text = if eq.id == def.id then "C'est ta pioche actuelle" else "Comparée à ta " .. eq.nom
 	definirBouton(etatBouton(def))
@@ -459,14 +464,14 @@ local function rafraichirListe()
 		c.trait.Color = if choisie then T.Or elseif vue then couleurRarete else Color3.fromRGB(110, 30, 26)
 		c.trait.Thickness = if focus == def.id then 4 elseif choisie then 3.5 else c.trait.Thickness
 		c.bouton.BackgroundColor3 = if not vue then (if choisie then Color3.fromRGB(30, 22, 22) else Color3.fromRGB(14, 11, 10))
-			elseif choisie then T.CarteClaire else T.Carte
+			else couleurRarete:Lerp(Color3.fromRGB(24, 16, 12), if choisie then 0.55 else 0.7) -- teinte de la rareté (plus de gris)
 		c.lueur.Visible = choisie and vue
 		c.nom.Text = if vue then def.nom else "???"
 		c.nom.TextColor3 = if vue then T.Parchemin else T.Gris
-		c.rarete.Text = if vue then def.rarete else "Inconnue"
+		c.rarete.Text = if vue then def.rarete .. "  ·  💪 ×" .. multTexte(Force.multPioche(def.id)) else "Inconnue"
 		c.rarete.TextColor3 = if vue then couleurRarete else Color3.fromRGB(90, 84, 80)
 		c.bande.BackgroundColor3 = if vue then couleurRarete else Color3.fromRGB(40, 36, 36)
-		c.fond.BackgroundColor3 = if vue then couleurRarete:Lerp(T.Fond3D, 0.55) else Color3.fromRGB(150, 40, 30)
+		c.fond.BackgroundColor3 = if vue then couleurRarete:Lerp(T.Fond3D, 0.3) else Color3.fromRGB(150, 40, 30)
 		Icones.definir(c.vignette, "pioche", def.id, {silhouette = not vue, vitesse = 0, hauteur = 0.1})
 		local v = Icones.vue(c.vignette)
 		if v then
@@ -629,7 +634,7 @@ end
 for i, def in Pioches.LISTE do
 	local carte = creer("TextButton", {Name = def.id, LayoutOrder = i, Text = "", AutoButtonColor = false,
 		AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(240, 60), BackgroundColor3 = T.Carte, ZIndex = 3, Parent = liste},
-		{coin(0.2), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(175, 165, 160))})
+		{coin(0.2), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(215, 205, 200))})
 	local echelleCarte = creer("UIScale", {Parent = carte}) :: UIScale
 	local tr = UI.rarete(carte, T.Gris, 1, boucles)
 	-- Lueur dorée de la carte choisie (même langage visuel que le comptoir de Gaspard)
@@ -661,7 +666,7 @@ for i, def in Pioches.LISTE do
 	local nom = texte({Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left,
 		Position = UDim2.fromScale(0.27, 0.34), Size = UDim2.fromScale(0.7, 0.34), ZIndex = 4, Parent = carte}, 20)
 	local rar = texte({Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromScale(0.27, 0.68), Size = UDim2.fromScale(0.47, 0.22), ZIndex = 4, Parent = carte}, 13)
+		Position = UDim2.fromScale(0.27, 0.68), Size = UDim2.fromScale(0.68, 0.22), ZIndex = 4, Parent = carte}, 13)
 	local pastille = creer("Frame", {Name = "Statut", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.965, 0.09),
 		Size = UDim2.fromScale(0.3, 0.3), BackgroundColor3 = T.Fond3D, BackgroundTransparency = 0.25, ZIndex = 4, Parent = carte},
 		{coin(0.5), trait(NOIR, 1, 0.5)})
@@ -887,12 +892,12 @@ local function ouvrirBoutique(nouvelEtat: Etat, position: Vector3)
 end
 
 -- 02/12 : parler à Liesel ouvre d'abord un petit dialogue (DialoguePNJ) ; « Acheter une pioche » ouvre la boutique
--- ci-dessus, « Réparer » / « Améliorer » (pioche équipée) passent par OutilsAtelier.server.
+-- ci-dessus (08/12 : plus de réparation, les outils ne s'usent plus).
 local REPLIQUES_LIESEL = {
 	"Bienvenue à l'atelier ! Qu'est-ce qui t'amène, mineur ?",
 	"Tiens, un client ! Une pioche neuve, ou celle-ci a besoin d'un peu d'amour ?",
 	"Attention aux copeaux… Alors, qu'est-ce que je peux faire pour toi ?",
-	"Toutes mes pioches sont faites main. Tu viens en acheter une, ou tu as un outil à soigner ?",
+	"Toutes mes pioches sont faites main. Tu viens en choisir une ?",
 }
 
 local function parlerALiesel(e: Etat, position: Vector3)
@@ -906,7 +911,6 @@ local function parlerALiesel(e: Etat, position: Vector3)
 					ouvrirBoutique(e, position)
 					return nil
 				end},
-				DialoguePNJ.choixReparer("Pioche"),
 				DialoguePNJ.choixRien(),
 			}
 		end})

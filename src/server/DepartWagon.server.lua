@@ -1,6 +1,7 @@
 -- Voyage en wagon : départ automatique dès que le joueur est assis dans le wagon de la gare (aller)
 -- ou dans celui du quai souterrain (retour). Les wagons ne bougent pas : le serveur valide et téléporte,
--- le client joue la cinématique avec des clones.
+-- le client joue la cinématique avec des clones. La cinématique n'existe que pendant le tuto : ensuite,
+-- simple fondu au noir et téléportation directe (mine ↔ gare).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -21,6 +22,14 @@ local RECHARGE = 8
 local SOL_MINE = Vector3.new(D.QUAI_BAS.X - 12, D.CAVERNE_SOL + 2, D.QUAI_BAS.Z + 12) -- quai souterrain, hors de la voie
 local SOL_GARE = Vector3.new(-9.5, 2.2, D.RAIL_DEBUT.Z - 28) -- quai de la gare, face au wagon
 local REGARD_GARE = Vector3.new(D.RAIL_DEBUT.X, 0, SOL_GARE.Z)
+
+local FONDU_DIRECT = 0.45 -- hors tuto : le temps que l'écran passe au noir avant la téléportation
+
+-- La cinématique n'est jouée que pendant le tuto (attribut publié par ParcoursTuto) ; après, trajet direct.
+local function pendantTuto(joueur: Player): boolean
+	local etape = joueur:GetAttribute("TutoEtape")
+	return type(etape) == "string" and etape ~= "aucun" and etape ~= "fini"
+end
 
 local enCours = {}
 local accuses = {} -- joueur → voyage en attente de l'accusé du client
@@ -75,11 +84,16 @@ local function partir(siege: Seat, humain: Humanoid, sens: string)
 		local autre = wagons[if sens == "aller" then "retour" else "aller"]
 		local attente = {recu = false}
 		derniers[joueur] = os.clock()
-		accuses[joueur] = attente
 		local envoi = os.clock()
-		voyage:FireClient(joueur, "depart", sens, wagon, pointsVoie(sens, wagon:GetPivot().Position), arrivee, if autre and autre.Parent then autre else nil)
-		while not attente.recu and os.clock() - envoi < ATTENTE_ACCUSE and joueur.Parent do task.wait(0.05) end
-		accuses[joueur] = nil
+		if pendantTuto(joueur) then
+			accuses[joueur] = attente
+			voyage:FireClient(joueur, "depart", sens, wagon, pointsVoie(sens, wagon:GetPivot().Position), arrivee, if autre and autre.Parent then autre else nil)
+			while not attente.recu and os.clock() - envoi < ATTENTE_ACCUSE and joueur.Parent do task.wait(0.05) end
+			accuses[joueur] = nil
+		else
+			voyage:FireClient(joueur, "direct")
+			task.wait(FONDU_DIRECT)
+		end
 		if not vivant(personnage, humain, racine) then return end
 		ejecter(humain)
 		if sens == "aller" then accesMine.autoriser(joueur, personnage) else accesMine.retirer(joueur) end
@@ -118,6 +132,41 @@ local function raccorder(instance: Instance)
 		if humain then task.spawn(partir, siege, humain, sens) end
 	end)
 	siege.Destroying:Once(function() raccordes[siege] = nil end)
+end
+
+-- Hors tuto (08/12) : Wagonnets.server appelle ce Bindable dès que le joueur appuie sur E, sans enjambement ni siège :
+-- fondu au noir côté client, téléportation, puis l'écran se rallume (CinematiqueWagon, action « direct »).
+local direct = Instance.new("BindableFunction")
+direct.Name = "VoyageWagonDirect"
+direct.Parent = ServerStorage
+direct.OnInvoke = function(joueur: Player, wagon: Model): boolean
+	local sens = if wagons.aller == wagon then "aller" elseif wagons.retour == wagon then "retour" else nil
+	if not sens or pendantTuto(joueur) or enCours[joueur] then return false end
+	if os.clock() - (derniers[joueur] or -math.huge) < RECHARGE then return false end
+	local personnage = joueur.Character
+	local humain = personnage and personnage:FindFirstChildOfClass("Humanoid")
+	local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+	if not (personnage and humain and racine and racine:IsA("BasePart")) or humain.Health <= 0 then return false end
+	enCours[joueur] = true
+	derniers[joueur] = os.clock()
+	task.spawn(function()
+		local ok, erreur = xpcall(function()
+			voyage:FireClient(joueur, "direct")
+			task.wait(FONDU_DIRECT)
+			if not (joueur.Parent and vivant(personnage, humain, racine)) then return end
+			if humain.Sit then ejecter(humain) end
+			local arrivee = if sens == "aller"
+				then cadreArrivee(humain, racine, SOL_MINE, D.CAVERNE_CENTRE)
+				else cadreArrivee(humain, racine, SOL_GARE, REGARD_GARE)
+			if sens == "aller" then accesMine.autoriser(joueur, personnage) else accesMine.retirer(joueur) end
+			personnage:PivotTo(arrivee)
+			local quete = ServerStorage:FindFirstChild("QueteEvenement")
+			if quete and quete:IsA("BindableEvent") then quete:Fire("wagon", joueur, sens) end
+		end, debug.traceback)
+		enCours[joueur] = nil
+		if not ok then warn("[Wagonnet] Voyage direct interrompu : " .. tostring(erreur)) end
+	end)
+	return true
 end
 
 pret.OnServerEvent:Connect(function(joueur)

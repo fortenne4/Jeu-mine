@@ -8,6 +8,20 @@ Le code vit dans `src/` et Rojo le synchronise avec Roblox Studio.
 | `src/client` | StarterPlayerScripts › Jeu | Effets de la pioche et des minerais, animations du décor |
 | `src/monde` | ServerStorage › Monde | Générateur de carte : terrain, village, mine, ambiance |
 
+## ⚠️ Points à améliorer (problèmes connus)
+
+À lire après chaque « pull » : l'agent IA doit signaler ces points au collaborateur. Retirer un point une fois corrigé et vérifié en jeu.
+
+- **Visée du minage dans la mine privée (08/12) : à améliorer, il reste des problèmes.** Quand on creuse vers le bas
+  (surtout pendant la chute dans son propre trou), le bloc cassé ne correspondait pas toujours au curseur : la pioche
+  cassait d'abord devant le joueur avant de recasser en bas, et creuser uniquement vers le bas était presque impossible.
+  Correctif partiel du 08/12 : le repli « devant soi puis sous les pieds » est supprimé (`GeometrieMine.boites`) ; sans
+  roche visée à portée, le coup part dans le vide. Pas encore validé en jeu. À revoir : visée pendant la chute (portée
+  `VISEE_PORTEE` dans `PiocheBraise.server.lua`, rayon tête → curseur), décalage entre la position du joueur côté client
+  et côté serveur, cadre de `ViseurPioche`, et forme du trou 2 × 2 (`dessous`) quand la case visée est à côté du joueur.
+- **Tuto désactivé en Studio** (`SANS_TUTO_STUDIO = true` dans `src/server/ParcoursTuto.lua`) pour tester plus vite :
+  le vrai jeu garde le tuto. Pour tester le tuto en Studio, passer la valeur à `false`.
+
 ## Installer les outils (une seule fois)
 
 1. Installer [Rokit 1.2.0 pour Windows](https://github.com/rojo-rbx/rokit/releases/tag/v1.2.0) puis ouvrir un nouveau terminal.
@@ -90,7 +104,7 @@ Les **anciens rails** (`src/monde/CheminRails.lua`, dossier `Mine › CheminRail
 
 Les wagons chargés de charbon, bronze, fer ou or exposent les mêmes modèles de minerais que la mine ; les wagons de transport restent libres.
 
-À la gare, appuie sur **E** près du wagonnet vide : le joueur l'enjambe en saut d'obstacle (main posée sur le rebord, jambes groupées par-dessus) et s'assied. Le départ est automatique. Une cinématique en plans de film (bandes noires, interface masquée, contrôles bloqués) montre le wagon quitter la gare vers le tunnel, puis plonger dans la descente, avant un fondu au noir. Le joueur réapparaît debout sur le quai souterrain, face à la caverne. Pour remonter, monte de la même façon dans le wagon du quai souterrain : une cinématique montre la montée et l'arrivée à la gare, où le joueur réapparaît à côté du wagon. Les deux wagons restent à leur place pour les autres joueurs.
+À la gare, appuie sur **E** près du wagonnet vide : le joueur l'enjambe en saut d'obstacle (main posée sur le rebord, jambes groupées par-dessus) et s'assied. Le départ est automatique. Une cinématique en plans de film (bandes noires, interface masquée, contrôles bloqués) montre le wagon quitter la gare vers le tunnel, puis plonger dans la descente, avant un fondu au noir. Le joueur réapparaît debout sur le quai souterrain, face à la caverne. Pour remonter, monte de la même façon dans le wagon du quai souterrain : une cinématique montre la montée et l'arrivée à la gare, où le joueur réapparaît à côté du wagon. Les deux wagons restent à leur place pour les autres joueurs. **Depuis le 08/12, la cinématique ne se joue que pendant le tuto** (attribut `TutoEtape` sur une étape en cours) : une fois le tuto fini (ou pour un joueur qui ne le suit pas), appuyer sur **E** près du wagon (sans enjambement ni siège) lance un fondu au noir, téléporte sur le quai souterrain (ou à la gare dans l'autre sens) puis l'écran se rallume (`Wagonnets.server.lua` → BindableFunction `ServerStorage.VoyageWagonDirect` de `DepartWagon.server.lua`, action `direct` côté client).
 
 Le serveur valide le départ (joueur assis dans le wagon, délai anti-spam), attend l'accusé du client puis téléporte le joueur ; le client ne joue que la cinématique, avec des clones locaux du wagon et du passager (`src/client/CinematiqueWagon.client.lua`). Les plans sont décrits dans la table `PLANS` (sens `aller` et `retour`) : on en ajoute un en ajoutant une entrée (durée, FOV, portion de voie, caméra). Si une cinématique s'allonge, augmenter `FIN_BLOCAGE` dans `src/server/DepartWagon.server.lua`.
 
@@ -310,6 +324,25 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
 Réglages dans `CONFIG` de `src/server/PiocheBraise.server.lua` (`ACCEL_PAR_COUP`, `ACCEL_MAX`, `PAUSE_SERIE`,
 `BONUS_ECLAT`, `COUPS_MIN_ECLAT`). Affichage : `src/client/ComboMinage.client.lua`.
 
+### Force du mineur 💪 (08/12)
+
+- **Gain** : chaque coup de pioche validé par le serveur (même dans le vide, partout) donne **+1 × le multiplicateur
+  de la pioche** : Bûcheron ×1, Silex ×1,5, Cuivre ×2, Fer ×3, Quartz ×4, Givre ×6, Volcan ×8, Céleste ×12,
+  Démon ×18, Néant ×25, Légende ×40. La cadence de la pioche limite le gain (un autoclicker ne va pas plus vite).
+- **Effet** : la Force fait frapper plus fort, en continu : 100 → ×1,5 · 1 000 → ×2 · 10 000 → ×2,5 ·
+  100 000 → ×3 · 1 M → ×3,5 · 10 M → ×4 (maximum). Minerai : dégâts × ce multiplicateur. Roche : un coup compte pour
+  ×N coups (la roche « à ton niveau » qui demandait 2 coups part en 1 vers 1 000 de Force).
+- **Indépendante de la forge** : les améliorations de Brom (`MultPioche`) s'appliquent en plus, sans changement.
+  Pas d'effet sur les mobs.
+- **Sauvegarde** : champ `force` du profil (`Donnees.lua`), publié en attribut joueur `Force`. Gardée à la renaissance.
+- **HUD** (`Hud.client.lua`) : grande plaque rouge 💪 sous la stamina (chiffres blancs), les pièces juste en dessous.
+  Pastille « ⛏ ×N » = multiplicateur de la pioche équipée (ne change qu'avec la pioche). « +N » qui s'envole à chaque
+  coup, biceps qui bat, éclair et étincelles à chaque palier (100, 1 000, 10 000…).
+- **Boutique de Liesel** (`Boutique.client.lua`) : une seule stat, **💪 PUISSANCE ×N** (Force par coup, barre en racine
+  carrée, écart ▲/▼ avec la pioche équipée) ; plus de vitesse ni de texte d'ambiance (reste « Demande aussi : … » si la
+  pioche demande des minerais). Cartes teintées de leur rareté, ligne « Rare · 💪 ×4 ».
+- Réglages : `src/partage/Force.lua` (`MULTIPLICATEURS`, `PALIERS`, formule de `multiplicateur`).
+
 ## Marchand de minerais (Gaspard) et économie
 
 **Changement d'économie** : casser un minerai ne donne plus de Pièces tout de suite. Le minerai va dans le
@@ -453,6 +486,8 @@ traverse les vieilles couches de plus en plus vite.
   grand anneau doré fin avec deux éclats dorés à 4 branches au cœur orange (qui scintille), petites pointes sur le
   cercle ; longue barre de PV rouge « verre » (reflet clair en haut, sombre en bas, bouts arrondis) dans un cadre doré
   à pointe effilée ; dessous, la stamina bleue (≈ 2/3 de la longueur). Valeurs chiffrées discrètes à droite des barres.
+  Emoji au début de chaque barre pour la comprendre d'un coup d'œil : ❤️ sur la vie, ⚡ sur l'endurance (`iconeBarre`).
+  Sous la stamina : la Force 💪 (voir « Force du mineur »), puis le solde d'or.
 - **Solde d’or** sous la stamina : la bourse dorée des boutiques affiche les `Pièces` (`leaderstats`) et se met à jour à chaque gain ou dépense.
   Les trois barres partagent le même bord gauche. Le centre de la stamina est à la hauteur du centre du portrait.
 - **Portrait** dans l'anneau : vignette de la tête de l'avatar du compte Roblox (`AvatarHeadShot`), cadrée sur un fond rond
@@ -545,21 +580,17 @@ bois et or :
 
 ### Refonte de l'économie (phase 2b)
 
-- **Usure** (`src/server/UsureOutils.lua`) : pioches (sauf celle du Bûcheron) et épées forgées s'usent : 6 000 coups de pioche
-  (roche ou minerai) et 2 500 coups d'épée pour un outil neuf. À 0 % l'outil frappe à 50 % de sa force jusqu'à réparation.
-  Avis à 20 % et à 0 %. Réparation chez Liesel (pioche, 70 à 420 pièces selon la pioche) et chez Brom (épée, ≈ ses dégâts en pièces).
-- **Améliorations retirées (02/12)** : ni les épées ni les pioches ne s'améliorent plus (le serveur refuse). Un outil déjà
-  amélioré garde son bonus (+8 % de force par niveau) et son « +n » dans le nom.
+- **Usure et réparation retirées (08/12)** : les pioches et les épées ne s'abîment plus jamais, plus de réparation chez
+  Liesel ni chez Brom (choix « Réparer » retirés du dialogue, `OutilsAtelier.server.lua` et la plaque « Pioche 87 % »
+  `OutilsEtat.client.lua` supprimés). La récompense « Outils remis à neuf » du Passe du Mineur devient un boost de vente
+  de 15 min. Le passe Robux **Outils renforcés** (usure ÷2) est retiré de la boutique : à mettre hors vente sur le Creator Hub.
+- **Améliorations retirées (02/12)** : ni les épées ni les pioches ne s'améliorent plus. Un outil déjà amélioré garde son
+  bonus (+8 % de force par niveau) et son « +n » dans le nom (`src/server/UsureOutils.lua`, attribut joueur `MultPioche`).
 - **Dialogue de Brom et Liesel** (`src/client/DialoguePNJ.lua`, 02/12) : parler à Brom ou à Liesel (E / X / toucher) ouvre une
-  bulle façon guide (portrait 3D, nom, texte qui s'écrit, réplique tirée au hasard) puis des choix : Brom « Forger » (ouvre la forge)
-  · « Réparer mon épée » · « Non, rien, c'est bon » ; Liesel « Acheter une pioche » (ouvre la boutique) · « Réparer ma pioche »
-  · « Non, rien, c'est bon ». Coût affiché sous chaque choix (grisé si rien à faire), réponse dite
-  par le PNJ. Souris / tactile, manette (premier choix sélectionné, B = rien), clavier 1-4, Échap = rien ; on s'éloigne = fermé.
-  Serveur : `OutilsAtelier.server.lua` (plus d'invites R / F) reçoit `Outils:FireServer(genre, action)` et revérifie tout
-  (Pioche/Reparer, Epee/Reparer seulement, distance 16, cadence 0,8 s). Plaque « Pioche 87 % +2 · Épée 64 % »
-  au-dessus de la barre d'outils (`OutilsEtat.client.lua`).
-- Branchements : `PiocheBraise.server.lua` (dégâts × attribut joueur `MultPioche`, usure à chaque coup), `Epee.server.lua`
-  (dégâts de l'épée × multiplicateur, usure à chaque coup). Données : `profil.outils` (`Donnees.lua`).
+  bulle façon guide (portrait 3D, nom, texte qui s'écrit, réplique tirée au hasard) puis des choix : Brom « Forger » (ouvre la
+  forge) · « Non, rien, c'est bon » ; Liesel « Acheter une pioche » (ouvre la boutique) · « Non, rien, c'est bon ».
+  Souris / tactile, manette (premier choix sélectionné, B = rien), clavier 1-4, Échap = rien ; on s'éloigne = fermé.
+- Données : `profil.outils` (`Donnees.lua`), seul le niveau `n` est encore lu.
 
 ### Refonte de l'économie (phase 3a : plaisir et retour quotidien)
 
@@ -633,8 +664,7 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   son `prix` en Robux. Changer un prix : le modifier sur le Creator Hub **et** dans ce fichier (tarification gérée désactivée,
   pour que le prix affiché en jeu soit celui payé).
 - **Passes, à vie** (attribut joueur `Pass<cle>`) : **Mineur VIP** 399 (+20 % de ventes, +25 % d'XP de carnet), **Grand sac** 249
-  (sac ×1,5, `Donnees.capaciteSac`), **Vente à distance** 299 (bouton « VENDRE LE SAC » à côté du sac), **Outils renforcés** 199
-  (usure ÷2, `UsureOutils.user`).
+  (sac ×1,5, `Donnees.capaciteSac`), **Vente à distance** 299 (bouton « VENDRE LE SAC » à côté du sac), ~~Outils renforcés~~ (retiré le 08/12 : plus d'usure).
 - **Produits** : Vente ×2 30 min (49) et 2 h (149) ; Bourse / Coffre / Trésor de pièces (79 / 249 / 699 = 30 min / 2 h / 7 h de
   gains au palier de la meilleure pioche) ; **Voie dorée du carnet** (499, pour la saison ; bouton « DÉBLOQUER LA VOIE DORÉE »
   dans le carnet) ; **Seconde chance** (39) : après une mort en grotte, un panneau propose pendant 30 s de racheter les minerais
@@ -650,7 +680,7 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   force la sauvegarde (`Donnees.sauvegarderMaintenant`) : un achat n'est jamais donné deux fois ni perdu. Passes vérifiés à la
   connexion (`UserOwnsGamePassAsync`), après un achat et à l'ouverture de la boutique (au plus toutes les 30 s : un passe acheté
   sur la page du jeu pendant qu'on joue est reconnu sans revenir).
-- **Effets des passes** : constantes `BONUS_VENTE_VIP`, `BONUS_XP_VIP`, `MULT_SAC`, `MULT_USURE` d'`OffresRobux`, lues par tous
+- **Effets des passes** : constantes `BONUS_VENTE_VIP`, `BONUS_XP_VIP`, `MULT_SAC` d'`OffresRobux`, lues par tous
   les scripts concernés (ne plus écrire les valeurs en dur).
 - **Boost de vente + bénédiction du serveur** : leurs bonus **s'additionnent** (`OffresRobux.multVente` : ×2 perso et ×2 serveur
   → ×3, plafond `MULT_VENTE_MAX` ×4), même calcul au serveur (`Boosts.mult`) et au client (Marchand, ObjectifPioche).
@@ -797,7 +827,9 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   de forge et **Épée de charbon** gratuite (3 charbons, 0 pièce : `TutoParcours.recetteEpee`), 7 focus sur le bouton du sac,
   puis sur l'épée, puis ÉQUIPER (obligatoire), 8 flèches vers Gaspard qui ouvre directement son comptoir : focus sur « Tout
   vendre » (obligatoire). Fin : bannière « TUTORIEL TERMINÉ ! » (ruban doré, rayons, police LuckiestGuy), puis plus aucun
-  guidage (flèches, contours, « ! », focus). Pas de bouton « passer ». Le **cadeau du jour** s'ouvre seul 10 s après la fin
+  guidage (flèches, contours, « ! », focus). Pas de bouton « passer » pour le tuto ; seule la **cinématique d'arrivée**
+  (`CinematiqueArrivee.lua`) se passe en maintenant **Espace** 2,5 s (manette A, tactile : doigt posé), jauge en bas à
+  droite ; le tuto continue ensuite normalement. Le **cadeau du jour** s'ouvre seul 10 s après la fin
   du tuto (10 s après l'apparition pour un joueur qui l'a déjà fini ; `Retention.client`), le bonus de connexion ensuite.
   Après le tuto, chaque épée forgée fait **équiper automatiquement l'épée la plus forte** du sac (`Forge.server`).
   **Serveur autoritaire** : étape dans `profil.faits.tuto` (1 intro · 2 minage · 3 retour · 4 forge · 5 equiper · 6 vente ·
@@ -1191,6 +1223,19 @@ contrats de descente demandent aussi × 1,5 de profondeur, pour la même récomp
 | 7 | Magma | 383–450 m | Magmaïte, Lunarite, Diamant |
 | 8 | Néant | 450–507 m | Diamant, Orichalque, Néantite |
 
+**Force requise par couche (08/12, remplace les paliers de pioche pour la roche et les minerais)** : chaque couche
+demande une Force 💪 minimale (`CouchesMine.FORCE_COUCHES`) : Terre battue 0, Grès 300, Roche grise 2 000, Basalte 20 000,
+Glacier 80 000, Cristaux 300 000, Magma 1 000 000, Néant 3 000 000. `CouchesMine.ecartForce(palier, force)`, vérifié côté
+serveur (`MinePrivee`, `PiocheBraise`) :
+- Force < ⅓ du requis : **impossible** (« Il te faut 💪 N de Force pour … ») ;
+- entre ⅓ et le requis : **très lent** (comme l'ancien écart 1) ;
+- au-dessus : normal, puis **accélération proportionnelle** : chaque fois que la Force fait ×3 le requis de la couche, la
+  roche cède d'un cran plus vite (trou plus grand, comme la surpuissance). Une couche profonde demande donc beaucoup plus
+  de Force pour la même accélération qu'une couche du haut.
+- Gain : `Force.BASE` (2) × multiplicateur de la pioche par coup. Rythme visé : Grès vers 3 min, Roche grise vers 10 min.
+- Anciens profils (sans `force`) : `Donnees` leur donne au chargement la Force requise de la couche de leur meilleure
+  pioche, pour ne bloquer personne. Les paliers de pioche ci-dessous restent utilisés pour cette migration et le coup spécial.
+
 **Paliers de pioche (crescendo)** : chaque couche a un `palier` (1 à 8) et chaque pioche aussi
 (`CouchesMine.PALIERS_PIOCHES`, réglages centralisés). Un minerai a le palier de la 1re couche où il apparaît
 (`PALIERS_MINERAIS`, calculé ; minerais de la mine publique et des grottes : palier 1, donc inchangés).
@@ -1244,7 +1289,7 @@ décide de tout et répond « fin » : les blocs que le serveur n'a pas retirés
 au même endroit des deux côtés (`Partage › GeometrieMine.boites`). Le serveur valide la frappe (≤ 8 studs de la tête,
 cadence de la pioche avec 0,12 s de tolérance, rayon serveur jusqu'au premier bloc touché) et `MinePrivee.creuser` retire, dans SA mine seulement,
 un trou aligné sur la grille : 2 × 3 blocs devant, 2 × 2 vers le bas, plus profond avec la surpuissance (voir
-« Surpuissance, record de profondeur et prochaine pioche »). Sans visée valide : devant, puis sous les pieds.
+« Surpuissance, record de profondeur et prochaine pioche »). Sans roche visée à portée : coup dans le vide (08/12 : plus de repli devant soi / sous les pieds, seul le bloc visé par le curseur casse).
 
 **Roche qui se fend** : un bloc d'une couche du même palier que la pioche encaisse `CouchesMine.COUPS_NIVEAU` coups
 (2), un de plus dans la roche dense (zones d'environ 30 %, `CouchesMine.dense`) ; une pioche plus forte le casse d'un

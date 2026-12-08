@@ -61,8 +61,8 @@ export type Boite = {CFrame | Vector3} -- {centre local (CFrame sans rotation), 
 --   * sol visé : 2 × 2 vers le bas, 1 bloc de profondeur (2 dès le palier 4), plus avec la surpuissance ;
 --   * plafond visé : 2 × 2 vers le haut ;
 --   * mur visé : 2 de large × 3 de haut (à hauteur des pieds si la case visée y est), 1 à 3 tranches ;
---   * rien de visé : trou devant soi (2 pas), puis sous les pieds.
--- l : position locale de la racine ; regard : direction locale horizontale du joueur ; palier : palier de la pioche ;
+--   * rien de visé : aucune boîte (coup dans le vide).
+-- l : position locale de la racine ; regard : direction locale horizontale du joueur ; palier : FORCE du joueur (08/12) ;
 -- origine / vise / normale : rayon tête → point touché dans le massif (repère local), ou nil.
 function G.boites(l: Vector3, regard: Vector3, palier: number, origine: Vector3?, vise: Vector3?, normale: Vector3?): {Boite}
 	local boites: {Boite} = {}
@@ -86,11 +86,11 @@ function G.boites(l: Vector3, regard: Vector3, palier: number, origine: Vector3?
 		if c == cj or c == cv then return cj, cv end
 		return c, if coordJoueur > centre then c + 1 else c - 1
 	end
-	local profondeurBase = if palier >= 4 then 2 else 1
-	-- écart de palier avec la couche d'une case (≥ 0 : la pioche domine cette couche)
+	local profondeurBase = if palier >= CouchesMine.forceRequise(4) then 2 else 1
+	-- avance sur la couche d'une case (≥ 1 : la Force domine cette couche, voir CouchesMine.ecartForce)
 	local function ecart(i: number, j: number, k: number): number
 		if not dansGrille(i, j, k) then return 0 end
-		return palier - CouchesMine.LISTE[coucheCase(i, j, k)].palier
+		return -CouchesMine.ecartForce(CouchesMine.LISTE[coucheCase(i, j, k)].palier, palier)
 	end
 	-- axe principal du regard (le trou devant est droit, jamais en biais)
 	local function axe(d: Vector3): (string, number)
@@ -144,14 +144,8 @@ function G.boites(l: Vector3, regard: Vector3, palier: number, origine: Vector3?
 			end
 		end
 	end
-	if not viseeValide then
-		-- pas de roche sous le curseur (rien à portée) : trou devant soi, puis sous les pieds
-		local nom, sens = axe(regard)
-		for pas = 1, 2 do
-			devant(nom, sens, if nom == "X" then ip + sens * pas else kp + sens * pas, jp)
-		end
-		dessous(jp - 1)
-	end
+	-- Pas de roche sous le curseur (rien à portée) : aucune boîte, le coup part dans le vide (08/12 : plus de repli
+	-- « devant soi puis sous les pieds », qui cassait un autre bloc que celui visé, surtout en creusant vers le bas).
 	return boites
 end
 

@@ -26,6 +26,7 @@ explique en une phrase ce qui s'est passé, et **ne perd jamais le travail de pe
 4. `git pull --rebase origin main`.
 5. Résumer en français : qui a changé quoi (liste courte des commits), et ce qu'il faut faire ensuite
    (ex. « rouvre la place dans Studio », « Rojo resynchronise tout seul les scripts de `src/` »).
+   Signaler aussi les points de la section « ⚠️ Points à améliorer » en haut du `README.md`.
 
 ### « commit and push » (ou « envoie », « sauvegarde sur GitHub ») → publier son travail
 

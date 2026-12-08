@@ -2,7 +2,7 @@
 -- Achats Robux · SCRIPT SERVEUR (refonte de l'économie, phase 4 ; catalogue : Partage › OffresRobux ; client : BoutiqueRobux.client.lua)
 -- * Passes (à vie) : vérifiés à la connexion et après un achat → attributs joueur « Pass<cle> » = true, lus par les effets :
 --   VIP (Marchand.server/client +20 %, Carnet.lua XP +25 %), GrandSac (Donnees.capaciteSac ×1,5),
---   VenteDistance (Marchand.server « toutVendre » de partout), OutilsRenforces (UsureOutils.user ÷2).
+--   VenteDistance (Marchand.server « toutVendre » de partout). (OutilsRenforces retiré le 08/12 : plus d'usure.)
 -- * Produits : MarketplaceService.ProcessReceipt. Un achat est noté dans profil.recus (PurchaseId) AVANT d'être confirmé et
 --   la sauvegarde est forcée : jamais donné deux fois, jamais perdu (Roblox redemande tant que ce n'est pas confirmé).
 -- * Passe acheté hors du jeu (page du jeu sur le site) : revérifié à l'ouverture de la boutique (au plus toutes les 30 s).

@@ -4,7 +4,8 @@
 -- RemonterMine.server (attribut joueur « CoucheMine ») et CoucheMine.client (bandeau à l'écran).
 -- Profondeur en mètres sous le sol de la galerie : 1 bloc de 2 studs = 1 m (fond du massif ≈ 507 m).
 -- minerais : {id, chance} ; chance = probabilité qu'un paquet de 3 × 3 × 3 cases abrite ce minerai
--- (somme < 1 par couche). palier = palier de pioche requis pour creuser la roche (voir PALIERS_PIOCHES plus bas).
+-- (somme < 1 par couche). palier = numéro de la couche ; depuis le 08/12, c'est la FORCE du joueur (Partage › Force) qui
+-- ouvre une couche (FORCE_COUCHES plus bas), plus le palier de la pioche.
 
 local Pioches = require(script.Parent:WaitForChild("Pioches"))
 
@@ -108,9 +109,37 @@ function CouchesMine.dense(i: number, j: number, k: number): boolean
 	return math.noise(i / e + 0.37, j / e + 0.61, k / e + 0.13) > CouchesMine.DENSE_SEUIL
 end
 
--- Coups pour casser la case (i, j, k) d'une couche de palier palierCouche avec une pioche de palier palierPioche
-function CouchesMine.coupsRoche(palierCouche: number, palierPioche: number, i: number, j: number, k: number): number
-	if palierPioche > palierCouche then return 1 end
+-- ===== Force par couche (08/12) : la Force du joueur (attribut « Force ») ouvre les couches et accélère le creusage =====
+-- Force demandée par couche (index = palier). En dessous : roche « dure » (très lente) tant qu'on a au moins
+-- FRACTION_DUR de la Force demandée, sinon impossible (avis « Il te faut 💪 N de Force »).
+-- Accélération proportionnelle : chaque × PAS_AVANCE de la Force demandée = un cran de surpuissance de plus
+-- (SURPUISSANCE : trou plus profond et plus long). Couche à 0 : on compte à partir de FORCE_MIN_AVANCE.
+CouchesMine.FORCE_COUCHES = {0, 300, 2000, 20000, 80000, 300000, 1000000, 3000000}
+CouchesMine.FRACTION_DUR = 1 / 3
+CouchesMine.PAS_AVANCE = 3
+CouchesMine.FORCE_MIN_AVANCE = 50
+
+function CouchesMine.forceRequise(palier: number): number
+	local l = CouchesMine.FORCE_COUCHES
+	return l[math.clamp(math.floor(palier), 1, #l)]
+end
+
+-- Écart d'une couche (ou d'un minerai) de ce palier pour cette Force : ≤ 0 = cassable (−avance : 0, −1, −2… plus la
+-- Force dépasse la demande, plus c'est négatif) ; 1 = très dur ; 2 = impossible. Même sens que l'ancien écart de pioche.
+function CouchesMine.ecartForce(palier: number, force: any): number
+	local f = math.max(0, tonumber(force) or 0)
+	local requis = CouchesMine.forceRequise(palier)
+	if f >= requis then
+		local base = math.max(requis, CouchesMine.FORCE_MIN_AVANCE)
+		if f < base * CouchesMine.PAS_AVANCE then return 0 end
+		return -math.floor(math.log(f / base) / math.log(CouchesMine.PAS_AVANCE) + 1e-9)
+	end
+	return if f >= requis * CouchesMine.FRACTION_DUR then 1 else 2
+end
+
+-- Coups pour casser la case (i, j, k) d'une couche de palier palierCouche avec cette Force
+function CouchesMine.coupsRoche(palierCouche: number, force: any, i: number, j: number, k: number): number
+	if CouchesMine.ecartForce(palierCouche, force) < 0 then return 1 end
 	return CouchesMine.COUPS_NIVEAU + (if CouchesMine.dense(i, j, k) then CouchesMine.COUPS_DENSE else 0)
 end
 

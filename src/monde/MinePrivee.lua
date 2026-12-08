@@ -67,7 +67,7 @@ MinePrivee.LIMITES = {
 -- blocs sous le sol de la galerie). Le massif est découpé en paquets de 3 × 3 × 3 cases : chaque paquet abrite
 -- au plus UN nœud, tiré dans les minerais de sa couche (tirage déterministe nouveau à chaque visite).
 -- id = clé de MineraisModeles.VISUEL et de Forge.MINERAIS ; pv = CouchesMine.PV.
--- Creuser la roche d'une couche dépend du palier de la pioche (Partage › CouchesMine.PALIERS_PIOCHES).
+-- Creuser la roche d'une couche dépend de la Force du joueur (Partage › CouchesMine.FORCE_COUCHES, depuis le 08/12).
 local PAQUET = 3
 local PI_, PJ_ = NX // PAQUET + 2, NY // PAQUET + 2 -- dimensions de la grille des paquets (clé unique)
 local ECHELLE_NOEUD = 0.8 -- le rocher (≈ 3 studs) tient dans sa case de 2 et mord un peu dans la roche autour
@@ -494,7 +494,7 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 					if math.abs(q.X) <= demi.X and math.abs(q.Y) <= demi.Y and math.abs(q.Z) <= demi.Z
 						and not minerai(mine, i, j, k) then
 						local c = coucheCase(i, j, k)
-						local ecart = CouchesMine.LISTE[c].palier - palier
+						local ecart = CouchesMine.ecartForce(CouchesMine.LISTE[c].palier, palier) -- palier = Force du joueur (08/12)
 						local b = mine.blocs[indice(i, j, k)]
 						if ecart >= 2 then
 							if b then trace.bloquee, trace.mur = math.max(trace.bloquee or 0, c), trace.mur or b end
@@ -571,7 +571,7 @@ game:GetService("Players").PlayerRemoving:Connect(function(joueur) derniersAvis[
 -- Surpuissance (SURPUISSANCE) : dans une couche plus facile que la pioche (écart = palier pioche − palier couche),
 -- chaque coup va plus loin : jusqu'à 4 blocs vers le bas et 3 tranches devant. La largeur reste 2 (coût réseau :
 -- c'est la profondeur qui fait descendre vite, pas la largeur). Une vieille couche se traverse donc en quelques coups.
--- On creuse la zone visée par le curseur (sol, plafond ou mur) ; sans roche visée : 1 ou 2 blocs devant, puis sous les pieds.
+-- On creuse la zone visée par le curseur (sol, plafond ou mur) ; sans roche visée : rien (coup dans le vide).
 -- Renvoie le premier bloc retiré (sorti du jeu : l'appelant le détruit après les éclats) et le nombre de blocs retirés
 -- (effets plus forts côté client), ou nil puis le bloc qui
 -- résiste et true s'il est hors de portée de la pioche (écart de palier ≥ 2). Roche dure (écart 1) : elle cède
@@ -585,7 +585,7 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 	if math.abs(l.X) > LARGEUR_MASSIF / 2 + 4 or l.Y < Y_BAS - 6 or l.Y > Y_HAUT + 6 or l.Z > Z_AVANT + 6 or l.Z < Z_FOND - 6 then return nil end
 	local regard = mine.base:VectorToObjectSpace(racine.CFrame.LookVector) * Vector3.new(1, 0, 1)
 	regard = if regard.Magnitude > 1e-3 then regard.Unit else Vector3.new(0, 0, -1)
-	local palier = CouchesMine.palierPioche(joueur:GetAttribute("Pioche"))
+	local palier = tonumber(joueur:GetAttribute("Force")) or 0 -- 08/12 : la Force ouvre les couches (CouchesMine.ecartForce)
 	local normaleVisee: Vector3? = nil -- face du bloc touchée par le viseur (repère local)
 	-- Viseur (distance déjà validée) : le serveur refait le rayon tête → point dans SA mine ; on ne garde
 	-- que le premier bloc réellement touché (impossible de creuser à travers la roche)
@@ -646,7 +646,7 @@ local MAX_FRACAS = 60
 function MinePrivee.fracas(joueur, i0: number, j0: number, k0: number, rayon: number, boule: boolean, surBloc: ((BasePart) -> ())?)
 	local mine = mines[joueur]
 	if not mine or not mine.modele.Parent then return {} end
-	local palier = CouchesMine.palierPioche(joueur:GetAttribute("Pioche"))
+	local force = tonumber(joueur:GetAttribute("Force")) or 0
 	local R = math.ceil(rayon)
 	local anneaux: {{Vector3}} = {}
 	local visibles = {}
@@ -658,7 +658,7 @@ function MinePrivee.fracas(joueur, i0: number, j0: number, k0: number, rayon: nu
 				local i, j, k = i0 + di, j0 + dj, k0 + dk
 				if d <= rayon + 1e-3 and total < MAX_FRACAS and dansGrille(i, j, k) and estPleine(mine, i, j, k)
 					and not minerai(mine, i, j, k)
-					and CouchesMine.LISTE[coucheCase(i, j, k)].palier <= palier then
+					and CouchesMine.ecartForce(CouchesMine.LISTE[coucheCase(i, j, k)].palier, force) <= 0 then
 					local a = math.floor(d + 0.5) + 1
 					anneaux[a] = anneaux[a] or {}
 					table.insert(anneaux[a], Vector3.new(i, j, k))

@@ -954,13 +954,13 @@ local function ouvrirForge(nouvelEtat: Etat, part: BasePart)
 end
 
 -- 02/12 : parler à Brom ouvre d'abord un petit dialogue (DialoguePNJ) ; « Forger » ouvre la forge ci-dessus,
--- « Réparer mon épée » passe par OutilsAtelier.server. Plus d'amélioration d'épée.
+-- 08/12 : plus de réparation (les outils ne s'usent plus), plus d'amélioration d'épée.
 local REPLIQUES_BROM = {
 	"Alors, mineur, qu'est-ce qui t'amène à mon enclume ?",
 	"Ah, te voilà ! Le feu est chaud, l'enclume aussi. Qu'est-ce que je peux faire pour toi ?",
 	"Approche, mais pas trop près des braises. Tu viens pour quoi, aujourd'hui ?",
 	"Une forge sans client, c'est une forge qui s'ennuie. Qu'est-ce qu'il te faut ?",
-	"Hmpf. Encore une lame à battre, ou une à rafistoler ?",
+	"Hmpf. Encore une lame à battre ?",
 }
 
 local function parlerABrom(nouvelEtat: Etat, part: BasePart)
@@ -972,7 +972,6 @@ local function parlerABrom(nouvelEtat: Etat, part: BasePart)
 					ouvrirForge(nouvelEtat, part)
 					return nil
 				end},
-				DialoguePNJ.choixReparer("Epee"),
 				DialoguePNJ.choixRien(),
 			}
 		end})
