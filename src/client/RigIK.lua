@@ -9,6 +9,7 @@ export type Bras = {
 	epaule: Joint, coude: Joint, poignet: Joint?, taille: Joint?,
 	torse: BasePart, main: BasePart, att: string, l1: number, l2: number,
 	qHautInv: CFrame, qBasInv: CFrame, priseInv: CFrame,
+	longueurPoignet: number, qPoignetInv: CFrame, decalagePrise: Vector3,
 }
 
 local M = {}
@@ -128,8 +129,11 @@ function M.preparerBras(perso: Model, cote: string, parTransform: boolean?): Bra
 	local nom = cote .. "GripAttachment"
 	local prise = M.priseMain(main, nom)
 	local u = coude.c0Origine.Position - lireC1(epaule.moteur).Position
-	local mainAvantBras = if poignet then poignet.c0Origine * lireC1(poignet.moteur):Inverse() * prise else CFrame.new(0, -1, 0)
-	local v = mainAvantBras.Position - lireC1(coude.moteur).Position
+	local c1Poignet = if poignet then lireC1(poignet.moteur) else CFrame.identity
+	local coudeAvantBras = lireC1(coude.moteur).Position
+	local mainAvantBras = if poignet then poignet.c0Origine * c1Poignet:Inverse() * prise else CFrame.new(0, -1, 0)
+	local v = mainAvantBras.Position - coudeAvantBras
+	local versPoignet = if poignet then poignet.c0Origine.Position - coudeAvantBras else v
 	if parTransform then
 		for _, j in {epaule, coude, poignet} do
 			j.parTransform = true
@@ -143,6 +147,8 @@ function M.preparerBras(perso: Model, cote: string, parTransform: boolean?): Bra
 		torse = torse, main = main, att = nom, l1 = u.Magnitude, l2 = v.Magnitude,
 		qHautInv = rotationDepuisBas(u):Inverse(), qBasInv = rotationDepuisBas(v):Inverse(),
 		priseInv = prise.Rotation:Inverse(),
+		longueurPoignet = versPoignet.Magnitude, qPoignetInv = rotationDepuisBas(versPoignet):Inverse(),
+		decalagePrise = prise.Position - c1Poignet.Position,
 	}
 end
 
@@ -169,9 +175,25 @@ function M.poserTaille(b: Bras, pitch: number, yaw: number)
 end
 
 -- Prise de la main sur `cible`, coude vers `pole`, outil (+Y du Handle) selon `dir`, Z du Handle normal à `n`
-function M.poserBras(b: Bras, cible: Vector3, pole: Vector3, dir: Vector3, n: Vector3, grip: CFrame, w: number)
+function M.poserBras(b: Bras, cible: Vector3, pole: Vector3, dir: Vector3, n: Vector3, grip: CFrame, w: number, priseExacte: boolean?)
 	local S = b.epaule.c0Origine.Position
 	local l1, l2 = b.l1, b.l2
+	local qBasInv = b.qBasInv
+	local po = b.poignet
+	local rotMain = CFrame.identity
+	if po then
+		local z = n - dir * n:Dot(dir)
+		if z.Magnitude < 1e-3 then
+			z = dir:Cross(V(1, 0, 0))
+		end
+		z = z.Unit
+		rotMain = CFrame.fromMatrix(Vector3.zero, dir:Cross(z), dir, z) * grip * b.priseInv
+		if priseExacte then
+			-- Résoudre jusqu'au poignet, en tenant compte du déplacement de la prise quand la main tourne.
+			cible -= rotMain:VectorToWorldSpace(b.decalagePrise)
+			l2, qBasInv = b.longueurPoignet, b.qPoignetInv
+		end
+	end
 	local d = cible - S
 	local mag = d.Magnitude
 	local dist = math.clamp(mag, math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.999)
@@ -193,20 +215,13 @@ function M.poserBras(b: Bras, cible: Vector3, pole: Vector3, dir: Vector3, n: Ve
 	local xH = yH:Cross(zH)
 	local rotHaut = CFrame.fromMatrix(Vector3.zero, xH, yH, zH) * b.qHautInv
 	local yB = (E - H).Unit
-	local rotBas = CFrame.fromMatrix(Vector3.zero, xH, yB, xH:Cross(yB)) * b.qBasInv
+	local rotBas = CFrame.fromMatrix(Vector3.zero, xH, yB, xH:Cross(yB)) * qBasInv
 
 	local ep, co = b.epaule, b.coude
 	poser(ep, ep.rotC0Inv * rotHaut * ep.c1Rot, w)
 	poser(co, co.rotC0Inv * rotHaut:Inverse() * rotBas * co.c1Rot, w)
 
-	local po = b.poignet
 	if po then
-		local z = n - dir * n:Dot(dir)
-		if z.Magnitude < 1e-3 then
-			z = dir:Cross(V(1, 0, 0))
-		end
-		z = z.Unit
-		local rotMain = CFrame.fromMatrix(Vector3.zero, dir:Cross(z), dir, z) * grip * b.priseInv
 		poser(po, po.rotC0Inv * rotBas:Inverse() * rotMain * po.c1Rot, w)
 	end
 end

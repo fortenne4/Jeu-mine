@@ -797,7 +797,7 @@ local function avancerGarde(e: Etat, dt: number)
 	end
 end
 
--- Les épaules restent ouvertes et les lames orientées vers l'arrière pendant la foulée.
+-- Même pose en miroir des deux côtés, avec un balancement commun pendant la foulée.
 local function avancerCourse(e: Etat, dt: number, t: number)
 	local perso = e.perso
 	local lameG = perso:FindFirstChild("EpeeMainGauche")
@@ -826,14 +826,14 @@ local function avancerCourse(e: Etat, dt: number, t: number)
 		return
 	end
 	e.poidsCourse = poids
-	local balancement = math.sin(t * 15) * 0.1
-	local posDroite = V(0.23, -0.65 + balancement * 0.35, -0.35 + balancement)
-	local posGauche = V(-0.23, -0.65 - balancement * 0.35, -0.35 - balancement)
+	local balancement = math.sin(t * 15) * 0.07
+	local positionMain = V(0.23, -0.52 + balancement * 0.35, -0.3 + balancement)
 	local coude = V(0.65, -0.2, 0.65)
 	local lame = V(0.15, 0.2, 0.97).Unit
 	local prise = outil.Grip.Rotation
-	IK.poserBras(b, b.epaule.c0Origine.Position + posDroite * (b.l1 + b.l2), coude, lame, DROITE, prise, lisse(poids))
-	IK.poserBras(g, g.epaule.c0Origine.Position + posGauche * (g.l1 + g.l2), miroir(coude), miroir(lame), -DROITE, prise, lisse(poids))
+	local poidsPose = lisse(poids)
+	IK.poserBras(b, b.epaule.c0Origine.Position + positionMain * (b.l1 + b.l2), coude, lame, DROITE, prise, poidsPose, true)
+	IK.poserBras(g, g.epaule.c0Origine.Position + miroir(positionMain) * (g.l1 + g.l2), miroir(coude), miroir(lame), -DROITE, prise, poidsPose, true)
 end
 
 local derniere = os.clock()

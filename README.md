@@ -737,7 +737,7 @@ Catalogue : `src/partage/Panoplies.lua` ; modèles : `ArmuresVoxels/<Type><Cle>`
 - Une pièce obtenue est **permanente** : fait `pn<cle><type>` dans le profil, gardée après une renaissance, refusée par Gaspard
   (pas de minerais), redonnée à la connexion si elle manque au coffre (coffre plein au moment de l'achat).
 - Général-lion : `Epee.server.lua` soude une seconde lame (avec traînée) à la main gauche quand l'épée est en main ;
-  `EpeeAnimation.client.lua` anime les deux bras pendant la course et fait rejouer chaque coup au bras gauche en miroir.
+  `EpeeAnimation.client.lua` tient les deux lames à la même hauteur et avec la même inclinaison pendant la course. Le bras gauche rejoue chaque coup en miroir.
 - Boutique : section « SKINS EXCLUSIFS » sous les offres (`src/client/BoutiquePanoplies.lua`) : mannequin 3D qui tourne,
   rareté, défense et dégâts, 4 pièces à l'unité et pack complet avec l'économie affichée.
 - **Code secret** : champ sous les panoplies. Un code valide offre une panoplie complète, une fois par compte (fait
