@@ -4,7 +4,7 @@
 -- Chaque client anime tous les personnages (C0 décalé de pose * Transform⁻¹, comme PiocheDosAnimation) :
 -- le coup du joueur local est joué tout de suite puis relayé par le serveur (RemoteEvent CoupEpee).
 -- IK 2 segments (épaule + coude), poignet orienté pour diriger la lame, taille tournée.
--- Deux lames (Général-lion) : tenue symétrique au repos et en déplacement, coups en miroir.
+-- Deux lames (Général-lion) : garde symétrique devant le torse hors sprint, coups en miroir.
 -- Parade : touche F / L2 / bouton tactile maintenu = garde (lame en travers, main gauche sur la lame).
 -- Le serveur (Parade.lua, RemoteEvent ParadeEpee) valide et pose « EpeeParade » sur le personnage (vu par tous) ;
 -- attribut local « EpeeGarde » sur le LocalPlayer (Hud.client : marche ralentie). Coût : stamina (Stamina.lua).
@@ -117,7 +117,7 @@ type Etat = {
 	pieces: {BasePart}, cache: boolean, son: Sound?,
 	gauche: Bras?, garde: boolean, parade: boolean, tg: number, sortieG: number, choc: number,
 	double: boolean, trailG: Trail?, -- deux lames (Général-lion : modèle « EpeeMainGauche » soudé à la main gauche)
-	poidsTenue: number,
+	poidsTenue: number, poidsCourse: number,
 }
 
 local etats: {[Model]: Etat} = {}
@@ -130,7 +130,7 @@ local function etatDe(perso: Model): Etat
 			yaw = 0, pitch = 0, yaw0 = 0, pitch0 = 0, p0 = Vector3.zero, d0 = Vector3.zero, n0 = DROITE,
 			trail = nil, trailOn = false, grip = CFrame.identity, pieces = {}, cache = false, son = nil,
 			gauche = nil, garde = false, parade = false, tg = 0, sortieG = 0, choc = 0,
-			double = false, trailG = nil, poidsTenue = 0,
+			double = false, trailG = nil, poidsTenue = 0, poidsCourse = 0,
 		}
 		etats[perso] = e
 		perso.Destroying:Once(function()
@@ -162,6 +162,7 @@ end
 local function finirTenue(e: Etat)
 	if e.poidsTenue == 0 then return end
 	e.poidsTenue = 0
+	e.poidsCourse = 0
 	IK.relacherBras(e.bras)
 	IK.relacherBras(e.gauche)
 end
@@ -797,7 +798,7 @@ local function avancerGarde(e: Etat, dt: number)
 	end
 end
 
--- Même pose en miroir au repos et en déplacement, avec un balancement commun pendant la foulée.
+-- Deux lames devant le torse hors sprint, avec un balancement commun pendant la foulée.
 local function avancerTenue(e: Etat, dt: number, t: number)
 	local perso = e.perso
 	local lameG = perso:FindFirstChild("EpeeMainGauche")
@@ -818,11 +819,16 @@ local function avancerTenue(e: Etat, dt: number, t: number)
 	end
 	e.poidsTenue = math.min(e.poidsTenue + dt * 9, 1)
 	local vitesse = (r.AssemblyLinearVelocity * V(1, 0, 1)).Magnitude
+	-- « Court » vient du HUD local ; les autres personnages sont animés d'après leur vitesse répliquée.
+	local court = if perso == joueur.Character then joueur:GetAttribute("Court") == true else vitesse > 22
+	e.poidsCourse = math.clamp(e.poidsCourse + (if court then dt else -dt) * 7, 0, 1)
+	local transition = lisse(e.poidsCourse)
 	local foulee = if h.FloorMaterial == Enum.Material.Air then 0 else math.clamp(vitesse / 24, 0, 1)
 	local balancement = math.sin(t * 15) * 0.07 * foulee
-	local positionMain = V(0.23, -0.52 + balancement * 0.35, -0.3 + balancement)
-	local coude = V(0.65, -0.2, 0.65)
-	local lame = V(0.15, 0.2, 0.97).Unit
+	local positionMain = V(0.06, -0.33, -0.64):Lerp(V(0.23, -0.52, -0.3), transition)
+		+ V(0, balancement * 0.35, balancement)
+	local coude = V(0.42, -0.65, 0.5):Lerp(V(0.65, -0.2, 0.65), transition)
+	local lame = V(0.03, 0.82, -0.57):Lerp(V(0.15, 0.2, 0.97), transition).Unit
 	local prise = outil.Grip.Rotation
 	local poidsPose = lisse(e.poidsTenue)
 	IK.poserBras(b, b.epaule.c0Origine.Position + positionMain * (b.l1 + b.l2), coude, lame, DROITE, prise, poidsPose, true)
