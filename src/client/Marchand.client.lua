@@ -378,7 +378,8 @@ local function choisir(id: string?, silencieux: boolean?)
 		return
 	end
 	selection = id
-	quantite = if id then stock(id) else 0 -- par défaut : tout le stock de ce minerai
+	quantite = 1
+	bornerQuantite()
 	if id then
 		Icones.definir(apercu, "minerai", id, {vitesse = 0.9, marge = 0.85, hauteur = 0.3})
 	else

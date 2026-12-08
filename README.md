@@ -902,7 +902,7 @@ sont invendables. Un objet porté est retiré avant la vente. Serveur : `Marchan
 
 Le comptoir : touche **E** (manette X, mobile : toucher l'invite) près de Gaspard, puis « Vendre mes minerais ». À gauche, les minerais du sac
 (modèle 3D, rareté, stock, prix à l'unité, valeur totale) ; à droite, le minerai choisi avec le choix de la quantité
-(−/+ maintenus pour accélérer, champ à taper, raccourcis ×1, ×10, MAX), le total en direct, **Vendre** et **Tout vendre**.
+(1 par défaut, −/+ maintenus pour accélérer, champ à taper, raccourcis ×1, ×10, MAX), le total en direct, **Vendre** et **Tout vendre**.
 Après une vente, les pièces s'envolent jusqu'à la bourse. Sac vide : « Rien à vendre, va miner ! ».
 Le comptoir se ferme si on s'éloigne (bouton rouge ou touche E / X manette pour le fermer).
 

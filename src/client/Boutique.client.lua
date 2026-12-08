@@ -347,7 +347,9 @@ local function etatBouton(def: Pioches.Pioche): EtatBouton
 	elseif avant and not etat.possedees[avant.id] then
 		return {texte = "D'ABORD : " .. string.upper(avant.nom), couleur = Color3.fromRGB(90, 80, 72), actif = false, icone = "cadenas"}
 	elseif pieces() < def.prix then
-		return {texte = "IL MANQUE " .. milliers(def.prix - pieces()), couleur = Color3.fromRGB(150, 60, 50), actif = false, icone = "piece"}
+		local reste = def.prix - pieces()
+		local libelle = if reste == 1 then "IL MANQUE 1 PIÈCE" else string.format("IL MANQUE %s PIÈCES", milliers(reste))
+		return {texte = libelle, couleur = Color3.fromRGB(150, 60, 50), actif = false, icone = "piece"}
 	end
 	local manque = premierManquant(def)
 	if manque then
