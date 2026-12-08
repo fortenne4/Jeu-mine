@@ -4,7 +4,7 @@
 -- Chaque client anime tous les personnages (C0 décalé de pose * Transform⁻¹, comme PiocheDosAnimation) :
 -- le coup du joueur local est joué tout de suite puis relayé par le serveur (RemoteEvent CoupEpee).
 -- IK 2 segments (épaule + coude), poignet orienté pour diriger la lame, taille tournée.
--- Deux lames (Général-lion) : les deux bras portent les lames en courant et jouent chaque coup en miroir.
+-- Deux lames (Général-lion) : tenue symétrique au repos et en déplacement, coups en miroir.
 -- Parade : touche F / L2 / bouton tactile maintenu = garde (lame en travers, main gauche sur la lame).
 -- Le serveur (Parade.lua, RemoteEvent ParadeEpee) valide et pose « EpeeParade » sur le personnage (vu par tous) ;
 -- attribut local « EpeeGarde » sur le LocalPlayer (Hud.client : marche ralentie). Coût : stamina (Stamina.lua).
@@ -117,7 +117,7 @@ type Etat = {
 	pieces: {BasePart}, cache: boolean, son: Sound?,
 	gauche: Bras?, garde: boolean, parade: boolean, tg: number, sortieG: number, choc: number,
 	double: boolean, trailG: Trail?, -- deux lames (Général-lion : modèle « EpeeMainGauche » soudé à la main gauche)
-	poidsCourse: number,
+	poidsTenue: number,
 }
 
 local etats: {[Model]: Etat} = {}
@@ -130,7 +130,7 @@ local function etatDe(perso: Model): Etat
 			yaw = 0, pitch = 0, yaw0 = 0, pitch0 = 0, p0 = Vector3.zero, d0 = Vector3.zero, n0 = DROITE,
 			trail = nil, trailOn = false, grip = CFrame.identity, pieces = {}, cache = false, son = nil,
 			gauche = nil, garde = false, parade = false, tg = 0, sortieG = 0, choc = 0,
-			double = false, trailG = nil, poidsCourse = 0,
+			double = false, trailG = nil, poidsTenue = 0,
 		}
 		etats[perso] = e
 		perso.Destroying:Once(function()
@@ -159,9 +159,9 @@ local function miroir(v: Vector3): Vector3
 	return Vector3.new(-v.X, v.Y, v.Z)
 end
 
-local function finirCourse(e: Etat)
-	if e.poidsCourse == 0 then return end
-	e.poidsCourse = 0
+local function finirTenue(e: Etat)
+	if e.poidsTenue == 0 then return end
+	e.poidsTenue = 0
 	IK.relacherBras(e.bras)
 	IK.relacherBras(e.gauche)
 end
@@ -214,7 +214,7 @@ local function demarrerCoup(e: Etat, c: Coup?)
 	if not outil or not outil:GetAttribute("Epee") or not c then
 		return
 	end
-	finirCourse(e)
+	finirTenue(e)
 	if e.coup and (e.coup.deuxMains or e.double) then
 		IK.relacherBras(e.gauche)
 	end
@@ -275,7 +275,7 @@ local function leverGarde(e: Etat)
 	if not outil or not outil:GetAttribute("Epee") then
 		return
 	end
-	finirCourse(e)
+	finirTenue(e)
 	if not IK.brasValide(e.bras) then
 		e.bras = IK.preparerBras(e.perso, "Right")
 	end
@@ -797,8 +797,8 @@ local function avancerGarde(e: Etat, dt: number)
 	end
 end
 
--- Même pose en miroir des deux côtés, avec un balancement commun pendant la foulée.
-local function avancerCourse(e: Etat, dt: number, t: number)
+-- Même pose en miroir au repos et en déplacement, avec un balancement commun pendant la foulée.
+local function avancerTenue(e: Etat, dt: number, t: number)
 	local perso = e.perso
 	local lameG = perso:FindFirstChild("EpeeMainGauche")
 	local outil = lameG and perso:FindFirstChildOfClass("Tool")
@@ -806,32 +806,25 @@ local function avancerCourse(e: Etat, dt: number, t: number)
 	local r = h and perso:FindFirstChild("HumanoidRootPart")
 	if not outil or outil:GetAttribute("Modele") ~= "EpeeLion" or not h or h.Health <= 0 or h.Sit
 		or not (r and r:IsA("BasePart")) then
-		finirCourse(e)
-		return
-	end
-	local vitesse = (r.AssemblyLinearVelocity * V(1, 0, 1)).Magnitude
-	local sprint = h.FloorMaterial ~= Enum.Material.Air and (if perso == joueur.Character
-		then joueur:GetAttribute("Court") == true and vitesse > 2
-		else vitesse > math.max(h.WalkSpeed * 1.2, 2))
-	local poids = math.clamp(e.poidsCourse + (if sprint then dt else -dt) * 9, 0, 1)
-	if poids == 0 then
-		finirCourse(e)
+		finirTenue(e)
 		return
 	end
 	if not IK.brasValide(e.bras) then e.bras = IK.preparerBras(perso, "Right") end
 	if not IK.brasValide(e.gauche) then e.gauche = IK.preparerBras(perso, "Left") end
 	local b, g = e.bras, e.gauche
 	if not b or not g then
-		finirCourse(e)
+		finirTenue(e)
 		return
 	end
-	e.poidsCourse = poids
-	local balancement = math.sin(t * 15) * 0.07
+	e.poidsTenue = math.min(e.poidsTenue + dt * 9, 1)
+	local vitesse = (r.AssemblyLinearVelocity * V(1, 0, 1)).Magnitude
+	local foulee = if h.FloorMaterial == Enum.Material.Air then 0 else math.clamp(vitesse / 24, 0, 1)
+	local balancement = math.sin(t * 15) * 0.07 * foulee
 	local positionMain = V(0.23, -0.52 + balancement * 0.35, -0.3 + balancement)
 	local coude = V(0.65, -0.2, 0.65)
 	local lame = V(0.15, 0.2, 0.97).Unit
 	local prise = outil.Grip.Rotation
-	local poidsPose = lisse(poids)
+	local poidsPose = lisse(e.poidsTenue)
 	IK.poserBras(b, b.epaule.c0Origine.Position + positionMain * (b.l1 + b.l2), coude, lame, DROITE, prise, poidsPose, true)
 	IK.poserBras(g, g.epaule.c0Origine.Position + miroir(positionMain) * (g.l1 + g.l2), miroir(coude), miroir(lame), -DROITE, prise, poidsPose, true)
 end
@@ -848,7 +841,7 @@ RunService.PreSimulation:Connect(function()
 		elseif e.parade then
 			avancerGarde(e, dt)
 		else
-			avancerCourse(e, dt, t)
+			avancerTenue(e, dt, t)
 		end
 	end
 end)
