@@ -2,6 +2,7 @@
 
     "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe" -b --factory-startup --python blender/arbres_lod.py
 
+Variable d'environnement LOD_NIVEAU=2 : niveau « très loin » (sortie assets/ArbresLOD2.fbx, aperçus lod2_*).
 Sortie : assets/ArbresLOD.fbx — mêmes pièces et mêmes noms que Arbres.fbx + Sapins.fbx (Pin1_Aiguilles, Sapin2_Branches...),
 à importer dans ReplicatedStorage › ArbresLOD (voir README, « Arbres lointains »). Le client (ArbresLointains.client.lua)
 remplace chaque arbre éloigné de la caméra par sa version légère, posée exactement au même endroit.
@@ -27,8 +28,22 @@ _source = _source.split("exec(compile(_source, \"arbres.py\", \"exec\"))", 1)[1]
 exec(compile(_source, "sapins.py", "exec"))
 
 LOD = {"actif": False, "n": 0, "boules_fines": False}
-ELARGIR = 1.8  # une aiguille sur deux, deux fois moins nombreuses : presque deux fois plus larges
-FIN = 0.045    # tubes plus fins que ça (brindilles) : supprimés au loin
+NIVEAU = int(os.environ.get("LOD_NIVEAU", "1"))
+if NIVEAU == 2:
+    # « très loin » (au-delà de ~250 studs, un arbre fait moins de 80 pixels de haut) : ArbresLOD2.fbx
+    GARDER = 4      # une aiguille / feuille sur quatre...
+    ELARGIR = 2.6   # ... nettement plus larges (même masse vue de loin)
+    FIN = 0.09      # seules les branches épaisses restent
+    PAS_TUBE = 3    # un point sur trois le long des branches
+    FUT = (3, 5)    # tronc : côtés / 3, anneaux / 5
+    SUFFIXE = "2"
+else:
+    GARDER = 2      # une aiguille sur deux, deux fois moins nombreuses : presque deux fois plus larges
+    ELARGIR = 1.8
+    FIN = 0.045     # tubes plus fins que ça (brindilles) : supprimés au loin
+    PAS_TUBE = 2
+    FUT = (2, 3)
+    SUFFIXE = ""
 
 _cone, _feuille, _tube, _fut = Maillage.cone, Maillage.feuille, Maillage.tube, fut
 
@@ -50,7 +65,7 @@ def cone_lod(self, base, direction, longueur, rayon, cotes=4):
     if not LOD["actif"]:
         return _cone(self, base, direction, longueur, rayon, cotes)
     LOD["n"] += 1
-    if LOD["n"] % 2:
+    if LOD["n"] % GARDER:
         return
     return _cone(self, base, direction, longueur, rayon * ELARGIR, 3)
 
@@ -59,7 +74,7 @@ def feuille_lod(self, p, direction, cote, longueur, largeur, epaisseur=0.25):
     if not LOD["actif"]:
         return _feuille(self, p, direction, cote, longueur, largeur, epaisseur)
     LOD["n"] += 1
-    if LOD["n"] % 2:
+    if LOD["n"] % GARDER:
         return
     d = direction.normalized()
     s = (cote - d * cote.dot(d)).normalized()
@@ -81,13 +96,15 @@ def tube_lod(self, pts, rayons, cotes=6, axe=None, aplati=1.0, fermer=True, ondu
     if max(rayons) < FIN:
         return
     n = len(pts)
-    idx = list(range(0, n, 2))
+    idx = list(range(0, n, PAS_TUBE))
     if idx[-1] != n - 1:
         idx.append(n - 1)
     if len(idx) < 2:
         idx = list(range(n))
     ond = (lambda j: ondule(idx[j])) if ondule else None
     c = cotes - 2 if cotes > 4 else cotes
+    if NIVEAU == 2:
+        c = 3
     return _tube(self, [pts[i] for i in idx], [rayons[i] for i in idx], max(3, c), axe, aplati, fermer, ond)
 
 
@@ -106,7 +123,7 @@ def boule_lod(self, centre, rayons, rng, bosses=0.28, freq=1.6, rot=0.0):
 
 def fut_lod(m_bas, m_haut, rng, hauteur, rayon, coupe, flare=0.3, sillons=0.0, penche=0.25, seg=16, anneaux=40, plaques=0.0):
     if LOD["actif"]:
-        seg, anneaux = max(7, seg // 2), max(8, anneaux // 3)
+        seg, anneaux = max(6, seg // FUT[0]), max(6, anneaux // FUT[1])
     return _fut(m_bas, m_haut, rng, hauteur, rayon, coupe, flare, sillons, penche, seg, anneaux, plaques)
 
 
@@ -166,8 +183,8 @@ def construire_lod():
             choisis = [o for o in objs if o.name.split(".")[0].startswith(prefixe + "_")]
             for o in detail + leger:
                 o.hide_render = o not in choisis
-            for taille in (1000, 240):
-                rendu("lod_%s_%s_%d.png" % (prefixe.lower(), version, taille), direction=(-0.1, -1, 0.15),
+            for taille in ((1000, 240) if NIVEAU == 1 else (1000, 240, 80)):
+                rendu("lod%s_%s_%s_%d.png" % (SUFFIXE, prefixe.lower(), version, taille), direction=(-0.1, -1, 0.15),
                       objets=ref, largeur=taille, hauteur=taille)
     for o in detail + leger:
         o.hide_render = False
@@ -178,7 +195,7 @@ def construire_lod():
         o.data.name = o.name
         centrer_origine(o)
     print("DETAIL", sum(1 for _ in detail), "LEGER", sum(triangles(o) for o in leger), "triangles")
-    exporter_fbx("ArbresLOD.fbx", leger)
+    exporter_fbx("ArbresLOD%s.fbx" % SUFFIXE, leger)
 
 
 construire_lod()

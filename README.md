@@ -139,6 +139,7 @@ par des scripts Python (`blender/`). Ils sont exportés en FBX dans `assets/` :
 | `assets/Arbres.fbx` | 3 pins sylvestres (`Pin1..3`) et 2 saules pleureurs (`Saule1..2`), d'après `previews/arbres/reference_*.png` (`blender/arbres.py`). Les pins remplacent les sapins en blocs de la vallée ; les saules poussent au bord de la rivière. Sans import : arbres en blocs |
 | `assets/Sapins.fbx` | 3 sapins / épicéas (`Sapin1..3`, `blender/sapins.py`, mêmes outils que `arbres.py`) : uniquement branches, rameaux qui retombent en peigne et aiguilles fines en arête de poisson (aucun volume en boule), vert sombre bleuté, ~47 000 triangles. Environ un arbre sur quatre dans les forêts et les bosquets, plus nombreux en altitude. Sans import : des pins à la place |
 | `assets/ArbresLOD.fbx` | Versions légères des pins, saules et sapins (`blender/arbres_lod.py`, mêmes tirages au hasard que `arbres.py` / `sapins.py` donc même silhouette) : une aiguille sur deux, plus large, branches fines retirées, tubes et troncs moins découpés. Pin ≈ 25 000 triangles (−61 %), sapin ≈ 16 000 (−66 %), saule ≈ 37 000. À importer dans `ReplicatedStorage › ArbresLOD` (56 MeshParts, mêmes noms que les pièces détaillées). Utilisé par `ArbresLointains.client.lua`. Sans import : arbres détaillés partout (comme avant) |
+| `assets/ArbresLOD2.fbx` | Niveau « très loin » des mêmes arbres (`LOD_NIVEAU=2` avec `blender/arbres_lod.py`) : une aiguille sur quatre, 2,6 fois plus large, seules les grosses branches, tronc très simplifié. Pin ≈ 12 700 triangles, sapin ≈ 7 000, saule ≈ 24 000 (boules fines gardées : sinon des facettes sombres sur le dessus). À importer dans `ReplicatedStorage › ArbresLOD2`. Sans import : le niveau 1 reste utilisé au loin |
 | `assets/Inscription.fbx` | Ancienne inscription en pierre (`blender/inscription.py`), plus utilisée : l'enseigne « LA GRANDE MINE » est maintenant construite en code (voir Mine plus bas) |
 | `assets/Auberge.fbx` | Auberge à colombages (`blender/auberge.py`) : **style de toutes les maisons du village** |
 
@@ -1997,14 +1998,16 @@ Réglages qui allègent le rendu chez tous les joueurs, sans perte visible :
   reste visible à 400 studs, une petite étiquette disparaît quand son texte n'est plus lisible. Ignorées : celles qui ont
   déjà une distance, celles « toujours devant » (AlwaysOnTop) et l'attribut `DistanceLibre` (sur elle ou un ancêtre).
   Au spawn : 163 interfaces 3D, dont 130 sans distance (89 viennent du banc d'écoute, Studio seulement).
-- **Arbres légers au loin** (`src/client/ArbresLointains.client.lua`, modèles `ReplicatedStorage › ArbresLOD`) : au-delà
-  de 120 studs de la caméra, chaque pin, saule ou sapin de la carte est dessiné avec sa version légère (même place, même
-  couleur, même matériau, même ombre) et la version détaillée est cachée chez ce joueur seulement (`LocalTransparencyModifier`) ;
-  retour au détail en dessous de 105 studs (pas de clignotement à la limite). Les copies légères sont créées peu à peu
+- **Arbres légers au loin** (`src/client/ArbresLointains.client.lua`, modèles `ReplicatedStorage › ArbresLOD` et `ArbresLOD2`) :
+  au-delà de 120 studs de la caméra, chaque pin, saule ou sapin de la carte est dessiné avec sa version légère (même place,
+  même couleur, même matériau, même ombre) et la version détaillée est cachée chez ce joueur seulement
+  (`LocalTransparencyModifier`) ; retour au détail en dessous de 105 studs (pas de clignotement à la limite). Au-delà de
+  180 studs (pins, sapins) ou 300 studs (saules), version « très loin » (niveau 2), retour au niveau 1 20 studs plus près. Les copies légères sont créées peu à peu
   (60 par image) dans `workspace.ArbresLointains`, jamais répliquées, et suivent le streaming (détruites quand l'arbre est
   déchargé). Le niveau de détail automatique de Roblox ne réduisait presque rien (un pin restait à 56 000 triangles jusqu'à
   160 studs). Mesuré sur la vue du village (08/12, 3 519 pièces légères) : **18,1 → 7,9 millions de triangles par image**,
-  CPU 17,3 → 14,5 ms, GPU 19,4 → 16,2 ms ; aucune différence visible entre les deux captures. Quand l'arbre détaillé est
+  CPU 17,3 → 14,5 ms, GPU 19,4 → 16,2 ms ; avec le niveau 2 : **5,8 millions** (GPU ≈ 15 ms). Aucune différence visible
+  entre les captures (même vue, tous les arbres détaillés / niveaux de détail). Quand l'arbre détaillé est
   déchargé par le streaming, sa copie légère reste affichée et l'arbre rechargé la reprend (repère nom + position) au lieu
   d'en recréer 3 300 d'un coup au retour.
 - **Halos des cercles des grottes** (`src/client/HalosGrottes.client.lua`) : les 12 orbes qui tournent sont déplacées en un
