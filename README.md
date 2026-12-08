@@ -530,6 +530,11 @@ bois et or :
   Le même jour, sur retour des joueurs : un coup de pioche ordinaire secoue moitié moins (`SECOUSSE_COUP`), le recul
   baisse d'un tiers (`RECUL`), et les coups des autres joueurs ne secouent plus ta caméra (seuls tes impacts, prédits
   par `FrappeLocale`, le font). Géode, fracas, onde et minerai rare gardent leur force.
+- **Touche P** (08/12) : ouvre / ferme le panneau. Panneau ouvert, la souris est libérée (`Curseur.liberer("Parametres")`).
+- **Souris libre en 1re personne** (08/12) : en vue à la première personne, Roblox recentre la souris à chaque image et
+  la souris faisait tourner la tête même caméra déverrouillée. `CameraVisee.client` montre alors un bouton invisible
+  `Modal = true` (ScreenGui « CurseurModal ») dès que la souris doit être libre (caméra libre via `Curseur`, ou Alt
+  tenu) : c'est le seul moyen Roblox de libérer le curseur en 1re personne.
 
 | Fichier | Rôle |
 |---|---|

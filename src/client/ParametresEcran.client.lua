@@ -17,6 +17,7 @@ local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Reglages = require(script.Parent:WaitForChild("Reglages"))
 local Manette = require(script.Parent:WaitForChild("Manette"))
+local Curseur = require(script.Parent:WaitForChild("Curseur")) -- panneau ouvert : souris libre, même en 1re personne (08/12)
 local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Langue"))
 
 local T = UI.T
@@ -258,6 +259,7 @@ local function basculer(etat: boolean)
 		return
 	end
 	ouvert = etat
+	Curseur.liberer("Parametres", etat)
 	TweenService:Create(roue, RESSORT, {Rotation = if etat then 90 else 0}):Play()
 	cadreBouton.Thickness = if etat then 4 else 3
 	if etat then
@@ -288,6 +290,12 @@ bouton.Activated:Connect(function()
 end)
 fermer.Activated:Connect(function()
 	basculer(false)
+end)
+-- Touche P (08/12) : ouvrir / fermer sans viser l'engrenage (en 1re personne la souris est bloquée au centre)
+UserInputService.InputBegan:Connect(function(input, traite)
+	if not traite and input.KeyCode == Enum.KeyCode.P then
+		basculer(not ouvert)
+	end
 end)
 
 -- ================= Petits écrans =================

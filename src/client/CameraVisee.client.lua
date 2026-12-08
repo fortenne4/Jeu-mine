@@ -4,7 +4,7 @@
 --    (épée, pioche) partent toujours vers le viseur.
 --  • 1re personne : champ de vision élargi.
 --  • Interface ouverte (Curseur.estLibre) : souris libre, en 1re comme en 3e personne.
---  • PC : maintenir Alt libère la souris le temps de cliquer un bouton du HUD.
+--  • PC : maintenir Alt libère la souris le temps de cliquer un bouton du HUD (caméra verrouillée ou libre, 1re personne comprise).
 --  • Rien n'est forcé pendant les cinématiques (caméra Scriptable), assis (wagon, banc) ou mort.
 --  • Caméra « libre » (bouton en bas à gauche, touche C, croix gauche manette ; voir VerrouCamera.client) :
 --    attribut CameraVerrouillee = false sur le LocalPlayer → caméra Roblox classique (souris libre, pas de
@@ -27,6 +27,25 @@ local SEUIL_PREMIERE = 1 -- distance caméra → cible sous laquelle on est en 1
 pcall(function()
 	joueur.DevEnableMouseLock = false
 end)
+
+-- 1re personne (08/12) : la caméra de Roblox rebloque la souris au centre à chaque image, même si on la remet en
+-- Default. Le moyen prévu par Roblox : un bouton visible avec Modal = true libère la souris en 1re personne. Il est
+-- visible seulement quand une interface est ouverte (Curseur.estLibre) ou qu'Alt est tenu.
+local guiModal = Instance.new("ScreenGui")
+guiModal.Name = "CurseurModal"
+guiModal.ResetOnSpawn = false
+guiModal:SetAttribute("TailleLibre", true)
+guiModal.Parent = joueur:WaitForChild("PlayerGui")
+local boutonModal = Instance.new("TextButton")
+boutonModal.Name = "Modal"
+boutonModal.Text = ""
+boutonModal.BackgroundTransparency = 1
+boutonModal.Size = UDim2.fromOffset(1, 1)
+boutonModal.Position = UDim2.new(1, -1, 1, -1)
+boutonModal.Selectable = false
+boutonModal.Modal = true
+boutonModal.Visible = false
+boutonModal.Parent = guiModal
 
 local altTenu = false
 UserInputService.InputBegan:Connect(function(input)
@@ -106,7 +125,12 @@ local function miseAJour(dt: number)
 
 	-- Souris : libre dans les interfaces (et avec Alt), bloquée au centre sinon
 	local cacherIcone = false
-	if libre or (altTenu and viser) then
+	-- Alt : aussi en caméra libre (en 1re personne, Roblox bloque la souris au centre : on ne pouvait plus cliquer le HUD)
+	local souris = libre or (altTenu and viserLibre)
+	if boutonModal.Visible ~= souris then
+		boutonModal.Visible = souris
+	end
+	if souris then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	elseif viserLibre and not verrouillee then
 		-- caméra libre : verrou de boss (Ctrl) → le personnage fait toujours face à la cible
