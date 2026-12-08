@@ -272,7 +272,7 @@ function ParcoursTuto.demarrer()
 	if game:GetService("RunService"):IsStudio() then
 		local api = Instance.new("BindableFunction")
 		api.Name = "TutoAPI"
-		api.OnInvoke = function(commande: string, joueur: Player)
+		api.OnInvoke = function(commande: string, joueur: Player, valeur: any)
 			local p = Donnees.profil(joueur)
 			if not p then return "profil introuvable" end
 			if commande == "recommencer" then
@@ -283,8 +283,27 @@ function ParcoursTuto.demarrer()
 				publier(joueur)
 				Donnees.notifier(joueur)
 				return "tuto remis au début : relance la partie"
+			elseif commande == "etape" then
+				-- Studio : sauter à une étape (« forge », « equiper », « vente »…) avec ce que le joueur aurait à ce moment.
+				-- La barre de commande a ses propres copies des modules : passer par ce BindableFunction (08/12).
+				local id = tostring(valeur)
+				local n = NUM[id]
+				if not n then return "étape inconnue : " .. id end
+				local faits, guide = p.faits :: any, p.guide :: any
+				guide.tutoIntro = true
+				faits.tutoMin = if n > NUM.minage then TutoParcours.TOUS else 0
+				if n > NUM.minage and n <= NUM.forge then
+					for idm, q in TutoParcours.QUANTITES do
+						Donnees.ajouterMinerai(joueur, idm, math.max(0, q - (p.minerais[idm] or 0)), true)
+					end
+				end
+				faits.tuto = n
+				publierGuide(joueur, p)
+				publier(joueur)
+				Donnees.notifier(joueur)
+				return "étape " .. id
 			end
-			return "commande : recommencer"
+			return "commandes : recommencer, etape <id>"
 		end
 		api.Parent = ServerStorage
 	end

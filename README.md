@@ -816,7 +816,7 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   barre « n / 7 minerais »), chevrons dorés au sol (PathfindingService puis chemin « tendu »), balise, flèche au bord de
   l'écran ; la sous-étape suit le lieu (sous terre, une étape du village guide d'abord vers la sortie puis le wagonnet).
   Cible du tunnel n° 1 : `TutoCibles.TunnelNumero1` (`Guide.server`). Test Studio :
-  `game.ServerStorage.TutoAPI:Invoke("recommencer", game.Players.TonNom)` remet le tuto au début (puis relancer la partie).
+  `game.ServerStorage.TutoAPI:Invoke("recommencer", game.Players.TonNom)` remet le tuto au début (puis relancer la partie). `game.ServerStorage.TutoAPI:Invoke("etape", game.Players.TonNom, "forge")` saute à une étape (forge, equiper, vente…) avec les minerais du tuto ; à lancer dans la barre de commande en vue **Serveur** (un `require` depuis la barre de commande charge des copies séparées des modules et ne change rien au vrai serveur).
   La carte se place toute seule au premier endroit libre sous les textes des autres interfaces (bandeau de profondeur,
   annonce du boss…), juste sous le bandeau des couches dans sa mine, reste fixe (plus de flottement), un reflet doré la balaie toutes les 3,5 s et l'anneau du médaillon pulse. Les
   portraits des 4 nains sont pris au village (streaming) et restent affichés dans la mine.
