@@ -7,10 +7,12 @@
 --   • à la manette, la sélection reste sur l'élément éclairé (A l'active) ;
 --   • la souris est libérée (Curseur).
 -- Si l'élément disparaît (fenêtre fermée, cinématique), le voile s'efface tout seul et revient quand il réapparaît :
--- l'écran n'est jamais figé. Plusieurs scripts s'en servent : chacun s'identifie par un « propriétaire ».
+-- l'écran n'est jamais figé. Une autre fenêtre ouverte par-dessus la cible (cadeau, récompense…) efface aussi le voile
+-- le temps qu'on la ferme. Plusieurs scripts s'en servent : chacun s'identifie par un « propriétaire ».
 --
 -- API :
---   Focus.montrer(proprio, cible, texte, options?)  options = {touches = {Enum.KeyCode}?} (touches laissées libres)
+--   Focus.montrer(proprio, cible, texte, options?)  options = {touches = {Enum.KeyCode}?, quitter = fonction?}
+--      touches : touches laissées libres ; quitter : affiche un bouton « Quitter » cliquable au-dessus du voile.
 --      Appelé de nouveau avec une autre cible : le trou glisse jusqu'à elle (« déplacer le focus »).
 --   Focus.retirer(proprio?)   retire le focus (seulement s'il appartient à proprio, quand il est donné)
 --   Focus.proprietaire()      propriétaire du focus actif, ou nil
@@ -170,6 +172,33 @@ end
 local echelleFleche = Instance.new("UIScale")
 echelleFleche.Parent = fleche
 
+-- Bouton « Quitter » (08/12) : toujours cliquable au-dessus du voile quand le propriétaire donne options.quitter
+-- (ex. forge : sortir de la fenêtre sans forger). Sans lui, la croix de la fenêtre restait sous le voile : bloqué.
+local boutonQuitter = Instance.new("TextButton")
+boutonQuitter.Name = "Quitter"
+boutonQuitter.AnchorPoint = Vector2.new(1, 0)
+boutonQuitter.Position = UDim2.new(1, -16, 0, 64)
+boutonQuitter.Size = UDim2.fromOffset(150, 44)
+boutonQuitter.BackgroundColor3 = Color3.fromRGB(52, 32, 18)
+boutonQuitter.AutoButtonColor = true
+boutonQuitter.Font = Enum.Font.GothamBlack
+boutonQuitter.TextSize = 20
+boutonQuitter.TextColor3 = PARCHEMIN
+boutonQuitter.Text = "Quitter" -- traduit (« Leave »)
+boutonQuitter.ZIndex = 5
+boutonQuitter.Visible = false
+boutonQuitter.Parent = gui
+do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 10)
+	c.Parent = boutonQuitter
+	local s = Instance.new("UIStroke")
+	s.Color = JAUNE
+	s.Thickness = 2
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = boutonQuitter
+end
+
 -- ================= État =================
 local proprio: string? = nil
 local cible: GuiObject? = nil
@@ -178,6 +207,15 @@ local rect: {x0: number, y0: number, x1: number, y1: number}? = nil -- trou affi
 local affiche = false
 local bloque = false
 local apparition = 0 -- 0 → 1 au moment où le voile apparaît
+local quitter: (() -> ())? = nil
+local couverte = false -- une autre fenêtre passe par-dessus la cible (voir plus bas)
+
+boutonQuitter.Activated:Connect(function()
+	local f = quitter
+	if f then
+		task.spawn(f)
+	end
+end)
 
 -- Vrai si l'objet est réellement affiché : toute la chaîne visible, ScreenGui activée, dans le PlayerGui
 function Focus.visible(objet: Instance?): boolean
@@ -255,16 +293,49 @@ local function montrerVoile(oui: boolean)
 	end
 end
 
+-- Cible cachée par une AUTRE fenêtre (cadeau du jour, récompense, quête… ouverte par-dessus) : le voile, au-dessus de
+-- tout, aurait aussi bloqué les boutons de cette fenêtre, et la cible était inaccessible dessous → joueur bloqué (08/12).
+-- On regarde ce qui est le plus haut au centre de la cible : un élément cliquable (Active ou bouton) d'une autre
+-- ScreenGui → le voile s'efface le temps que cette fenêtre soit fermée, puis revient.
+local function estCouverte(c: GuiObject): boolean
+	local pg = joueur:FindFirstChildOfClass("PlayerGui")
+	if not pg then return false end
+	local ecranCible = c:FindFirstAncestorWhichIsA("LayerCollector")
+	local centre = c.AbsolutePosition + c.AbsoluteSize / 2
+	for _, o in pg:GetGuiObjectsAtPosition(centre.X, centre.Y) do
+		if not o:IsDescendantOf(gui) and (o.Active or o:IsA("GuiButton")) then
+			if o == c or o:IsDescendantOf(c) or o:FindFirstAncestorWhichIsA("LayerCollector") == ecranCible then
+				return false
+			end
+			return true
+		end
+	end
+	return false
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		local c = cible
+		local ok, res = pcall(function()
+			return proprio ~= nil and c ~= nil and Focus.visible(c) and estCouverte(c :: GuiObject)
+		end)
+		couverte = ok and res == true
+	end
+end)
+
 -- ================= Boucle d'affichage =================
 local temps = 0
 RunService.RenderStepped:Connect(function(dt)
 	temps += dt
 	local c = cible
-	if not proprio or not c or not Focus.visible(c) then
+	if not proprio or not c or not Focus.visible(c) or couverte then
 		montrerVoile(false)
+		boutonQuitter.Visible = false
 		rect = nil
 		return
 	end
+	boutonQuitter.Visible = quitter ~= nil
 	montrerVoile(true)
 	apparition = math.min(1, apparition + dt * 4)
 	local pos, taille = zoneVisible(c)
@@ -331,7 +402,7 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 -- ================= API =================
-function Focus.montrer(qui: string, objet: GuiObject, texte: string, options: {touches: {Enum.KeyCode}?}?)
+function Focus.montrer(qui: string, objet: GuiObject, texte: string, options: {touches: {Enum.KeyCode}?, quitter: (() -> ())?}?)
 	local libres = {}
 	if options and options.touches then
 		for _, k in options.touches do
@@ -359,11 +430,14 @@ function Focus.montrer(qui: string, objet: GuiObject, texte: string, options: {t
 	end
 	proprio = qui
 	texteBulle.Text = texte
+	quitter = options and options.quitter
 end
 
 function Focus.retirer(qui: string?)
 	if qui and proprio ~= qui then return end
 	proprio, cible = nil, nil
+	quitter = nil
+	boutonQuitter.Visible = false
 	texteBulle.Text = ""
 	local sel = GuiService.SelectedObject
 	if sel and not sel:IsDescendantOf(gui) then

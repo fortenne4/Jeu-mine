@@ -1021,13 +1021,13 @@ task.spawn(function()
 			end
 			local ligne = lignes[TutoParcours.MINERAI_EPEE]
 			if poses[1] == TutoParcours.MINERAI_EPEE and #poses == 1 then
-				Focus.montrer("forge", boutonForger, "Forge ta première épée ! Brom te l'offre : seulement tes 3 charbons.")
+				Focus.montrer("forge", boutonForger, "Forge ta première épée ! Brom te l'offre : seulement tes 3 charbons.", {quitter = F.fermerFenetre})
 			elseif ligne then
 				if #poses > 0 then
 					table.clear(poses)
 					rafraichir()
 				end
-				Focus.montrer("forge", ligne.bouton, "Choisis ton charbon pour le poser sur l'enclume.")
+				Focus.montrer("forge", ligne.bouton, "Choisis ton charbon pour le poser sur l'enclume.", {quitter = F.fermerFenetre})
 			else
 				Focus.retirer("forge")
 			end

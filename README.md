@@ -807,10 +807,13 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   minerais du tuto encore à casser (aucun nœud tiré au hasard, pas de mouchetures de filon, jamais dorés).
   **Qui le suit** : profil sans progression (pioche du Bûcheron seule, aucun objet forgé, aucune renaissance, ni `tutoFini`,
   `tutoPasse` ou `tutoSilexAchetee` de l'ancien tuto) ; les joueurs qui ont fini l'ancien tuto ne le refont pas.
-  **Focus** (`Focus.lua`, réutilisable) : `Focus.montrer(proprio, élément, consigne, {touches})` assombrit l'écran sauf
+  **Focus** (`Focus.lua`, réutilisable) : `Focus.montrer(proprio, élément, consigne, {touches, quitter})` assombrit l'écran sauf
   l'élément (contour orange, bulle, flèche), bloque clics, touches d'action et sélection manette ailleurs ; rappelé avec un
   autre élément, le trou glisse jusqu'à lui ; `Focus.retirer(proprio)` l'enlève ; élément caché (fenêtre fermée,
-  cinématique) : le voile s'efface tout seul, jamais d'écran figé. Utilisé par `Forge.client`, `Sac.client`,
+  cinématique) : le voile s'efface tout seul, jamais d'écran figé. Correctif du 08/12 (joueur bloqué après la forge) :
+  une **autre fenêtre ouverte par-dessus** l'élément (cadeau du jour, récompense…) efface aussi le voile le temps de la
+  fermer (avant, ses boutons étaient sous le voile et l'élément caché dessous) ; option `quitter` = bouton « Quitter »
+  cliquable au-dessus du voile (forge, comptoir de Gaspard, sac ouvert) pour sortir de la fenêtre sans finir. Utilisé par `Forge.client`, `Sac.client`,
   `Marchand.client` (attribut `TutoEtape`). `Curseur.autreQue(...)` dit si une autre fenêtre est ouverte.
   Guidage monde : carte d'objectif en haut (portrait du nain, étape n / 8, consigne adaptée au clavier / tactile / manette,
   barre « n / 7 minerais »), chevrons dorés au sol (PathfindingService puis chemin « tendu »), balise, flèche au bord de

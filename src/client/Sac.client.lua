@@ -1683,6 +1683,10 @@ rafraichirDetail()
 -- Étape « equiper » du tuto (attribut serveur « TutoEtape », épée : « TutoEpee ») : focus sur le bouton du sac, puis sur
 -- l'Épée de charbon dans la grille, puis sur ÉQUIPER. Le serveur constate l'équipement (ParcoursTuto) et passe à la vente ;
 -- le sac se referme alors tout seul. Une autre fenêtre ouverte (forge…) ou une cinématique : on attend.
+-- Bouton « Quitter » du focus (08/12) : referme le sac (le focus revient ensuite sur le bouton du sac).
+local function fermerSacTuto()
+	if ouverte then basculer(false) end
+end
 task.spawn(function()
 	local etaitTuto = false
 	while true do
@@ -1709,9 +1713,9 @@ task.spawn(function()
 					choisirCategorie("tout")
 				end
 				if c and selection ~= cle then
-					Focus.montrer("sac", c.bouton, "Choisis ton Épée de charbon.")
+					Focus.montrer("sac", c.bouton, "Choisis ton Épée de charbon.", {quitter = fermerSacTuto})
 				elseif c then
-					Focus.montrer("sac", boutonEquiper, "Équipe-la !")
+					Focus.montrer("sac", boutonEquiper, "Équipe-la !", {quitter = fermerSacTuto})
 				else
 					Focus.retirer("sac")
 				end

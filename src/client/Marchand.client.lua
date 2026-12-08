@@ -755,7 +755,7 @@ task.spawn(function()
 	while true do
 		task.wait(0.15)
 		if F.estOuverte() and modeTuto() and not enAttente then
-			Focus.montrer("vente", boutonTout, "Vends tes minerais à Gaspard : appuie sur « Tout vendre » !")
+			Focus.montrer("vente", boutonTout, "Vends tes minerais à Gaspard : appuie sur « Tout vendre » !", {quitter = F.fermerFenetre})
 		elseif Focus.proprietaire() == "vente" and not enAttente then
 			Focus.retirer("vente")
 		end
