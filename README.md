@@ -697,6 +697,7 @@ Catalogue : `src/partage/Panoplies.lua` ; modèles : `ArmuresVoxels/<Type><Cle>`
   rareté, défense et dégâts, 4 pièces à l'unité et pack complet avec l'économie affichée.
 - **Code secret** : champ sous les panoplies. Un code valide offre une panoplie complète, une fois par compte (fait
   `code<CODE>`), 6 essais par minute. Les codes sont dans la table `CODES` de `Robux.server.lua` (jamais envoyés au client).
+  Codes de pièces (08/12, table `CODES_PIECES`) : même règle d'une fois par compte, les pièces sont ajoutées directement.
 - Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("panoplie", joueur, "Samourai")`.
 
 ### Offres collectives (05/12, phase 1 du plan de monétisation)

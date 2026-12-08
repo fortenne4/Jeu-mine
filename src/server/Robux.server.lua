@@ -45,6 +45,10 @@ local CODES: {[string]: string} = {
 	OWEN = "Lion",
 	NOAH = "Samourai",
 }
+-- 08/12 : codes qui donnent des pièces (une seule fois par compte, même fait « code<CODE> »)
+local CODES_PIECES: {[string]: number} = {
+	ELIOTT = 2000000,
+}
 
 local action = Instance.new("RemoteFunction")
 action.Name = "RobuxAction"
@@ -239,6 +243,20 @@ local function utiliserCode(joueur: Player, brut: any): (boolean, string)
 	essai.n += 1
 	if essai.n > 6 then return false, "Trop d'essais, réessaie dans une minute" end
 	local code = string.upper((string.gsub(brut, "%s", "")))
+	local montant = CODES_PIECES[code]
+	if montant then
+		local p = Donnees.profil(joueur)
+		local v = pieces(joueur)
+		if not p or not v then return false, "Patiente un instant…" end
+		local fait = "code" .. code
+		if p.faits[fait] then return false, "Tu as déjà utilisé ce code" end
+		p.faits[fait] = os.time()
+		v.Value += montant
+		mesurer("piecesRobux", joueur, {n = montant, objet = "Code " .. code})
+		print(string.format("[Robux] %s utilise le code %s → %d pièces", joueur.Name, code, montant))
+		task.spawn(Donnees.sauvegarderMaintenant, joueur)
+		return true, string.format("+%s pièces !", tostring(montant))
+	end
 	local cle = CODES[code]
 	local pano = cle and Panoplies.get(cle)
 	if not pano then return false, "Ce code n'existe pas" end
