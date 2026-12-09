@@ -142,8 +142,12 @@ local function preparer()
 	if pret then
 		return
 	end
-	pret = true
 	local ok, dico = pcall(require, script:WaitForChild("Anglais", 10) :: ModuleScript)
+	-- require peut céder la main. Le premier appel qui reprend remplit le dictionnaire.
+	if pret then
+		return
+	end
+	pret = true
 	if not ok or type(dico) ~= "table" then
 		warn("[Langue] dictionnaire anglais introuvable :", dico)
 		return
@@ -186,7 +190,10 @@ local function preparer()
 		end
 	end
 	table.sort(modeles, function(a, b)
-		return a.poids > b.poids
+		if a.poids ~= b.poids then
+			return a.poids > b.poids
+		end
+		return not a.maj and b.maj
 	end)
 end
 
@@ -202,7 +209,9 @@ local function morceauExact(t: string): string?
 		return v
 	end
 	if estMajuscules(t) then
-		return exactMaj[t]
+		-- string.upper ne met pas en majuscules les lettres accentuées.
+		local normalise = majuscules(t)
+		return exact[normalise] or exactMaj[normalise]
 	end
 	return nil
 end
@@ -315,12 +324,12 @@ traduireTexte = function(t: string, profondeur: number): string?
 	if v then
 		return v
 	end
-	if profondeur > 0 then
+	if profondeur >= 3 then
 		return nil
 	end
 	-- texte composé : balises de texte riche, lignes, séparateurs « · »
-	return parMorceaux(t, "<[^>]+>", 0) or parMorceaux(t, "\n", 0) or parMorceaux(t, "%s+·%s+", 0)
-		or parMorceaux(t, "%s+[•|/]%s+", 0)
+	return parMorceaux(t, "<[^>]+>", profondeur) or parMorceaux(t, "\n", profondeur)
+		or parMorceaux(t, "%s+·%s+", profondeur) or parMorceaux(t, "%s+[•|/]%s+", profondeur)
 end
 
 -- Traduit un texte français dans la langue du joueur (inchangé s'il est en français ou inconnu)
@@ -333,6 +342,9 @@ function Langue.t(texte: string): string
 		return c
 	end
 	preparer()
+	if Langue.actuelle() == "fr" then
+		return texte
+	end
 	local r = traduireTexte(texte, 0) or texte
 	if tailleCache > 5000 then
 		table.clear(cache)

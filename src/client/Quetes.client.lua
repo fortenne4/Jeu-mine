@@ -1235,9 +1235,9 @@ local titreSuivi = texte({Text = "GUILDE DES MINEURS", Font = Enum.Font.Fantasy,
 	Position = UDim2.new(0, 34, 0, 2), Size = UDim2.new(1, -86, 1, -4), Parent = enteteSuivi}, 20)
 UI.dore(titreSuivi, 1.5)
 local compteSuivi = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -24, 0.5, 0), Size = UDim2.fromOffset(22, 18),
-	BackgroundColor3 = Color3.fromRGB(70, 46, 26), Parent = enteteSuivi}, {coin(0.5)})
+	BackgroundColor3 = Color3.fromRGB(70, 46, 26), Visible = false, Parent = enteteSuivi}, {coin(0.5)})
 Gloire.cadreOr(compteSuivi, 1.5)
-local texteCompteSuivi = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Or, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0, 0.1),
+local texteCompteSuivi = texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = T.Or, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0, 0.1),
 	Parent = compteSuivi}, 13)
 local flecheSuivi = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(18, 18),
 	BackgroundTransparency = 1, Parent = enteteSuivi})

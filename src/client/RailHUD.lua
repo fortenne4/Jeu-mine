@@ -12,8 +12,10 @@
 -- RailHUD.puce({nom, ordre, couleur}) → {cadre, definir(texte), visible(b)} (pastille d'information, ex. « VENTE ×2 · 9:41 »)
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Langue"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 local T = UI.T
@@ -207,6 +209,11 @@ task.spawn(function()
 	placer()
 end)
 UserInputService.LastInputTypeChanged:Connect(placer)
+Langue.change.Event:Connect(function()
+	for _, e in elements do
+		e.majMode(mobile)
+	end
+end)
 
 export type Bouton = {bouton: TextButton, definir: (string) -> (), pastille: (number) -> (), visible: (boolean) -> (), barre: (number?, number?) -> ()}
 
@@ -238,11 +245,15 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 	local icone = UI.texte({Text = o.icone, Font = Enum.Font.GothamBlack, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78), ZIndex = 3, Parent = medaillon}, 24)
 	local gemme = cristal(b, UDim2.new(1, -9, 1, -9), 7, CRISTAL)
-	local libelle = UI.texte({Text = o.texte, Font = Enum.Font.Fantasy, TextColor3 = TITRE, Position = UDim2.fromOffset(47, 4),
-		Size = UDim2.new(1, -60, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = b}, 19)
+	local libelle = UI.texte({Text = "", Font = Enum.Font.Fantasy, TextColor3 = TITRE, Position = UDim2.fromOffset(47, 4),
+		Size = UDim2.new(1, -60, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3}, 19)
+	libelle:SetAttribute("PasTraduire", true)
+	libelle.Parent = b
 	creer("UIStroke", {Thickness = 1.6, Color = ENCRE, Parent = libelle})
 	local sous = UI.texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = SOUS_TITRE, Position = UDim2.fromOffset(48, 25),
-		Size = UDim2.new(1, -62, 0, 13), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = b}, 12)
+		Size = UDim2.new(1, -62, 0, 13), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3}, 12)
+	sous:SetAttribute("PasTraduire", true)
+	sous.Parent = b
 	creer("UIStroke", {Thickness = 1.2, Color = ENCRE, Transparency = 0.2, Parent = sous})
 	-- gouttière dorée de la barre de progression
 	local fondBarre = creer("Frame", {Position = UDim2.new(0, 47, 1, -11), Size = UDim2.new(1, -60, 0, 5), BackgroundColor3 = BOIS_SOMBRE,
@@ -267,7 +278,7 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 	local function decouper(t: string): (string, string)
 		local titre, reste = string.match(t, "^(.-)%s*·%s*(.+)$")
 		if titre then return titre, reste end
-		return t, o.sousTitre or ""
+		return t, Langue.t(o.sousTitre or "")
 	end
 	-- texte court du mode téléphone : « CARNET · NIV 3 » → « NIV 3 », « VENDRE LE SAC » → « VENDRE »
 	local function court(t: string): string
@@ -275,19 +286,21 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 		return apres or string.match(t, "^(%S+)") or t
 	end
 	local function majMode(m: boolean)
+		-- Le dictionnaire traduit la phrase entière, y compris les valeurs du sous-titre.
+		local texteTraduit = Langue.t(texteLong)
 		if m then
 			-- téléphone : médaillon carré, icône en haut, mot court dessous
 			b.Size = UDim2.fromOffset(52, 52)
 			medaillon.Position, medaillon.Size = UDim2.fromOffset(9, 3), UDim2.fromOffset(34, 34)
 			libelle.Position, libelle.Size = UDim2.new(0, 2, 1, -15), UDim2.new(1, -4, 0, 12)
 			libelle.TextXAlignment = Enum.TextXAlignment.Center
-			libelle.Text = court(texteLong)
+			libelle.Text = court(texteTraduit)
 			sous.Visible, gemme.Visible = false, false
 			fondBarre.Position, fondBarre.Size = UDim2.new(0, 6, 1, -4), UDim2.new(1, -12, 0, 3)
 		else
 			b.Size = UDim2.fromOffset(176, 46)
 			medaillon.Position, medaillon.Size = UDim2.fromOffset(5, 5), UDim2.fromOffset(36, 36)
-			local titre, sousTitre = decouper(texteLong)
+			local titre, sousTitre = decouper(texteTraduit)
 			libelle.Text, sous.Text = titre, sousTitre
 			libelle.TextXAlignment = Enum.TextXAlignment.Left
 			sous.Visible, gemme.Visible = sousTitre ~= "", true

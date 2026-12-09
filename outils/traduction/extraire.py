@@ -150,9 +150,11 @@ if __name__=='__main__':
                 p=os.path.join(d,f);rp=os.path.relpath(p,racine)
                 try: l,tp=extract(p)
                 except Exception as ex: print('ERREUR',rp,ex);continue
-                for s in l: L.setdefault(s,rp)
-                for s in tp: T.setdefault(s,rp)
-    tout={k:v for k,v in list(L.items())+list(T.items()) if garder(k,v)}
+                for s in l:
+                    if garder(s,rp): L.setdefault(s,rp)
+                for s in tp:
+                    if garder(s,rp): T.setdefault(s,rp)
+    tout={**L, **T}
     connus=json.load(open(os.path.join(ici,'traductions_en.json'),encoding='utf-8'))
     manque={k:tout[k] for k in sorted(tout) if k not in connus}
     json.dump(manque,open(os.path.join(ici,'a_traduire.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)

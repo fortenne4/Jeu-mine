@@ -1145,6 +1145,7 @@ son profil, clé `ParamLangue`).
   `Partage › Langue › Anglais` est **généré** : ne pas le modifier à la main.
 - Il traduit les phrases exactes et les phrases à trous (« Vendu {1} minerais » traduit « Vendu 12 minerais »,
   les noms dans les trous sont traduits aussi). Un texte inconnu reste en français.
+- Les boutons du rail traduisent leur libellé complet avant de le découper en titre et sous-titre.
 - Pour qu'un texte ne soit jamais traduit (pseudo d'un joueur…) : attribut `PasTraduire = true` sur l'objet.
 - Code qui relit un texte affiché : ne pas comparer `.Text` à une phrase française (elle a pu être traduite).
 

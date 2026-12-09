@@ -403,7 +403,8 @@ RunService.RenderStepped:Connect(function(dt)
 				etiquette.Text = "Boussole en recharge : " .. math.ceil(finRecharge - maintenant) .. " s"
 				icone.BackgroundTransparency = 0.7
 			else
-				etiquette.Text = "[F] Boussole des feux follets · " .. n .. (if n > 1 then " cachettes" else " cachette")
+				etiquette.Text = if n > 1 then string.format("[F] Boussole des feux follets · %d cachettes", n)
+					else string.format("[F] Boussole des feux follets · %d cachette", n)
 				icone.BackgroundTransparency = 0
 			end
 		end

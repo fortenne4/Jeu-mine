@@ -147,6 +147,7 @@ local function creerPastille(id: number, nom: string): Pastille
 	etiquette.TextSize = 14
 	etiquette.TextColor3 = Color3.fromRGB(240, 226, 200)
 	etiquette.LayoutOrder = 2
+	etiquette:SetAttribute("PasTraduire", true)
 	etiquette.Parent = cadre
 	return {cadre = cadre, fleche = fleche, bord = bord, point = point, nom = etiquette, angle = nil}
 end

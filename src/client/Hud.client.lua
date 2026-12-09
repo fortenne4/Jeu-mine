@@ -740,7 +740,7 @@ local function majEpuise(e: boolean)
 		barreSta.degrade.Enabled = false -- gris franc, sans teinte bleue
 		barreSta.rempli.BackgroundColor3 = GRIS_EPUISE
 		TweenService:Create(barreSta.rempli, CLIGNE, {BackgroundTransparency = 0.6}):Play()
-		valeur.Text = "ÉPUISÉ"
+		valeur.Text = "ESSOUFFLÉ"
 		UI.secouer(barreSta.cadre, 4)
 	else
 		barreSta.degrade.Enabled = true
@@ -925,7 +925,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local ep = Stamina.estEpuise()
 	if ep ~= etaitEpuise then
 		majEpuise(ep)
-		staTexte = -1 -- « ÉPUISÉ » terminé : la valeur chiffrée revient à l'image suivante
+		staTexte = -1 -- L'essoufflement est terminé : la valeur chiffrée revient à l'image suivante
 	end
 
 	-- --- Secousse de la plaque ---
