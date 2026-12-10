@@ -154,14 +154,12 @@ local function preparer(wagon: Model)
 	invite.UIOffset = Vector2.new(0, -60)
 	invite.Parent = siege
 	invite.Triggered:Connect(function(joueur)
-		-- Hors tuto : voyage direct (fondu + téléportation, DepartWagon.server) ; pendant le tuto : enjambement + cinématique.
-		local etape = joueur:GetAttribute("TutoEtape")
-		if not (type(etape) == "string" and etape ~= "aucun" and etape ~= "fini") then
-			local direct = ServerStorage:FindFirstChild("VoyageWagonDirect")
-			if direct and direct:IsA("BindableFunction") then
-				direct:Invoke(joueur, wagon)
-				return
-			end
+		-- 10/12 : voyage direct pour tout le monde, tuto compris (fondu + téléportation, DepartWagon.server) ;
+		-- l'enjambement + la cinématique ne servent plus que si le voyage direct est introuvable.
+		local direct = ServerStorage:FindFirstChild("VoyageWagonDirect")
+		if direct and direct:IsA("BindableFunction") then
+			direct:Invoke(joueur, wagon)
+			return
 		end
 		entree(joueur, wagon, siege, invite)
 	end)

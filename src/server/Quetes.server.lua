@@ -48,6 +48,16 @@ local pointMargot: BasePart? = nil
 local derniereRequete: {[Player]: number} = {}
 local dejaFinies: {[Player]: {[string]: boolean}} = {}
 
+-- Ordre de l'histoire : version 2 = « La pioche de Cuivre » (h3b) insérée à l'index 4 (10/12). Voir preparer().
+local VERSION_HISTOIRE = 2
+local INDEX_INSERTION_CUIVRE = 4
+local queteInseree = Q.HISTOIRE[INDEX_INSERTION_CUIVRE]
+if not queteInseree or queteInseree.id ~= "h3b" then
+	warn("[Quetes] h3b n'est plus à l'index 4 : revoir la migration de quetes.h (VERSION_HISTOIRE)")
+end
+-- Quêtes de Margot acceptées toutes seules pour guider le débutant (pic1 puis pic2 : charbon, puis pioche de cuivre)
+local MARGOT_AUTO = {pic1 = true, pic2 = true}
+
 -- ===== Validation des données sauvegardées =====
 -- tous les types de Partage › Quetes (contrats du jour : « profondeur » ; histoire et Pic Doré : equiper, pecher, sortie).
 -- Un type absent ici rendait les contrats « invalides » à chaque connexion : ils étaient régénérés, coffre compris,
@@ -81,6 +91,15 @@ local function preparer(joueur: Player, p: Donnees.Profil): {[string]: any}
 	local q = p.quetes
 	q.renommee = entier(q.renommee, 1e9)
 	q.h = math.clamp(entier(q.h, 1e4), 1, #Q.HISTOIRE + 1)
+	-- Migration (10/12) : « La pioche de Cuivre » (h3b) insérée à l'index 4. La progression est sauvegardée par INDEX :
+	-- un ancien profil déjà au-delà de h3 (index ≥ 4) est décalé d'un cran pour garder la même quête (état et progression
+	-- compris). Il ne refait pas la quête du Cuivre. Une seule fois par profil (quetes.hv).
+	if q.hv ~= VERSION_HISTOIRE then
+		if q.h >= INDEX_INSERTION_CUIVRE then
+			q.h = math.min(q.h + 1, #Q.HISTOIRE + 1)
+		end
+		q.hv = VERSION_HISTOIRE
+	end
 	q.hEtat = if q.hEtat == "active" then "active" else "dispo"
 	q.hProg = if type(q.hProg) == "table" then q.hProg else {}
 	-- Les anciens profils n'ont pas encore de progression du Pic Doré.
@@ -268,6 +287,47 @@ local function envoyer(joueur: Player, evenement: any?)
 	end)
 end
 
+-- ===== Acceptation automatique (guide du débutant, 10/12) =====
+-- Sans ça, les quêtes restaient invisibles tant qu'on n'avait pas trouvé Margot à la taverne.
+-- Accepte la quête d'histoire disponible et, si c'est pic1 ou pic2, celle du Pic Doré. Renvoie vrai si quelque chose change.
+local function accepterSuivantes(joueur: Player, q: {[string]: any}, histoire: boolean, margot: boolean): boolean
+	local change = false
+	local h = Q.histoire(q.h)
+	if histoire and h and q.hEtat == "dispo" then
+		q.hEtat, q.hProg = "active", {}
+		change = true
+		envoyer(joueur, {type = "nouvelle", titre = h.titre, texte = if h.objectifs[1] then Q.texteObjectif(h.objectifs[1]) else nil})
+	end
+	local m = q.margot
+	local def = Q.MARGOT[m.index]
+	if margot and def and m.etat == "dispo" and MARGOT_AUTO[def.id] then
+		m.etat, m.prog = "active", table.create(#def.objectifs, 0)
+		change = true
+		envoyer(joueur, {type = "nouvelle", titre = def.titre, texte = if def.objectifs[1] then Q.texteObjectif(def.objectifs[1]) else nil})
+	end
+	return change
+end
+
+-- Tuto terminé (ou joueur sans tuto) : une seule fois par profil (quetes.guide), et seulement si rien n'est en cours.
+local function guiderDebutant(joueur: Player)
+	local etape = joueur:GetAttribute("TutoEtape")
+	if not joueur.Parent or (etape ~= "fini" and etape ~= "aucun") then
+		return
+	end
+	local q = quetes(joueur)
+	if not q or q.guide == true then
+		return
+	end
+	q.guide = true -- jamais forcé deux fois, même si le joueur n'avait rien à accepter
+	if #enCours(q) > 0 then
+		return -- déjà des quêtes en cours : on ne touche à rien
+	end
+	if accepterSuivantes(joueur, q, true, true) then
+		envoyer(joueur) -- bandeaux « NOUVELLE QUÊTE » + suivi à droite de l'écran
+		print(string.format("[Quetes] %s : premières quêtes acceptées automatiquement", joueur.Name))
+	end
+end
+
 -- Ajoute n à tous les objectifs « genre » (et cible) des quêtes en cours
 local function avancer(joueur: Player, genre: string, cible: string?, n: number)
 	if not joueur:GetAttribute("DonneesChargees") then
@@ -435,6 +495,8 @@ action.OnServerInvoke = function(joueur: Player, demande: any)
 			dejaFinies[joueur][def.id] = nil
 		end
 		local monte, rang = recompenser(joueur, q, def.recompense.pieces, def.recompense.renommee)
+		-- la suite de l'histoire (et pic2 après pic1) est acceptée tout de suite : le suivi à droite ne reste jamais vide
+		accepterSuivantes(joueur, q, not porteur, picDore)
 		evenementQuete:Fire("quete", joueur, if porteur and not picDore then "contrat" else "histoire") -- carnet saisonnier
 		print(string.format("[Quetes] %s rend « %s » (+%d %s, +%d renommée)", joueur.Name, def.titre,
 			def.recompense.pieces, CONFIG.MONNAIE, def.recompense.renommee))
@@ -519,6 +581,11 @@ local function surJoueur(joueur: Player)
 		end
 	end
 	envoyer(joueur)
+	-- guide du débutant : dès la fin du tuto (attribut « TutoEtape » publié par ParcoursTuto), ou tout de suite sans tuto
+	joueur:GetAttributeChangedSignal("TutoEtape"):Connect(function()
+		guiderDebutant(joueur)
+	end)
+	guiderDebutant(joueur)
 end
 Players.PlayerAdded:Connect(surJoueur)
 for _, j in Players:GetPlayers() do

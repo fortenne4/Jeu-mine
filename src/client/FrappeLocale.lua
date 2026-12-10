@@ -133,8 +133,22 @@ local function pointVise(perso: Model): Vector3?
 	params.FilterDescendantsInstances = {perso}
 	local tete = perso:FindFirstChild("Head")
 	local longueur = PORTEE + (if tete and tete:IsA("BasePart") then (tete.Position - rayon.Origin).Magnitude else 0)
-	local hit = workspace:Raycast(rayon.Origin, rayon.Direction * longueur, params)
-	return hit and hit.Position or nil
+	-- 10/12 : on traverse ce qui n'est pas de la roche ni un minerai (éclats du coup précédent, effets, autres joueurs) :
+	-- avant, un éclat posé au sol arrêtait le rayon et le coup partait dans le vide (5-6 coups sans creuser)
+	local ignores = {perso}
+	for _ = 1, 6 do
+		params.FilterDescendantsInstances = ignores
+		local hit = workspace:Raycast(rayon.Origin, rayon.Direction * longueur, params)
+		if not hit then return nil end
+		local partie = hit.Instance
+		local solide = partie.Anchored and (partie.CanCollide or CollectionService:HasTag(partie, "Minerai")
+			or (partie.Parent ~= nil and partie.Parent:IsA("Model") and partie.Parent.PrimaryPart ~= nil
+				and CollectionService:HasTag(partie.Parent.PrimaryPart, "Minerai")))
+		local modele = partie:FindFirstAncestorOfClass("Model")
+		if solide and not (modele and modele:FindFirstChildOfClass("Humanoid")) then return hit.Position end
+		table.insert(ignores, if modele and modele:FindFirstChildOfClass("Humanoid") then modele else partie)
+	end
+	return nil
 end
 
 local function coeurDe(partie: BasePart): BasePart?
@@ -224,7 +238,7 @@ local function creuser(mine: Mine, racine: BasePart, palier: number, origine: Ve
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = {mine.modele}
 		local trajet = vise - origine
-		local hit = if trajet.Magnitude > 0.1 then workspace:Raycast(origine, trajet.Unit * (trajet.Magnitude + 0.6), params) else nil
+		local hit = if trajet.Magnitude > 0.1 then workspace:Raycast(origine, trajet.Unit * (trajet.Magnitude + 2), params) else nil -- 10/12 : +2 (décalage client/serveur)
 		local touche = hit and hit.Instance
 		local parent = touche and touche.Parent
 		if hit and parent and (parent == mine.massif or parent.Parent == mine.massif) then

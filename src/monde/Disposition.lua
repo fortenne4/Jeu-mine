@@ -27,10 +27,14 @@ D.CAVERNE_LOBES = {
 }
 
 -- Portes des tunnels privés, en arc de cercle contre la paroi nord de la caverne
+-- 10/12 : 4 portes au centre (les anciennes n° 2 à 5 : leur ouverture existe déjà dans le terrain figé) ;
+-- les deux du bout (±62,5°) sont rebouchées (D.PORTES_RETIREES, Mine.preparerPortes)
 D.PORTES = {}
+D.PORTES_RETIREES = {}
 for i = 1, 6 do
 	local a = math.rad(-62.5 + (i - 1) * 25)
-	D.PORTES[i] = Vector3.new(math.sin(a) * 60, D.CAVERNE_SOL, D.CAVERNE_CENTRE.Z - math.cos(a) * 60)
+	local p = Vector3.new(math.sin(a) * 60, D.CAVERNE_SOL, D.CAVERNE_CENTRE.Z - math.cos(a) * 60)
+	table.insert(if i == 1 or i == 6 then D.PORTES_RETIREES else D.PORTES, p)
 end
 D.PORTES_ENFONCEMENT = 7   -- le cadre est encastré dans la paroi, 7 studs derrière D.PORTES (r = 67)
 D.CERCLES_AVANCE = 4.5     -- cercle lumineux 4.5 studs devant D.PORTES (r = 55.5), sans toucher le parvis

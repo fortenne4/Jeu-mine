@@ -594,7 +594,7 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 		params.FilterType = Enum.RaycastFilterType.Include
 		params.FilterDescendantsInstances = {mine.modele}
 		local trajet = vise - origine
-		local hit = if trajet.Magnitude > 0.1 then workspace:Raycast(origine, trajet.Unit * (trajet.Magnitude + 0.6), params) else nil
+		local hit = if trajet.Magnitude > 0.1 then workspace:Raycast(origine, trajet.Unit * (trajet.Magnitude + 2), params) else nil -- 10/12 : +2 (décalage client/serveur)
 		local touche = hit and hit.Instance
 		local dansMassif = touche and (touche.Parent == mine.massif or (touche.Parent and touche.Parent.Parent == mine.massif))
 		vise = if dansMassif then hit.Position else nil

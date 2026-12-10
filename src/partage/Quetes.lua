@@ -24,6 +24,7 @@ export type Quete = {
 	chapitre: number,
 	pnj: string, -- attribut « Service » du nain qui donne la quête (portrait)
 	titre: string,
+	court: string?, -- titre court pour le suivi à l'écran (facultatif, sinon titre)
 	recit: string,
 	fin: string, -- réplique quand on rend la quête
 	objectifs: {Objectif},
@@ -47,6 +48,10 @@ Q.MINERAIS = {
 	Bronze = {nom = "Bronze", pluriel = "bronzes", couleur = Color3.fromRGB(230, 130, 60), valeur = PRIX.Bronze or 10, chance = 0.25},
 	Fer = {nom = "Fer", pluriel = "fers", couleur = Color3.fromRGB(150, 185, 255), valeur = PRIX.Fer or 25, chance = 0.12},
 	Gold = {nom = "Or", pluriel = "ors", couleur = Color3.fromRGB(255, 200, 60), valeur = PRIX.Gold or 100, chance = 0.03},
+}
+-- Minerais de la mine privée cités par l'histoire (nom affiché seulement : n'entrent pas dans VALEUR_MOYENNE ni les contrats)
+Q.NOMS_MINERAIS = {
+	Soufre = {nom = "Soufre", pluriel = "soufres"},
 }
 -- pièces par minerai cassé, toutes raretés confondues (≈ 11 avec les prix du 28/11 ; 3,06 avant)
 Q.VALEUR_MOYENNE = 0
@@ -95,19 +100,26 @@ Q.HISTOIRE = {
 		recit = "Mon registre a besoin de charbon, beaucoup de charbon. Les forges du royaume ont toujours faim, et moi j'ai toujours des clients.",
 		fin = "Parfait, tout est noté. Une belle ligne de plus dans mon registre !",
 		objectifs = {{type = "miner", cible = "Charbon", n = 15}}, recompense = {pieces = 60, renommee = 40}},
-	{id = "h3", chapitre = 1, pnj = "Outils", titre = "Un outil digne de ce nom",
+	{id = "h3", chapitre = 1, pnj = "Outils", titre = "Un outil digne de ce nom", court = "La pioche de silex",
 		recit = "Tu creuses encore avec ce bout de bois ? Par ma barbe... Passe à ma boutique et prends une vraie pioche de silex.",
 		fin = "Ah, voilà qui est mieux ! Tu sentiras la différence dès le premier coup.",
 		objectifs = {{type = "pioche", cible = "Pierre", n = 1}}, recompense = {pieces = 80, renommee = 50}},
+	-- 10/12 : insérée entre h3 et h4. Les profils gardent l'INDEX de l'histoire (quetes.h) : Quetes.server le décale
+	-- d'un cran pour les anciens profils déjà au-delà de h3 (quetes.hv). Ne jamais renuméroter les ids existants.
+	{id = "h3b", chapitre = 1, pnj = "Outils", titre = "La pioche de Cuivre",
+		recit = "Le silex, c'est bien pour commencer. Mais plus bas, la roche devient dure ! Économise tes pièces et achète une pioche de cuivre à ma boutique.",
+		fin = "Du cuivre bien trempé ! Avec ça, tu vas descendre bien plus vite.",
+		objectifs = {{type = "pioche", cible = "Cuivre", n = 1}}, recompense = {pieces = 120, renommee = 50}},
 	{id = "h4", chapitre = 1, pnj = "Forge", titre = "Le feu de la forge",
 		recit = "Mon foyer s'éteint, gamin. Apporte-moi du charbon pour le nourrir, puis forge quelque chose sur mon enclume. N'importe quoi, je veux te voir frapper !",
 		fin = "Hah ! Tu frappes comme un nain. Enfin presque.",
 		objectifs = {{type = "livrer", cible = "Charbon", n = 10}, {type = "forger", n = 1}}, recompense = {pieces = 120, renommee = 60}},
 	-- Chapitre 2
-	{id = "h5", chapitre = 2, pnj = "Vente", titre = "Lueurs cuivrées",
-		recit = "Des mineurs racontent avoir vu des lueurs orangées plus bas dans la caverne. Du bronze, sûrement. Ramène-m'en, que je vérifie ces racontars.",
-		fin = "Du beau bronze, bien veiné. Les rumeurs disaient vrai... et ce n'est que le début.",
-		objectifs = {{type = "miner", cible = "Bronze", n = 12}}, recompense = {pieces = 150, renommee = 80}},
+	-- 10/12 : 10 Soufre (couches Terre battue et Grès de la mine privée) au lieu de 12 Bronze, absent de la mine privée
+	{id = "h5", chapitre = 2, pnj = "Vente", titre = "Lueurs jaunes",
+		recit = "Des mineurs racontent avoir vu des lueurs jaunes dans la roche de ta mine. Du soufre, sûrement. Ramène-m'en, que je vérifie ces racontars.",
+		fin = "Du beau soufre, bien jaune. Les rumeurs disaient vrai... et ce n'est que le début.",
+		objectifs = {{type = "miner", cible = "Soufre", n = 10}}, recompense = {pieces = 150, renommee = 80}},
 	{id = "h6", chapitre = 2, pnj = "Taverne", titre = "Le dernier wagon",
 		recit = "Le vieux Hamrik a pris le wagon il y a trois jours et il n'est jamais remonté. Fais quelques trajets, creuse là-dessous et ouvre l'œil.",
 		fin = "Aucune trace de Hamrik... mais tu as trouvé sa vieille lanterne. Il est allé plus profond. Bien plus profond.",
@@ -165,20 +177,20 @@ Q.MARGOT = {
 	{id = "pic2", chapitre = 1, pnj = "Taverne", titre = "Un outil pour la relève",
 		recit = "Je tiens un registre des sorties pour les nouveaux. Si tu veux y inscrire ton nom, montre-moi une pioche de cuivre. Liesel t'en trouvera une.",
 		fin = "Un bon outil et une main patiente. Te voilà sur mon registre.",
-		objectifs = {{type = "pioche", cible = "Cuivre", n = 1}}, recompense = {pieces = 32, renommee = 20}},
+		objectifs = {{type = "pioche", cible = "Cuivre", n = 1}}, recompense = {pieces = 100, renommee = 20}}, -- 32 → 100 (10/12)
 	{id = "pic3", chapitre = 1, pnj = "Taverne", titre = "Le casque du veilleur",
 		recit = "Avant de descendre, mets un casque de ton sac. Si tu n'en as pas, Brom sait en faire un avec un peu de charbon. Je préfère te revoir avec la tête entière.",
 		fin = "Il te va bien. Garde-le sur la tête, même quand la galerie a l'air tranquille.",
 		objectifs = {{type = "equiper", cible = "Casque", n = 1}}, recompense = {pieces = 26, renommee = 20}},
-	{id = "pic4", chapitre = 1, pnj = "Taverne", titre = "Retour des Galeries humides",
+	{id = "pic4", chapitre = 1, pnj = "Taverne", titre = "Retour des Galeries humides", court = "Galeries humides",
 		recit = "Mine quatre filons où tu veux, et reviens vivant des galeries à cinquante mètres. Si tu passes par le lac, pense à jeter une ligne. Je t'attends ici.",
 		fin = "Te revoilà ! Dis-moi où la roche tient bien. Les suivants seront contents de le savoir.",
 		objectifs = {{type = "miner", n = 4}, {type = "sortie", cible = "50", n = 1}}, recompense = {pieces = 45, renommee = 30}},
-	{id = "pic5", chapitre = 1, pnj = "Taverne", titre = "Les histoires du Lac des Lueurs",
+	{id = "pic5", chapitre = 1, pnj = "Taverne", titre = "Les histoires du Lac des Lueurs", court = "Le Lac des Lueurs",
 		recit = "On m'a dit qu'on pêchait même sous la montagne. Montre-moi trois prises dans ton carnet, même celles que tu as déjà faites. Je veux savoir ce qui mord là-dessous !",
 		fin = "Trois prises sous terre ! Voilà une histoire à raconter quand on sert la soupe.",
 		objectifs = {{type = "pecher", n = 3}}, recompense = {pieces = 42, renommee = 25}},
-	{id = "pic6", chapitre = 1, pnj = "Taverne", titre = "Une ligne de plus au registre",
+	{id = "pic6", chapitre = 1, pnj = "Taverne", titre = "Une ligne de plus au registre", court = "Cavernes oubliées",
 		recit = "Les Cavernes oubliées sont plus rudes. Sors-en vivant et rapporte quatre fers pour les étais. Quand tu reviendras, on notera le chemin pour les autres.",
 		fin = "Quatre fers et un mineur revenu sain et sauf. Je garde la dernière ligne du registre pour ton nom.",
 		objectifs = {{type = "sortie", cible = "100", n = 1}, {type = "livrer", cible = "Fer", n = 4}}, recompense = {pieces = 78, renommee = 40}},
@@ -190,7 +202,7 @@ Q.BONUS_COFFRE = 0.5 -- les 3 contrats rendus le même jour : +50 % des pièces 
 
 -- Texte d'un objectif (« Mine 15 charbons »)
 function Q.texteObjectif(o: Objectif): string
-	local m = o.cible and Q.MINERAIS[o.cible]
+	local m: {nom: string, pluriel: string}? = o.cible and (Q.MINERAIS[o.cible] or Q.NOMS_MINERAIS[o.cible]) or nil
 	if o.type == "miner" then
 		return if m then string.format("Mine %d %s", o.n, if o.n > 1 then m.pluriel else m.nom:lower()) else string.format("Mine %d minerais", o.n)
 	elseif o.type == "livrer" then

@@ -89,6 +89,27 @@ local function verserXp(joueur: Player, tout: boolean)
 	end
 end
 
+-- Jalons de profondeur (chance du débutant, 10/12) : la PREMIÈRE fois qu'on dépasse −10, −25 et −50 m, petit cadeau
+-- de pièces et bannière « −25 m ! » (JalonMine → ChanceDebutant.client). Une seule fois par joueur et par jalon
+-- (Donnees.faits.jalon<m>) ; un record déjà plus profond avant cette mise à jour ne donne rien.
+local JALONS = {{m = 10, pieces = 30}, {m = 25, pieces = 75}, {m = 50, pieces = 150}}
+local jalonEvent = Instance.new("RemoteEvent")
+jalonEvent.Name = "JalonMine"
+jalonEvent.Parent = ReplicatedStorage
+
+local function jalons(joueur: Player, avant: number, metres: number)
+	for _, j in JALONS do
+		local cle = "jalon" .. j.m
+		if avant < j.m and metres >= j.m and not Donnees.fait(joueur, cle) then
+			Donnees.marquerFait(joueur, cle)
+			local stats = joueur:FindFirstChild("leaderstats")
+			local v = stats and stats:FindFirstChild("Pièces")
+			if v and v:IsA("IntValue") then v.Value += j.pieces end
+			jalonEvent:FireClient(joueur, j.m, j.pieces)
+		end
+	end
+end
+
 local function suivreRecord(joueur: Player, metres: number?, couche: number?)
 	if not joueur:GetAttribute("DonneesChargees") then return end
 	local record = joueur:GetAttribute("RecordMine")
@@ -97,6 +118,7 @@ local function suivreRecord(joueur: Player, metres: number?, couche: number?)
 		joueur:SetAttribute("RecordMine", record)
 	end
 	if metres and metres > record then
+		jalons(joueur, record, metres)
 		xpEnAttente[joueur] = (xpEnAttente[joueur] or 0) + (metres - record) * XP_PAR_METRE
 		joueur:SetAttribute("RecordMine", metres)
 		Donnees.noterFait(joueur, "recordMine", metres)

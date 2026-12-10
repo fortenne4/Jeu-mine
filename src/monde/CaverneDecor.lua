@@ -25,7 +25,7 @@ local reculerParoi, texteTunnels, presDuLac -- définies plus bas
 local PANNEAU_TUNNELS = Vector3.new(0, D.CAVERNE_SOL, -470) -- ancien panneau des tunnels privés (Mine.lua)
 local terrain = workspace.Terrain
 
-local VERSION = 10 -- 10 : place pour le quai agrandi ; 2 : pont et échelle praticables, rose / poteau / torches retirés ; 3 : quai dégagé (stalagmite retirée) ;
+local VERSION = 11 -- 11 (10/12) : 4 portes au centre ; 10 : 10 : place pour le quai agrandi ; 2 : pont et échelle praticables, rose / poteau / torches retirés ; 3 : quai dégagé (stalagmite retirée) ;
 -- 4 : fontaine de cristal et coin pêche ; 5 : bassin profond sans fontaine, paroi reculée, texte flottant ;
 -- 6 : grand bassin organique (rayon ~23), 3 pontons surélevés, décor posé au raycast
 -- 8 : l'eau Terrain (invisible) est retirée : point d'eau et cascade en Parts, un seul petit ponton ;

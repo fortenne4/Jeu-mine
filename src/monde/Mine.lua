@@ -730,7 +730,7 @@ end
 -- Portes encastrées dans la paroi. Le terrain (voxels de 4 studs) est trop grossier pour une ouverture
 -- nette : on dégage l'air devant, on rebouche derrière, puis une façade de roche en Parts et une
 -- embrasure sombre (murs, plafond, fond noir) donnent une ouverture propre. Devant : parvis et cercle.
-local VERSION_PORTES = 5
+local VERSION_PORTES = 7 -- 7 : panneau plus grand, grosses lettres ; 6 6 (10/12) : 4 portes au centre, panneau « Tunnel privé » sans numéro
 local ROCHE_PAROI = Color3.fromRGB(112, 104, 98) -- couleur du matériau Rock du terrain
 local EMBRASURE = Color3.fromRGB(28, 25, 24)
 local function portes(f)
@@ -768,8 +768,9 @@ local function portes(f)
 		end
 		O.bloc(g, Vector3.new(13.4, 2, 2), cf * CFrame.new(0, 15, 0), C.BoisFonce, M.Bois, "Linteau")
 		O.decor(O.bloc(g, Vector3.new(9, 0.35, 0.2), cf * CFrame.new(0, 15, -1.05), C.Cristal, M.Neon, "Runes"))
-		local panneau = O.decor(O.bloc(g, Vector3.new(8, 2.6, 0.4), cf * CFrame.new(0, 17.7, -0.85), C.BoisFonce, M.Planches, "Panneau"))
-		O.texte(panneau, Enum.NormalId.Front, "Tunnel " .. (ROMAINS[i] or tostring(i)), {lumiere = 0})
+		local panneau = O.decor(O.bloc(g, Vector3.new(11, 3.4, 0.4), cf * CFrame.new(0, 17.9, -0.85), C.BoisFonce, M.Planches, "Panneau"))
+		O.texte(panneau, Enum.NormalId.Front, "TUNNEL PRIVÉ", {police = Enum.Font.LuckiestGuy, ppp = 50, lumiere = 0,
+			couleur = Color3.fromRGB(255, 214, 90)})
 		-- Une seule pièce porteuse sous le parvis et l'embrasure ; les joints du bois restent visuels.
 		local profondeurPlanche = 1.65
 		local debutParvis = 1 - 4 * profondeurPlanche
@@ -785,6 +786,13 @@ local function portes(f)
 		local cercle = Cercle.construire(g, base * CFrame.new(0, 0, -D.CERCLES_AVANCE), "CercleTunnel")
 		cercle:SetAttribute("Numero", i)
 		O.tag(cercle, "CercleTunnel")
+	end
+	-- anciennes portes des bouts : on rebouche leur ouverture dans la paroi (terrain d'une carte figée)
+	for _, pos in D.PORTES_RETIREES do
+		local base = vers(pos, D.CAVERNE_CENTRE)
+		local paroi = base * CFrame.new(0, 0, D.PORTES_ENFONCEMENT)
+		terrain:FillBlock(paroi * CFrame.new(0, 14.5, -0.125), Vector3.new(28, 28, 9.75), Enum.Material.Rock)
+		terrain:FillBlock(paroi * CFrame.new(0, 9, 5), Vector3.new(18, 18, 12), Enum.Material.Rock)
 	end
 	m:SetAttribute("VersionPortes", VERSION_PORTES) -- seulement après succès
 end

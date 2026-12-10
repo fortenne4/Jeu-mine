@@ -21,6 +21,7 @@ local IconesCarnet = require(script.Parent:WaitForChild("IconesCarnet"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
 local DialoguePNJ = require(script.Parent:WaitForChild("DialoguePNJ")) -- Liesel parle avant d'ouvrir la boutique (02/12)
+local CelebrationPioche = require(script.Parent:WaitForChild("CelebrationPioche")) -- plein écran après un achat (10/12)
 local evOuvrir = ReplicatedStorage:WaitForChild("BoutiqueOuvrir") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("BoutiqueAction") :: RemoteFunction
 
@@ -729,7 +730,7 @@ local function devoiler(def: Pioches.Pioche)
 	afficherModele(def, true)
 	rafraichir()
 	bandeau:SetAttribute("Revelation", def.id)
-	bandeau.Text = "QUELLE EST CETTE PIOCHE ?"
+	bandeau.Text = "PROCHAINE PIOCHE"
 	pop(bandeau)
 	if c and F.estOuverte() then
 		local hauteurVue = liste.AbsoluteWindowSize.Y / math.max(echelleFenetre.Scale, 0.05)
@@ -762,7 +763,12 @@ local function devoiler(def: Pioches.Pioche)
 		rebondir(c, 0.8)
 	end
 	jouer("succes", 1.35)
-	message("Nouvelle pioche découverte : " .. def.nom .. " !", true)
+	message(string.format("Prochaine pioche : %s · %s pièces", def.nom, milliers(def.prix)), true)
+	if c then
+		for k = 0, 2 do
+			task.delay(0.5 + k * 0.45, pop, c.pastille, 0.7)
+		end
+	end
 	task.delay(2.5, function()
 		if bandeau:GetAttribute("Revelation") == def.id then
 			bandeau:SetAttribute("Revelation", nil)
@@ -808,28 +814,32 @@ bouton.Activated:Connect(function()
 	enAttente = false
 	local etatRecu = if ok and type(rep) == "table" then validerEtat(rep.etat) else nil
 	if etatRecu then
+		local equipeeAvant = etat.equipee
 		etat = etatRecu
-		message(tostring(rep.message), rep.ok == true)
-		if rep.ok then
-			if b.action == "acheter" then
-				jouer("recompense")
-			else
-				jouer("succes", 1.3)
+		local achat = rep.ok == true and b.action == "acheter" and etat.possedees[def.id] == true
+		if not achat then
+			message(tostring(rep.message), rep.ok == true)
+		end
+		if achat then
+			-- Moment fort : célébration plein écran, puis la carte de la prochaine pioche est mise en avant
+			local r = rangSuivant()
+			local suivante = r and Pioches.LISTE[r]
+			if suivante then
+				enDevoilement[suivante.id] = true
 			end
-			UI.celebrer(scene, def.lueur, if b.action == "acheter" then "ACHETÉE !" else "ÉQUIPÉE !")
+			CelebrationPioche.jouer(def.id, equipeeAvant, function()
+				if suivante and enDevoilement[suivante.id] then
+					devoiler(suivante)
+				end
+			end)
+		elseif rep.ok then
+			jouer("succes", 1.3)
+			UI.celebrer(scene, def.lueur, "ÉQUIPÉE !")
 			echelleApercu.Scale = 1.25
 			TweenService:Create(echelleApercu, BOUNCY, {Scale = 1}):Play()
 			pop(F.racine, 0.97)
 			-- Gerbe de pièces qui jaillit de la vitrine (centre de la scène, en échelle de la fiche)
-			Style.pluiePieces(fiche, Vector2.new(0.24, 0.42), if b.action == "acheter" then 26 else 10, 30)
-			if b.action == "acheter" then
-				local r = rangSuivant()
-				local suivante = r and Pioches.LISTE[r]
-				if suivante then
-					enDevoilement[suivante.id] = true
-					task.delay(1.6, devoiler, suivante)
-				end
-			end
+			Style.pluiePieces(fiche, Vector2.new(0.24, 0.42), 10, 30)
 		else
 			jouer("clic", 0.6)
 			UI.secouer(bouton)

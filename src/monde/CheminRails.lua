@@ -13,7 +13,7 @@ local M, C = O.M, O.C
 
 local Chemin = {}
 
-local VERSION = 3 -- 3 : portiques et guirlandes retirés ; à augmenter pour reconstruire le chemin d'une carte figée
+local VERSION = 5 -- 5 : poteau « I · II · III / IV · V · VI » retiré, plaques « TUNNEL » en grosses lettres ; 4 : 4 (10/12) : 4 portes au centre, plaques « TUNNEL » sans numéro ; 3 : 3 : portiques et guirlandes retirés ; à augmenter pour reconstruire le chemin d'une carte figée
 
 local R_CERCLE = 5.5
 local R_ARC = 45 -- voie en arc, entre le centre et les cercles (r = 55,5)
@@ -293,9 +293,9 @@ end
 
 -- ================= Portiques, mâts, panneaux =================
 
-local function enseigne(parent, taille, cf, texte, couleur)
+local function enseigne(parent, taille, cf, texte, couleur, police)
 	local p = deco(parent, taille, cf, C.Bois, M.Planches, "Panneau")
-	O.texte(p, Enum.NormalId.Back, texte, {police = Enum.Font.GrenzeGotisch, ppp = 60, couleur = couleur, lumiere = 0})
+	O.texte(p, Enum.NormalId.Back, texte, {police = police or Enum.Font.GrenzeGotisch, ppp = 60, couleur = couleur, lumiere = 0})
 	return p
 end
 
@@ -378,9 +378,9 @@ local function quaisTunnels(parent)
 		local cf = repere(p, sol(p), -versCentre)
 		solide(g, Vector3.new(1.3, 1.2, 1.3), cf * CFrame.new(0, 0.2, 0), C.Pierre, M.Pierre, "Socle")
 		solide(g, Vector3.new(0.45, 5.8, 0.45), cf * CFrame.new(0, 2.8, 0), C.BoisFonce, M.Bois, "Montant")
-		local plaque = enseigne(g, Vector3.new(2.3, 1.9, 0.25), cf * CFrame.new(0, 4.2, 0.36), ROMAINS[i] or tostring(i), C.Or)
+		local plaque = enseigne(g, Vector3.new(3.4, 1.5, 0.25), cf * CFrame.new(0, 4.2, 0.36), "TUNNEL", Color3.fromRGB(255, 214, 90), Enum.Font.LuckiestGuy)
 		for _, s in {-1, 1} do
-			deco(g, Vector3.new(2.4, 0.16, 0.32), plaque.CFrame * CFrame.new(0, s, 0), OR, M.Metal, "Cadre")
+			deco(g, Vector3.new(3.5, 0.16, 0.32), plaque.CFrame * CFrame.new(0, s * 0.8, 0), OR, M.Metal, "Cadre")
 		end
 		lanterne(g, cf * CFrame.new(0, 6.3, 0), BLEU)
 	end
@@ -391,11 +391,7 @@ local function ilot(parent, rng)
 	local cf = auSol(0, 38.6)
 	solide(g, Vector3.new(3.2, 1.4, 1.9), cf * CFrame.new(0, 0.2, 0), C.Pierre, M.Pierre, "Bac")
 	fleurir(g, cf * CFrame.new(0, 0.9, 0), 2.8, 1.5, rng)
-	deco(g, Vector3.new(0.35, 4.6, 0.35), cf * CFrame.new(0, 2.3, -0.5), C.BoisFonce, M.Bois, "Montant")
-	for s, texte in {[-1] = "I · II · III", [1] = "IV · V · VI"} do
-		enseigne(g, Vector3.new(3.2, 1.1, 0.22), cf * CFrame.new(s * 1.75, 3.9, -0.25), texte, C.Cristal)
-		deco(g, Vector3.new(0.78, 0.78, 0.18), cf * CFrame.new(s * 3.35, 3.9, -0.25) * CFrame.Angles(0, 0, math.rad(45)), C.Bois, M.Planches, "Fleche")
-	end
+	-- 10/12 : plus de poteau « I · II · III / IV · V · VI » (les tunnels ne sont plus numérotés)
 end
 
 -- ================= Voie de garage =================

@@ -10,8 +10,9 @@ local Force = {}
 
 -- Force gagnée par coup selon la pioche (ids de Partage › Pioches)
 Force.MULTIPLICATEURS = {
-	Bois = 1, Pierre = 1.5, Cuivre = 2, Fer = 3, Quartz = 4, Givre = 6, Volcan = 8,
-	Celeste = 12, Demon = 18, Neant = 25, Legende = 40,
+	-- 10/12 : tout décalé d'un cran (Silex ×2, Cuivre ×3, Fer ×4…) pour que chaque achat se sente
+	Bois = 1, Pierre = 2, Cuivre = 3, Fer = 4, Quartz = 6, Givre = 8, Volcan = 12,
+	Celeste = 18, Demon = 25, Neant = 40, Legende = 60,
 } :: {[string]: number}
 
 -- Paliers (effet doré dans le HUD quand on en franchit un)
@@ -26,7 +27,7 @@ function Force.gain(piocheId: any): number
 	return Force.BASE * (Force.MULTIPLICATEURS[piocheId] or 1)
 end
 
--- Multiplicateur de la pioche seul (×1, ×1,5… : HUD et boutique)
+-- Multiplicateur de la pioche seul (×1, ×2, ×3… : HUD et boutique)
 function Force.multPioche(piocheId: any): number
 	return Force.MULTIPLICATEURS[piocheId] or 1
 end

@@ -25,7 +25,7 @@ Guide.SCENES = {
 	}},
 	pioche = {pnj = "Outils", nom = "Liesel", role = "Forgeronne de pioches", repliques = {
 		"Une pioche toute neuve ! Elle frappe plus fort et creuse plus vite.",
-		"Les suivantes demandent aussi des minerais rares : garde-en toujours un peu de côté.",
+		"Chaque nouvelle pioche te rend plus fort !",
 	}},
 	carnet = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
 		"Ton Passe de combat du Mineur vient de monter d'un niveau ! Tout ce que tu fais le remplit : miner, combattre, forger, pêcher.",
@@ -48,8 +48,8 @@ Guide.SCENES = {
 Guide.CLES_TUTO = {tutoFini = true, tutoPasse = true, tutoSilexAchetee = true, tutoEssai = true} :: {[string]: boolean}
 
 Guide.SCENES.tutoIntro = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
-	"Bienvenue au village, jeune mineur ! Je vais te montrer comment devenir riche… à coups de pioche.",
-	"Belle trouvaille, cette pioche sur le pont ! Elle est à toi maintenant. Mine tes premiers minerais, forge ta première épée chez Brom, puis vends le reste à Gaspard. Suis simplement les flèches dorées au sol !",
+	-- 10/12 : une seule réplique très courte (public jeune), jouée juste après le rocher d'accueil (premier coup de pioche)
+	"Super coup de pioche ! Suis les flèches dorées !",
 }}
 
 function Guide.existe(cle: any): boolean

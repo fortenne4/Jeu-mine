@@ -449,7 +449,7 @@ local function iconeObjectif(o: Q.Objectif, parent: Instance)
 	local vp: ViewportFrame? = nil
 	local cible = o.cible
 	local ok = pcall(function()
-		if cible and Q.MINERAIS[cible] and (o.type == "miner" or o.type == "livrer") then
+		if cible and (Q.MINERAIS[cible] or Q.NOMS_MINERAIS[cible]) and (o.type == "miner" or o.type == "livrer") then
 			vp = Icones.minerai(cible, parent, {vitesse = 0.5, hauteur = 0.35, marge = 0.8})
 		elseif cible and o.type == "pioche" then
 			vp = Icones.pioche(cible, parent, {vitesse = 0.5, marge = 0.85})
@@ -1302,18 +1302,23 @@ local function creerBlocSuivi(def: Q.Quete, genre: string, fini: boolean): BlocS
 		BackgroundTransparency = 1, Parent = cadre}, {creer("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}),
 		creer("UIPadding", {PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 6)})})
 	-- titre + logo de la catégorie (livre = histoire, pioche dorée = Pic Doré, parchemin = contrat)
-	local ligneTitre = creer("Frame", {LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Parent = interieur})
-	local lt = creer("Frame", {Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, Parent = ligneTitre})
+	-- (10/12, lisibilité 8-14 ans : titre court, gros compteur « 3 / 10 », barre épaisse, « Va voir Margot ! » bien visible)
+	local ligneTitre = creer("Frame", {LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Parent = interieur})
+	local lt = creer("Frame", {Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1, Parent = ligneTitre})
 	Logos.creer(if genre == "histoire" then "livre" elseif genre == "margot" then "pioche" else "parchemin", lt, if genre == "margot" then OR_PIC else nil)
-	texte({Text = def.titre, Font = Enum.Font.GothamBlack, TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromOffset(21, 0), Size = UDim2.new(1, -21, 1, 0), Parent = ligneTitre}, 15)
+	texte({Text = def.court or def.titre, Font = Enum.Font.GothamBlack, TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(23, 0), Size = UDim2.new(1, -23, 1, 0), Parent = ligneTitre}, 17)
 	if fini then
-		local l = creer("Frame", {LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Parent = interieur})
-		local c = creer("Frame", {Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, Parent = l})
-		Logos.creer("coche", c)
-		local t = texte({Text = "Retourne voir Margot à la taverne", Font = Enum.Font.GothamBold, TextColor3 = T.Vert,
-			TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(21, 1), Size = UDim2.new(1, -21, 1, -2), Parent = l}, 14)
-		TweenService:Create(t, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {TextTransparency = 0.45}):Play()
+		-- pastille verte qui respire : la quête est prête, il faut aller la rendre
+		local l = creer("Frame", {LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = VERT_ENCRE, BackgroundTransparency = 0.15,
+			Parent = interieur}, {coin(0.35), trait(T.Vert, 1.5, 0.1)})
+		local c = creer("Frame", {Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1, Parent = l})
+		Logos.creer("coche", c, BLANC)
+		local t = texte({Text = "Va voir Margot !", Font = Enum.Font.GothamBlack, TextColor3 = BLANC,
+			TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(32, 3), Size = UDim2.new(1, -36, 1, -6), Parent = l}, 20)
+		creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(14, 40, 16), Parent = t})
+		TweenService:Create(l, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.5}):Play()
+		TweenService:Create(UI.echelle(c), TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Scale = 1.2}):Play()
 		UI.rarete(cadre, T.Vert, 3)
 		return {cadre = cadre, maj = function(_prog: {any}) end}
 	end
@@ -1321,7 +1326,7 @@ local function creerBlocSuivi(def: Q.Quete, genre: string, fini: boolean): BlocS
 		maj: (number, boolean?, Color3?) -> (), prec: number}
 	local lignes: {Ligne} = {}
 	for i, o in def.objectifs do
-		local ligne = creer("Frame", {LayoutOrder = i, Size = UDim2.new(1, 0, 0, 25), BackgroundTransparency = 1, Parent = interieur})
+		local ligne = creer("Frame", {LayoutOrder = i, Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Parent = interieur})
 		local flash = creer("Frame", {Position = UDim2.fromOffset(-4, -1), Size = UDim2.new(1, 8, 1, 2), BackgroundColor3 = T.Or, BackgroundTransparency = 1,
 			BorderSizePixel = 0, Parent = ligne}, {coin(0.3)})
 		local case = creer("Frame", {Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(44, 30, 20),
@@ -1332,10 +1337,12 @@ local function creerBlocSuivi(def: Q.Quete, genre: string, fini: boolean): BlocS
 		local nomL, couleurL = Logos.objectif(o.type, o.cible)
 		Logos.creer(nomL, ic, couleurL)
 		local lib = texte({Text = Q.texteObjectif(o), Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -82, 0, 16), Parent = ligne}, 14)
+			Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -106, 0, 18), Parent = ligne}, 15)
+		-- gros compteur « 3 / 10 » à droite, lisible d'un coup d'œil
 		local cpt = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right,
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(44, 16), Parent = ligne}, 13)
-		local maj = barre(ligne, {Position = UDim2.fromOffset(38, 19), Size = UDim2.new(1, -38, 0, 5), Parent = ligne}, T.Or)
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, -2), Size = UDim2.fromOffset(66, 22), Parent = ligne}, 21)
+		creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(20, 10, 4), Parent = cpt})
+		local maj = barre(ligne, {Position = UDim2.fromOffset(38, 23), Size = UDim2.new(1, -38, 0, 9), Parent = ligne}, T.Or)
 		table.insert(lignes, {o = o, ligne = ligne, case = case, coche = coche, lib = lib, cpt = cpt, flash = flash, maj = maj, prec = -1})
 	end
 	local function majBloc(prog: {any})
@@ -1351,11 +1358,11 @@ local function creerBlocSuivi(def: Q.Quete, genre: string, fini: boolean): BlocS
 				L.flash.BackgroundTransparency = 0.6
 				TweenService:Create(L.flash, TweenInfo.new(0.7, Enum.EasingStyle.Quad), {BackgroundTransparency = 1}):Play()
 				local plus = texte({Text = "+" .. (v - L.prec), Font = Enum.Font.GothamBlack, TextColor3 = if ok then T.Vert else T.Or,
-					TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -46, 0, 0),
+					TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -68, 0, 0),
 					Size = UDim2.fromOffset(40, 16), Parent = L.ligne}, 15)
 				creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(20, 10, 4), Parent = plus})
 				TweenService:Create(plus, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{Position = UDim2.new(1, -46, 0, -14), TextTransparency = 1}):Play()
+					{Position = UDim2.new(1, -68, 0, -14), TextTransparency = 1}):Play()
 				Debris:AddItem(plus, 1)
 				UI.pop(L.cpt, 1.4)
 				if ok then
@@ -1363,7 +1370,7 @@ local function creerBlocSuivi(def: Q.Quete, genre: string, fini: boolean): BlocS
 				end
 			end
 			L.maj(v / L.o.n, premier, if ok then T.Vert else nil)
-			L.cpt.Text = string.format("%d/%d", v, L.o.n)
+			L.cpt.Text = string.format("%d / %d", v, L.o.n)
 			L.cpt.TextColor3 = if ok then T.Vert else T.Or
 			L.coche.Visible = ok
 			L.case.BackgroundColor3 = if ok then VERT_ENCRE else Color3.fromRGB(44, 30, 20)
@@ -1504,6 +1511,20 @@ evMaj.OnClientEvent:Connect(function(nouvelEtat: any, evenements: any)
 				barre = {de = math.min(fractionParTitre(ancien, t) or 0.8, 0.95), a = 1, texte = "100 %"}})
 		elseif ev.type == "info" then
 			annoncer({titre = "GUILDE DES MINEURS", sous = tostring(ev.texte), genre = "info", interieur = "parchemin"})
+		elseif ev.type == "nouvelle" then
+			-- quête acceptée par le serveur (guide du débutant, suite de l'histoire) : même bandeau qu'à l'acceptation
+			local t = tostring(ev.titre)
+			local a: Annonce = {titre = "NOUVELLE QUÊTE", sous = "« " .. t .. " »" .. (if type(ev.texte) == "string" then "  ·  " .. ev.texte else ""),
+				genre = "nouvelle", interieur = "parchemin", barre = {de = 0, a = 0, texte = "0 %"}}
+			local def, o = trouverObjectif(nouvelEtat, if type(ev.texte) == "string" then ev.texte else "")
+			if def and o then
+				a.interieur = (Logos.objectif(o.type, o.cible))
+			end
+			if F.estOuverte() then
+				nouvelleEnAttente = a -- annoncée quand on referme le tableau
+			else
+				annoncer(a)
+			end
 		end
 	end
 	remplirSuivi()

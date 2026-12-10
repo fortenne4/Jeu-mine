@@ -6,7 +6,7 @@
 --
 -- Déroulement : Margot accueille (scène tutoIntro) → wagonnet → tunnel privé n° 1 → 7 minerais posés autour de la descente, de droite à gauche →
 -- sortie du tunnel → wagonnet du quai → Brom forge l'Épée de charbon (gratuite, 3 charbons) → l'équiper dans le sac →
--- vendre le reste à Gaspard → fin, plus aucun guidage.
+-- vendre le reste à Gaspard → fin → chaîne des objectifs débutant (OBJECTIFS, plus bas), puis plus aucun guidage.
 --
 -- Étape sauvegardée dans profil.faits.tuto (nombre, champ existant : pas de changement de format) :
 --   1 intro · 2 minage · 3 retour · 4 forge · 5 equiper · 6 vente · 7 fini.
@@ -94,6 +94,26 @@ function TutoParcours.recetteEpee(): any
 	r.composition = {{TutoParcours.MINERAI_EPEE, TutoParcours.QTE_EPEE}}
 	return r
 end
+
+-- ===== Objectifs débutant (10/12) : la chaîne qui prend le relais du tuto =====
+-- Après « TUTORIEL TERMINÉ ! », la même carte d'objectif enchaîne ces 5 buts courts, chacun récompensé par le serveur
+-- (pièces, ParcoursTuto.lua). Progression dans profil.faits.objDeb (1 … OBJ_FIN ; OBJ_FIN = chaîne finie), point de
+-- départ du « nouveau minerai » dans profil.faits.objDebMin (nombre de minerais découverts à ce moment-là).
+-- Attribut joueur publié : « ObjectifDebutant » (numéro en cours, OBJ_FIN quand c'est fini, nil hors chaîne).
+-- sautable : déjà rempli quand il devient le but en cours → sauté sans récompense (pioche déjà achetée, record atteint).
+export type Objectif = {id: string, pieces: number, pioche: string?, metres: number?, sautable: boolean?}
+local OBJECTIFS: {Objectif} = {
+	-- 10/12 : la Cuivre passe en DERNIER : à la fin du tuto on n'a de quoi acheter que la Silex ; les objectifs du
+	-- milieu font miner (≈ 1 min 30) le temps de gagner le reste
+	{id = "silex", pieces = 20, pioche = "Pierre", sautable = true}, -- Pioche de Silex chez Liesel
+	{id = "profondeur", pieces = 25, metres = 20, sautable = true}, -- record de profondeur (RemonterMine : faits.recordMine)
+	{id = "minerai", pieces = 25}, -- un minerai jamais miné (Donnees.decouvrirMinerai)
+	{id = "margot", pieces = 30}, -- aller voir Margot à la taverne (quêtes de la Guilde)
+	{id = "cuivre", pieces = 40, pioche = "Cuivre", sautable = true}, -- Pioche de Cuivre chez Liesel : fin de la chaîne
+}
+TutoParcours.OBJECTIFS = OBJECTIFS
+TutoParcours.OBJ_FIN = #TutoParcours.OBJECTIFS + 1
+TutoParcours.DISTANCE_MARGOT = 14 -- studs : « Va voir Margot » est rempli à cette distance
 
 -- ===== Lieux (même découpage que l'ancien tutoriel) =====
 -- village, caverne (grande mine sous la montagne, tunnels et quai), mine (mine privée), grotte (expédition)

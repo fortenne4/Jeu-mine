@@ -38,11 +38,23 @@ local pastille = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = U
 Gloire.cadreOr(pastille, 2)
 local fleche = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1, Parent = pastille})
-creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(7, 18),
-	BackgroundColor3 = OMBRE, BorderSizePixel = 0, Parent = fleche}, {coin(0.4)})
+-- 10/12 : vraie flèche pleine (pointe triangulaire + tige) qui sort d'un trou de mine, au lieu de 3 traits (on y voyait
+-- un bonhomme qui lève les bras)
+local trou = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.fromOffset(28, 8),
+	BackgroundColor3 = Color3.fromRGB(40, 24, 14), BorderSizePixel = 0, Parent = fleche}, {coin(1)})
+creer("UIStroke", {Color = Color3.fromRGB(120, 78, 40), Thickness = 1.5, Parent = trou})
+local tige = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.fromOffset(10, 14),
+	BackgroundColor3 = OMBRE, BorderSizePixel = 0, Parent = fleche})
+creer("UIStroke", {Color = Color3.fromRGB(255, 244, 200), Thickness = 1, Transparency = 0.3, Parent = tige})
+-- pointe : carré tourné de 45°, dont on ne garde que la moitié haute (triangle)
+local cache = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22), Size = UDim2.fromOffset(26, 14),
+	BackgroundTransparency = 1, ClipsDescendants = true, Parent = fleche})
+creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(19, 19),
+	Rotation = 45, BackgroundColor3 = OMBRE, BorderSizePixel = 0, Parent = cache})
+-- traits de vitesse de chaque côté de la tige
 for _, sens in {-1, 1} do
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, sens * 6, 0.36, 3), Size = UDim2.fromOffset(7, 17),
-		Rotation = sens * 45, BackgroundColor3 = OMBRE, BorderSizePixel = 0, Parent = fleche}, {coin(0.4)})
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, sens * 11, 1, -12), Size = UDim2.fromOffset(3, 8),
+		BackgroundColor3 = OMBRE, BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = fleche}, {coin(1)})
 end
 
 local titre = texte({Text = "[H] REMONTER", Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left,

@@ -66,6 +66,7 @@ local F = UI.fenetre(gui, {nom = "Gaspard", role = "MARCHAND DE MINERAIS · LE C
 	repliques = {"Montre-moi ce que la montagne t'a donné.", "Le charbon, ça chauffe ; l'or, ça paie !",
 		"Pesé, compté, payé. Rien ne se perd chez Gaspard.", "Liesel a de belles pioches... encore faut-il pouvoir les payer !",
 		"Plus c'est rare, plus ça brille dans ma balance."}})
+F.fermer:SetAttribute("CroixFenetre", "comptoir") -- tutoriel (10/12) : Tutoriel.client pose le focus sur cette croix
 local boucles = F.boucles
 -- Décor d'arrière-plan (trésor, minerais, lingots) : derrière le contenu, s'arrête fenêtre fermée
 local decor = DecorMarchand.creer(F.contenu.Parent :: Frame, boucles)
@@ -610,11 +611,8 @@ local function vendre(demande: {[string]: any}, depuis: GuiObject)
 				pop(c.bouton, 0.85)
 			end
 			if etaitTuto then
-				-- tutoriel terminé : le comptoir se referme après la fête (Tutoriel.client célèbre la fin)
+				-- tutoriel terminé (10/12) : Tutoriel.client pose le focus sur la croix du comptoir, puis fête la fin
 				Focus.retirer("vente")
-				task.delay(1.8, function()
-					if F.estOuverte() then F.fermerFenetre() end
-				end)
 			end
 		else
 			jouer("clic", 0.6)

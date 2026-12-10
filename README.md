@@ -16,11 +16,16 @@ Le code vit dans `src/` et Rojo le synchronise avec Roblox Studio.
   (surtout pendant la chute dans son propre trou), le bloc cassé ne correspondait pas toujours au curseur : la pioche
   cassait d'abord devant le joueur avant de recasser en bas, et creuser uniquement vers le bas était presque impossible.
   Correctif partiel du 08/12 : le repli « devant soi puis sous les pieds » est supprimé (`GeometrieMine.boites`) ; sans
-  roche visée à portée, le coup part dans le vide. Pas encore validé en jeu. À revoir : visée pendant la chute (portée
+  roche visée à portée, le coup part dans le vide. Correctif du 10/12 : le rayon du viseur (`FrappeLocale.pointVise`)
+  traverse les éclats, effets et joueurs (avant, un éclat du coup précédent posé au sol arrêtait le coup : 5-6 coups
+  sans creuser) ; le rayon serveur va 2 studs plus loin que le point (décalage client/serveur) ; une case touchée
+  sous les pieds compte toujours comme le sol, même par sa face de côté, et creuse le carré 2 × 2 sous le joueur
+  (`GeometrieMine.boites`, avant : trou « devant » de 2 × 3). Pas encore validé en jeu. À revoir : visée pendant la chute (portée
   `VISEE_PORTEE` dans `PiocheBraise.server.lua`, rayon tête → curseur), décalage entre la position du joueur côté client
   et côté serveur, cadre de `ViseurPioche`, et forme du trou 2 × 2 (`dessous`) quand la case visée est à côté du joueur.
-- **Tuto désactivé en Studio** (`SANS_TUTO_STUDIO = true` dans `src/server/ParcoursTuto.lua`) pour tester plus vite :
-  le vrai jeu garde le tuto. Pour tester le tuto en Studio, passer la valeur à `false`.
+- **Réglages de test du tuto en Studio** (`src/server/ParcoursTuto.lua`, aucun effet dans le vrai jeu) : en ce moment
+  `TEST_STUDIO = true` (le tuto recommence du début à chaque Play, pour tester le rocher d'accueil du 10/12) et
+  `SANS_TUTO_STUDIO = false`. Pour tester le reste du jeu sans tuto : `TEST_STUDIO = false` et `SANS_TUTO_STUDIO = true`.
 
 ## Installer les outils (une seule fois)
 
@@ -329,8 +334,8 @@ Réglages dans `CONFIG` de `src/server/PiocheBraise.server.lua` (`ACCEL_PAR_COUP
 ### Force du mineur 💪 (08/12)
 
 - **Gain** : chaque coup de pioche validé par le serveur (même dans le vide, partout) donne **+1 × le multiplicateur
-  de la pioche** : Bûcheron ×1, Silex ×1,5, Cuivre ×2, Fer ×3, Quartz ×4, Givre ×6, Volcan ×8, Céleste ×12,
-  Démon ×18, Néant ×25, Légende ×40. La cadence de la pioche limite le gain (un autoclicker ne va pas plus vite).
+  de la pioche** : Bûcheron ×1, Silex ×2, Cuivre ×3, Fer ×4, Quartz ×6, Givre ×8, Volcan ×12, Céleste ×18,
+  Démon ×25, Néant ×40, Légende ×60 (décalé d'un cran le 10/12 ; avant : Silex ×1,5, Cuivre ×2…). La cadence de la pioche limite le gain (un autoclicker ne va pas plus vite).
 - **Effet** : la Force fait frapper plus fort, en continu : 100 → ×1,5 · 1 000 → ×2 · 10 000 → ×2,5 ·
   100 000 → ×3 · 1 M → ×3,5 · 10 M → ×4 (maximum). Minerai : dégâts × ce multiplicateur. Roche : un coup compte pour
   ×N coups (la roche « à ton niveau » qui demandait 2 coups part en 1 vers 1 000 de Force).
@@ -391,7 +396,7 @@ Plan complet et chiffres : note « Refonte economie » du coffre ; simulateur de
 ### Retours de jeu du 28/11 (économie, grotte 1, creusage, mobs)
 
 - **Pioches en pièces seulement** : plus de minerais demandés (champ `materiaux` retiré de `Pioches.lua`), ni pour
-  l'achat ni pour les améliorations. Prix recalculés avec le simulateur : Silex 50, Cuivre 310, Fer 1 500, Quartz 5 400,
+  l'achat ni pour les améliorations. Prix recalculés avec le simulateur : Silex 50, Cuivre 310 (575 depuis le 10/12, Silex 150), Fer 1 500, Quartz 5 400,
   Givre 15 200, Volcan 48 000, Céleste 125 000, Démon 261 000, Néant 661 000, Légende 1 322 000 (même rythme qu'avant :
   Silex ≈ 1 min, Légende ≈ 100 h). Sac : 150 / 1 200 / 8 000 / 30 000 / 120 000 / 400 000.
 - **Minerais par paliers de rareté** (`PrixMinerais.RARETE`, mêmes paliers que la forge depuis le 02/12) : Commun gris
@@ -458,7 +463,10 @@ traverse les vieilles couches de plus en plus vite.
   (avant : anciens prix Charbon 1 … Or 25). Valeur moyenne d'un minerai 3,06 → 10,9 ; forge et wagonnet suivent la même
   hausse (×3,6). Exemples : rang 1 « Mine 18 charbons » 165 pièces, rang 4 « Mine 25 bronzes » 545.
 - **Mesures** (`Mesures.server.lua`, jeu publié seulement) : entonnoir de découverte dans Creator Hub › Analytics
-  (1 arrivée, 2 premier minerai, 3 première vente, 4 Silex, 5 entrée dans sa mine, 6 Cuivre, 7 Fer, 8 première grotte) et
+  (refait le 10/12, 20 étapes : 1 arrivée, 2 personnage apparu, 3 fin de cinématique, 4 premier minerai, 5 accueil de
+  Margot, 6 wagon pris, 7 entrée dans sa mine, 8 1er minerai du tuto, 9 les 7 minerais, 10 retour au village, 11 épée
+  forgée, 12 épée équipée, 13 première vente, 14 tuto terminé, 15 redescente dans sa mine, 16 deuxième vente, 17 Silex,
+  18 Cuivre, 19 Fer, 20 première grotte ; les numéros ont changé : prendre une plage de dates après la publication) et
   flux de pièces (ventes chez Gaspard, achats de pioches). `ServerStorage.Mesure:Fire(genre, joueur, valeur)` pour en ajouter.
   Depuis le 05/12 : pièces données par un achat Robux (flux « IAP ») et ramassées pendant une Pluie d'or (« Gameplay »), et un
   entonnoir par offre Robux « Offre <cle> » (Proposée → Fenêtre d'achat → Achetée ; « Proposée » seulement pour la
@@ -820,8 +828,16 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   joueurs seulement, sans bouton Passer, bandes noires + musique douce) : un double local du joueur arrive lentement par le pont du sud en regardant autour de lui,
   trouve sa pioche de départ couchée au milieu du pont (lueur dorée), s'accroupit, la saisit par le manche et la lève (éclat de lumière + son) ; 5 plans
   (large au-dessus de la rivière, trajet testé pour qu'aucune maison ne cache la vue ; caméra basse dans le dos, gros plan sur la pioche, face, plan tournant) ; le joueur reprend sur le pont.
-  Puis 0 accueil de Margot (scène `tutoIntro`, « Belle trouvaille, cette pioche sur le pont ! »), 1 flèches
-  jusqu'au wagonnet de la gare (contour + « ! », effacés dès que le joueur a utilisé l'objet ; le « ! » suivant apparaît sur la cible d'après), 2 flèches jusqu'au **tunnel privé n° 1** (contour orange + « ! »), 3 dans sa mine,
+  **Rocher d'accueil (10/12, contre la perte de 48 % entre « Arrivée » et « Premier minerai » dans Analytics › Funnels)** :
+  juste après la cinématique, un rocher de charbon (3 PV) apparaît à 7 studs devant le joueur (`ParcoursTuto` : RemoteEvent
+  `TutoRocher` demandé par le client, filet serveur au bout de 30 s, rapproché si le joueur s'éloigne de plus de 60 studs ;
+  dossier `workspace.RochersAccueil`, rocher privé `Proprietaire` caché aux autres joueurs par `Tutoriel.client`). Étape
+  1/9 « Casse le rocher ! » (contour orange + flèches). Le casser (n'importe quel minerai compte) note
+  `profil.faits.tutoRocher` (attribut `TutoRocher`), puis Margot accueille le joueur en **une seule réplique** et l'étape
+  « intro » passe au minage. Le wagon fait aussi le **trajet direct** (fondu + téléportation) pendant le tuto. But :
+  premier coup de pioche en moins de 30 s après l'arrivée.
+  Puis 0 accueil de Margot (scène `tutoIntro`, une phrase : « Super coup de pioche ! Suis les flèches dorées ! »), 1 flèches
+  jusqu'au wagonnet de la gare (contour + « ! », effacés dès que le joueur a utilisé l'objet ; le « ! » suivant apparaît sur la cible d'après), 2 flèches jusqu'au **premier tunnel privé** (contour orange + « ! »), 3 dans sa mine,
   **exactement 7 minerais en surface** (3 charbon, 2 soufre, 2 bronze) posés naturellement autour de la descente (mur de droite,
   sol, paroi du fond, mur de gauche ; disposition fixe), minés **de droite à gauche** : un seul visé à la fois (contour orange, « ! », flèches au sol), le suivant une fois le précédent
   dans le sac ; 4 flèches vers le cercle « Sortie », 5 wagonnet du quai entouré (contour + « ! ») pour remonter au village,
@@ -855,8 +871,16 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   fermer (avant, ses boutons étaient sous le voile et l'élément caché dessous) ; option `quitter` = bouton « Quitter »
   cliquable au-dessus du voile (forge, comptoir de Gaspard, sac ouvert) pour sortir de la fenêtre sans finir. Utilisé par `Forge.client`, `Sac.client`,
   `Marchand.client` (attribut `TutoEtape`). `Curseur.autreQue(...)` dit si une autre fenêtre est ouverte.
-  Guidage monde : carte d'objectif en haut (portrait du nain, étape n / 8, consigne adaptée au clavier / tactile / manette,
-  barre « n / 7 minerais »), chevrons dorés au sol (PathfindingService puis chemin « tendu »), balise, flèche au bord de
+  **Carte d'objectif (refaite le 10/12 pour les 8-14 ans : moins de texte, plus d'images)** : grande illustration
+  dessinée par étape à gauche (Frames de `LogosGuilde` : rocher de charbon, pioche, wagon, tunnel « 1 », minerai de bronze,
+  sortie, enclume, épée dessinée dans `Tutoriel.client`, pièce ; se balance, coche verte qui rebondit puis « pop » du
+  dessin suivant quand une étape est réussie), consigne de 3 à 5 mots en gros (« Casse le rocher ! », « Monte dans le
+  wagon ! », « Mine les 7 minerais ! », « Va voir Brom ! »…), **puces animées** qui montrent le geste au lieu de
+  l'expliquer (touche « E » / « 1 » / « B » qui s'enfonce, souris qui clique, doigt avec onde au toucher, croix de manette,
+  chevrons « Suis les flèches »), frise des 9 étapes (le point en cours bat, celui qu'on vient de finir rebondit), barre
+  à 7 cases + compteur « 3/7 » qui saute à chaque minerai ; bulle avec le portrait de Brom / Gaspard aux étapes forge et
+  vente. Rien n'est reconstruit tant que la consigne ne change pas. Taille : jusqu'à 0,9 sur PC, calée sur la hauteur
+  sur téléphone (0,6 sur un écran de 390 px de haut). Chevrons dorés au sol (PathfindingService puis chemin « tendu »), balise, flèche au bord de
   l'écran ; la sous-étape suit le lieu (sous terre, une étape du village guide d'abord vers la sortie puis le wagonnet).
   Cible du tunnel n° 1 : `TutoCibles.TunnelNumero1` (`Guide.server`). Test Studio :
   `game.ServerStorage.TutoAPI:Invoke("recommencer", game.Players.TonNom)` remet le tuto au début (puis relancer la partie). `game.ServerStorage.TutoAPI:Invoke("etape", game.Players.TonNom, "forge")` saute à une étape (forge, equiper, vente…) avec les minerais du tuto ; à lancer dans la barre de commande en vue **Serveur** (un `require` depuis la barre de commande charge des copies séparées des modules et ne change rien au vrai serveur).
@@ -920,6 +944,46 @@ Le comptoir se ferme si on s'éloigne (bouton rouge ou touche E / X manette pour
 | `src/client/Marchand.client.lua` | L'interface du comptoir (liste, quantité, total, animation des pièces). |
 
 Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dans `Forge.server.lua`) : de quoi vendre tout de suite.
+
+### Garder les joueurs après le tuto (10/12, contre « 5 joueurs sur 69 achètent la pioche de Cuivre »)
+
+Diagnostic : ce n'est pas l'argent (≈ 400 à 580 pièces à la fin du tuto), mais l'absence de but après « TUTORIEL TERMINÉ ! »
+et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
+
+1. **Tuto avancé / objectifs débutant** (`Partage/TutoParcours.OBJECTIFS`, `ParcoursTuto`, `Tutoriel.client`,
+   `ChoixTutoAvance.client`) : à la fin du tuto, une fenêtre propose le **TUTO AVANCÉ** (« C'EST PARTI ! ») ou « NON
+   MERCI » (RemoteEvent `ChoixTutoAvance`, attribut joueur `ChoixTutoAvance` tant qu'il n'a pas répondu ; reproposée à
+   la connexion ; refus définitif : `faits.objDeb = 6`). Le cadeau du jour attend la réponse. S'il accepte, la même
+   carte d'objectif enchaîne 5 buts courts : acheter le Silex, descendre à −20 m, trouver un minerai jamais miné, aller
+   voir Margot, puis **en dernier** la Cuivre (barre pièces / prix ; sinon « Vends ton sac à Gaspard » si le sac comble le
+   manque, ou « Mine encore ! ») : à la fin du tuto on n'a de quoi acheter que la Silex, les buts du milieu font miner.
+   Flèches dorées, contour orange + « ! », coche + « BIEN JOUÉ ! » + « +N » pièces (20, 25, 25, 30, 40, créditées par le
+   serveur). Fin : « TU ES UN VRAI MINEUR ! ». Un but déjà rempli est sauté sans récompense. Seuls ceux qui ont fini le
+   nouveau tuto la voient. Sauvegarde : `faits.objDeb` (1 à 6, 6 = fini), `faits.objDebMin`. Studio :
+   `game.ServerStorage.TutoAPI:Invoke("objectif", game.Players.TonNom, n)`.
+2. **La Cuivre se ressent** (`Pioches.lua`) : puissance Cuivre 1,6 → **2,0**, Fer 1,8 → 2,3, Quartz 2,1 → 2,6, Givre
+   2,4 → 2,9, Volcan 3,2 → 3,4. Force par coup décalée d'un cran (Silex ×2, Cuivre ×3, Fer ×4…). **Prix** : Silex
+   **150**, Cuivre **575**, Fer 1 500, Quartz 6 500, Givre 18 000, Volcan 57 000, Céleste 150 000, Démon 315 000, Néant
+   795 000, Légende 1 590 000 (≈ 120 h au simulateur, qui ne compte pas la Force). Calcul du début : à la fin du tuto
+   le joueur a ≈ 600 pièces (vente ≈ 56 + cadeau du jour 330 + bonus des 3 min 200 + objectif Silex 20) : il peut
+   acheter la Silex, puis doit miner ≈ 1 min 30 (≈ 75 pièces/min) pour la Cuivre. La Cuivre
+   casse le Charbon en 1 coup dès le départ et l'Argent en 1 coup dès 1 000 de Force. Acheter une pioche lance une
+   célébration plein écran (`CelebrationPioche.lua` : pioche 3D, « NOUVELLE PIOCHE ! », 💪 avant → après, confettis), puis
+   la boutique met en avant la pioche suivante. Pioche conseillée des grottes 2 et 3 recalée (2 et 2,6).
+3. **Quêtes de Margot automatiques** (`Quetes.lua`, `Quetes.server`, `Quetes.client`) : à la fin du tuto (ou pour un
+   joueur sans tuto), la première quête d'histoire disponible et la quête du Pic Doré sont acceptées toutes seules, une
+   fois par profil (`quetes.guide`) ; rendre une quête d'histoire accepte la suivante. Nouvelle quête **h3b « La pioche de
+   Cuivre »** (Liesel, 120 pièces) ; `pic2` rapporte 100 pièces ; h5 « Lueurs jaunes » demande 10 Soufre (trouvable dans la
+   mine privée) au lieu de 12 Bronze. Profils existants décalés une seule fois (`quetes.hv = 2`). Suivi à droite plus
+   lisible (« 3 / 10 », barre épaisse, « Va voir Margot ! » qui clignote). Encore à corriger plus tard : h6, h9, h10, h12,
+   h15, h16 et pic6 demandent du Fer, de l'Or ou du Bronze, absents de la mine privée.
+4. **Chance du débutant** (`ChanceDebutant.server/.client`, `FilonsDores`, `RemonterMine`) : pendant les 30 premières
+   minutes de jeu (`faits.tempsJeu`), 10 % de filons dorés au lieu de 2 %. Jalons **−10, −25, −50 m** : la première fois,
+   bannière + 30, 75 puis 150 pièces (`faits.jalon<m>`). (Les coffres cachés essayés le 10/12 ont été retirés.) Pas de chance du débutant pour les anciens joueurs (2 000 de
+   Force ou record ≥ 60 m).
+
+L'entonnoir Analytics (`Mesures.server`, 20 étapes de « Arrivée » à « Première grotte ») mesure l'effet : choisir une plage
+de dates qui commence après la publication.
 
 ## Forge de Brom : épées et casques
 
@@ -1192,7 +1256,7 @@ lit l'attribut joueur `CoucheMine` calculé par le serveur à partir des limites
 apparaît à droite de l'écran avec la profondeur ; clic ou touche H = retour tout en haut de la mine (point d'apparition),
 validé par le serveur (`src/server/RemonterMine.server.lua`, bouton : `src/client/RemonterMine.client.lua` ; le bouton se place juste sous le suivi des quêtes, sinon à 42 % de la hauteur).
 
-Dans la caverne, les 6 portes (Tunnel I à VI) sont encastrées dans la paroi : cadre en bois, lanternes et fond noir,
+Dans la caverne, les **4 portes « Tunnel privé »** (au centre, sans numéro depuis le 10/12 ; les 2 des bouts sont rebouchées : `D.PORTES_RETIREES`) sont encastrées dans la paroi : cadre en bois, lanternes et fond noir,
 parvis en planches. Devant chaque porte, un **cercle lumineux** au sol (anneau de lumière blanche creux de 5,5 studs
 de rayon) affiche « 0/1 ». Quand un joueur entre dedans,
 le cercle passe à « 1/1 », lance une gerbe d'étincelles et une colonne de lumière, puis le joueur est téléporté
@@ -2074,7 +2138,7 @@ mouvement des mobs interpolé côté client, animations de la fontaine et des la
   (appelé en fin de construction) retire tout arbre, rocher, falaise ou paroi posé sur une rue ou dans un bâtiment.
 - Les toits en bois restent fixes et ne font plus rebondir le joueur. Les autres toits et les toiles des échoppes conservent leur rebond, y compris sur les bords ; depuis le sol, sauter vers une toile proche donne l’élan pour monter dessus.
 - Avenue nord : gare des wagonnets et voie ferrée vieillie jusqu'à la caverne, avec butoirs rouges et blancs. Le joueur peut monter dans le wagonnet vide avec E et en sortir en sautant.
-- Mine : tunnel étayé, descente de 60 studs, grande caverne de cristal (grand cristal violet dans le lobe ouest) avec les 6 portes de tunnels privés encastrées dans la paroi.
+- Mine : tunnel étayé, descente de 60 studs, grande caverne de cristal (grand cristal violet dans le lobe ouest) avec les 4 portes de tunnels privés encastrées dans la paroi.
 - Caverne de cristal (`src/monde/CaverneDecor.lua`, modèle `Mine › DecorCaverne`, attribut `Version`) : deux piliers de roche qui encadrent l'arrivée, reliés par un pont suspendu (plateformes, échafaudage avec échelle, treuil, lanternes) ; faille dans la voûte d'où tombent des rayons de lumière et de la poussière sur une le centre ; frise de runes au-dessus des portes des tunnels ; **point d'eau et cascade** dans le lobe est, sous une voûte creusée dans la roche (jamais sur les passages, les rails, le pilier ni l'entrée des grottes) : eau ronde de rayon 12 en Parts (surface turquoise translucide + fond sombre, hauteur mesurée au raycast sur la cuvette réelle, aucune eau Terrain), bord de pierres, cascade de 14 à 20 studs (plafonnée au raycast) qui tombe d'une corniche de roche solide, 2 studs dans l'eau côté est : nappes turquoise de largeurs différentes, Beams texturés qui défilent, écume, éclaboussures, brume et bruit d'eau, vue dégagée depuis le ponton (raycasts, la roche qui masque est creusée) ; **petit ponton de bois** (plancher 1,5 stud au-dessus de l'eau, rampe, pilotis jusqu'au fond) avec une canne, sa ligne et son bouchon : **1 invite « Pêcher »** ; paroi sud-est reculée derrière le pilier est (rails abandonnés et wagonnet dégagés du mur) ; « TUNNELS PRIVÉS » en lettres dorées qui flottent (tag `TexteFlottant`) à la place de l'ancien panneau sur poteaux ; `src/client/AmbianceCaverne.client.lua` anime le texte (et règle l'eau Terrain sous terre) ; cercle de runes, menhirs, halo de pierres et éclats en orbite autour du grand cristal ; champignons lumineux, racines, stalagmites, vieux rails et wagonnet chargé d'éclats (solide, on peut sauter dessus ; aucun minerai), piliers et leurs bosses solides. Parcours en hauteur praticable : échelle (TrussPart invisible) contre le pilier ouest → plateforme → pont suspendu fixe (sol et garde-corps invisibles) → plateforme du pilier est. Lumières douces (PointLight ≤ 1,5, néons assombris). Sur une carte figée, le décor est ajouté par `Mine.preparerVoie` ; changer `VERSION` le reconstruit.
 - Sud : rivière, pont de pierre, moulin à eau en blocs sur la rive sud (`B.moulin` : pierre, colombages, potence à sacs) relié à sa roue par un mécanisme qui tourne (arbre sur pile-palier, rouet denté dans une fosse, lanterne, arbre vertical jusqu'au coffre des meules), son puits, rue du sud et ses maisons. L'allée du moulin (style des sentiers) part de la rue du sud ; la maison qui la bouchait (Maison9) est déplacée en face du moulin, l'auvent de la Maison11 est retiré, et deux bancs à jardinières bordent l'allée côté rivière avec un tonneau entre eux (`Village.preparerCheminMoulin`).
 - Rive nord, à l'est du pont : coin des pêcheurs. Ponton sur pilotis accroché à la berge avec la cabane du pêcheur (colombages, toit rouge, cheminée qui fume), filets qui sèchent, tabouret, canne et caisse de poissons (`B.pontonPeche`) ; sur la berge, un petit fumoir à poissons (`B.fumoir`) et un séchoir (`B.sechoirPoissons`). Les deux mineurs figurants (`MineursDecor`) et le lampadaire de l'allée du pont ont été retirés. Un second pin (copie de celui du puits du pont) se dresse à côté du fumoir.

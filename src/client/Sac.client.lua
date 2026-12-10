@@ -384,6 +384,7 @@ aideTouches.Visible = not UserInputService.TouchEnabled
 -- Bouton fermer : même croix que les autres interfaces (deux barres dessinées, aucun glyphe → jamais de rectangle vide)
 local fermer = UI.boutonFermer({Name = "Fermer", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.978, 0.075),
 	Size = UDim2.fromScale(0.07, 0.07), SizeConstraint = Enum.SizeConstraint.RelativeYY, Parent = fenetre})
+fermer:SetAttribute("CroixFenetre", "sac") -- tutoriel (10/12) : Tutoriel.client pose le focus sur cette croix
 creer("Frame", {Position = UDim2.fromScale(0.02, 0.138), Size = UDim2.new(0.96, 0, 0, 1), BackgroundColor3 = T.Or, BorderSizePixel = 0,
 	Parent = fenetre}, {fonduBords(0.45)})
 
@@ -1682,7 +1683,7 @@ rafraichirDetail()
 -- ================= Tutoriel : équiper la première épée (08/12) =================
 -- Étape « equiper » du tuto (attribut serveur « TutoEtape », épée : « TutoEpee ») : focus sur le bouton du sac, puis sur
 -- l'Épée de charbon dans la grille, puis sur ÉQUIPER. Le serveur constate l'équipement (ParcoursTuto) et passe à la vente ;
--- le sac se referme alors tout seul. Une autre fenêtre ouverte (forge…) ou une cinématique : on attend.
+-- 10/12 : le sac reste ouvert et Tutoriel.client montre sa croix (attribut « CroixFenetre »). Une autre fenêtre ouverte (forge…) ou une cinématique : on attend.
 -- Bouton « Quitter » du focus (08/12) : referme le sac (le focus revient ensuite sur le bouton du sac).
 local function fermerSacTuto()
 	if ouverte then basculer(false) end
@@ -1724,11 +1725,8 @@ task.spawn(function()
 			Focus.retirer("sac")
 		end
 		if etaitTuto and not tuto then
-			-- épée équipée : étape suivante (vente), le sac se referme pour laisser voir les flèches
+			-- épée équipée : étape suivante (vente) ; 10/12 : le sac reste ouvert, Tutoriel.client pose le focus sur sa croix
 			etaitTuto = false
-			task.delay(1.2, function()
-				if ouverte then basculer(false) end
-			end)
 		end
 	end
 end)

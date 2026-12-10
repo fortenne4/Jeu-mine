@@ -131,7 +131,14 @@ function G.boites(l: Vector3, regard: Vector3, palier: number, origine: Vector3?
 			local hi, hj, hk = cellule(p.X, p.Y, p.Z)
 			if dansGrille(hi, hj, hk) then
 				viseeValide = true
-				if n.Y > 0.7 or (normale == nil and dir.Y < -0.7) then
+				-- 10/12 : case touchée sous les pieds (dans la colonne 2 × 2 du joueur) = toujours le sol, quelle que soit la
+				-- face touchée (avant : le bord d'une marche comptait comme un mur → trou « devant » de 2 × 3). On creuse le
+				-- carré 2 × 2 juste sous ses pieds ; s'il est déjà vide (chute dans son trou), le carré sous la case touchée.
+				local sousPieds = hj < jp and (hi == ip or hi == iv) and (hk == kp or hk == kv)
+				if sousPieds then
+					dessous(jp - 1)
+					if hj < jp - 1 then dessous(hj) end
+				elseif n.Y > 0.7 or (hj < jp and dir.Y < -0.6) or (normale == nil and dir.Y < -0.7) then
 					dessous(hj, hi, hk) -- sol visé : on creuse sous la case visée (à ses pieds)
 				elseif n.Y < -0.7 or (normale == nil and dir.Y > 0.7) then
 					dessus(hj, hi, hk) -- plafond visé : on creuse vers le haut

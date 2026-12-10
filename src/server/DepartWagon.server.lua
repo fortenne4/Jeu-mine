@@ -141,7 +141,7 @@ direct.Name = "VoyageWagonDirect"
 direct.Parent = ServerStorage
 direct.OnInvoke = function(joueur: Player, wagon: Model): boolean
 	local sens = if wagons.aller == wagon then "aller" elseif wagons.retour == wagon then "retour" else nil
-	if not sens or pendantTuto(joueur) or enCours[joueur] then return false end
+	if not sens or enCours[joueur] then return false end -- 10/12 : aussi pendant le tuto
 	if os.clock() - (derniers[joueur] or -math.huge) < RECHARGE then return false end
 	local personnage = joueur.Character
 	local humain = personnage and personnage:FindFirstChildOfClass("Humanoid")

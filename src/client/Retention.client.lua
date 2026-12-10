@@ -359,8 +359,20 @@ local function ouvrirPlusTard()
 			joueur:GetAttributeChangedSignal("TutoEtape"):Wait()
 		end
 		task.wait(DELAI_CADEAU)
+		-- 10/12 : la fenêtre « Tuto avancé » passe d'abord (ChoixTutoAvance.client)
+		while joueur.Parent and joueur:GetAttribute("ChoixTutoAvance") do
+			task.wait(0.5)
+		end
+		task.wait(1.5)
 	else
 		task.wait(math.max(0, DELAI_CADEAU - (os.clock() - apparition)))
+		-- 10/12 : fenêtre « Tuto avancé » reproposée à la connexion : elle passe d'abord
+		if joueur:GetAttribute("ChoixTutoAvance") then
+			while joueur.Parent and joueur:GetAttribute("ChoixTutoAvance") do
+				task.wait(0.5)
+			end
+			task.wait(1.5)
+		end
 	end
 	if joueur.Parent and etat and etat.disponible and not F.estOuverte() then
 		ouvrir()

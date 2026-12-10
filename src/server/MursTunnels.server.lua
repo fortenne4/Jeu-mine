@@ -110,7 +110,8 @@ if portes and not workspace:FindFirstChild("MursTunnels") then
 	local dossier = Instance.new("Folder")
 	dossier.Name = "MursTunnels"
 	for i, numero in ROMAINS do
-		construire(dossier, portes["Porte" .. i], numero)
+		local porte = portes:FindFirstChild("Porte" .. i) -- 10/12 : 4 portes seulement
+		if porte then construire(dossier, porte, numero) end
 	end
 	dossier.Parent = workspace
 end

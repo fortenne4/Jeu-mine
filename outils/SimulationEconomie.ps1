@@ -1,4 +1,4 @@
-# Simulation de progression de l'economie (mine privee) : ancienne version vs refonte.
+﻿# Simulation de progression de l'economie (mine privee) : ancienne version vs refonte.
 # Modele simplifie, a recaler avec des mesures en jeu :
 #   - un coup de pioche creuse ZONE_COUP (4,5 x 5,5 x 3 studs) ~ 0,34 "paquet" de 3x3x3 blocs de 2 studs ;
 #   - chaque paquet contient au plus un minerai, avec la somme des chances de la couche (CouchesMine) ;
@@ -45,16 +45,16 @@ $versions = @{
     pv   = @{ Charbon = 2; Soufre = 3; Quartz = 4; Argent = 6; Obsidienne = 9; Givrite = 10; Emeraude = 14; Rubis = 15; Lunarite = 22; Magmaite = 24; Diamant = 34; Orichalque = 38; Neantite = 45 }
     pioches = @(
       @{ id = 'Bois'; prix = 0; p = 1; r = 0.6; c = 1; mat = @{} },
-      @{ id = 'Pierre'; prix = 50; p = 1.4; r = 0.58; c = 2; mat = @{} },
-      @{ id = 'Cuivre'; prix = 310; p = 1.6; r = 0.57; c = 3; mat = @{} },
-      @{ id = 'Fer'; prix = 1500; p = 1.8; r = 0.56; c = 4; mat = @{} },
-      @{ id = 'Quartz'; prix = 5400; p = 2.1; r = 0.54; c = 4; mat = @{} },
-      @{ id = 'Givre'; prix = 15200; p = 2.4; r = 0.53; c = 5; mat = @{} },
-      @{ id = 'Volcan'; prix = 48000; p = 3.2; r = 0.5; c = 6; mat = @{} },
-      @{ id = 'Celeste'; prix = 125000; p = 4.5; r = 0.46; c = 7; mat = @{} },
-      @{ id = 'Demon'; prix = 261000; p = 6; r = 0.42; c = 8; mat = @{} },
-      @{ id = 'Neant'; prix = 661000; p = 8; r = 0.38; c = 8; mat = @{} },
-      @{ id = 'Legende'; prix = 1322000; p = 12; r = 0.32; c = 8; mat = @{} }
+      @{ id = 'Pierre'; prix = 150; p = 1.4; r = 0.58; c = 2; mat = @{} },
+      @{ id = 'Cuivre'; prix = 575; p = 2; r = 0.57; c = 3; mat = @{} },
+      @{ id = 'Fer'; prix = 1500; p = 2.3; r = 0.56; c = 4; mat = @{} },
+      @{ id = 'Quartz'; prix = 6500; p = 2.6; r = 0.54; c = 4; mat = @{} },
+      @{ id = 'Givre'; prix = 18000; p = 2.9; r = 0.53; c = 5; mat = @{} },
+      @{ id = 'Volcan'; prix = 57000; p = 3.4; r = 0.5; c = 6; mat = @{} },
+      @{ id = 'Celeste'; prix = 150000; p = 4.5; r = 0.46; c = 7; mat = @{} },
+      @{ id = 'Demon'; prix = 315000; p = 6; r = 0.42; c = 8; mat = @{} },
+      @{ id = 'Neant'; prix = 795000; p = 8; r = 0.38; c = 8; mat = @{} },
+      @{ id = 'Legende'; prix = 1590000; p = 12; r = 0.32; c = 8; mat = @{} }
     )
   }
 }

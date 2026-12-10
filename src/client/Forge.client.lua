@@ -93,6 +93,7 @@ local F = UI.fenetre(gui, {nom = "Brom", role = "FORGERON · LA FORGE", service 
 	repliques = {"Le feu est chaud, apporte ton minerai !", "Même rareté sur l'enclume, sinon ça casse, gamin.",
 		"Frappe tant que c'est chaud !", "Six rubis pour un plastron, pas un de moins."}})
 local boucles = F.boucles
+F.fermer:SetAttribute("CroixFenetre", "forge") -- tutoriel (10/12) : Tutoriel.client pose le focus sur cette croix
 -- Forge plus grande que les autres fenêtres (minerais plus lisibles), même proportions
 F.racine.Size = UDim2.fromScale(0.97, 0.93)
 local limiteTaille = F.racine:FindFirstChildOfClass("UISizeConstraint")
@@ -893,10 +894,9 @@ boutonForger.Activated:Connect(function()
 	end)
 	task.wait(0.3)
 	local reussi = ok and type(rep) == "table" and rep.ok == true
-	local etaitTuto = modeTuto() or Focus.proprietaire() == "forge"
 	if reussi then
 		Focus.retirer("forge")
-		attendreCinematique(etaitTuto)
+		attendreCinematique() -- tutoriel (10/12) : la forge reste ouverte, Tutoriel.client montre sa croix
 	end
 	enAttente = false
 	if ok and type(rep) == "table" then
@@ -909,9 +909,7 @@ boutonForger.Activated:Connect(function()
 	end
 	apresChangementSac()
 	if reussi then
-		if not etaitTuto then -- tutoriel : forge déjà refermée à la fin de l'animation (attendreCinematique)
-			celebrer(rep.objet)
-		end
+		celebrer(rep.objet)
 	else
 		jouer("clic", 0.6)
 		UI.secouer(boutonForger, 10)

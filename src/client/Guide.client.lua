@@ -225,7 +225,10 @@ task.spawn(function()
 	demande()
 	-- un nouveau joueur suit le tutoriel : son intro remplace la scène « bienvenue »
 	local t0 = os.clock()
-	while joueur:GetAttribute("TutoDecide") == nil and os.clock() - t0 < 6 do
+	-- 10/12 : on attend aussi le chargement du profil (sans accès aux API en Studio, 4 essais DataStore = plusieurs
+	-- secondes) : sinon la vieille scène « bienvenue » passait à la place du tuto
+	while joueur:GetAttribute("TutoDecide") == nil
+		and (os.clock() - t0 < 6 or not joueur:GetAttribute("DonneesChargees")) and os.clock() - t0 < 45 do
 		task.wait(0.2)
 	end
 	if not joueur:GetAttribute("TutoActif") then

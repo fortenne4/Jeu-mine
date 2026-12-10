@@ -42,61 +42,61 @@ Pioches.LISTE = {
 		metal = Color3.fromRGB(130, 88, 47), manche = Color3.fromRGB(110, 72, 38),
 	},
 	{
-		id = "Pierre", nom = "Pioche de Silex", rarete = "Commun", prix = 50, puissance = 1.4, recharge = 0.58, -- 1re victoire en ~2 min (rééquilibrage du début)
+		id = "Pierre", nom = "Pioche de Silex", rarete = "Commun", prix = 150, puissance = 1.4, recharge = 0.58, -- 10/12 : achetable juste après le tuto (≈ 600 pièces), pas la Cuivre en plus
 		description = "Deux lames de silex taillé, serrées dans une mâchoire de bois par des lanières de cuir.",
 		lueur = Color3.fromRGB(176, 170, 160), lueur2 = Color3.fromRGB(107, 68, 35),
 		metal = Color3.fromRGB(91, 88, 86), manche = Color3.fromRGB(192, 154, 102),
 	},
 	{
-		id = "Cuivre", nom = "Pioche de Cuivre", rarete = "Peu commun", prix = 310, puissance = 1.6, recharge = 0.57,
+		id = "Cuivre", nom = "Pioche de Cuivre", rarete = "Peu commun", prix = 575, puissance = 2, recharge = 0.57, -- 10/12 : casse l'Argent en 1 coup dès 1 000 de Force (2 × 2,0 = 4 PV) ; 575 = Silex achetée à la fin du tuto + ≈ 1 min 30 de minage
 		description = "Coulée d'une seule pièce. Ses rivets brillent encore, le vert-de-gris gagne les creux.",
 		lueur = Color3.fromRGB(255, 138, 58), lueur2 = Color3.fromRGB(75, 161, 137),
 		metal = Color3.fromRGB(189, 101, 50), manche = Color3.fromRGB(173, 134, 86),
 	},
 	{
-		id = "Fer", nom = "Pioche de Fer", rarete = "Peu commun", prix = 1500, puissance = 1.8, recharge = 0.56,
+		id = "Fer", nom = "Pioche de Fer", rarete = "Peu commun", prix = 1500, puissance = 2.3, recharge = 0.56,
 		description = "Forgée au marteau : un pic, une herminette, et des tranchants d'acier trempé.",
 		lueur = Color3.fromRGB(159, 196, 255), lueur2 = Color3.fromRGB(221, 227, 234),
 		metal = Color3.fromRGB(50, 53, 60), manche = Color3.fromRGB(53, 36, 26),
 	},
 	{
-		id = "Quartz", nom = "Pioche de Quartz", rarete = "Rare", prix = 5400, puissance = 2.1, recharge = 0.54,
+		id = "Quartz", nom = "Pioche de Quartz", rarete = "Rare", prix = 6500, puissance = 2.6, recharge = 0.54,
 		description = "Le quartz rose d'un premier filon, serti dans l'acier. Une améthyste veille au centre.",
 		lueur = Color3.fromRGB(255, 95, 176), lueur2 = Color3.fromRGB(138, 62, 224),
 		metal = Color3.fromRGB(152, 162, 177), manche = Color3.fromRGB(53, 36, 26),
 	},
 	{
-		id = "Givre", nom = "Pioche de Givre", rarete = "Rare", prix = 15200, puissance = 2.4, recharge = 0.53,
+		id = "Givre", nom = "Pioche de Givre", rarete = "Rare", prix = 18000, puissance = 2.9, recharge = 0.53,
 		description = "Forgée dans la glace des sommets. Le minerai gèle et se fend deux fois plus vite.",
 		lueur = Color3.fromRGB(140, 215, 255), lueur2 = Color3.fromRGB(60, 140, 255),
 		metal = Color3.fromRGB(176, 214, 236), manche = Color3.fromRGB(70, 84, 104),
 	},
 	{
-		id = "Volcan", nom = "Pioche du Volcan", rarete = "Épique", prix = 48000, puissance = 3.2, recharge = 0.5,
+		id = "Volcan", nom = "Pioche du Volcan", rarete = "Épique", prix = 57000, puissance = 3.4, recharge = 0.5,
 		description = "Une tête de basalte où coule encore la lave. Rien ne lui résiste longtemps.",
 		lueur = Color3.fromRGB(255, 90, 20), lueur2 = Color3.fromRGB(200, 30, 10),
 		metal = Color3.fromRGB(46, 38, 36), manche = Color3.fromRGB(74, 42, 26),
 	},
 	{
-		id = "Celeste", nom = "Pioche Céleste", rarete = "Légendaire", prix = 125000, puissance = 4.5, recharge = 0.46,
+		id = "Celeste", nom = "Pioche Céleste", rarete = "Légendaire", prix = 150000, puissance = 4.5, recharge = 0.46,
 		description = "Tombée d'une étoile filante au-dessus de la mine. Légère comme une plume.",
 		lueur = Color3.fromRGB(255, 232, 150), lueur2 = Color3.fromRGB(120, 200, 255),
 		metal = Color3.fromRGB(236, 230, 214), manche = Color3.fromRGB(196, 160, 90),
 	},
 	{
-		id = "Demon", nom = "Pioche du Démon", rarete = "Légendaire", prix = 261000, puissance = 6, recharge = 0.42,
+		id = "Demon", nom = "Pioche du Démon", rarete = "Légendaire", prix = 315000, puissance = 6, recharge = 0.42,
 		description = "Ses cornes murmurent la nuit. Elle a soif de cristaux.",
 		lueur = Color3.fromRGB(255, 40, 60), lueur2 = Color3.fromRGB(140, 0, 20),
 		metal = Color3.fromRGB(34, 26, 30), manche = Color3.fromRGB(80, 20, 24),
 	},
 	{
-		id = "Neant", nom = "Pioche du Néant", rarete = "Mythique", prix = 661000, puissance = 8, recharge = 0.38,
+		id = "Neant", nom = "Pioche du Néant", rarete = "Mythique", prix = 795000, puissance = 8, recharge = 0.38,
 		description = "Elle ne frappe pas la roche : elle l'efface.",
 		lueur = Color3.fromRGB(170, 80, 255), lueur2 = Color3.fromRGB(70, 20, 160),
 		metal = Color3.fromRGB(26, 20, 40), manche = Color3.fromRGB(44, 30, 64),
 	},
 	{
-		id = "Legende", nom = "Pioche de Légende", rarete = "Divin", prix = 1322000, puissance = 12, recharge = 0.32,
+		id = "Legende", nom = "Pioche de Légende", rarete = "Divin", prix = 1590000, puissance = 12, recharge = 0.32,
 		description = "Le chef-d'œuvre de Liesel. On dit que la montagne s'ouvre d'elle-même devant elle.",
 		lueur = Color3.fromRGB(255, 206, 72), lueur2 = Color3.fromRGB(255, 140, 20),
 		metal = Color3.fromRGB(250, 214, 110), manche = Color3.fromRGB(120, 40, 36),
@@ -127,7 +127,7 @@ end
 
 -- Pièces gagnées par heure de minage selon le rang de la pioche (Bois … Légende), d'après outils/SimulationEconomie.ps1.
 -- Sert à doser les récompenses qui doivent rester utiles du début à la fin (cadeau du jour, carnet saisonnier).
-Pioches.GAINS_HEURE = {2460, 4490, 8170, 12810, 13680, 16790, 19050, 22150, 23910, 26890, 29000}
+Pioches.GAINS_HEURE = {2460, 4490, 7410, 13450, 14180, 17490, 19050, 22150, 23910, 26890, 29000}
 
 -- Rang (1 = Bois) de la meilleure pioche possédée ; `equipee` compte aussi
 function Pioches.meilleurRang(possedees: {[string]: boolean}, equipee: string?): number

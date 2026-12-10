@@ -122,7 +122,7 @@ Grottes.NIVEAUX = {
 	},
 	{
 		id = 2, nom = "Cavernes oubliées", profondeur = 100, difficulte = 2,
-		conseil = {pioche = 1.6, epee = 19, defense = 10},
+		conseil = {pioche = 2, epee = 19, defense = 10},
 		-- Charbon, cuivre et fer (≈ 35 / 34 / 31 %)
 		minerais = {
 			{id = "Charbon", poids = 40, pv = 5},
@@ -141,7 +141,7 @@ Grottes.NIVEAUX = {
 	},
 	{
 		id = 3, nom = "Abîme de fer", profondeur = 200, difficulte = 3,
-		conseil = {pioche = 2, epee = 49, defense = 25},
+		conseil = {pioche = 2.6, epee = 49, defense = 25},
 		-- Cuivre, fer et premier or (≈ 29 / 37 / 34 %)
 		minerais = {
 			{id = "Bronze", poids = 20, pv = 16},
