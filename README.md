@@ -869,6 +869,11 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   endroit. Ordinateur : colonne de plaques de bois cerclées de fer sous le sac. Téléphone : rangée de médaillons (icône + texte
   court) à droite du sac, loin du joystick. Ordinateur, écran trop bas : les plaques se rangent deux par deux (et rétrécissent
   jusqu'à 70 %) au lieu de descendre sur « Viser » / « Caméra » ; « Inviter un ami » se range sous le Passe du mineur.
+- **Commerçants sur téléphone (10/12)** : la bulle « Vendre mes minerais / Voir les pioches / Forger » (dessinée par
+  `Boutique.client.lua`) est une BillboardGui `Active = true` : sans ça, la toucher ne faisait rien et on ne pouvait
+  ouvrir ni Gaspard, ni Liesel, ni Brom sur téléphone (la touche E masquait le problème sur PC). Les fenêtres de PNJ
+  (`InterfaceMine.fenetre`) prennent presque tout l'écran sur téléphone (98 × 97 %, toujours en proportions) et le
+  joystick et le bouton Sauter sont masqués tant qu'une fenêtre est ouverte (`GuiService.TouchControlsEnabled`).
 - **Adaptation téléphone** (`AdaptationTelephone.client.lua`, tactile sans clavier seulement, rien ne change sur PC) : chaque
   élément de HUD dessiné en pixels reçoit un UIScale « EchelleTelephone » (hauteur d'écran / 680, entre 60 et 85 %), réduit
   autour de son point d'ancrage. Ne touche pas les fenêtres et voiles plein écran, les éléments qui ont déjà leur UIScale,

@@ -9,6 +9,7 @@ local Debris = game:GetService("Debris")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local GuiService = game:GetService("GuiService")
 
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local Manette = require(script.Parent:WaitForChild("Manette"))
@@ -23,6 +24,9 @@ local invitesVisibles: {[ProximityPrompt]: boolean} = {}
 -- à fermer, sans rouvrir la fenêtre derrière). État partagé par toutes les fenêtres du module.
 local invitesCoupees: {[ProximityPrompt]: boolean} = {}
 local fenetresOuvertes = 0
+-- Téléphone / tablette sans clavier (figé au lancement) : fenêtres plus grandes, joystick et bouton Sauter masqués
+-- pendant qu'une fenêtre de PNJ est ouverte (ils recouvraient les boutons du bas de la fenêtre).
+local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local function couperInvite(p: ProximityPrompt)
 	if p.Enabled and TOUCHES_INTERACTION[p.KeyboardKeyCode] then
 		p.Enabled = false
@@ -40,6 +44,7 @@ ProximityPromptService.PromptHidden:Connect(function(p)
 end)
 local function couperInvites()
 	fenetresOuvertes += 1
+	if TELEPHONE then GuiService.TouchControlsEnabled = false end
 	for p in invitesVisibles do
 		couperInvite(p)
 	end
@@ -56,6 +61,7 @@ local function reactiverInvites()
 			end
 		end
 		table.clear(invitesCoupees)
+		if TELEPHONE then GuiService.TouchControlsEnabled = true end
 	end)
 end
 
@@ -1152,7 +1158,7 @@ function UI.fenetre(gui: ScreenGui, o: Opts): Fenetre
 			NumberSequenceKeypoint.new(0.5, 0.5), NumberSequenceKeypoint.new(1, 0.1)})})})
 
 	local racine = creer("Frame", {Name = "Fenetre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.95, 0.88), BackgroundTransparency = 1, Active = true, Parent = gui},
+		Size = if TELEPHONE then UDim2.fromScale(0.98, 0.97) else UDim2.fromScale(0.95, 0.88), BackgroundTransparency = 1, Active = true, Parent = gui},
 		{creer("UIAspectRatioConstraint", {AspectRatio = 1.62}), creer("UISizeConstraint", {MaxSize = Vector2.new(1000, 617)})})
 	local echelle = echelleDe(racine)
 
