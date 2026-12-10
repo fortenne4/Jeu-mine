@@ -33,7 +33,7 @@ local NUM = TutoParcours.NUMERO
 local PAS = 0.5 -- période de la boucle de vérification
 -- Studio seulement, partie de test non sauvegardée : vrai = le tuto recommence à chaque Play (pour l'essayer).
 -- Aucun effet dans le vrai jeu. Remettre à false quand on n'en a plus besoin.
-local TEST_STUDIO = true
+local TEST_STUDIO = false
 -- Studio seulement : vrai = pas de tuto du tout (ni cinématique d'arrivée), pour tester le reste plus vite.
 -- Le profil n'est pas modifié : remis à false, le tuto reprend où il en était. Aucun effet dans le vrai jeu.
 local SANS_TUTO_STUDIO = false
