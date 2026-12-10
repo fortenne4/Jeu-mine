@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Miniatures — Royaume des mines</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #000; }
+  #s { position: relative; overflow: hidden; width: 1920px; height: 1080px; }
+  #s.icone { width: 512px; height: 512px; }
+  .abs { position: absolute; }
+  .txt { position: absolute; font-family: 'Arial Black', Impact, sans-serif; font-weight: 900;
+         line-height: .95; text-transform: uppercase; white-space: nowrap; text-align: center; }
+  .txt span { display: block; }
+  .txt .c { color: #000; -webkit-text-stroke: var(--trait) #000;
+            filter: drop-shadow(0 12px 0 rgba(0,0,0,.55)); }
+  .txt .f { position: absolute; left: 0; top: 0; right: 0; color: transparent;
+            -webkit-background-clip: text; background-clip: text; }
+  .vignette { position: absolute; inset: 0;
+              background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.6) 100%); }
+  .etincelle { position: absolute; color: #fff; font-family: 'Segoe UI Symbol', sans-serif;
+               text-shadow: 0 0 20px #fff, 0 0 40px var(--lueur, #fff); }
+  .emoji { position: absolute; font-family: 'Segoe UI Emoji', sans-serif;
+           filter: drop-shadow(0 8px 0 rgba(0,0,0,.45)); }
+</style>
+</head>
+<body>
+<div id="s"></div>
+<script>
+const S = document.getElementById('s');
+const n = Number(new URLSearchParams(location.search).get('n') || 1);
+
+const PIOCHES = '../blender/apercus/pioches/Collection.png';
+const MOBS = '../previews/mobs/Boss.png';
+const NAINS = '../blender/apercus/nains_face.png';
+const GROTTE = '../previews/grottes/mine_tempetes.jpg';
+
+// Cases de la planche Collection.png (colonne, ligne)
+const CASES_X = [20, 539, 1059], CASES_Y = [111, 830, 1549, 2269];
+const caseP = (c, l) => [CASES_X[c] + 10, CASES_Y[l] + 10, 480, 628];
+const P = {
+  demon: caseP(0, 0), volcan: caseP(1, 0), glace: caseP(2, 0),
+  celeste: caseP(0, 1), neant: caseP(1, 1), legende: caseP(2, 1),
+  bucheron: caseP(0, 2), silex: caseP(1, 2), cuivre: caseP(2, 2),
+  fer: caseP(0, 3), quartz: caseP(1, 3),
+};
+const M = {
+  brute: [274, 840, 510, 530], titan: [833, 150, 1200, 1220],
+  reine: [2086, 330, 1482, 1040], braise: [3623, 180, 1030, 1190],
+};
+const NAIN_MINEUR = [780, 268, 400, 470];
+
+const cache = {};
+function charge(src) {
+  return cache[src] || (cache[src] = new Promise((ok, ko) => {
+    const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src;
+  }));
+}
+
+// Détoure une zone : remplissage depuis les bords sur le fond sombre et peu coloré.
+async function detoure(src, [x, y, w, h], tol = 12) {
+  const img = await charge(src);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(img, x, y, w, h, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h), p = d.data;
+  const fond = new Uint8Array(w * h), pile = [];
+  const gris = i => {
+    const r = p[i*4], v = p[i*4+1], b = p[i*4+2];
+    return Math.max(r, v, b) - Math.min(r, v, b) < 26 && r + v + b < 330;
+  };
+  const ecart = (i, j) => Math.abs(p[i*4]-p[j*4]) + Math.abs(p[i*4+1]-p[j*4+1]) + Math.abs(p[i*4+2]-p[j*4+2]);
+  const graine = i => { if (!fond[i] && gris(i)) { fond[i] = 1; pile.push(i); } };
+  if (tol === 'uni') {
+    // Fond uni : on retire partout la couleur du coin (même les trous entre bras et corps).
+    for (let i = 0; i < w*h; i++)
+      if (Math.abs(p[i*4]-p[0]) + Math.abs(p[i*4+1]-p[1]) + Math.abs(p[i*4+2]-p[2]) <= 14) fond[i] = 1;
+  } else {
+    for (let X = 0; X < w; X++) { graine(X); graine((h-1)*w + X); }
+    for (let Y = 0; Y < h; Y++) { graine(Y*w); graine(Y*w + w-1); }
+  }
+  while (pile.length) {
+    const i = pile.pop(), X = i % w;
+    const voisins = [i-w, i+w, X > 0 ? i-1 : -1, X < w-1 ? i+1 : -1];
+    for (const j of voisins) {
+      if (j < 0 || j >= w*h || fond[j]) continue;
+      if (gris(j) && ecart(i, j) <= tol) { fond[j] = 1; pile.push(j); }
+    }
+  }
+  for (let i = 0; i < w*h; i++) {
+    if (fond[i]) { p[i*4+3] = 0; continue; }
+    const X = i % w;
+    if ((X > 0 && fond[i-1]) || (X < w-1 && fond[i+1]) || fond[i-w] || fond[i+w]) p[i*4+3] = 150;
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+function pose(el, css) { el.classList.add('abs'); Object.assign(el.style, css); S.appendChild(el); return el; }
+function bloc(css) { return pose(document.createElement('div'), css); }
+
+async function image(src, zone, css, tol) {
+  const c = await detoure(src, zone, tol || (src === MOBS || src === NAINS ? 'uni' : 12));
+  c.style.height = css.height; c.style.width = 'auto';
+  return pose(c, css);
+}
+
+function texte(t, css, { taille = 150, trait = 26, fond = 'linear-gradient(#fff 0%, #fff 55%, #ffe08a 100%)' } = {}) {
+  const d = document.createElement('div'); d.className = 'txt';
+  d.style.fontSize = taille + 'px'; d.style.setProperty('--trait', trait + 'px');
+  d.innerHTML = `<span class="c">${t}</span><span class="f" style="background-image:${fond}">${t}</span>`;
+  Object.assign(d.style, css); S.appendChild(d); return d;
+}
+
+function rayons(c1, c2, cx = '50%', cy = '50%', pas = 7.5) {
+  bloc({ inset: 0, background: `repeating-conic-gradient(from 0deg at ${cx} ${cy}, ${c1} 0 ${pas}deg, ${c2} ${pas}deg ${pas*2}deg)` });
+}
+function vignette() { const v = document.createElement('div'); v.className = 'vignette'; S.appendChild(v); }
+
+function etincelles(liste, lueur) {
+  for (const [x, y, t] of liste) {
+    const e = document.createElement('div'); e.className = 'etincelle'; e.textContent = '✦';
+    e.style.cssText = `left:${x}px;top:${y}px;font-size:${t}px;--lueur:${lueur}`; S.appendChild(e);
+  }
+}
+function emoji(e, css) { const d = document.createElement('div'); d.className = 'emoji'; d.textContent = e; Object.assign(d.style, css); S.appendChild(d); return d; }
+
+function fleche(css, couleur = '#ff2a2a') {
+  const d = document.createElement('div');
+  d.innerHTML = `<svg viewBox="0 0 300 140" width="100%" height="100%"><path d="M10 50 L190 50 L190 12 L290 70 L190 128 L190 90 L10 90 Z"
+    fill="${couleur}" stroke="#000" stroke-width="12" stroke-linejoin="round"/></svg>`;
+  d.style.filter = 'drop-shadow(0 8px 0 rgba(0,0,0,.45))';
+  return pose(d, css);
+}
+
+const ombre = 'drop-shadow(0 14px 0 rgba(0,0,0,.45))';
+const lueur = c => `drop-shadow(0 0 30px ${c}) drop-shadow(0 0 70px ${c}) drop-shadow(0 14px 0 rgba(0,0,0,.4))`;
+
+const miniatures = {
+  // 1. Pioche à 1 $ contre pioche à 1 000 000 $
+  async 1() {
+    rayons('#ffcf3a', '#ffae00', '74%', '45%');
+    const g = bloc({ inset: 0, clipPath: 'polygon(0 0, 53% 0, 45% 100%, 0 100%)' });
+    g.style.background = 'repeating-conic-gradient(from 0deg at 22% 45%, #66708a 0 7.5deg, #555e75 7.5deg 15deg)';
+    vignette();
+    const sep = document.createElement('div');
+    sep.innerHTML = `<svg width="1920" height="1080"><line x1="1018" y1="-10" x2="864" y2="1090" stroke="#000" stroke-width="34"/>
+      <line x1="1018" y1="-10" x2="864" y2="1090" stroke="#fff" stroke-width="16"/></svg>`;
+    pose(sep, { left: 0, top: 0 });
+    await image(PIOCHES, P.silex, { height: '700px', left: '110px', top: '110px', transform: 'rotate(-14deg)', filter: ombre });
+    await image(PIOCHES, P.legende, { height: '900px', left: '1130px', top: '40px', transform: 'rotate(12deg)', filter: lueur('#fff3a0') });
+    etincelles([[1150, 120, 90], [1760, 300, 70], [1220, 640, 60], [1800, 720, 100], [1500, 60, 55]], '#ffd000');
+    texte('1 $', { left: '170px', top: '800px', transform: 'rotate(-5deg)' },
+      { taille: 230, trait: 30, fond: 'linear-gradient(#ff8a8a, #ff2020 60%, #b00000)' });
+    texte('1 000 000 $', { left: '985px', top: '870px', transform: 'rotate(-4deg)' },
+      { taille: 135, trait: 26, fond: 'linear-gradient(#f6ff9a, #5dff3a 55%, #12a800)' });
+    const vs = bloc({ left: '835px', top: '400px', width: '250px', height: '250px', borderRadius: '50%',
+      background: 'radial-gradient(circle at 40% 35%, #ff6a3a, #d00000)', border: '14px solid #000',
+      boxShadow: '0 12px 0 rgba(0,0,0,.45), 0 0 60px #ff3b00' });
+    texte('VS', { left: '868px', top: '462px', transform: 'rotate(-8deg)' }, { taille: 150, trait: 24 });
+  },
+
+  // 2. Pioche secrète
+  async 2() {
+    rayons('#6a20c8', '#40108a', '62%', '48%', 6);
+    bloc({ inset: 0, background: 'radial-gradient(circle at 62% 48%, rgba(230,160,255,.55), transparent 45%)' });
+    vignette();
+    await image(PIOCHES, P.neant, { height: '1010px', left: '820px', top: '40px', transform: 'rotate(-16deg)', filter: lueur('#c35cff') });
+    etincelles([[880, 110, 110], [1700, 160, 80], [1760, 640, 120], [950, 760, 70], [1550, 900, 60], [1320, 40, 60]], '#d27cff');
+    await image(NAINS, NAIN_MINEUR, { height: '600px', left: '30px', top: '500px', filter: ombre });
+    emoji('😱', { left: '300px', top: '440px', fontSize: '170px', transform: 'rotate(10deg)' });
+    fleche({ left: '470px', top: '470px', width: '420px', height: '200px', transform: 'rotate(-28deg)' });
+    texte('PIOCHE<br>SECRÈTE', { left: '50px', top: '40px', transform: 'rotate(-5deg)' },
+      { taille: 160, trait: 30, fond: 'linear-gradient(#ffffff, #f0d0ff 55%, #c070ff)' });
+    const pil = bloc({ left: '1390px', top: '820px', width: '470px', height: '200px', borderRadius: '40px',
+      background: 'linear-gradient(90deg,#ff3b3b,#ffb000,#ffee00,#3bff6a,#2fb8ff,#a35cff)', border: '12px solid #000',
+      transform: 'rotate(-5deg)', boxShadow: '0 12px 0 rgba(0,0,0,.45)' });
+    texte('0,01 %', { left: '1418px', top: '852px', transform: 'rotate(-5deg)' }, { taille: 130, trait: 24 });
+  },
+
+  // 3. Boss géant
+  async 3() {
+    const fond = bloc({ inset: 0, backgroundImage: `url(${GROTTE})`, backgroundSize: '1920px auto',
+      backgroundPosition: '0 -20px', filter: 'brightness(.5) saturate(1.2) blur(3px)' });
+    bloc({ inset: 0, background: 'radial-gradient(circle at 72% 45%, rgba(255,70,0,.6), transparent 55%)', mixBlendMode: 'screen' });
+    bloc({ inset: 0, background: 'linear-gradient(90deg, rgba(40,0,0,.7), transparent 55%)' });
+    vignette();
+    await image(MOBS, M.braise, { height: '1180px', left: '820px', top: '-10px', filter: lueur('rgba(255,90,0,.9)') });
+    await image(NAINS, NAIN_MINEUR, { height: '250px', left: '560px', top: '790px', filter: ombre });
+    emoji('😰', { left: '600px', top: '650px', fontSize: '110px' });
+    texte('BOSS', { left: '50px', top: '30px', transform: 'rotate(-6deg)' },
+      { taille: 290, trait: 36, fond: 'linear-gradient(#fff36b, #ff8a00 50%, #ff2000)' });
+    texte('GÉANT !!', { left: '70px', top: '320px', transform: 'rotate(-6deg)' }, { taille: 160, trait: 30 });
+    const barre = bloc({ left: '70px', top: '560px', width: '520px', height: '70px', border: '10px solid #000',
+      borderRadius: '18px', background: '#3a0000', transform: 'rotate(-6deg)', boxShadow: '0 10px 0 rgba(0,0,0,.45)', overflow: 'hidden' });
+    barre.innerHTML = '<div style="width:96%;height:100%;background:linear-gradient(#ff6b6b,#e00000 60%,#8a0000)"></div>';
+    texte('999 999 PV', { left: '160px', top: '568px', transform: 'rotate(-6deg)' }, { taille: 50, trait: 12 });
+  },
+
+  // 4. De 0 à légende
+  async 4() {
+    rayons('#3cc0ff', '#1f92e6', '80%', '60%');
+    bloc({ inset: 0, background: 'radial-gradient(circle at 82% 55%, rgba(255,240,150,.7), transparent 40%)' });
+    vignette();
+    const suite = [
+      ['bucheron', 330, 40, -8, ombre], ['silex', 420, 340, -4, ombre], ['fer', 520, 660, 0, ombre],
+      ['volcan', 640, 1000, 4, lueur('rgba(255,120,0,.8)')], ['celeste', 820, 1380, 8, lueur('#fff4a0')],
+    ];
+    for (const [nom, h, x, r, f] of suite) {
+      await image(PIOCHES, P[nom], { height: h + 'px', left: x + 'px', top: (1060 - h) + 'px', transform: `rotate(${r}deg)`, filter: f });
+    }
+    for (const [x, y] of [[250, 820], [565, 780], [890, 740], [1250, 690]]) {
+      fleche({ left: x + 'px', top: y + 'px', width: '150px', height: '70px' }, '#ffe600');
+    }
+    etincelles([[1450, 260, 80], [1820, 380, 90], [1400, 560, 55], [1780, 120, 60]], '#ffe000');
+    texte('DE 0 À LÉGENDE', { left: '50%', top: '40px', transform: 'translateX(-50%) rotate(-3deg)' },
+      { taille: 165, trait: 32, fond: 'linear-gradient(#ffffff, #fff6a8 55%, #ffc400)' });
+    texte('x1000', { left: '40px', top: '330px', transform: 'rotate(-8deg)' },
+      { taille: 190, trait: 30, fond: 'linear-gradient(#f6ff9a, #5dff3a 55%, #12a800)' });
+    emoji('💰', { left: '690px', top: '330px', fontSize: '150px', transform: 'rotate(12deg)' });
+  },
+
+  // 5. Mise à jour : boss des grottes
+  async 5() {
+    bloc({ inset: 0, backgroundImage: `url(${GROTTE})`, backgroundSize: '1920px auto',
+      backgroundPosition: '0 -320px', filter: 'brightness(.55) saturate(1.3) blur(2px)' });
+    bloc({ inset: 0, background: 'radial-gradient(circle at 50% 60%, rgba(120,60,255,.5), transparent 60%)', mixBlendMode: 'screen' });
+    vignette();
+    await image(MOBS, M.reine, { height: '600px', left: '560px', top: '250px', filter: lueur('rgba(255,40,40,.7)') });
+    await image(MOBS, M.titan, { height: '860px', left: '-60px', top: '240px', filter: lueur('rgba(150,90,255,.9)') });
+    await image(MOBS, M.braise, { height: '860px', left: '1220px', top: '240px', filter: lueur('rgba(255,90,0,.9)') });
+    const ruban = bloc({ left: '480px', top: '34px', width: '960px', height: '190px', background: 'linear-gradient(#fff46b,#ffc400)',
+      border: '14px solid #000', borderRadius: '28px', transform: 'rotate(-3deg)', boxShadow: '0 14px 0 rgba(0,0,0,.45)' });
+    texte('MISE À JOUR !', { left: '50%', top: '62px', transform: 'translateX(-50%) rotate(-3deg)' },
+      { taille: 110, trait: 24, fond: 'linear-gradient(#ffffff, #ffffff)' });
+    emoji('🎉', { left: '1450px', top: '0px', fontSize: '150px', transform: 'rotate(15deg)' });
+    texte('3 BOSS GÉANTS', { left: '50%', top: '890px', transform: 'translateX(-50%) rotate(-2deg)' },
+      { taille: 150, trait: 30, fond: 'linear-gradient(#fff36b, #ff8a00 50%, #ff2000)' });
+    texte('NOUVEAU', { left: '30px', top: '30px', transform: 'rotate(-10deg)' },
+      { taille: 72, trait: 18, fond: 'linear-gradient(#ff8a8a, #ff2020 60%, #b00000)' });
+  },
+
+  // 6. Icône du jeu (512 x 512)
+  async 6() {
+    S.classList.add('icone');
+    rayons('#ffcf3a', '#ff9d00', '55%', '42%', 9);
+    bloc({ inset: 0, background: 'radial-gradient(circle at 55% 42%, rgba(255,255,255,.6), transparent 40%)' });
+    vignette();
+    await image(PIOCHES, P.demon, { height: '470px', left: '120px', top: '-10px', transform: 'rotate(-18deg)',
+      filter: 'drop-shadow(0 0 14px rgba(255,40,0,.9)) drop-shadow(0 0 34px rgba(255,40,0,.7)) drop-shadow(0 8px 0 rgba(0,0,0,.45))' });
+    await image(NAINS, NAIN_MINEUR, { height: '300px', left: '-10px', top: '230px', filter: 'drop-shadow(0 8px 0 rgba(0,0,0,.45))' });
+    emoji('💎', { left: '370px', top: '370px', fontSize: '110px', transform: 'rotate(12deg)' });
+  },
+};
+
+miniatures[n]().then(() => { document.title = 'pret'; });
+</script>
+</body>
+</html>
