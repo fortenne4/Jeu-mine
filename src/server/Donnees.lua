@@ -35,9 +35,13 @@ local OffresRobux = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChi
 local CONFIG = {
 	STORE = "JeuMine",
 	AUTOSAVE = 60, -- secondes entre deux sauvegardes automatiques
-	VERROU_PERIME = 150, -- un verrou plus vieux que ça vient d'un serveur planté : on le reprend
+	-- un verrou plus vieux que ça vient d'un serveur planté : on le reprend. 11/12 : 150 → 100 s (un serveur vivant le
+	-- rafraîchit à chaque autosave, toutes les 60 s ; reprendre le verrou est sûr : l'ancien serveur n'écrit plus dessus)
+	VERROU_PERIME = 100,
 	ESSAIS_VERROU = 6, -- (plus utilisé depuis le 10/12 : on attend que le verrou expire, voir charger)
-	ESSAIS_CHARGEMENT = 3, -- 10/12 : séries de tentatives de chargement (DataStore saturé) avant de renvoyer le joueur
+	-- séries de tentatives de chargement (DataStore saturé) avant de renvoyer le joueur. 11/12 : 3 → 8 (≈ 2 min, écran de
+	-- chargement gardé pendant ce temps) : des joueurs étaient renvoyés après ~35 s, lâchés sans tuto entre-temps
+	ESSAIS_CHARGEMENT = 8,
 	ESSAIS_LIBERATION = 6, -- 10/12 : nouvelles tentatives (10 s d'écart) pour rendre le verrou si l'écriture au départ échoue
 	ESSAIS = 4, -- tentatives en cas d'erreur du DataStore (attente 1, 2, 4 s)
 	MONNAIE = "Pièces",
@@ -442,9 +446,11 @@ local function charger(joueur: Player): (Profil?, string?)
 		local verrouAilleurs = false
 		local ageVerrou = 0
 		local profil: Profil? = nil
+		local erreurLecture: string? = nil
 		local ok, err = avecEssais(function()
 			return ds:UpdateAsync(cle(joueur), function(ancien: any)
 				verrouAilleurs = false
+				erreurLecture = nil
 				local verrou = type(ancien) == "table" and ancien.verrou
 				if type(verrou) == "table" and verrou.serveur ~= game.JobId
 					and os.time() - (tonumber(verrou.t) or 0) < CONFIG.VERROU_PERIME then
@@ -452,13 +458,27 @@ local function charger(joueur: Player): (Profil?, string?)
 					ageVerrou = os.time() - (tonumber(verrou.t) or 0)
 					return nil -- un autre serveur sauvegarde encore : on n'écrit rien
 				end
-				local p = lire(ancien)
-				profil = p
-				return serialiser(p, {serveur = game.JobId, t = os.time()})
+				-- 11/12 : une sauvegarde illisible n'est jamais réécrite, et l'erreur exacte est notée (console serveur)
+				local lu: Profil? = nil
+				local ecrit: any = nil
+				local okLecture, msg = pcall(function()
+					local p = lire(ancien)
+					ecrit = serialiser(p, {serveur = game.JobId, t = os.time()})
+					lu = p
+				end)
+				if not okLecture then
+					erreurLecture = "lecture : " .. tostring(msg)
+					return nil
+				end
+				profil = lu
+				return ecrit
 			end)
 		end)
 		if not ok then
 			return nil, tostring(err)
+		end
+		if erreurLecture then
+			return nil, erreurLecture
 		end
 		if not verrouAilleurs and profil then
 			return profil, nil
@@ -787,13 +807,17 @@ local function surJoueur(joueur: Player)
 	local profil, erreur = charger(joueur)
 	-- 10/12 : DataStore saturé (beaucoup de joueurs d'un coup, ex. après une mise à jour) : on réessaie encore un peu
 	-- avant de renvoyer le joueur (charger a déjà fait 4 essais en ~7 s)
+	-- 11/12 : pendant ces essais, l'écran de chargement reste affiché (attribut « AttenteSauvegarde ») : le joueur n'est
+	-- plus lâché dans le jeu sans sauvegarde ni tuto. Attente croissante (5, 10, 15 s…) : ≈ 2 min en tout.
+	-- Sauvegarde illisible (erreur « lecture : … ») : réessayer ne changerait rien, on s'arrête tout de suite.
 	local serie = 1
 	while not profil and erreur ~= "verrou" and erreur ~= "parti" and joueur.Parent and not RunService:IsStudio()
-		and serie < CONFIG.ESSAIS_CHARGEMENT do
+		and serie < CONFIG.ESSAIS_CHARGEMENT and not string.find(tostring(erreur), "^lecture : ") do
 		serie += 1
 		warn(string.format("[Donnees] chargement de %s raté (%s), nouvelle série %d/%d", joueur.Name, tostring(erreur),
 			serie, CONFIG.ESSAIS_CHARGEMENT))
-		task.wait(5)
+		joueur:SetAttribute("AttenteSauvegarde", true)
+		task.wait(math.min(15, 5 * (serie - 1)))
 		profil, erreur = charger(joueur)
 	end
 	if not profil and erreur ~= "parti" then

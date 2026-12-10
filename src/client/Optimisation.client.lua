@@ -182,17 +182,51 @@ pcall(function()
 	if niveau > 0 and niveau <= 3 then passerLeger() end
 end)
 
--- images/s mesurées : deux fenêtres de 6 s d'affilée sous FPS_LENT → mode léger (une fois passé, on y reste)
+-- images/s mesurées : trois fenêtres de 6 s d'affilée sous FPS_LENT → mode léger (une fois passé, on y reste)
+-- 11/12 : le mode léger se déclenchait au retour de la mine (quelques secondes lentes le temps que le village réapparaisse)
+-- et restait pour toute la partie : plus d'ombres, de bloom ni de rayons, village terne (« bug de lumière »). Une fenêtre
+-- ne compte plus si la caméra a sauté (téléportation : mine, wagon, cinématique), dans les 15 s qui suivent, pendant une
+-- cinématique, ou si la fenêtre du jeu n'avait pas le focus.
+local UserInputService = game:GetService("UserInputService")
+local SAUT_CAMERA = 150 -- studs parcourus en une image = téléportation
+local CALME_APRES_SAUT = 15
+local dernierSaut = -math.huge
+local horsFocus = false
+UserInputService.WindowFocusReleased:Connect(function() horsFocus = true end)
+local function cinematiqueEnCours(): boolean
+	local gui = joueur:FindFirstChildOfClass("PlayerGui")
+	if not gui then return false end
+	if gui:FindFirstChild("CinematiqueMineraiEcran") then return true end
+	local chargement = gui:FindFirstChild("ChargementGrotte")
+	return chargement ~= nil and chargement:IsA("ScreenGui") and chargement.Enabled
+end
 task.spawn(function()
 	task.wait(20) -- pas pendant le chargement
 	local lentes = 0
+	local derniere: Vector3? = nil
 	while not leger do
 		local images, debut = 0, os.clock()
-		local c = RunService.RenderStepped:Connect(function() images += 1 end)
+		local saut = false
+		horsFocus = false
+		local c = RunService.RenderStepped:Connect(function()
+			images += 1
+			local camera = workspace.CurrentCamera
+			if camera then
+				local p = camera.CFrame.Position
+				if derniere and (p - derniere).Magnitude > SAUT_CAMERA then
+					saut = true
+					dernierSaut = os.clock()
+				end
+				derniere = p
+			end
+		end)
 		task.wait(6)
 		c:Disconnect()
 		local fps = images / (os.clock() - debut)
-		lentes = if fps < FPS_LENT then lentes + 1 else 0
-		if lentes >= 2 then passerLeger() end
+		local ignoree = saut or horsFocus or os.clock() - dernierSaut < CALME_APRES_SAUT + 6 or cinematiqueEnCours()
+		if not ignoree then
+			lentes = if fps < FPS_LENT then lentes + 1 else 0
+			if lentes >= 3 then passerLeger() end
+		end
 	end
 end)

@@ -993,8 +993,12 @@ de dates qui commence après la publication.
 - **Distance d'affichage** : StreamingTargetRadius 400 (au lieu de 600), MinRadius 96.
 - **`client/Optimisation.client.lua`** : particules, faisceaux et traînées coupés au-delà de 150 studs (les lumières restent
   toujours allumées, choix de l'équipe) ; plus d'ombre projetée par les petits décors de `Carte` (≤ 3,2 studs) ;
-  **mode léger** automatique (moins de 28 images/s deux fois de suite, ou graphismes réglés 1 à 3) : rayons de soleil,
-  bloom, ombres du soleil et herbe animée coupés. Attribut `SansOptimisation` pour exclure un objet.
+  **mode léger** automatique (moins de 28 images/s trois fois de suite sur 6 s, ou graphismes réglés 1 à 3) : rayons de
+  soleil, bloom, ombres du soleil et herbe animée coupés. Attribut `SansOptimisation` pour exclure un objet.
+  11/12 : une mesure ne compte pas juste après une téléportation (retour de la mine, wagon : 21 s de calme), pendant une
+  cinématique ou un chargement de grotte, ni quand la fenêtre du jeu n'a pas le focus. Avant, les quelques secondes
+  lentes du retour de mine passaient le joueur en mode léger pour toute la partie (village terne, sans ombres).
+  `LumiereSouterraine.client` ne relève plus la lumière d'origine sur un effet posé par un autre script (flash de pioche).
 - Scripts des grottes, boss et vitrines démarrés 6 s après le chargement ; minerais animés à 30 images/s.
 
 ## Forge de Brom : épées et casques
@@ -1242,6 +1246,11 @@ son profil, clé `ParamLangue`).
 et à la fermeture du serveur. Le profil est verrouillé par le serveur qui l'utilise : impossible de
 dupliquer des pièces en changeant vite de serveur. Si la sauvegarde ne se charge pas, le joueur est
 renvoyé avec un message plutôt que de jouer sur un profil vide (qui écraserait le vrai).
+**Depuis le 11/12** : avant de renvoyer quelqu'un, le serveur réessaie pendant ≈ 2 min (8 séries, attente 5 → 15 s) et
+l'écran de chargement reste affiché (« Récupération de ta sauvegarde… ») : avant, le joueur arrivait dans le jeu sans
+sauvegarde ni tuto, puis était déconnecté au bout de ~35 s. Un verrou laissé par un serveur planté est repris après
+100 s (au lieu de 150). Une sauvegarde illisible n'est jamais réécrite : la raison exacte s'affiche dans la console du
+serveur (F9 › Server : « [Donnees] … renvoyé : chargement impossible (lecture : …) »).
 
 Pour la tester dans Studio : **Fichier › Paramètres du jeu › Sécurité › Enable Studio Access to API Services**
 (la place doit être publiée). Sans ça, le jeu marche mais rien n'est enregistré (avertissement dans la sortie).

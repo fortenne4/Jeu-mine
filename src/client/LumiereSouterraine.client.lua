@@ -23,9 +23,15 @@ local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 params.IgnoreWater = true
 
+-- 11/12 : effets du monde seulement (« Bloom », « Correction » de la place) ; jamais un effet posé par un autre script
+-- client (flash de la pioche « PiocheFlash », cinématiques…), sinon la lumière d'origine relevée était fausse
+local NOMS = {BloomEffect = "Bloom", ColorCorrectionEffect = "Correction"}
+local EFFETS_CLIENT = {PiocheFlash = true, FlouSac = true}
 local function effet(classe: string): Instance?
+	local nomme = Lighting:FindFirstChild(NOMS[classe] or "")
+	if nomme and nomme:IsA(classe) then return nomme end
 	for _, e in Lighting:GetChildren() do
-		if e:IsA(classe) then return e end
+		if e:IsA(classe) and not EFFETS_CLIENT[e.Name] then return e end
 	end
 	return nil
 end

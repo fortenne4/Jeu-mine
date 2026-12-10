@@ -1099,7 +1099,9 @@ function Cinematique.jouer(id: string, couleur: Color3, auClimax: (() -> ())?)
 		if d:IsA("Atmosphere") then
 			d.Parent = Lighting
 		elseif d:IsA("PostEffect") then
-			d.Enabled = true
+			-- 11/12 : mode léger passé pendant la scène (Optimisation.client) : bloom et rayons restent coupés
+			local coupe = joueur:GetAttribute("ModeLeger") and (d:IsA("BloomEffect") or d:IsA("SunRaysEffect"))
+			d.Enabled = not coupe
 		end
 	end
 	if nuages and nuages.Parent then nuages.Enabled = nuagesActifs == true end
