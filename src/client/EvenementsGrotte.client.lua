@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Événements aléatoires de la grotte −50 m · SCRIPT CLIENT
 -- Affiche ce qu'envoie EvenementsGrotte.lua (RemoteEvent « EvenementGrotte ») : grand bandeau d'annonce,
 -- messages, et effets locaux (éclats ramassés, nuée, poussière et tremblement de l'éboulement, luciole attrapée).

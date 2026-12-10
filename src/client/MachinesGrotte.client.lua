@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Machines et dangers des grottes profondes · SCRIPT CLIENT
 -- * « Rouage » (Model, attributs Vitesse en rad/s et Axe : "X", "Y" ou "Z" du pivot) : engrenages, roues,
 --   tambours qui tournent (seulement ceux proches de la caméra) ;

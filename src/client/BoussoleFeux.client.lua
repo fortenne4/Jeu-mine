@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Boussole des feux follets (grotte −50 m) · SCRIPT CLIENT
 -- Touche F (bouton « Boussole » sur mobile, Y à la manette) dans une grotte du palier 1 : un feu follet doré
 -- sort du joueur et le guide, par le réseau des galeries (dossier « Guide », plus court chemin), vers la cachette la plus

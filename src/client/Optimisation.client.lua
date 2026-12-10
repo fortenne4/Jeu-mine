@@ -1,10 +1,10 @@
 --!strict
 -- Optimisation · CLIENT (10/12) : allège l'affichage pour les téléphones et les PC faibles, sans rien retirer du jeu.
---  • lumières (PointLight, SpotLight, SurfaceLight) éteintes loin de la caméra, rallumées en s'approchant ;
+--  • (les lumières restent toujours allumées : on doit voir de loin les zones éclairées, demande de l'équipe 10/12)
 --  • particules, faisceaux (Beam) et traînées (Trail) coupés loin de la caméra ;
 --  • petits décors de la carte (fleurs, planches, cailloux…) : plus d'ombre projetée (invisible à l'œil, coûteux en Future) ;
---  • mode léger automatique : si le jeu tourne sous ~28 images/s (ou graphismes réglés bas), rayons de soleil et
---    bloom coupés, distances raccourcies.
+--  • mode léger automatique : si le jeu tourne sous ~28 images/s (ou graphismes réglés bas), rayons de soleil,
+--    bloom, ombres du soleil et herbe animée coupés, distances raccourcies.
 -- On ne rallume QUE ce que ce script a éteint ; si un autre script change l'objet entre-temps, on le lui laisse.
 -- Attribut « SansOptimisation » sur un objet ou un ancêtre : ignoré.
 local Players = game:GetService("Players")
@@ -55,7 +55,7 @@ local function position(o: Instance): Vector3?
 end
 
 local function estEffet(o: Instance): boolean
-	return o:IsA("Light") or o:IsA("ParticleEmitter") or o:IsA("Beam") or o:IsA("Trail")
+	return o:IsA("ParticleEmitter") or o:IsA("Beam") or o:IsA("Trail")
 end
 
 local function liberer(o: Instance)
@@ -166,6 +166,11 @@ local function passerLeger()
 		if e:IsA("SunRaysEffect") or e:IsA("BloomEffect") then
 			(e :: any).Enabled = false
 		end
+	end)
+	-- 10/12 : plus d'ombres du soleil ni d'herbe animée (les plus coûteux pour un petit appareil)
+	Lighting.GlobalShadows = false
+	pcall(function()
+		(workspace.Terrain :: any).Decoration = false
 	end)
 	joueur:SetAttribute("ModeLeger", true)
 end

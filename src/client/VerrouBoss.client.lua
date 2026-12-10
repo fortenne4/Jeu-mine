@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Verrouillage de la caméra sur le boss (« focus ») · SCRIPT CLIENT
 -- Ctrl (PC), R3 (manette) ou un appui sur le logo en bas à gauche (téléphone) : la caméra se tourne vers le boss et
 -- le suit, un « point vital » (réticule rouge) s'affiche sur lui, et le personnage lui fait face (CameraVisee met

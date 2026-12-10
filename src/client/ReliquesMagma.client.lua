@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Reliques du Casque du Cœur Magmatique · SCRIPT CLIENT
 -- Chaque joueur ne voit plus les reliques qu'il a déjà ramassées (modèles tagués « ReliqueMagma », posés par
 -- GrotteFonderie) : relique invisible, lueur et braises coupées, invite désactivée. Le serveur (CasqueMagma.server)

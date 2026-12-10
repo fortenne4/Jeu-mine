@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Vitrine locale des mobs dans la plaine : alignés devant ZoneMobs, face à l'arrivée, Idle en boucle.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")

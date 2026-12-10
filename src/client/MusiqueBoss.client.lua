@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Musique et cris des boss du village · SCRIPT CLIENT
 -- Dans l'arène (attribut joueur « DansArene ») : une musique d'action propre à chaque boss (fondu à l'entrée et à la
 -- sortie), un peu plus rapide et plus forte à chaque phase. Quand le boss perd des PV (attribut PV du dossier

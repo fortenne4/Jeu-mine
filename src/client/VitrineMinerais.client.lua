@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Vitrine locale des minerais dans la plaine des mobs (à gauche de l'arrivée) : les 4 minerais du jeu + les 12
 -- nouveaux minerais de la mine privée (MineraisPropositions), en grille de 5 colonnes, comme l'atelier previews/minerais.
 -- Rien n'est minable ici : décor client uniquement. Les effets spéciaux (Épique et +) sont animés en local,

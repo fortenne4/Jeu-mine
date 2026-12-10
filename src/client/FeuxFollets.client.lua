@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Feux follets de la grotte −50 m (« Le Lac des Lueurs ») · SCRIPT CLIENT
 -- Dans une grotte qui a un dossier « Guide » (points du chemin principal posés par GrotteLueurs) :
 --   * 3 feux follets guides flottent devant le joueur le long du chemin vers le boss, puis tournent autour

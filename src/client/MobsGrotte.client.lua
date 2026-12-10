@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Mobs des grottes profondes · CLIENT : anime les mobs tagués « MobGrotte » (MobsVoxels.animateur selon
 -- l'attribut Etat posé par MobsGrotte côté serveur), barre de vie, chiffres de dégâts et flash rouge.
 -- Boss : chiffres regroupés par auteur (attribut Auteur) — les miens en blanc vif, plus gros et dorés sur les gros

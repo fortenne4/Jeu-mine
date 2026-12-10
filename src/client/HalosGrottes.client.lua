@@ -1,4 +1,7 @@
 --!strict
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Halo animé des 2 grands cercles des grottes profondes (tag « CercleGrotte », posés par Grottes.server.lua).
 -- Purement visuel et local : le serveur compte toujours les joueurs. Couronne lumineuse qui respire, ondes qui
 -- s'élargissent, orbes qui tournent, étincelles qui montent du pourtour ; doré dès qu'un joueur attend (« 1/2 »).

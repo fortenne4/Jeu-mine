@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Ambiance des grottes profondes · SCRIPT CLIENT
 -- Quand le personnage est dans la boîte d'une grotte (workspace.Grottes.*, attributs Centre / DemiTaille / Niveau),
 -- l'éclairage passe en mode souterrain : plus de ciel, ambiance sombre teintée par le niveau (Partage.Grottes),

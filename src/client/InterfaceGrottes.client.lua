@@ -1,4 +1,7 @@
 --!strict
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Grottes profondes · INTERFACE (StarterPlayerScripts › Jeu)
 -- 1. Choix de la profondeur (ouvert par le serveur quand le chef entre dans le cercle) : 8 paliers, une barre de
 --    danger chacun (selon l'équipement du joueur), les minerais du palier en pastilles 3D qui se chevauchent

@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Grottes profondes · SCRIPT CLIENT, écran de chargement à l'entrée d'une grotte.
 -- Le serveur (Grottes.server.lua) pose l'attribut joueur « GrotteDepart » = id du palier juste avant de téléporter
 -- le joueur, et l'efface quand il quitte la grotte. L'écran apparaît aussitôt et reste tant que la grotte n'est pas

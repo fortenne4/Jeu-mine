@@ -1,5 +1,5 @@
 -- Crépuscule permanent : soleil bas et doré, brume chaude, nuages roses.
--- (Le moteur d'éclairage "Future" est réglé par Rojo dans default.project.json.)
+-- (Le moteur d'éclairage "ShadowMap" — plus léger que Future depuis le 10/12 — est réglé par Rojo dans default.project.json.)
 local Lighting = game:GetService("Lighting")
 
 local Ambiance = {}

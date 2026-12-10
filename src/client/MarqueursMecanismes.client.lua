@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Marqueurs des mécanismes de grotte · SCRIPT CLIENT
 -- Dans la grotte du joueur (workspace › Grottes, attribut Proprietaire / Invite), chaque mécanisme encore à faire
 -- porte une pastille dorée qui flotte et pulse (icône + consigne), un contour lumineux de près et des étincelles.

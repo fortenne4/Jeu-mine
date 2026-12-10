@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Vie des grottes · SCRIPT CLIENT
 -- Anime localement le décor posé par le serveur dans workspace.Grottes (tags CollectionService) :
 -- méduses de spores qui flottent, poissons qui tournent, néons qui pulsent, papillons de nuit autour

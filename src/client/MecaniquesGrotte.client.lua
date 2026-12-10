@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Mécaniques signature des grottes profondes · SCRIPT CLIENT (serveur : MecaniquesGrotte.server.lua)
 -- −100 m : la COURSE EN WAGONNET. Le tracé (points des rails) est lissé (Catmull-Rom) ; le wagonnet roule seul,
 -- plus vite dans les descentes, la caméra suit derrière en s'inclinant dans les virages, le champ de vision

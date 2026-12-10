@@ -985,6 +985,18 @@ et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
 L'entonnoir Analytics (`Mesures.server`, 20 étapes de « Arrivée » à « Première grotte ») mesure l'effet : choisir une plage
 de dates qui commence après la publication.
 
+## Optimisation (10/12)
+
+- **Éclairage** : réglé dans la place par Rojo (`default.project.json` › Lighting : crépuscule, brume « Crepuscule », Bloom,
+  SunRays, Correction), donc présent dès la 1re image ; moteur **ShadowMap** (plus léger que Future).
+  `monde/Ambiance.lua` met à jour ces effets sans les recréer.
+- **Distance d'affichage** : StreamingTargetRadius 400 (au lieu de 600), MinRadius 96.
+- **`client/Optimisation.client.lua`** : particules, faisceaux et traînées coupés au-delà de 150 studs (les lumières restent
+  toujours allumées, choix de l'équipe) ; plus d'ombre projetée par les petits décors de `Carte` (≤ 3,2 studs) ;
+  **mode léger** automatique (moins de 28 images/s deux fois de suite, ou graphismes réglés 1 à 3) : rayons de soleil,
+  bloom, ombres du soleil et herbe animée coupés. Attribut `SansOptimisation` pour exclure un objet.
+- Scripts des grottes, boss et vitrines démarrés 6 s après le chargement ; minerais animés à 30 images/s.
+
 ## Forge de Brom : épées et casques
 
 Tout joueur reçoit l'**épée de base** (`EpeeFer`, 6 dégâts). Chez Brom (touche **E**, puis choix « Forger » du dialogue), il forge de meilleures épées

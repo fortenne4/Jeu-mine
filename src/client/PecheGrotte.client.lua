@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Pêche dans les lacs de la grotte −50 m · SCRIPT CLIENT
 -- Quand le serveur lance une partie (PecheGrotte.server.lua, RemoteEvent « PecheGrotte ») : le personnage se tourne
 -- vers l'eau, arme la canne au-dessus de l'épaule et lance ; la ligne part en arc, le bouchon fait « plouf »

@@ -48,7 +48,7 @@
     "Lighting": {
       "$ignoreUnknownInstances": true,
       "$properties": {
-        "Technology": "Future",
+        "Technology": "ShadowMap",
         "ClockTime": 17.75,
         "GeographicLatitude": 30,
         "Brightness": 2.4,

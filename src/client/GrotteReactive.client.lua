@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Grotte réactive (−50 m, « Le Lac des Lueurs ») · SCRIPT CLIENT
 -- Toutes les grottes réagissent au joueur, en local (rien n'est répliqué) :
 --   * les veines de cristal et les galets lumineux s'illuminent quand on passe près d'eux, puis s'apaisent ;

@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Ambiance des arènes des boss · SCRIPT CLIENT
 -- Quand le serveur pose l'attribut joueur « DansArene » (BossVillage.server), l'éclairage prend l'ambiance de
 -- l'arène du boss en cours (ReplicatedStorage › BossVillage, attribut Index → Partage › BossVillage.BOSS[i].id) :

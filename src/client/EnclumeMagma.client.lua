@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Enclume des Maîtres · Casque du Cœur Magmatique · SCRIPT CLIENT
 -- Grotte −200 m (la Fonderie) : interface de l'enclume (3 ronds de reliques, aperçu 3D du casque, fiche, bouton Forger)
 -- et petite notification quand on ramasse une relique. Le serveur (CasqueMagma.server.lua) fait foi ; ici on affiche.

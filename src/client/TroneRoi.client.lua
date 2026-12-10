@@ -1,3 +1,6 @@
+-- 10/12 (optimisation) : script utile plus tard (grottes, boss, vitrines) → démarré 6 s après le chargement, pour alléger l'arrivée
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
 -- Trône de magma (grotte −350 m) · SCRIPT CLIENT : cinématique du réveil du Roi déchu et messages du combat.
 -- Le serveur (TroneLave.lua, RemoteEvent « TroneRoi ») envoie « Intro » aux combattants quand un joueur s'assoit :
 --   0 → 2,6 s : plan par-dessus l'épaule du trône, vers le bassin ; le trône tremble, la lave bouillonne, un anneau
