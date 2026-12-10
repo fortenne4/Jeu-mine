@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local CouchesMine = require(Partage:WaitForChild("CouchesMine"))
@@ -89,17 +90,18 @@ local rangee = creer("Frame", {Position = UDim2.fromOffset(10, 70), Size = UDim2
 	VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder})})
 
 -- ===== Annonce « Nouvelle couche ! » =====
-local annonce = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(560, 110),
+-- 10/12 : plus grande, polices rondes et épaisses (LuckiestGuy, comme les panneaux « TUNNEL PRIVÉ »)
+local annonce = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(760, 150),
 	BackgroundTransparency = 1, Visible = false, Parent = gui})
-local annonceHaut = texte({Text = "NOUVELLE COUCHE !", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, Size = UDim2.fromScale(1, 0.32),
-	Parent = annonce}, 26)
-creer("UIStroke", {Thickness = 2.5, Color = OMBRE, Parent = annonceHaut})
-local annonceNom = texte({Text = "", Font = Enum.Font.Fantasy, Position = UDim2.fromScale(0, 0.3), Size = UDim2.fromScale(1, 0.7),
-	Parent = annonce}, 64)
+local annonceHaut = texte({Text = "NOUVELLE COUCHE !", Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin, Size = UDim2.fromScale(1, 0.3),
+	Parent = annonce}, 34)
+creer("UIStroke", {Thickness = 3, Color = OMBRE, Parent = annonceHaut})
+local annonceNom = texte({Text = "", Font = Enum.Font.LuckiestGuy, Position = UDim2.fromScale(0, 0.28), Size = UDim2.fromScale(1, 0.72),
+	Parent = annonce}, 88)
 UI.dore(annonceNom, 3)
 -- chrono de la descente jusqu'à cette couche (RemoteEvent « ChronoMine »)
-local annonceChrono = texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, Position = UDim2.fromScale(0, 1),
-	Size = UDim2.new(1, 0, 0, 26), Parent = annonce}, 20)
+local annonceChrono = texte({Text = "", Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin, Position = UDim2.fromScale(0, 1),
+	Size = UDim2.new(1, 0, 0, 30), Parent = annonce}, 24)
 creer("UIStroke", {Thickness = 2, Color = OMBRE, Parent = annonceChrono})
 local echelleAnnonce = creer("UIScale", {Scale = 1, Parent = annonce})
 
@@ -208,6 +210,14 @@ end
 -- dernier chrono reçu (il peut arriver juste avant ou juste après le changement de couche)
 local dernierChrono: {couche: number, texte: string, t: number}? = nil
 
+-- Son de l'annonce (10/12 : choisi par l'équipe parmi 9 sons) : Bubble Bloop High Pitched Cute 1
+local SON_COUCHE = {id = "rbxassetid://9112751536", volume = 0.5}
+local sonCouche = creer("Sound", {Name = "SonCouche", Parent = gui})
+sonCouche.SoundId, sonCouche.Volume = SON_COUCHE.id, SON_COUCHE.volume
+local function jouerSonCouche()
+	SoundService:PlayLocalSound(sonCouche)
+end
+
 local jetonAnnonce = 0
 local function annoncer(c: number)
 	jetonAnnonce += 1
@@ -220,7 +230,7 @@ local function annoncer(c: number)
 	annonce.Visible = true
 	echelleAnnonce.Scale = 0.6
 	TweenService:Create(echelleAnnonce, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
-	UI.jouer("succes")
+	jouerSonCouche()
 	task.delay(2.6, function()
 		if jeton == jetonAnnonce then
 			annonce.Visible = false
@@ -324,3 +334,4 @@ avisMine.OnClientEvent:Connect(function(genre: any, c: any)
 		end
 	end)
 end)
+
