@@ -17,7 +17,7 @@ local TAG = "Minerai"
 local PORTEE = 14 -- studs : au-delà, plus de contour
 local FONDU = 4 -- studs de fondu avant PORTEE
 local MAX = 4 -- minerais entourés en même temps
-local INTERVALLE = 0.15 -- secondes entre deux recherches des plus proches
+local INTERVALLE = 0.25 -- secondes entre deux recherches des plus proches (10/12 : 0,15 → 0,25, optimisation)
 local COULEUR = Color3.fromRGB(255, 176, 40)
 local OPACITE_MIN = 0.05 -- transparence du contour tout près
 

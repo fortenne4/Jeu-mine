@@ -201,7 +201,11 @@ for _, coeur in CollectionService:GetTagged(TAG) do
 	ajouter(coeur)
 end
 
-RunService.RenderStepped:Connect(function()
+local cumulMinerais = 0 -- 10/12 (optimisation) : animation des minerais à 30 images/s au lieu de chaque image
+RunService.RenderStepped:Connect(function(dt)
+	cumulMinerais += dt
+	if cumulMinerais < 1 / 30 then return end
+	cumulMinerais = 0
 	local t = os.clock()
 	local camera = workspace.CurrentCamera.CFrame.Position
 	for coeur, e in actifs do

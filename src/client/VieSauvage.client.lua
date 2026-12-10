@@ -12,7 +12,7 @@ local NB_PAPILLONS = 26
 local RIVIERE_Z = 82 -- Disposition.RIVIERE_Z
 local RIVIERE_X = 220
 local SAUT_INTERVALLE = {2.5, 6} -- secondes entre deux sauts de poisson
-local DISTANCE_ANIMATION = 320 -- au-delà, les chèvres ne sont plus animées (économie)
+local DISTANCE_ANIMATION = 160 -- (10/12 : 320 → 160, optimisation) au-delà, les chèvres ne sont plus animées (économie)
 
 local function attendreMonde()
 	local debut = os.clock()

@@ -45,20 +45,20 @@ Gloire.cristal(bandeau, UDim2.new(1, 0, 0, 0), 12, Gloire.CRISTAL_VIOLET)
 -- pastille « COUCHE n » à la couleur de la roche
 local pastille = creer("Frame", {Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(92, 40), BackgroundColor3 = LISTE[1].couleur,
 	Parent = bandeau}, {coin(0.3), trait(OMBRE, 2)})
-local pastilleHaut = texte({Text = "COUCHE", Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, Position = UDim2.fromScale(0, 0.06),
+local pastilleHaut = texte({Text = "COUCHE", Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin, Position = UDim2.fromScale(0, 0.06),
 	Size = UDim2.fromScale(1, 0.36), Parent = pastille}, 12)
 creer("UIStroke", {Thickness = 1.5, Color = OMBRE, Parent = pastilleHaut})
-local numero = texte({Text = "1", Font = Enum.Font.GothamBlack, Position = UDim2.fromScale(0, 0.36), Size = UDim2.fromScale(1, 0.62),
+local numero = texte({Text = "1", Font = Enum.Font.LuckiestGuy, Position = UDim2.fromScale(0, 0.36), Size = UDim2.fromScale(1, 0.62),
 	Parent = pastille}, 24)
 UI.dore(numero, 2)
 
-local nom = texte({Text = "TERRE BATTUE", Font = Enum.Font.Fantasy, TextXAlignment = Enum.TextXAlignment.Left,
+local nom = texte({Text = "TERRE BATTUE", Font = Enum.Font.LuckiestGuy, -- 10/12 : même police que l'annonce TextXAlignment = Enum.TextXAlignment.Left,
 	Position = UDim2.fromOffset(112, 6), Size = UDim2.fromOffset(210, 28), Parent = bandeau}, 26)
 UI.dore(nom, 2)
 local sousTitre = texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = T.Gris, TextXAlignment = Enum.TextXAlignment.Left,
 	Position = UDim2.fromOffset(113, 33), Size = UDim2.fromOffset(210, 16), Parent = bandeau}, 13)
 creer("UIStroke", {Thickness = 1.2, Color = OMBRE, Parent = sousTitre})
-local profondeurTexte = texte({Text = "0 m", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin,
+local profondeurTexte = texte({Text = "0 m", Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin,
 	TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(322, 8), Size = UDim2.fromOffset(108, 30), Parent = bandeau}, 24)
 creer("UIStroke", {Thickness = 2, Color = OMBRE, Parent = profondeurTexte})
 
@@ -214,12 +214,18 @@ local dernierChrono: {couche: number, texte: string, t: number}? = nil
 local SON_COUCHE = {id = "rbxassetid://9112751536", volume = 0.5}
 local sonCouche = creer("Sound", {Name = "SonCouche", Parent = gui})
 sonCouche.SoundId, sonCouche.Volume = SON_COUCHE.id, SON_COUCHE.volume
-local function jouerSonCouche()
+-- Première fois qu'on atteint une couche (plus profonde que le record) : son de découverte en plus du bloop
+-- (10/12 : choisi par l'équipe, « Magical Exit Sparkling Pass Bys », volume baissé)
+local sonDecouverte = creer("Sound", {Name = "SonDecouverte", SoundId = "rbxassetid://9125635430", Volume = 0.3, Parent = gui})
+local function jouerSonCouche(decouverte: boolean?)
 	SoundService:PlayLocalSound(sonCouche)
+	if decouverte then
+		SoundService:PlayLocalSound(sonDecouverte)
+	end
 end
 
 local jetonAnnonce = 0
-local function annoncer(c: number)
+local function annoncer(c: number, decouverte: boolean?)
 	jetonAnnonce += 1
 	local jeton = jetonAnnonce
 	local couche = LISTE[c]
@@ -228,9 +234,17 @@ local function annoncer(c: number)
 	annonceHaut.Text = string.format("NOUVELLE COUCHE ! · %d", c)
 	annonceHaut.TextColor3 = couche.couleur:Lerp(Color3.new(1, 1, 1), 0.55)
 	annonce.Visible = true
-	echelleAnnonce.Scale = 0.6
-	TweenService:Create(echelleAnnonce, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
-	jouerSonCouche()
+	-- 10/12 : le texte part tout petit, grossit au-delà de sa taille (plus encore pour une découverte) puis se pose : « pop »
+	echelleAnnonce.Scale = 0.15
+	local grossit = TweenService:Create(echelleAnnonce, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{Scale = if decouverte then 1.3 else 1.18})
+	grossit.Completed:Connect(function(etat)
+		if etat == Enum.PlaybackState.Completed and jeton == jetonAnnonce then
+			TweenService:Create(echelleAnnonce, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+		end
+	end)
+	grossit:Play()
+	jouerSonCouche(decouverte)
 	task.delay(2.6, function()
 		if jeton == jetonAnnonce then
 			annonce.Visible = false
@@ -255,6 +269,7 @@ end
 
 local plusProfonde = 0 -- couche la plus profonde atteinte pendant cette visite
 local recordDepart: number? = nil -- record au début de la descente (l'annonce ne sonne qu'une fois par descente)
+local recordAvant = 0 -- record au début de la descente (gardé toute la descente) : une couche plus bas = découverte
 local function maj()
 	local c = joueur:GetAttribute("CoucheMine")
 	local record = joueur:GetAttribute("RecordMine")
@@ -264,6 +279,7 @@ local function maj()
 	recordTexte.Text = if record > 0 then string.format("record −%d m", record) else ""
 	if type(joueur:GetAttribute("ProfondeurMine")) ~= "number" then
 		recordDepart = record -- sur le sol de la galerie (ou hors de la mine) : nouvelle descente
+		recordAvant = record
 	elseif recordDepart and recordDepart > 0 and record > recordDepart then
 		recordDepart = nil
 		annoncerRecord(record)
@@ -277,7 +293,7 @@ local function maj()
 		remplirCouche(c)
 	end
 	if plusProfonde > 0 and c > plusProfonde then
-		annoncer(c)
+		annoncer(c, LISTE[c].debut >= recordAvant)
 	end
 	plusProfonde = math.max(plusProfonde, c)
 	local m = joueur:GetAttribute("ProfondeurMine")

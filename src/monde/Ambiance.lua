@@ -8,8 +8,10 @@ local OMBRE_FROIDE = Color3.fromRGB(47, 40, 61)
 local LUMIERE_AMBIANTE = Color3.fromRGB(124, 108, 138) -- un peu plus claire : les falaises ne tombent plus dans le noir
 local INTENSITE_BLOOM = 0.5
 
+-- 10/12 : les effets existent déjà dans la place (default.project.json, présents dès la 1re image chez le joueur) ;
+-- on les met à jour au lieu de les détruire puis recréer (plus d'éclairage par défaut pendant le chargement)
 local function nouveau(classe, props)
-	local i: any = Instance.new(classe)
+	local i: any = Lighting:FindFirstChildOfClass(classe) or Instance.new(classe)
 	for cle, valeur in props do
 		i[cle] = valeur
 	end
@@ -30,8 +32,12 @@ function Ambiance.appliquer()
 	Lighting.ShadowSoftness = 0.25
 	Lighting.GlobalShadows = true
 
+	-- seuls les effets en double sont retirés (un seul de chaque sorte)
+	local vus = {}
 	for _, e in Lighting:GetChildren() do
-		if e:IsA("Atmosphere") or e:IsA("PostEffect") then
+		if e:IsA("Atmosphere") or e:IsA("BloomEffect") or e:IsA("SunRaysEffect") or e:IsA("ColorCorrectionEffect") then
+			if vus[e.ClassName] then e:Destroy() else vus[e.ClassName] = true end
+		elseif e:IsA("PostEffect") then
 			e:Destroy()
 		end
 	end

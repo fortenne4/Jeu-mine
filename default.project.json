@@ -2,35 +2,30 @@
   "name": "jeu-mine",
   "tree": {
     "$className": "DataModel",
-
     "ServerScriptService": {
       "$ignoreUnknownInstances": true,
       "Jeu": {
         "$path": "src/server"
       }
     },
-
     "ReplicatedStorage": {
       "$ignoreUnknownInstances": true,
       "Partage": {
         "$path": "src/partage"
       }
     },
-
     "ReplicatedFirst": {
       "$ignoreUnknownInstances": true,
       "ChargementJeu": {
         "$path": "src/premier/ChargementJeu.client.lua"
       }
     },
-
     "ServerStorage": {
       "$ignoreUnknownInstances": true,
       "Monde": {
         "$path": "src/monde"
       }
     },
-
     "StarterPlayer": {
       "$ignoreUnknownInstances": true,
       "StarterPlayerScripts": {
@@ -41,20 +36,101 @@
         }
       }
     },
-
     "Workspace": {
       "$ignoreUnknownInstances": true,
       "$properties": {
         "StreamingEnabled": true,
-        "StreamingTargetRadius": 600,
-        "StreamingMinRadius": 128,
+        "StreamingTargetRadius": 400,
+        "StreamingMinRadius": 96,
         "StreamOutBehavior": "LowMemory"
       }
     },
-
     "Lighting": {
+      "$ignoreUnknownInstances": true,
       "$properties": {
-        "Technology": "Future"
+        "Technology": "Future",
+        "ClockTime": 17.75,
+        "GeographicLatitude": 30,
+        "Brightness": 2.4,
+        "Ambient": {
+          "Color3": [
+            0.1843,
+            0.1569,
+            0.2392
+          ]
+        },
+        "OutdoorAmbient": {
+          "Color3": [
+            0.4863,
+            0.4235,
+            0.5412
+          ]
+        },
+        "ColorShift_Top": {
+          "Color3": [
+            1.0,
+            0.7686,
+            0.5882
+          ]
+        },
+        "EnvironmentDiffuseScale": 0.55,
+        "EnvironmentSpecularScale": 0.8,
+        "ExposureCompensation": 0.05,
+        "ShadowSoftness": 0.25,
+        "GlobalShadows": true
+      },
+      "Crepuscule": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.29,
+          "Offset": 0.32,
+          "Color": {
+            "Color3": [
+              0.8941,
+              0.651,
+              0.549
+            ]
+          },
+          "Decay": {
+            "Color3": [
+              0.4078,
+              0.3059,
+              0.4627
+            ]
+          },
+          "Glare": 0.5,
+          "Haze": 1.6
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.5,
+          "Size": 28,
+          "Threshold": 2
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.07,
+          "Spread": 0.75
+        }
+      },
+      "Correction": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.02,
+          "Contrast": 0.12,
+          "Saturation": 0.1,
+          "TintColor": {
+            "Color3": [
+              1.0,
+              0.9412,
+              0.8941
+            ]
+          }
+        }
       }
     }
   }
