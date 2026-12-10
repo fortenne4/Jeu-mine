@@ -2493,6 +2493,7 @@ return {
 	["Récompense du jour"] = "Today's reward",
 	["Récompenses"] = "Rewards",
 	["Récupère les minerais"] = "Recover the ore",
+	["Récupération de ta sauvegarde… (jusqu'à 2 min)"] = "Recovering your save… (up to 2 min)",
 	["Récupération…"] = "Claiming…",
 	["Récupérer la récompense"] = "Claim reward",
 	["Réessaie dans un instant"] = "Try again in a moment",

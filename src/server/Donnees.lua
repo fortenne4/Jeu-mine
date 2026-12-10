@@ -36,7 +36,9 @@ local CONFIG = {
 	STORE = "JeuMine",
 	AUTOSAVE = 60, -- secondes entre deux sauvegardes automatiques
 	VERROU_PERIME = 150, -- un verrou plus vieux que ça vient d'un serveur planté : on le reprend
-	ESSAIS_VERROU = 6, -- tentatives si un autre serveur garde encore le profil (5 s d'écart)
+	ESSAIS_VERROU = 6, -- (plus utilisé depuis le 10/12 : on attend que le verrou expire, voir charger)
+	ESSAIS_CHARGEMENT = 3, -- 10/12 : séries de tentatives de chargement (DataStore saturé) avant de renvoyer le joueur
+	ESSAIS_LIBERATION = 6, -- 10/12 : nouvelles tentatives (10 s d'écart) pour rendre le verrou si l'écriture au départ échoue
 	ESSAIS = 4, -- tentatives en cas d'erreur du DataStore (attente 1, 2, 4 s)
 	MONNAIE = "Pièces",
 	-- Test dans Studio : pièces données d'office à chaque Play (0 = désactivé).
@@ -83,7 +85,7 @@ export type Profil = {
 	archive: any?, -- progression d'avant la refonte de l'économie (migration v4 → v5), jamais lue par le jeu
 }
 
-type Session = {profil: Profil, sauvegarde: boolean, libere: boolean}
+type Session = {profil: Profil, sauvegarde: boolean, libere: boolean, parti: boolean?}
 
 local Donnees = {}
 
@@ -433,8 +435,12 @@ local function charger(joueur: Player): (Profil?, string?)
 		end
 		return lire(ancien), nil
 	end
-	for _ = 1, CONFIG.ESSAIS_VERROU do
+	-- 10/12 : si un autre serveur garde le profil (partie précédente pas encore sauvegardée, serveur planté),
+	-- on attend que son verrou soit rendu ou expire (VERROU_PERIME) au lieu de renvoyer le joueur après 30 s.
+	local debutAttente = os.clock()
+	while os.clock() - debutAttente < CONFIG.VERROU_PERIME + 10 do
 		local verrouAilleurs = false
+		local ageVerrou = 0
 		local profil: Profil? = nil
 		local ok, err = avecEssais(function()
 			return ds:UpdateAsync(cle(joueur), function(ancien: any)
@@ -443,6 +449,7 @@ local function charger(joueur: Player): (Profil?, string?)
 				if type(verrou) == "table" and verrou.serveur ~= game.JobId
 					and os.time() - (tonumber(verrou.t) or 0) < CONFIG.VERROU_PERIME then
 					verrouAilleurs = true
+					ageVerrou = os.time() - (tonumber(verrou.t) or 0)
 					return nil -- un autre serveur sauvegarde encore : on n'écrit rien
 				end
 				local p = lire(ancien)
@@ -459,7 +466,9 @@ local function charger(joueur: Player): (Profil?, string?)
 		if not joueur.Parent then
 			return nil, "parti"
 		end
-		task.wait(5)
+		joueur:SetAttribute("AttenteSauvegarde", true) -- l'écran de chargement peut l'afficher
+		-- réessayer bientôt (le verrou peut être rendu d'un instant à l'autre), au plus tard quand il expire
+		task.wait(math.clamp(CONFIG.VERROU_PERIME - ageVerrou + 1, 2, 8))
 	end
 	return nil, "verrou"
 end
@@ -469,6 +478,9 @@ local function sauvegarder(joueur: Player, liberer: boolean): boolean
 	local s = sessions[joueur]
 	if not s or not s.sauvegarde or s.libere or not store then
 		return true
+	end
+	if s.parti and not liberer then
+		return true -- joueur parti : seule la libération du verrou écrit encore
 	end
 	if liberer then
 		s.libere = true -- une seule libération, même si départ et fermeture arrivent ensemble
@@ -773,6 +785,20 @@ end
 -- ===== Cycle de vie =====
 local function surJoueur(joueur: Player)
 	local profil, erreur = charger(joueur)
+	-- 10/12 : DataStore saturé (beaucoup de joueurs d'un coup, ex. après une mise à jour) : on réessaie encore un peu
+	-- avant de renvoyer le joueur (charger a déjà fait 4 essais en ~7 s)
+	local serie = 1
+	while not profil and erreur ~= "verrou" and erreur ~= "parti" and joueur.Parent and not RunService:IsStudio()
+		and serie < CONFIG.ESSAIS_CHARGEMENT do
+		serie += 1
+		warn(string.format("[Donnees] chargement de %s raté (%s), nouvelle série %d/%d", joueur.Name, tostring(erreur),
+			serie, CONFIG.ESSAIS_CHARGEMENT))
+		task.wait(5)
+		profil, erreur = charger(joueur)
+	end
+	if not profil and erreur ~= "parti" then
+		warn(string.format("[Donnees] %s renvoyé : chargement impossible (%s)", joueur.Name, tostring(erreur)))
+	end
 	if not joueur.Parent then
 		-- parti pendant le chargement : on rend le verrou tout de suite (rien à rendre en test Studio : lecture seule)
 		if profil and not (RunService:IsStudio() and CONFIG.ARGENT_TEST_STUDIO > 0) then
@@ -842,8 +868,18 @@ for _, j in Players:GetPlayers() do
 end
 
 Players.PlayerRemoving:Connect(function(joueur)
-	if sessions[joueur] then
-		sauvegarder(joueur, true)
+	local s = sessions[joueur]
+	if s then
+		s.parti = true
+		local ok = sauvegarder(joueur, true)
+		-- 10/12 : écriture ratée = verrou resté posé → le joueur serait bloqué ~2 min en revenant. On réessaie.
+		local essai = 0
+		while not ok and essai < CONFIG.ESSAIS_LIBERATION do
+			essai += 1
+			task.wait(10)
+			s.libere = false
+			ok = sauvegarder(joueur, true)
+		end
 		sessions[joueur] = nil
 	end
 	reveiller(joueur)

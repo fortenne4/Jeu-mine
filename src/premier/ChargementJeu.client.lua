@@ -1379,6 +1379,15 @@ debutPas = os.clock()
 while not joueur:GetAttribute("DonneesChargees") and not tard() and os.clock() - debutPas < 20 do
 	task.wait(0.1)
 end
+-- 10/12 : la partie précédente du joueur se sauvegarde encore sur un autre serveur (Donnees.lua attend son verrou) :
+-- on garde l'écran de chargement avec un message au lieu de lâcher le joueur dans un jeu sans sauvegarde
+if joueur:GetAttribute("AttenteSauvegarde") and not joueur:GetAttribute("DonneesChargees") then
+	etiquette.Text = "Récupération de ta sauvegarde… (jusqu'à 2 min)"
+	debutPas = os.clock()
+	while not joueur:GetAttribute("DonneesChargees") and os.clock() - debutPas < 170 do
+		task.wait(0.2)
+	end
+end
 
 -- 5. textures et sons en attente
 etape(0.8, 1, "Polissage des minerais…")
