@@ -983,6 +983,12 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
   tuto). Carte « X cherche N mineurs » avec **REJOINDRE** / PLUS TARD (`InterfaceGrottes`, même pile que les
   invitations) → remote `Grottes.Rejoindre` : on entre dans le groupe comme une invitation acceptée et on part avec lui
   d'où l'on est. En solo, le panneau du chef rappelle « 2+ = renforts ! ».
+- **Vitrine des grottes au village** (`VitrineGrottes.server`) : arche « GROTTES COOP » sur l'avenue de la gare
+  (z = -40, entre les classements), face au point d'apparition. Panneau : nombre de grottes et de boss (lus dans
+  `Partage/Grottes`), mineurs en expédition en direct (attribut du workspace `MineursEnGrotte`, tenu par
+  `Grottes.server` toutes les 5 s), rappel du bouton GROTTES ; coffres de butin et cristaux violets. Invite « Aller aux
+  grottes » sous l'arche : même voyage que le bouton (BindableEvent `ServerStorage › AllerAuxGrottes`), cachée par
+  `BoutonGrottes.client` pendant le tuto et en grotte. Une trentaine de pièces, deux lumières.
 - **Détection du téléphone** : partout `UserInputService.PreferredInput == Enum.PreferredInput.Touch` (avant : « tactile sans
   clavier », faux dans le Device Simulator de Studio, qui montrait l'interface PC).
 - **Trajets directs pendant le tuto** (`server/VoyageTuto.lua`) : le wagon de la gare dépose dans la mine privée ;

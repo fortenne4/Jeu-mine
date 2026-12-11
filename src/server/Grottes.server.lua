@@ -638,7 +638,9 @@ R.Rejoindre.OnServerEvent:Connect(function(joueur, chefId)
 end)
 
 -- Bouton « GROTTES » du rail (BoutonGrottes.client) : voyage jusque devant le cercle le plus libre, tourné vers lui
-R.Aller.OnServerEvent:Connect(function(joueur)
+-- Voyage jusqu'aux cercles : bouton GROTTES du menu (R.Aller) et invite de la vitrine du village
+-- (VitrineGrottes.server, par le BindableEvent ServerStorage › AllerAuxGrottes).
+local function allerAuxGrottes(joueur)
 	if not limite(joueur, "Aller", 4) then return end
 	local _, racine = vivant(joueur)
 	if not racine or expeditions[joueur] or groupesJoueurs[joueur] then return end
@@ -655,7 +657,25 @@ R.Aller.OnServerEvent:Connect(function(joueur)
 	local retour, centre = choix.retour.Position, choix.centre
 	local arrivee = CFrame.lookAt(retour, Vector3.new(centre.X, retour.Y, centre.Z))
 	if VoyageTuto.versGrottes(joueur, arrivee) then derniers[joueur] = os.clock() end
-end)
+end
+R.Aller.OnServerEvent:Connect(allerAuxGrottes)
+do
+	local signal = Instance.new("BindableEvent")
+	signal.Name = "AllerAuxGrottes"
+	signal.Event:Connect(allerAuxGrottes)
+	signal.Parent = ServerStorage
+	-- Mineurs en expédition, affichés sur la vitrine du village (attribut du workspace).
+	task.spawn(function()
+		while true do
+			local n = 0
+			for j in expeditions do
+				if j.Parent then n += 1 end
+			end
+			if workspace:GetAttribute("MineursEnGrotte") ~= n then workspace:SetAttribute("MineursEnGrotte", n) end
+			task.wait(5)
+		end
+	end)
+end
 
 R.Quitter.OnServerEvent:Connect(function(joueur)
 	local teleporteur = groupesJoueurs[joueur]

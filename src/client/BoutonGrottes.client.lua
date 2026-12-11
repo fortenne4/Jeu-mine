@@ -3,6 +3,7 @@
 -- Personne ne trouvait les grottes coop : un appui emmène devant les deux grands cercles violets de la caverne
 -- (Grottes.server, remote « Aller » : fondu au noir, VoyageTuto.versGrottes). Caché pendant le tuto et dans une grotte ;
 -- pastille « 1 » pendant l'objectif débutant « Explore une grotte ! » (Partage › TutoParcours).
+-- L'invite « Aller aux grottes » de la vitrine du village (VitrineGrottes.server) suit la même règle.
 if not game:IsLoaded() then game.Loaded:Wait() end
 task.wait(6)
 
@@ -39,6 +40,12 @@ local function maj()
 	local n = if numeroGrotte > 0 and joueur:GetAttribute("ObjectifDebutant") == numeroGrotte then 1 else 0
 	if v ~= visible then visible = v; rail.visible(v) end
 	if n ~= pastille then pastille = n; rail.pastille(n) end
+	local carte = workspace:FindFirstChild("Carte")
+	local village = carte and carte:FindFirstChild("Village")
+	local vitrine = village and village:FindFirstChild("VitrineGrottes")
+	local ancre = vitrine and vitrine:FindFirstChild("InviteGrottes")
+	local invite = ancre and ancre:FindFirstChild("AllerAuxGrottes")
+	if invite and invite:IsA("ProximityPrompt") and invite.Enabled ~= v then invite.Enabled = v end
 end
 joueur:GetAttributeChangedSignal("TutoEtape"):Connect(maj)
 joueur:GetAttributeChangedSignal("ObjectifDebutant"):Connect(maj)
