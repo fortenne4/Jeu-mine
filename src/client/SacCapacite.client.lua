@@ -48,7 +48,9 @@ local function majInvite(prompt: Instance)
 	if suivant then
 		prompt.ActionText = string.format("Agrandir le sac (%d places)", suivant.places)
 		prompt.ObjectText = string.format("Gaspard · %s pièces", UI.milliers(suivant.prix))
-		prompt.Enabled = true
+		-- cachée pendant le tutoriel (le serveur refuse aussi : SacAmelioration)
+		local etape = joueur:GetAttribute("TutoEtape")
+		prompt.Enabled = etape == "aucun" or etape == "fini"
 	else
 		prompt.ActionText = "Sac au maximum"
 		prompt.Enabled = false
@@ -69,8 +71,10 @@ task.spawn(function()
 		majInvite(invite)
 	end
 end)
-joueur:GetAttributeChangedSignal("SacNiveau"):Connect(function()
-	if invite then
-		majInvite(invite)
-	end
-end)
+for _, nom in {"SacNiveau", "TutoEtape"} do
+	joueur:GetAttributeChangedSignal(nom):Connect(function()
+		if invite then
+			majInvite(invite)
+		end
+	end)
+end

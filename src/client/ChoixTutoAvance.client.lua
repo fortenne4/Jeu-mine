@@ -27,6 +27,7 @@ local LogosGuilde = require(script.Parent:WaitForChild("LogosGuilde"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local Manette = require(script.Parent:WaitForChild("Manette"))
 local TutoParcours = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("TutoParcours"))
+local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local T = UI.T
 
 local joueur = Players.LocalPlayer
@@ -171,6 +172,20 @@ end
 
 -- ================= Construction (une seule fois) =================
 local function construire()
+	-- 11/12 : la Silex s'achète pendant le tuto ; le serveur saute alors ce but, la fenêtre ne l'affiche pas
+	-- (OBJECTIFS garde ses 5 numéros : ils sont dans les sauvegardes)
+	local pioche = joueur:GetAttribute("Pioche")
+	if pioche and pioche ~= Pioches.DEPART then
+		local restants = {}
+		TOTAL = 0
+		for _, o in OBJECTIFS do
+			if o.id ~= "silex" then
+				table.insert(restants, o)
+				TOTAL += o.pieces
+			end
+		end
+		OBJECTIFS = restants
+	end
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ChoixTutoAvance"
 	gui.ResetOnSpawn = false
@@ -429,14 +444,8 @@ local function enCours(e: any): boolean
 	return e ~= nil and e ~= TutoParcours.AUCUN and e ~= "fini"
 end
 local tutoVuEnCours = enCours(joueur:GetAttribute("TutoEtape"))
-local finVueA: number? = nil
 joueur:GetAttributeChangedSignal("TutoEtape"):Connect(function()
-	local e = joueur:GetAttribute("TutoEtape")
-	if e == "fini" then
-		if tutoVuEnCours and not finVueA then
-			finVueA = os.clock()
-		end
-	elseif enCours(e) then
+	if enCours(joueur:GetAttribute("TutoEtape")) then
 		tutoVuEnCours = true
 	end
 end)
@@ -482,7 +491,9 @@ local function tenter()
 		while joueur.Parent and not joueur.Character do
 			task.wait(0.5)
 		end
-		if finVueA then
+		-- 11/12 : on ne regarde plus si « fini » est déjà arrivé (cet attribut suit « ChoixTutoAvance » de peu : la
+		-- fenêtre s'ouvrait alors sous la bannière) ; un tuto vu en cours dans cette partie suffit
+		if tutoVuEnCours then
 			-- Tutoriel.client attend la fermeture du comptoir, puis montre « TUTORIEL TERMINÉ ! » : on attend que la
 			-- bannière soit complètement repartie (attribut « TutoFeteFinie »), plus une petite pause
 			attendreCalme()

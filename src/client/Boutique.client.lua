@@ -13,6 +13,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local GuiService = game:GetService("GuiService")
 
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
+local TutoParcours = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("TutoParcours")) -- tutoriel : achat de la Silex
 local Force = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Force")) -- puissance affichée = multiplicateur de Force
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
@@ -22,6 +23,7 @@ local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
 local DialoguePNJ = require(script.Parent:WaitForChild("DialoguePNJ")) -- Liesel parle avant d'ouvrir la boutique (02/12)
 local CelebrationPioche = require(script.Parent:WaitForChild("CelebrationPioche")) -- plein écran après un achat (10/12)
+local Focus = require(script.Parent:WaitForChild("Focus")) -- tutoriel : focus sur « Acheter » (11/12)
 local evOuvrir = ReplicatedStorage:WaitForChild("BoutiqueOuvrir") :: RemoteEvent
 local fnAction = ReplicatedStorage:WaitForChild("BoutiqueAction") :: RemoteFunction
 
@@ -796,6 +798,12 @@ local function validerEtat(e: any): Etat?
 	return {possedees = possedees, equipee = equipee}
 end
 
+-- Tutoriel (11/12) : étape « pioche » (attribut serveur « TutoEtape ») : Liesel ouvre directement sa boutique, focus sur
+-- « Acheter » la Silex ; après la célébration la boutique se referme seule et le joueur retourne miner
+local function modeTuto(): boolean
+	return joueur:GetAttribute("TutoEtape") == "pioche"
+end
+
 bouton.Activated:Connect(function()
 	if enAttente or not bouton.Active then
 		return
@@ -805,6 +813,7 @@ bouton.Activated:Connect(function()
 	if not b.action then
 		return
 	end
+	local etaitTuto = modeTuto()
 	jouer("clic")
 	enAttente = true
 	rafraichirFiche()
@@ -827,7 +836,12 @@ bouton.Activated:Connect(function()
 			if suivante then
 				enDevoilement[suivante.id] = true
 			end
+			Focus.retirer("pioche")
 			CelebrationPioche.jouer(def.id, equipeeAvant, function()
+				if etaitTuto then
+					F.fermerFenetre()
+					return
+				end
 				if suivante and enDevoilement[suivante.id] then
 					devoiler(suivante)
 				end
@@ -933,8 +947,22 @@ evOuvrir.OnClientEvent:Connect(function(nouvelEtat: any, position: any)
 	if e and typeof(position) == "Vector3" then
 		if F.estOuverte() then
 			ouvrirBoutique(e, position) -- déjà ouverte : simple mise à jour, comme avant
+		elseif modeTuto() and not DialoguePNJ.estOuvert() then
+			ouvrirBoutique(e, position)
 		elseif not DialoguePNJ.estOuvert() then
 			parlerALiesel(e, position)
+		end
+	end
+end)
+
+-- Tutoriel : boutique ouverte à l'étape « pioche » → tout est assombri sauf le bouton d'achat de la Silex
+task.spawn(function()
+	while true do
+		task.wait(0.15)
+		if F.estOuverte() and modeTuto() and not enAttente and selection == TutoParcours.PIOCHE and bouton.Active then
+			Focus.montrer("pioche", bouton, "Achète ta nouvelle pioche : elle tape plus fort !", {quitter = F.fermerFenetre})
+		elseif Focus.proprietaire() == "pioche" and not enAttente then
+			Focus.retirer("pioche")
 		end
 	end
 end)

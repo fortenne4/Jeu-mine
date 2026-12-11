@@ -464,8 +464,9 @@ traverse les vieilles couches de plus en plus vite.
   hausse (×3,6). Exemples : rang 1 « Mine 18 charbons » 165 pièces, rang 4 « Mine 25 bronzes » 545.
 - **Mesures** (`Mesures.server.lua`, jeu publié seulement) : entonnoir de découverte dans Creator Hub › Analytics
   (refait le 10/12, 20 étapes : 1 arrivée, 2 chargement fini (avant le 11/12 : personnage apparu), 3 fin de cinématique, 4 premier minerai, 5 accueil de
-  Margot, 6 wagon pris, 7 entrée dans sa mine, 8 1er minerai du tuto, 9 les 7 minerais, 10 retour au village, 11 épée
-  forgée, 12 épée équipée, 13 première vente, 14 tuto terminé, 15 redescente dans sa mine, 16 deuxième vente, 17 Silex,
+  Margot, 6 wagon pris, 7 entrée dans sa mine, 8 1er minerai du tuto, 9 les 4 minerais, 10 retour au village, 11 première
+  vente, 12 Silex, 13 redescente dans sa mine, 14 3 minerais avec la Silex, 15 épée forgée, 16 tuto terminé, 17 deuxième vente
+  (⚠ ordre changé le 11/12 : les étapes 11 à 17 ne se comparent pas avec les données d'avant),
   18 Cuivre, 19 Fer, 20 première grotte ; les numéros ont changé : prendre une plage de dates après la publication) et
   flux de pièces (ventes chez Gaspard, achats de pioches). `ServerStorage.Mesure:Fire(genre, joueur, valeur)` pour en ajouter.
   Depuis le 05/12 : pièces données par un achat Robux (flux « IAP ») et ramassées pendant une Pluie d'or (« Gameplay »), et un
@@ -832,33 +833,37 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   juste après la cinématique, un rocher de charbon (3 PV) apparaît à 7 studs devant le joueur (`ParcoursTuto` : RemoteEvent
   `TutoRocher` demandé par le client, filet serveur au bout de 30 s, rapproché si le joueur s'éloigne de plus de 60 studs ;
   dossier `workspace.RochersAccueil`, rocher privé `Proprietaire` caché aux autres joueurs par `Tutoriel.client`). Étape
-  1/9 « Casse le rocher ! » (contour orange + flèches). Le casser (n'importe quel minerai compte) note
+  1/11 « Casse le rocher ! » (contour orange + flèches). Le casser (n'importe quel minerai compte) note
   `profil.faits.tutoRocher` (attribut `TutoRocher`), puis Margot accueille le joueur en **une seule réplique** et l'étape
   « intro » passe au minage. Le wagon fait aussi le **trajet direct** (fondu + téléportation) pendant le tuto. But :
   premier coup de pioche en moins de 30 s après l'arrivée.
   Puis 0 accueil de Margot (scène `tutoIntro`, une phrase : « Super coup de pioche ! Suis les flèches dorées ! »), 1 flèches
   jusqu'au wagonnet de la gare (contour + « ! », effacés dès que le joueur a utilisé l'objet ; le « ! » suivant apparaît sur la cible d'après), 2 flèches jusqu'au **premier tunnel privé** (contour orange + « ! »), 3 dans sa mine,
-  **exactement 7 minerais en surface** (3 charbon, 2 soufre, 2 bronze) posés naturellement autour de la descente (mur de droite,
+  **exactement 4 minerais en surface** (charbon, 2 bronze, puis l'**Argent** en dernier, 4 PV, tous au palier 1 même l'Argent) posés naturellement autour de la descente (mur de droite,
   sol, paroi du fond, mur de gauche ; disposition fixe), minés **de droite à gauche** : un seul visé à la fois (contour orange, « ! », flèches au sol), le suivant une fois le précédent
   dans le sac ; 4 flèches vers le cercle « Sortie », 5 wagonnet du quai entouré (contour + « ! ») pour remonter au village,
-  6 flèches vers Brom qui ouvre directement la forge : **focus** sur le charbon (seul choix), puis sur FORGER → cinématique
-  de forge et **Épée de charbon** gratuite (3 charbons, 0 pièce : `TutoParcours.recetteEpee`), 7 focus sur le bouton du sac,
-  puis sur l'épée, puis ÉQUIPER (obligatoire), 8 flèches vers Gaspard qui ouvre directement son comptoir : focus sur « Tout
-  vendre » (obligatoire). Fin : bannière « TUTORIEL TERMINÉ ! » (ruban doré, rayons, police LuckiestGuy), puis plus aucun
+  6 **grande vente** chez Gaspard (11/12) : comptoir ouvert directement, focus sur « Tout vendre », les minerais sortent un par
+  un avec leur prix, le total grimpe, les pièces volent (`grandeVente` dans `Marchand.client`, ≈ 4 s) : 92 pièces + la **prime de
+  première vente** de Gaspard, qui complète une seule fois jusqu'au prix de la Silex (`ParcoursTuto.surVente`), 7 **Pioche de Silex** chez Liesel (boutique ouverte
+  directement, focus sur l'achat, célébration, la boutique se referme seule), 8 retour à la mine (mine normale) : casser 3 minerais avec
+  la nouvelle pioche, 9 flèches vers Brom qui ouvre directement la forge : **focus** sur le charbon (seul choix), puis sur FORGER → cinématique
+  de forge et **Épée de charbon** gratuite (3 charbons, 0 pièce : `TutoParcours.recetteEpee`), 10 focus sur le bouton du sac,
+  puis sur l'épée, puis ÉQUIPER (obligatoire). Aucune annonce de boss pendant le tuto (`BossOutils.enTuto`). Fin : bannière « TUTORIEL TERMINÉ ! » (ruban doré, rayons, police LuckiestGuy), puis plus aucun
   guidage (flèches, contours, « ! », focus). Pas de bouton « passer » pour le tuto ; seule la **cinématique d'arrivée**
   (`CinematiqueArrivee.lua`) se passe d'un **seul appui** (Espace, clic, manette A ou doigt sur l'écran), rappel en bas à
   droite ; le tuto continue ensuite normalement. Le **cadeau du jour** s'ouvre seul 10 s après la fin
   du tuto (10 s après l'apparition pour un joueur qui l'a déjà fini ; `Retention.client`), le bonus de connexion ensuite.
   Après le tuto, chaque épée forgée fait **équiper automatiquement l'épée la plus forte** du sac (`Forge.server`).
   **Serveur autoritaire** : étape dans `profil.faits.tuto` (1 intro · 2 minage · 3 retour · 4 forge · 5 equiper · 6 vente ·
-  7 fini), minerais du tuto déjà cassés dans `profil.faits.tutoMin` (masque de bits : jamais régénérés, même après une
+  7 fini · 8 pioche · 9 reminer ; numéros fixes, ordre de jeu dans `TutoParcours.SUITE` ; un tuto commencé avant le 11/12 continue
+  sans rien perdre), minerais du tuto déjà cassés dans `profil.faits.tutoMin` (masque de bits : jamais régénérés, même après une
   reconnexion), épée dans `profil.faits.tutoEpee` (champs existants : format des données inchangé). Attributs publiés :
   `TutoEtape` (« aucun » hors tuto), `TutoMinerais`, `TutoEpee`. Le serveur avance seul : minerai cassé (`MineraiCasse`,
   attribut `TutoIndex` posé par `MinePrivee`), retour au village, forge (`ParcoursTuto.forgerEpee` appelé par
   `Forge.server`), épée équipée (profil), vente (`Marchand.server`). Pendant le tuto : forge limitée à l'épée du tuto, vente
   des minerais seulement à l'étape vente, revente d'objets forgés refusée ; les clés `tutoFini` / `tutoPasse` ne peuvent plus
   venir d'un client (`Guide.server`). Filets de sécurité : charbon manquant complété à l'étape forge, épée disparue reforgée,
-  bronze et soufre rendus s'il n'y a plus rien à vendre, minerais du tuto cassables même sac plein (`PiocheBraise`).
+  minerais du tuto rendus s'il n'y a plus rien à vendre, minerais du tuto cassables même sac plein (`PiocheBraise`).
   **Mine du tuto** (`MinePrivee.mineraisTuto`) : tant que l'étape minage n'est pas finie, la mine ne contient que les
   minerais du tuto encore à casser (aucun nœud tiré au hasard, pas de mouchetures de filon, jamais dorés).
   **Qui le suit** : profil sans progression (pioche du Bûcheron seule, aucun objet forgé, aucune renaissance, ni `tutoFini`,
@@ -875,10 +880,10 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   dessinée par étape à gauche (Frames de `LogosGuilde` : rocher de charbon, pioche, wagon, tunnel « 1 », minerai de bronze,
   sortie, enclume, épée dessinée dans `Tutoriel.client`, pièce ; se balance, coche verte qui rebondit puis « pop » du
   dessin suivant quand une étape est réussie), consigne de 3 à 5 mots en gros (« Casse le rocher ! », « Monte dans le
-  wagon ! », « Mine les 7 minerais ! », « Va voir Brom ! »…), **puces animées** qui montrent le geste au lieu de
+  wagon ! », « Mine les 4 minerais ! », « Va voir Brom ! »…), **puces animées** qui montrent le geste au lieu de
   l'expliquer (touche « E » / « 1 » / « B » qui s'enfonce, souris qui clique, doigt avec onde au toucher, croix de manette,
-  chevrons « Suis les flèches »), frise des 9 étapes (le point en cours bat, celui qu'on vient de finir rebondit), barre
-  à 7 cases + compteur « 3/7 » qui saute à chaque minerai ; bulle avec le portrait de Brom / Gaspard aux étapes forge et
+  chevrons « Suis les flèches »), frise des 11 étapes (le point en cours bat, celui qu'on vient de finir rebondit), barre
+  à 4 cases + compteur « 3/4 » qui saute à chaque minerai ; bulle avec le portrait de Brom / Gaspard aux étapes forge et
   vente. Rien n'est reconstruit tant que la consigne ne change pas. Taille : jusqu'à 0,9 sur PC, calée sur la hauteur
   sur téléphone (0,6 sur un écran de 390 px de haut). Chevrons dorés au sol (PathfindingService puis chemin « tendu »), balise, flèche au bord de
   l'écran ; la sous-étape suit le lieu (sous terre, une étape du village guide d'abord vers la sortie puis le wagonnet).
@@ -958,7 +963,8 @@ et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
    voir Margot, puis **en dernier** la Cuivre (barre pièces / prix ; sinon « Vends ton sac à Gaspard » si le sac comble le
    manque, ou « Mine encore ! ») : à la fin du tuto on n'a de quoi acheter que la Silex, les buts du milieu font miner.
    Flèches dorées, contour orange + « ! », coche + « BIEN JOUÉ ! » + « +N » pièces (20, 25, 25, 30, 40, créditées par le
-   serveur). Fin : « TU ES UN VRAI MINEUR ! ». Un but déjà rempli est sauté sans récompense. Seuls ceux qui ont fini le
+   serveur). Fin : « TU ES UN VRAI MINEUR ! ». Un but déjà rempli est sauté sans récompense
+   (depuis le 11/12, la Silex s'achète pendant le tuto : la fenêtre n'affiche alors que 4 étapes, +120). Seuls ceux qui ont fini le
    nouveau tuto la voient. Sauvegarde : `faits.objDeb` (1 à 6, 6 = fini), `faits.objDebMin`. Studio :
    `game.ServerStorage.TutoAPI:Invoke("objectif", game.Players.TonNom, n)`.
 2. **La Cuivre se ressent** (`Pioches.lua`) : puissance Cuivre 1,6 → **2,0**, Fer 1,8 → 2,3, Quartz 2,1 → 2,6, Givre
@@ -1383,6 +1389,12 @@ au même endroit des deux côtés (`Partage › GeometrieMine.boites`). Le serve
 cadence de la pioche avec 0,12 s de tolérance, rayon serveur jusqu'au premier bloc touché) et `MinePrivee.creuser` retire, dans SA mine seulement,
 un trou aligné sur la grille : 2 × 3 blocs devant, 2 × 2 vers le bas, plus profond avec la surpuissance (voir
 « Surpuissance, record de profondeur et prochaine pioche »). Sans roche visée à portée : coup dans le vide (08/12 : plus de repli devant soi / sous les pieds, seul le bloc visé par le curseur casse).
+
+**11/12, trois correctifs.** Les blocs cachés chez le joueur restent solides jusqu'à la réponse du serveur, et
+`RemonterMine.server` ramène au dernier endroit sûr un joueur entré dans la roche pleine (`MinePrivee.dansRoche`), sans
+compter de record : on ne tombe plus au fond du massif. `PiocheAnimation.client` arrête la série de coups dès qu'une
+fenêtre ou un message s'ouvre (`Curseur`, attribut `Fige`) ; il faut recliquer ensuite. L'écran de chargement attend la
+tenue 3D du personnage (12 s au plus) : sans elle, il est invisible.
 
 **Roche qui se fend** : un bloc d'une couche du même palier que la pioche encaisse `CouchesMine.COUPS_NIVEAU` coups
 (2), un de plus dans la roche dense (zones d'environ 30 %, `CouchesMine.dense`) ; une pioche plus forte le casse d'un

@@ -1373,6 +1373,24 @@ if racinePerso then
 	end
 end
 
+-- 3 bis. sa tenue (11/12) : le corps de base est transparent sous la tenue 3D, le joueur restait invisible tant qu'elle
+-- n'était pas téléchargée. 12 s au plus.
+if racinePerso then
+	local perso = racinePerso.Parent
+	debutPas = os.clock()
+	while perso.Parent and not perso:GetAttribute("TenueMineur") and not tard() and os.clock() - debutPas < 6 do
+		task.wait(0.1)
+	end
+	local tenuePrete = false
+	task.spawn(function()
+		pcall(ContentProvider.PreloadAsync, ContentProvider, {perso})
+		tenuePrete = true
+	end)
+	while not tenuePrete and not tard() and os.clock() - debutPas < 12 do
+		task.wait(0.1)
+	end
+end
+
 -- 4. la sauvegarde du joueur
 etape(0.65, 0.8, "Ton sac de mineur arrive…")
 debutPas = os.clock()

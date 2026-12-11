@@ -161,7 +161,30 @@ local function suivreRecord(joueur: Player, metres: number?, couche: number?)
 	end
 end
 
+-- ===== Filet : joueur passé au travers du sol (11/12) =====
+-- Dernier endroit sûr (case creusée) ; dès que le corps est dans la roche pleine, retour là-bas, vitesse à zéro.
+local dernierSur: {[Player]: CFrame} = {}
+task.spawn(function()
+	while true do
+		for _, joueur in Players:GetPlayers() do
+			local perso, racine = vivant(joueur)
+			if perso and racine and MinePrivee.trouver(joueur) then
+				if not MinePrivee.dansRoche(joueur, racine.Position) then
+					dernierSur[joueur] = perso:GetPivot()
+				elseif dernierSur[joueur] then
+					perso:PivotTo(dernierSur[joueur])
+					racine.AssemblyLinearVelocity = Vector3.zero
+				end
+			else
+				dernierSur[joueur] = nil
+			end
+		end
+		task.wait(0.1)
+	end
+end)
+
 Players.PlayerRemoving:Connect(function(joueur)
+	dernierSur[joueur] = nil
 	derniere[joueur] = nil
 	verserXp(joueur, true)
 	descente[joueur] = nil
@@ -172,6 +195,9 @@ end)
 -- bouton, et « CoucheMine » (index dans CouchesMine.LISTE, dès qu'on est dans sa mine) pour le bandeau des couches
 while true do
 	for _, joueur in Players:GetPlayers() do
+		-- tombé dans la roche : ni record, ni nouvelle couche, le filet ci-dessus le ramène
+		local _, racine = vivant(joueur)
+		if racine and MinePrivee.dansRoche(joueur, racine.Position) then continue end
 		local bas = position(joueur)
 		local valeur = if bas and bas > SEUIL then math.floor(bas / BLOC + 0.5) else nil
 		if joueur:GetAttribute("ProfondeurMine") ~= valeur then

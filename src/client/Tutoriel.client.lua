@@ -1,13 +1,14 @@
 -- Tutoriel guidé · SCRIPT CLIENT (refonte du 08/12 ; étapes et minerais : Partage › TutoParcours ; progression validée
 -- et sauvegardée par le serveur : ParcoursTuto.lua ; scène d'accueil : Partage › Guide « tutoIntro »)
 -- Premier parcours d'un nouveau joueur, sans rien d'autre à apprendre :
---   accueil de Margot (première pioche) · 1 wagonnet de la gare · 2 tunnel privé n° 1 · 3 les 7 minerais, un à droite,
---   un à gauche · 4 sortie du tunnel · 5 wagonnet du quai · 6 Brom forge l'Épée de charbon · 7 l'équiper · 8 vendre à Gaspard.
+--   1 rocher d'accueil, Margot · 2 wagonnet de la gare · 3 tunnel privé n° 1 · 4 les 4 minerais (l'Argent en dernier) ·
+--   5 sortie du tunnel · 6 wagonnet du quai · 7 tout vendre à Gaspard · 8 Pioche de Silex chez Liesel · 9 retour à la
+--   mine, 3 minerais avec elle · 10 Brom forge l'Épée de charbon · 11 l'équiper (ordre refait le 11/12).
 -- L'étape vient du serveur (attribut « TutoEtape ») : le client ne fait qu'afficher. La sous-étape affichée dépend du
 -- lieu (village, caverne, mine privée) : mort, détour ou reconnexion ne cassent rien, les flèches suivent.
 -- Guidage : carte d'objectif en haut de l'écran (10/12, pensée pour les 8-14 ans : grande illustration dessinée de l'étape,
--- consigne de 3 à 5 mots, puces animées qui montrent le geste selon clavier / tactile / manette, frise des 9 étapes,
--- barre « 3/7 » des minerais), chevrons dorés qui coulent au sol jusqu'à la cible (PathfindingService, sinon ligne droite),
+-- consigne de 3 à 5 mots, puces animées qui montrent le geste selon clavier / tactile / manette, frise des 11 étapes,
+-- barre « 3/4 » des minerais), chevrons dorés qui coulent au sol jusqu'à la cible (PathfindingService, sinon ligne droite),
 -- balise lumineuse, flèche au bord de l'écran quand la cible est hors champ, et pour les cibles à repérer (tunnel n° 1,
 -- minerai visé, wagonnet du quai) un contour orange avec un point d'exclamation qui rebondit.
 -- Dans les fenêtres (forge, sac, comptoir), le focus (module Focus) est posé par Forge.client, Sac.client et
@@ -171,17 +172,28 @@ K.ETAPES = {
 	{id = "rocher", numero = 1, pnj = "Taverne", titre = "Casse ton premier rocher"}, -- 10/12 : premier coup de pioche tout de suite
 	{id = "wagon", numero = 2, pnj = "Taverne", titre = "Prends le wagonnet"},
 	{id = "tunnel", numero = 3, pnj = "Taverne", titre = "Entre dans le tunnel n° 1"},
-	{id = "minerais", numero = 4, pnj = "Vente", titre = "Mine les 7 minerais"},
+	{id = "minerais", numero = 4, pnj = "Vente", titre = "Mine les 4 minerais"},
 	{id = "sortie", numero = 5, pnj = "Taverne", titre = "Sors du tunnel"},
 	{id = "remonter", numero = 6, pnj = "Taverne", titre = "Remonte en wagonnet"},
-	{id = "forge", numero = 7, pnj = "Forge", titre = "Forge ton épée chez Brom"},
-	{id = "equiper", numero = 8, pnj = "Forge", titre = "Équipe ton épée"},
-	{id = "vente", numero = 9, pnj = "Vente", titre = "Vends tes minerais"},
+	{id = "vente", numero = 7, pnj = "Vente", titre = "Vends tes minerais"},
+	{id = "pioche", numero = 8, pnj = "Outils", titre = "Achète la pioche de Silex"},
+	{id = "reminer", numero = 9, pnj = "Taverne", titre = "Essaie ta nouvelle pioche"},
+	{id = "forge", numero = 10, pnj = "Forge", titre = "Forge ton épée chez Brom"},
+	{id = "equiper", numero = 11, pnj = "Forge", titre = "Équipe ton épée"},
 }
 K.NB_ETAPES = #K.ETAPES
 K.PAR_ID = {}
 for _, e in K.ETAPES do
 	K.PAR_ID[e.id] = e
+end
+-- Numéro affiché : le deuxième aller-retour (Silex, puis Brom) repasse par wagon / tunnel / sortie, déjà numérotés 2 à 6
+-- au premier : il garde le numéro de son but, la frise ne recule jamais
+function K.numeroEtape(id: string): number?
+	local srv = etapeServeur()
+	local but = K.PAR_ID[srv]
+	if but and (srv == "pioche" or srv == "reminer" or srv == "forge" or srv == "equiper") then return but.numero end
+	local e = K.PAR_ID[id]
+	return e and e.numero
 end
 
 -- Sous-étape à afficher : étape du serveur + lieu du joueur (nil = rien à guider : scène d'accueil, expédition)
@@ -204,11 +216,16 @@ local function etapeVoulue(): string?
 		if l == "caverne" then return "tunnel" end
 		return "wagon"
 	end
-	if srv == "retour" or srv == "forge" or srv == "equiper" or srv == "vente" then
+	if srv == "reminer" then
+		if l == "mine" then return "reminer" end
+		if l == "caverne" then return "tunnel" end
+		return "wagon"
+	end
+	if srv == "retour" or srv == "forge" or srv == "equiper" or srv == "vente" or srv == "pioche" then
 		-- encore sous terre : d'abord la sortie du tunnel, puis le wagonnet du quai
 		if l == "mine" then return "sortie" end
 		if l == "caverne" then return "remonter" end
-		if srv == "retour" then return "remonter" end -- arrivé au village : le serveur passe à la forge
+		if srv == "retour" then return "remonter" end -- arrivé au village : le serveur passe à la vente
 		return srv
 	end
 	return nil
@@ -228,6 +245,23 @@ local function mineraiVise(): BasePart?
 		end
 	end
 	return nil
+end
+
+-- Étape « reminer » : minerai de sa mine le plus proche, parmi ceux que le débutant peut casser (palier 1)
+function K.mineraiProche(): BasePart?
+	local r = racine()
+	if not r then return nil end
+	local meilleur: BasePart?, d = nil, math.huge
+	for _, o in CollectionService:GetTagged("Minerai") do
+		if o:IsA("BasePart") and o:GetAttribute("Proprietaire") == monId and (o:GetAttribute("Palier") or 1) <= 1
+			and o:IsDescendantOf(workspace) then
+			local dd = (o.Position - r.Position).Magnitude
+			if dd < d then
+				meilleur, d = o, dd
+			end
+		end
+	end
+	return meilleur
 end
 
 local function cercleTunnel(numero: number): Instance?
@@ -376,6 +410,10 @@ local function cibleEtape(id: string): (Vector3?, string?, Instance?)
 		local modele = if o.Parent and o.Parent:IsA("Model") then o.Parent else o -- tout le rocher est entouré
 		local devant = o:GetAttribute("TutoDevant")
 		return if typeof(devant) == "Vector3" then devant - Vector3.new(0, 1, 0) else o.Position, "MINERAI", modele
+	elseif id == "reminer" then
+		local o = K.mineraiProche()
+		if not o then return nil, nil, nil end
+		return o.Position, "MINERAI", if o.Parent and o.Parent:IsA("Model") then o.Parent else o
 	elseif id == "sortie" then
 		local dossier = workspace:FindFirstChild("MinesPrivees")
 		local mine = dossier and dossier:FindFirstChild("MinePrivee_" .. monId)
@@ -389,6 +427,8 @@ local function cibleEtape(id: string): (Vector3?, string?, Instance?)
 		return cible("Brom"), "BROM", nil
 	elseif id == "vente" then
 		return cible("Gaspard"), "GASPARD", nil
+	elseif id == "pioche" then
+		return ciblePnj("Liesel")
 	end
 	return nil, nil, nil -- « equiper » : tout se passe dans le sac (focus de Sac.client)
 end
@@ -527,8 +567,15 @@ local function vueEtape(id: string): Vue
 			return {titre = "Prends ta pioche !", logo = "pioche", puces = {pucePioche()}}
 		end
 		local n = math.min(TutoParcours.nombreMines(masque()), K.NB_MINERAIS)
-		return {titre = "Mine les 7 minerais !", logo = "pepite", couleur = K.COULEUR_BRONZE, puces = {}, progres = n / K.NB_MINERAIS,
+		return {titre = "Mine les 4 minerais !", logo = "pepite", couleur = K.COULEUR_BRONZE, puces = {}, progres = n / K.NB_MINERAIS,
 			compte = n, cases = K.NB_MINERAIS}
+	elseif id == "reminer" then
+		if not piocheEnMain() then
+			return {titre = "Prends ta pioche !", logo = "pioche", puces = {pucePioche()}}
+		end
+		local n = math.min(tonumber(joueur:GetAttribute("TutoReminer")) or 0, TutoParcours.NB_REMINER)
+		return {titre = "Essaie ta pioche !", logo = "pepite", couleur = K.COULEURS_OBJ.silex, puces = {},
+			progres = n / TutoParcours.NB_REMINER, compte = n, texteCompte = n .. "/" .. TutoParcours.NB_REMINER}
 	elseif id == "sortie" then
 		if joueur:GetAttribute("ProfondeurMine") then
 			return {titre = "Remonte à la surface !", logo = "sortie",
@@ -539,6 +586,9 @@ local function vueEtape(id: string): Vue
 		return {titre = "Reprends le wagon !", logo = "wagon", puces = flechesEt(puceAction())}
 	elseif id == "forge" then
 		return {titre = "Va voir Brom !", logo = "enclume", pnj = "Forge", puces = flechesEt(puceAction())}
+	elseif id == "pioche" then
+		return {titre = "Achète la pioche de Silex !", logo = "pioche", couleur = K.COULEURS_OBJ.silex, pnj = "Outils",
+			puces = flechesEt(puceAction())}
 	elseif id == "equiper" then
 		local puce: Puce = if tactile() then {t = "doigt", label = "Touche ton sac"}
 			elseif manette() then {t = "croix", label = "Ouvre ton sac"}
@@ -716,7 +766,7 @@ local numero = UI.texte({Text = "1", Font = Enum.Font.FredokaOne, TextColor3 = C
 numero:SetAttribute("PasTraduire", true)
 local echellePastille = creer("UIScale", {Parent = pastilleNumero})
 
--- ===== Frise des 9 étapes (en haut) =====
+-- ===== Frise des 11 étapes (en haut) =====
 K.TAILLE_POINT, K.ECART_POINT = 13, 6
 local filFrise = creer("Frame", {Name = "FilFrise", Position = UDim2.fromOffset(K.X0 + 4, 14), Size = UDim2.fromOffset(0, 3),
 	BackgroundColor3 = Color3.fromRGB(28, 18, 12), BorderSizePixel = 0, ZIndex = 2, Parent = carte}, {coin(0.5)})
@@ -726,7 +776,7 @@ local frise = creer("Frame", {Position = UDim2.fromOffset(K.X0, 9), Size = UDim2
 local points: {Frame} = {}
 local echellesPoints: {UIScale} = {}
 local bouclePoint: Tween? = nil
--- n points (9 étapes du tuto, puis 5 objectifs débutant) : refaite seulement au changement de chaîne
+-- n points (11 étapes du tuto, puis 5 objectifs débutant) : refaite seulement au changement de chaîne
 local function construireFrise(n: number)
 	if bouclePoint then
 		bouclePoint:Cancel()
@@ -763,7 +813,7 @@ local barre = creer("Frame", {Position = UDim2.fromOffset(K.X0, 77), Size = UDim
 local remplissage = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4, Parent = barre}, {coin(0.5),
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 246, 200)),
 		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 196, 70)), ColorSequenceKeypoint.new(1, Color3.fromRGB(210, 110, 30))})})})
--- 7 cases : un trait entre chaque minerai (cachés pour les barres sans cases : pièces, profondeur)
+-- une case par minerai : un trait entre chaque minerai (cachés pour les barres sans cases : pièces, profondeur)
 local separateurs: {Frame} = {}
 for i = 1, K.NB_MINERAIS - 1 do
 	separateurs[i] = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(i / K.NB_MINERAIS, 0.5), Size = UDim2.new(0, 2, 1, -8),
@@ -1557,7 +1607,7 @@ local function rafraichir(id: string, celebrer: boolean)
 			creerPuce(p, i)
 		end
 	end
-	-- barre (minerais du tuto, pièces, profondeur) : grosse, avec compteur « 3/7 » qui rebondit quand il monte
+	-- barre (minerais du tuto, pièces, profondeur) : grosse, avec compteur « 3/4 » qui rebondit quand il monte
 	local avecBarre = vue.progres ~= nil
 	-- barre ET sous-consigne (objectifs débutant) : la carte s'allonge, la rangée des puces passe sous la barre
 	local double = avecBarre and #vue.puces > 0
@@ -1594,8 +1644,7 @@ end
 
 -- numeroForce : numéro de l'objectif débutant (sinon celui de l'étape du tuto)
 local function afficherEtape(id: string, celebrer: boolean, numeroForce: number?)
-	local e = K.PAR_ID[id]
-	local num = numeroForce or (e and e.numero)
+	local num = numeroForce or K.numeroEtape(id)
 	if not num then return end
 	numero.Text = tostring(num)
 	for i, pt in points do
@@ -1925,19 +1974,23 @@ task.spawn(function()
 	if tutoVu then joueur:SetAttribute("TutoActif", true) end
 	joueur:SetAttribute("TutoDecide", true)
 
-	-- 10/12 : épée forgée (forge → equiper) ou équipée (equiper → vente) : focus sur la croix de la fenêtre encore ouverte
-	-- (la vente, dernière étape, est gérée plus bas avant la bannière de fin)
+	-- 10/12 : minerais vendus ou épée forgée : focus sur la croix de la fenêtre encore ouverte (la boutique de Liesel se
+	-- referme seule après la célébration ; l'épée équipée, dernière étape, est gérée plus bas avant la bannière de fin)
+	V.derniereEtape = etapeServeur() -- étape juste avant « fini »
 	if tutoVu then
 		local etapePrecedente = etapeServeur()
 		local lienEtape: RBXScriptConnection? = nil
 		lienEtape = joueur:GetAttributeChangedSignal("TutoEtape"):Connect(function()
 			local e = etapeServeur()
+			if e ~= "fini" then V.derniereEtape = e end
 			if fin or e == "fini" or e == TutoParcours.AUCUN then
 				if lienEtape then lienEtape:Disconnect() end
 			elseif etapePrecedente == "forge" and e ~= "forge" then
 				task.spawn(attendreCroix, "forge")
 			elseif etapePrecedente == "equiper" and e ~= "equiper" then
-				task.spawn(attendreCroix, "sac", 0.6)
+				task.spawn(attendreCroix, "sac", 0.6) -- ancien tuto repris en cours : la vente vient après l'épée
+			elseif etapePrecedente == "vente" and e ~= "vente" then
+				task.spawn(attendreCroix, "comptoir", 4.2) -- après la grande vente (Marchand.client)
 			end
 			etapePrecedente = e
 		end)
@@ -1974,7 +2027,7 @@ task.spawn(function()
 	local dernierPortrait = 0
 	prechargerPortraits()
 	while not fin do
-		-- fin du tuto (vente faite chez Gaspard) : célébration puis plus rien
+		-- fin du tuto (épée équipée) : célébration puis plus rien
 		if etapeServeur() == TutoParcours.AUCUN then
 			arreter() -- ne devrait pas arriver (le serveur ne retire pas un tuto en cours) : on s'efface sans fête
 			break
@@ -1984,8 +2037,8 @@ task.spawn(function()
 			cibleActuelle, objetActuel = nil, nil
 			Focus.retirer()
 			if tutoVu then
-				-- 10/12 : focus sur la croix du comptoir (après « TOUT VENDU ! ») ; la fête attend qu'il soit fermé
-				attendreCroix("comptoir", 1.2)
+				-- 10/12 : focus sur la croix du sac (épée équipée) ; la fête attend qu'il soit fermé
+				if V.derniereEtape == "equiper" then attendreCroix("sac", 0.6) end
 				local t0 = os.clock()
 				while Curseur.autreQue("Focus") and os.clock() - t0 < 4 do
 					task.wait(0.2)
@@ -2051,7 +2104,6 @@ task.spawn(function()
 		-- objectif réussi pendant qu'une fenêtre est ouverte (boutique de Liesel…) : la fête attend sa fermeture
 		local fetePlusTard = modeObjectifs and objectifAffiche ~= nil and objectifServeur() ~= objectifAffiche and Curseur.estLibre()
 		if voulue ~= etapeActuelle and not cinematique() and not fetePlusTard then -- on change d'étape une fois la cinématique (wagon…) finie
-			local precedente = etapeActuelle and K.PAR_ID[etapeActuelle]
 			etapeActuelle = voulue
 			if voulue and modeObjectifs then
 				local o = objectifServeur() or 1
@@ -2060,8 +2112,9 @@ task.spawn(function()
 				afficherEtape(voulue, celebrer, o)
 				if celebrer then montrerGains() end
 			elseif voulue then
-				local e = K.PAR_ID[voulue]
-				local celebrer = precedente ~= nil and e ~= nil and e.numero > precedente.numero
+				local n = K.numeroEtape(voulue) or 0
+				local celebrer = V.numeroEtape ~= nil and n > V.numeroEtape
+				V.numeroEtape = n
 				afficherEtape(voulue, celebrer)
 			end
 		end

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SacMineur = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SacMineur"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local ParcoursTuto = require(script.Parent:WaitForChild("ParcoursTuto")) -- tutoriel : l'argent de la première vente va à la Silex (11/12)
 
 local MONNAIE = "Pièces"
 local DISTANCE = 12
@@ -39,6 +40,11 @@ local function agrandir(joueur: Player, point: BasePart)
 	local p = Donnees.profil(joueur)
 	if not p then
 		remote:FireClient(joueur, {ok = false, message = "Patiente un instant…"})
+		return
+	end
+	if ParcoursTuto.etape(joueur) then
+		-- même prix que la pioche de Silex (150) : un débutant y perdrait l'argent de sa première vente
+		remote:FireClient(joueur, {ok = false, message = "Suis d'abord les conseils du tutoriel"})
 		return
 	end
 	local suivant = SacMineur.suivant(p.sacNiveau)

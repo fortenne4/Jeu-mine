@@ -203,11 +203,11 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 	if type(demande) ~= "table" or type(demande.action) ~= "string" then
 		return reponse(p, false, "Requête invalide")
 	end
-	-- Tutoriel : les minerais du tuto ne se vendent qu'à l'étape « vente » (après la première épée), et l'épée du tuto
-	-- (comme tout objet forgé) ne se revend pas avant la fin du tuto
+	-- Tutoriel : les minerais du tuto ne se vendent qu'à l'étape « vente », d'un seul coup (« Tout vendre », pour payer
+	-- la Silex), et l'épée du tuto (comme tout objet forgé) ne se revend pas avant la fin du tuto
 	local etapeTuto = ParcoursTuto.etape(joueur)
 	if etapeTuto and (demande.action == "vendreObjet"
-		or ((demande.action == "vendre" or demande.action == "toutVendre") and etapeTuto ~= "vente")) then
+		or demande.action == "vendre" or (demande.action == "toutVendre" and etapeTuto ~= "vente")) then
 		local refus = "Suis d'abord les conseils du tutoriel"
 		if demande.action == "vendreObjet" then
 			return {ok = false, message = refus, objets = listeObjets(joueur, p)}
@@ -244,7 +244,6 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 			return reponse(p, false, "Vente impossible")
 		end
 		print(string.format("[Marchand] %s vend %d %s (+%d %s)", joueur.Name, q, id, gain, CONFIG.MONNAIE))
-		if etapeTuto then ParcoursTuto.surVente(joueur) end
 		return reponse(p, true, string.format("%d %s vendu%s : +%d pièces", q, nomMinerai(id), if q > 1 then "s" else "", gain), gain)
 	elseif demande.action == "objets" then
 		return {ok = true, message = "", objets = listeObjets(joueur, p)}
@@ -266,8 +265,11 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 			return reponse(p, false, "Rien à vendre, va miner !")
 		end
 		print(string.format("[Marchand] %s vend tout : %d minerais (+%d %s)", joueur.Name, nombre, total, CONFIG.MONNAIE))
-		if etapeTuto then ParcoursTuto.surVente(joueur) end
-		return reponse(p, true, string.format("%d minerais vendus : +%d pièces", nombre, total), total)
+		local prime = if etapeTuto then ParcoursTuto.surVente(joueur) else 0 -- première vente : de quoi payer la Silex
+		total += prime
+		local r = reponse(p, true, string.format("%d minerais vendus : +%d pièces", nombre, total), total)
+		if prime > 0 then (r :: any).prime = prime end -- comprise dans gain, montrée à part (Marchand.client, grandeVente)
+		return r
 	end
 	return reponse(p, false, "Requête invalide")
 end

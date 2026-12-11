@@ -109,7 +109,7 @@ end)
 -- Chance du débutant : annoncée une fois, à la première entrée dans sa mine de la session (pas pendant les étapes du
 -- tuto qui se passent dans la mine : le guidage reste seul à l'écran)
 local annonceFaite = false
-local ETAPES_MINE = {intro = true, minage = true}
+local ETAPES_MINE = {intro = true, minage = true, reminer = true}
 joueur:GetAttributeChangedSignal("CoucheMine"):Connect(function()
 	local reste = joueur:GetAttribute("ChanceDebutant")
 	if annonceFaite or type(joueur:GetAttribute("CoucheMine")) ~= "number" or type(reste) ~= "number"

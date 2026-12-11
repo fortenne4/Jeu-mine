@@ -574,9 +574,70 @@ local function volerPieces(depuis: GuiObject, montant: number)
 	end
 end
 
+-- ================= Grande vente du tutoriel (11/12) =================
+-- Première vente d'un nouveau joueur : les minerais sortent un par un, du moins cher au plus cher, chacun avec son prix
+-- et un son de plus en plus aigu, le total grimpe en gros, puis la prime de Gaspard s'ajoute, « TOUT VENDU ! » et les
+-- pièces volent vers la bourse. ≈ 4 s, une seule fois dans la vie du joueur : 6 icônes au plus, tout est détruit à la fin (rien ne reste à dessiner).
+local function grandeVente(vendus: {{id: string, prix: number}}, gain: number, prime: number)
+	local vente = gain - prime -- ce que valent les minerais (bonus compris) ; la prime est montrée à part
+	table.sort(vendus, function(a, b) return a.prix < b.prix end)
+	while #vendus > 6 do table.remove(vendus, 1) end
+	local voile = creer("Frame", {Name = "GrandeVente", Size = UDim2.fromScale(1, 1), BackgroundColor3 = NOIR, BackgroundTransparency = 1,
+		BorderSizePixel = 0, Active = true, ZIndex = 70, Parent = gui})
+	TweenService:Create(voile, TweenInfo.new(0.2), {BackgroundTransparency = 0.3}):Play()
+	local total = texte({Text = "0", Font = Enum.Font.LuckiestGuy, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromScale(0.5, 0.17), ZIndex = 74, Parent = voile}, 110)
+	UI.dore(total, 4)
+	total:SetAttribute("PasTraduire", true)
+	local somme = 0
+	for _, v in vendus do somme += v.prix end
+	local cumul = 0
+	for i, v in vendus do
+		local x = 0.5 + (i - (#vendus + 1) / 2) * 0.13
+		local dernier = i == #vendus
+		local boite = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.fromScale(0.16, 0.16),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 72, Parent = voile})
+		Icones.minerai(v.id, boite, {vitesse = 0, hauteur = 0.3}).ZIndex = 72
+		local prix = texte({Text = "+" .. math.floor(v.prix * vente / math.max(1, somme)), Font = Enum.Font.FredokaOne, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromScale(1.2, 0.34), ZIndex = 73, Parent = boite}, 40)
+		UI.dore(prix, 2.5)
+		prix:SetAttribute("PasTraduire", true)
+		TweenService:Create(boite, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{Position = UDim2.fromScale(x, 0.34)}):Play()
+		pop(boite, 0.3)
+		cumul += v.prix
+		-- le total affiché finit toujours sur le vrai gain du serveur
+		total.Text = milliers(if dernier then vente else math.floor(vente * cumul / math.max(1, somme)))
+		pop(total, 1.25 + i * 0.06)
+		jouer("succes", 0.8 + i * 0.14)
+		if dernier then
+			UI.gerbe(voile, couleurMinerai(v.id), 26, Vector2.new(x, 0.34))
+		end
+		task.wait(if dernier then 0.45 else 0.3)
+	end
+	if prime > 0 then
+		local l = texte({Text = string.format("PRIME 1re VENTE : +%d", prime), Font = Enum.Font.FredokaOne, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.76), Size = UDim2.fromScale(0.5, 0.08), ZIndex = 74, Parent = voile}, 46)
+		UI.dore(l, 2.5)
+		pop(l, 0.3)
+		jouer("succes", 0.8 + (#vendus + 1) * 0.14)
+		task.wait(0.5)
+		total.Text = milliers(gain)
+		pop(total, 1.6)
+	end
+	jouer("recompense")
+	UI.tampon(voile, "TOUT VENDU !", 0.15, 0.16)
+	volerPieces(total, gain)
+	task.delay(1.5, function()
+		TweenService:Create(voile, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play()
+		task.wait(0.25)
+		voile:Destroy()
+	end)
+end
+
 -- ================= Vente (le serveur décide) =================
 -- Tutoriel (08/12) : étape « vente » du tuto (attribut serveur « TutoEtape ») : comptoir ouvert directement, focus
--- sur « Tout vendre » ; le serveur valide la vente (ParcoursTuto.surVente) et termine le tuto
+-- sur « Tout vendre » ; le serveur valide la vente (ParcoursTuto.surVente) et envoie chez Liesel (pioche de Silex)
 local function modeTuto(): boolean
 	return joueur:GetAttribute("TutoEtape") == "vente"
 end
@@ -586,6 +647,14 @@ local function vendre(demande: {[string]: any}, depuis: GuiObject)
 		return
 	end
 	local etaitTuto = modeTuto()
+	local vendus: {{id: string, prix: number}} = {}
+	if etaitTuto then
+		for id, q in etat.minerais do
+			for _ = 1, math.min(q, 6) do
+				table.insert(vendus, {id = id, prix = PrixMinerais.get(id) or 0})
+			end
+		end
+	end
 	jouer("clic")
 	enAttente = true
 	rafraichirFiche()
@@ -597,8 +666,13 @@ local function vendre(demande: {[string]: any}, depuis: GuiObject)
 		if type(rep.etat) == "table" and type(rep.etat.minerais) == "table" then
 			etat = {minerais = rep.etat.minerais, prix = if type(rep.etat.prix) == "table" then rep.etat.prix else PrixMinerais.PRIX}
 		end
-		message(tostring(rep.message), rep.ok == true)
-		if rep.ok then
+		if rep.ok and etaitTuto then
+			Focus.retirer("vente")
+			grandeVente(vendus, if type(rep.gain) == "number" then rep.gain else 0, if type(rep.prime) == "number" then rep.prime else 0)
+		else
+			message(tostring(rep.message), rep.ok == true)
+		end
+		if rep.ok and not etaitTuto then
 			local gain = if type(rep.gain) == "number" then rep.gain else 0
 			jouer("succes", if demande.action == "toutVendre" then 0.9 else 1.1)
 			-- Éclats dans la scène, tampon sur toute la fiche (dans la petite scène il était coupé)
@@ -610,11 +684,7 @@ local function vendre(demande: {[string]: any}, depuis: GuiObject)
 			if c then
 				pop(c.bouton, 0.85)
 			end
-			if etaitTuto then
-				-- tutoriel terminé (10/12) : Tutoriel.client pose le focus sur la croix du comptoir, puis fête la fin
-				Focus.retirer("vente")
-			end
-		else
+		elseif not rep.ok then
 			jouer("clic", 0.6)
 			UI.secouer(depuis)
 		end

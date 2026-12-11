@@ -707,7 +707,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			end
 			-- Sac plein : le minerai ne casse pas, il reste à un souffle et le joueur est prévenu (SacCapacite.client).
 			-- Avant, il cassait et le minerai était perdu.
-			-- (sauf les 7 minerais du tutoriel, attribut « TutoIndex » : le tuto ne doit jamais bloquer ; Minerais.server
+			-- (sauf les minerais du tutoriel, attribut « TutoIndex » : le tuto ne doit jamais bloquer ; Minerais.server
 			-- les range alors hors limite)
 			if joueur and pvAvant - degats <= 0 and Donnees.placeSac(joueur) < 1 and not minerai:GetAttribute("TutoIndex")
 				and not minerai:GetAttribute("TutoRocher") then -- rocher d'accueil du tuto (10/12) : jamais bloqué non plus

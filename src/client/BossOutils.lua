@@ -25,6 +25,14 @@ for nom, s in SONS do
 	sons[nom] = {creer("Sound", {Name = "Boss_" .. nom, SoundId = s[1], Volume = s[2], Parent = SoundService}), s[3]}
 end
 
+-- Vrai tant que le joueur suit le tutoriel (ou que son profil charge) : aucune annonce de boss ne se pose sur ses
+-- premières consignes (11/12). Attribut « TutoEtape » publié par ParcoursTuto : « aucun » ou « fini » hors tuto.
+-- Pareil jusqu'à sa réponse à la fenêtre « Tuto avancé » (attribut « ChoixTutoAvance »).
+function Outils.enTuto(joueur: Player): boolean
+	local e = joueur:GetAttribute("TutoEtape")
+	return (e ~= "aucun" and e ~= "fini") or joueur:GetAttribute("ChoixTutoAvance") == true
+end
+
 function Outils.jouer(nom: string, vitesse: number?, volume: number?)
 	local e = sons[nom]
 	if not e then return end

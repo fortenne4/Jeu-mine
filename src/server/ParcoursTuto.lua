@@ -1,8 +1,8 @@
 --!strict
 -- Tutoriel principal · MODULE SERVEUR (refonte du 08/12 ; étapes et minerais : Partage › TutoParcours)
 -- Le serveur fait foi : l'étape est sauvegardée dans le profil (profil.faits.tuto, champ existant), elle n'avance que
--- quand le serveur a constaté l'action (scène vue, minerai cassé, arrivée au village, épée forgée, épée équipée,
--- minerais vendus). Une reconnexion reprend à la même étape ; aucune ne peut être sautée par le client.
+-- quand le serveur a constaté l'action (scène vue, minerai cassé, arrivée au village, minerais vendus, Silex achetée,
+-- minerais cassés avec elle, épée forgée, épée équipée). Ordre : TutoParcours.SUITE (11/12). Une reconnexion reprend à la même étape ; aucune ne peut être sautée par le client.
 --
 -- Qui suit le tuto : un profil neuf (ou sans progression : pioche de départ seule, aucun objet forgé, aucune renaissance,
 -- ni « tutoFini » / « tutoPasse » / « tutoSilexAchetee » de l'ancien tuto). Les autres ne le voient jamais.
@@ -12,7 +12,9 @@
 -- dans le profil). Démarré par Tutoriel.server.lua.
 --
 -- Filets de sécurité (jamais bloqué) : charbon manquant à l'étape forge → complété ; épée du tuto disparue → reforgée ;
--- plus rien à vendre à l'étape vente → les minerais du tuto (bronze et soufre) sont rendus.
+-- plus rien à vendre à l'étape vente → les minerais du tuto sont rendus ; pas assez de pièces pour la Silex après la
+-- vente → Gaspard complète (une seule fois, « prime ») ; pièces dépensées ailleurs ensuite → l'achat est sauté.
+-- Un joueur arrêté en plein ancien tuto (forge avant vente) continue : chaque étape renvoie à ce qu'il n'a pas encore fait.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,6 +32,7 @@ local MinePrivee = require(ServerStorage:WaitForChild("Monde"):WaitForChild("Min
 local ParcoursTuto = {}
 
 local NUM = TutoParcours.NUMERO
+local RANG = TutoParcours.RANG
 local PAS = 0.5 -- période de la boucle de vérification
 -- Studio seulement, partie de test non sauvegardée : vrai = le tuto recommence à chaque Play (pour l'essayer).
 -- Aucun effet dans le vrai jeu. Remettre à false quand on n'en a plus besoin.
@@ -42,19 +45,20 @@ local sansTuto = SANS_TUTO_STUDIO and game:GetService("RunService"):IsStudio()
 -- ================= Lecture / écriture de l'état =================
 local function numero(p: Donnees.Profil): number?
 	local n = p.faits.tuto
-	return if type(n) == "number" and n >= 1 and n <= TutoParcours.FINI then n else nil
+	return if type(n) == "number" and TutoParcours.ETAPES[n] then n else nil
 end
 
--- Étape en cours (« intro » … « vente »), ou nil si le joueur ne suit pas (ou plus) le tuto
+-- Étape en cours (« intro » … « equiper »), ou nil si le joueur ne suit pas (ou plus) le tuto
 function ParcoursTuto.etape(joueur: Player): string?
 	local p = Donnees.profil(joueur)
 	local n = p and numero(p)
-	if sansTuto or not n or n >= TutoParcours.FINI then return nil end
+	if sansTuto or not n or n == TutoParcours.FINI then return nil end
 	return TutoParcours.ETAPES[n]
 end
 
 local function masque(p: Donnees.Profil): number
-	return math.clamp(math.floor(tonumber(p.faits.tutoMin) or 0), 0, TutoParcours.TOUS)
+	-- % : les anciens profils ont jusqu'à 7 bits (7 minerais avant le 11/12)
+	return math.max(0, math.floor(tonumber(p.faits.tutoMin) or 0)) % (TutoParcours.TOUS + 1)
 end
 
 local function publierGuide(joueur: Player, p: Donnees.Profil)
@@ -194,6 +198,7 @@ local function publier(joueur: Player)
 	joueur:SetAttribute("TutoEtape", if n then TutoParcours.ETAPES[n] else TutoParcours.AUCUN)
 	joueur:SetAttribute("TutoMinerais", masque(p))
 	joueur:SetAttribute("TutoRocher", if p.faits.tutoRocher then true else nil)
+	joueur:SetAttribute("TutoReminer", tonumber(p.faits.tutoReminer) or 0)
 	local epee = p.faits.tutoEpee
 	joueur:SetAttribute("TutoEpee", if type(epee) == "number" then tostring(epee) else nil)
 end
@@ -272,12 +277,32 @@ function ParcoursTuto.forgerEpee(joueur: Player): (Donnees.Objet?, string?)
 	return objet, nil
 end
 
--- Vente de minerais réussie chez Gaspard (Marchand.server)
-function ParcoursTuto.surVente(joueur: Player)
+local function aLaSilex(p: Donnees.Profil): boolean
+	return Pioches.meilleurRang(p.pioches, p.equipee) >= (rangPioche[TutoParcours.PIOCHE] or 2)
+end
+local function prixSilex(): number
+	local def = Pioches.get(TutoParcours.PIOCHE)
+	return if def then def.prix else 0
+end
+local function piecesDe(joueur: Player): number
+	local stats = joueur:FindFirstChild("leaderstats")
+	local v = stats and stats:FindFirstChild("Pièces")
+	return if v and v:IsA("IntValue") then v.Value else 0
+end
+
+-- Vente de minerais réussie chez Gaspard (Marchand.server). Renvoie la prime ajoutée pour pouvoir payer la Silex
+-- (0 dans le cas normal ; sert aux tutos commencés avant le 11/12, dont les minerais valent moins).
+function ParcoursTuto.surVente(joueur: Player): number
 	local p = Donnees.profil(joueur)
-	if p and ParcoursTuto.etape(joueur) == "vente" then
-		avancer(joueur, p, "fini")
+	if not p or ParcoursTuto.etape(joueur) ~= "vente" then return 0 end
+	local prime = 0
+	if not p.faits.tutoVendu and not aLaSilex(p) then
+		prime = math.max(0, prixSilex() - piecesDe(joueur))
+		crediter(joueur, prime)
 	end
+	p.faits.tutoVendu = 1
+	avancer(joueur, p, "pioche")
+	return prime
 end
 
 -- ================= Vérifications périodiques =================
@@ -397,7 +422,14 @@ local function verifier(joueur: Player)
 	elseif etape == "retour" then
 		-- remonté au village (wagonnet du quai)
 		local racine = vivant(joueur)
-		if racine and TutoParcours.lieu(racine.Position) == "village" then avancer(joueur, p, "forge") end
+		if racine and TutoParcours.lieu(racine.Position) == "village" then avancer(joueur, p, "vente") end
+	elseif etape == "pioche" then
+		-- Silex achetée (Boutique.server), ou plus de quoi la payer (pièces dépensées ailleurs) : on ne bloque jamais
+		if aLaSilex(p) or piecesDe(joueur) < prixSilex() then avancer(joueur, p, "reminer") end
+	elseif etape == "reminer" then
+		if (tonumber(p.faits.tutoReminer) or 0) >= TutoParcours.NB_REMINER then
+			avancer(joueur, p, if p.faits.tutoEpee then "fini" else "forge")
+		end
 	elseif etape == "forge" then
 		completerCharbon(joueur, p)
 	elseif etape == "equiper" then
@@ -407,13 +439,11 @@ local function verifier(joueur: Player)
 			publier(joueur)
 			Donnees.notifier(joueur)
 		end
-		if o and p.equipement.Epee == o.id then avancer(joueur, p, "vente") end
+		if o and p.equipement.Epee == o.id then avancer(joueur, p, if p.faits.tutoVendu then "fini" else "vente") end
 	elseif etape == "vente" then
 		if aVendre(p) == 0 then
 			for id, q in TutoParcours.QUANTITES do
-				if id ~= TutoParcours.MINERAI_EPEE then
-					Donnees.ajouterMinerai(joueur, id, q, true)
-				end
+				Donnees.ajouterMinerai(joueur, id, q, true)
 			end
 			print(string.format("[Tuto] %s : minerais du tuto rendus pour la vente", joueur.Name))
 		end
@@ -434,6 +464,16 @@ local function surMineraiCasse(joueur: any, coeur: any)
 			local modele = rochers[joueur]
 			if modele then task.delay(1.2, function() if rochers[joueur] == modele then retirerRocher(joueur) end end) end
 		end
+	end
+	-- étape « reminer » : n'importe quel minerai cassé avec la nouvelle pioche
+	if ParcoursTuto.etape(joueur) == "reminer" then
+		local pr = Donnees.profil(joueur)
+		if pr then
+			pr.faits.tutoReminer = math.min(TutoParcours.NB_REMINER, (tonumber(pr.faits.tutoReminer) or 0) + 1)
+			publier(joueur)
+			Donnees.notifier(joueur)
+		end
+		return
 	end
 	local index = coeur:GetAttribute("TutoIndex")
 	if type(index) ~= "number" or coeur:GetAttribute("Proprietaire") ~= joueur.UserId then return end
@@ -457,7 +497,7 @@ function ParcoursTuto.demarrer()
 	MinePrivee.mineraisTuto = function(joueur: Player): {[number]: boolean}?
 		local p = Donnees.profil(joueur)
 		local n = p and numero(p)
-		if sansTuto or not p or not n or n > NUM.minage then return nil end
+		if sansTuto or not p or not n or RANG[TutoParcours.ETAPES[n]] > RANG.minage then return nil end
 		local m = masque(p)
 		local restants = {}
 		for i = 1, #TutoParcours.MINERAIS do
@@ -503,6 +543,7 @@ function ParcoursTuto.demarrer()
 			-- Test Studio (partie jamais sauvegardée, Donnees.ARGENT_TEST_STUDIO) : le tuto repart du début à chaque Play
 			local faits, guide = p.faits :: any, p.guide :: any
 			faits.tuto, faits.tutoMin, faits.tutoEpee, faits.tutoRocher = NUM.intro, nil, nil, nil
+			faits.tutoVendu, faits.tutoReminer = nil, nil
 			faits.objDeb, faits.objDebMin = nil, nil
 			guide.tutoFini, guide.tutoIntro = nil, nil
 			table.clear(p.minerais) -- sac vidé, comme un nouveau joueur (partie de test jamais sauvegardée)
@@ -559,6 +600,7 @@ function ParcoursTuto.demarrer()
 			if commande == "recommencer" then
 				local faits, guide = p.faits :: any, p.guide :: any
 				faits.tuto, faits.tutoMin, faits.tutoEpee, faits.tutoRocher = NUM.intro, nil, nil, nil
+				faits.tutoVendu, faits.tutoReminer = nil, nil
 				faits.objDeb, faits.objDebMin = nil, nil
 				guide.tutoFini, guide.tutoIntro = nil, nil
 				publierGuide(joueur, p)
@@ -573,9 +615,12 @@ function ParcoursTuto.demarrer()
 				if not n then return "étape inconnue : " .. id end
 				local faits, guide = p.faits :: any, p.guide :: any
 				guide.tutoIntro = true
-				faits.tutoRocher = if n > NUM.intro then 1 else nil
-				faits.tutoMin = if n > NUM.minage then TutoParcours.TOUS else 0
-				if n > NUM.minage and n <= NUM.forge then
+				local rang = RANG[id]
+				faits.tutoRocher = if rang > RANG.intro then 1 else nil
+				faits.tutoMin = if rang > RANG.minage then TutoParcours.TOUS else 0
+				faits.tutoVendu = if rang > RANG.vente then 1 else nil
+				faits.tutoReminer = if rang > RANG.reminer then TutoParcours.NB_REMINER else 0
+				if rang > RANG.minage and rang <= RANG.vente then
 					for idm, q in TutoParcours.QUANTITES do
 						Donnees.ajouterMinerai(joueur, idm, math.max(0, q - (p.minerais[idm] or 0)), true)
 					end

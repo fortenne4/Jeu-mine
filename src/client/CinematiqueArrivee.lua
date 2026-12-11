@@ -801,8 +801,8 @@ function Cinematique.jouer()
 	end
 	cacheAjout:Disconnect()
 	RunService:UnbindFromRenderStep(NOM_CACHE)
-	for p, tr in transparences do
-		if p.Parent then p.LocalTransparencyModifier = tr end
+	for p in transparences do
+		if p.Parent then p.LocalTransparencyModifier = 0 end -- toujours visible (11/12 : jamais l'ancienne valeur, parfois 1)
 	end
 	-- le vrai personnage reprend là où le double a ramassé la pioche (sur le pont, face au village)
 	if finPosition and vraiRac.Parent then

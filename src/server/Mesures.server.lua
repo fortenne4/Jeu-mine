@@ -5,11 +5,13 @@
 --
 -- Entonnoir de découverte (refait le 10/12 pour suivre chaque moment du tuto ; une fois par joueur et par session) :
 --   1 Arrivée · 2 Chargement fini (écran de chargement fermé) · 3 Fin de la cinématique · 4 Premier minerai (rocher d'accueil)
---   5 Accueil de Margot · 6 Wagon pris · 7 Entrée dans sa mine privée · 8 1er minerai du tuto · 9 Les 7 minerais
---   10 Retour au village · 11 Épée forgée · 12 Épée équipée · 13 Première vente · 14 Tuto terminé
---   15 Redescente dans sa mine (après le tuto) · 16 Deuxième vente · 17 Pioche de Silex · 18 Pioche de Cuivre
+--   5 Accueil de Margot · 6 Wagon pris · 7 Entrée dans sa mine privée · 8 1er minerai du tuto · 9 Les 4 minerais
+--   10 Retour au village · 11 Première vente · 12 Pioche de Silex · 13 Redescente dans sa mine · 14 3 minerais avec la Silex
+--   15 Épée forgée · 16 Tuto terminé (épée équipée) · 17 Deuxième vente · 18 Pioche de Cuivre
 --   19 Pioche de Fer · 20 Première grotte terminée
--- Les étapes du tuto (5, 9 à 12, 14) suivent l'attribut « TutoEtape » publié par ParcoursTuto ; 3 vient de la demande du
+-- ⚠ 11/12 : nouvel ordre du tuto (vente et Silex avant l'épée) → les étapes 11 à 17 ont changé de sens. 1 à 10 et 18 à 20 :
+-- inchangées. Comparer avant / après avec une plage de dates qui commence à la publication.
+-- Les étapes du tuto (5, 9, 10, 14 à 16) suivent l'attribut « TutoEtape » publié par ParcoursTuto ; 3 vient de la demande du
 -- rocher d'accueil (ParcoursTuto → Mesure « cinematique ») ; 8 suit « TutoMinerais ».
 -- Étape 2 (11/12) : c'était « Personnage apparu », vraie pendant l'écran de chargement (aucune perte visible). Le client la
 -- signale maintenant quand l'écran se ferme (ChargementJeu → RemoteEvent « ChargementFini ») : on distingue ceux qui partent
@@ -38,28 +40,28 @@ local ETAPES = {
 	wagon = {6, "Wagon pris"},
 	mine = {7, "Entree mine privee"},
 	tutoMinerai = {8, "1er minerai du tuto"},
-	tutoTous = {9, "7 minerais du tuto"},
+	tutoTous = {9, "4 minerais du tuto"},
 	village = {10, "Retour village"},
-	epee = {11, "Epee forgee"},
-	equipee = {12, "Epee equipee"},
-	vente = {13, "Premiere vente"},
-	tutoFini = {14, "Tuto termine"},
-	redescente = {15, "Redescente mine"},
-	vente2 = {16, "Deuxieme vente"},
-	Pierre = {17, "Pioche de Silex"},
+	vente = {11, "Premiere vente"},
+	Pierre = {12, "Pioche de Silex"},
+	redescente = {13, "Redescente mine"},
+	reminer = {14, "3 minerais avec la Silex"},
+	epee = {15, "Epee forgee"},
+	tutoFini = {16, "Tuto termine"},
+	vente2 = {17, "Deuxieme vente"},
 	Cuivre = {18, "Pioche de Cuivre"},
 	Fer = {19, "Pioche de Fer"},
 	grotte = {20, "Premiere grotte"},
 }
 -- TutoEtape (étape EN COURS) → étape de l'entonnoir qui vient d'être réussie
-local PAR_ETAPE_TUTO = {minage = "margot", retour = "tutoTous", forge = "village", equiper = "epee", vente = "equipee", fini = "tutoFini"}
+local PAR_ETAPE_TUTO = {minage = "margot", retour = "tutoTous", vente = "village", forge = "reminer", equiper = "epee", fini = "tutoFini"}
 
 local mesure = Instance.new("BindableEvent")
 mesure.Name = "Mesure"
 mesure.Parent = ServerStorage
 
 local faites: {[Player]: {[string]: boolean}} = {}
-local ventes: {[Player]: number} = {}
+local premiereVente: {[Player]: number} = {} -- os.clock de la première vente de la session
 
 local function etape(joueur: Player, cle: string)
 	local e = ETAPES[cle]
@@ -113,15 +115,14 @@ end
 
 local function surJoueur(joueur: Player)
 	faites[joueur] = {}
-	ventes[joueur] = 0
 	sessionsOffre[joueur] = {}
 	etape(joueur, "arrivee")
-	-- entrée dans sa mine privée : l'attribut « CoucheMine » apparaît (RemonterMine.server) ; après le tuto = redescente
+	-- entrée dans sa mine privée : l'attribut « CoucheMine » apparaît (RemonterMine.server) ; après la Silex = redescente
 	joueur:GetAttributeChangedSignal("CoucheMine"):Connect(function()
 		if joueur:GetAttribute("CoucheMine") == nil then return end
 		etape(joueur, "mine")
-		local f = faites[joueur]
-		if f and (f.tutoFini or joueur:GetAttribute("TutoEtape") == "aucun") and f.mine then etape(joueur, "redescente") end
+		local e = joueur:GetAttribute("TutoEtape")
+		if e == "reminer" or e == "fini" or e == "aucun" then etape(joueur, "redescente") end
 	end)
 	-- tuto : étapes validées par le serveur (ParcoursTuto publie l'étape en cours)
 	joueur:GetAttributeChangedSignal("TutoEtape"):Connect(function()
@@ -145,7 +146,7 @@ chargementFini.OnServerEvent:Connect(function(joueur: Player)
 end)
 Players.PlayerRemoving:Connect(function(joueur)
 	faites[joueur] = nil
-	ventes[joueur] = nil
+	premiereVente[joueur] = nil
 	sessionsOffre[joueur] = nil
 end)
 
@@ -155,8 +156,13 @@ mesure.Event:Connect(function(genre: string, joueur: Player, valeur: any)
 		etape(joueur, "cinematique")
 	elseif genre == "vente" then
 		etape(joueur, "vente")
-		ventes[joueur] = (ventes[joueur] or 0) + 1
-		if ventes[joueur] >= 2 then etape(joueur, "vente2") end
+		-- « Tout vendre » envoie un événement par sorte de minerai : la deuxième vente doit être un autre passage au comptoir
+		local t = premiereVente[joueur]
+		if not t then
+			premiereVente[joueur] = os.clock()
+		elseif os.clock() - t > 10 then
+			etape(joueur, "vente2")
+		end
 		economie(joueur, true, tonumber(valeur) or 0, "Vente chez Gaspard")
 	elseif (genre == "piecesRobux" or genre == "piecesJeu") and type(valeur) == "table" then
 		economie(joueur, true, tonumber(valeur.n) or 0, tostring(valeur.objet),

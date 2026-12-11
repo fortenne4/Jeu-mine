@@ -672,7 +672,7 @@ function Annonce.init(ctx)
 		local debut = dossier:GetAttribute("DebutBoss")
 		local doit = dossier:GetAttribute("Etat") == "Attente" and r > 0 and r <= Config.ANNONCE
 			and not ctx.etat.cinematique and joueur:GetAttribute("DansArene") ~= true and not dansLeCercle()
-			and not (ignoreDebut ~= nil and ignoreDebut == debut)
+			and not (ignoreDebut ~= nil and ignoreDebut == debut) and not Outils.enTuto(joueur)
 		montrer(doit)
 		if not ancre.Visible then return end
 

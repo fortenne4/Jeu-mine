@@ -311,7 +311,8 @@ end
 -- Tuto terminé (ou joueur sans tuto) : une seule fois par profil (quetes.guide), et seulement si rien n'est en cours.
 local function guiderDebutant(joueur: Player)
 	local etape = joueur:GetAttribute("TutoEtape")
-	if not joueur.Parent or (etape ~= "fini" and etape ~= "aucun") then
+	-- 11/12 : pas de bandeau « NOUVELLE QUÊTE » par-dessus la fin du tuto : on attend la réponse à « Tuto avancé »
+	if not joueur.Parent or (etape ~= "fini" and etape ~= "aucun") or joueur:GetAttribute("ChoixTutoAvance") then
 		return
 	end
 	local q = quetes(joueur)
@@ -582,9 +583,11 @@ local function surJoueur(joueur: Player)
 	end
 	envoyer(joueur)
 	-- guide du débutant : dès la fin du tuto (attribut « TutoEtape » publié par ParcoursTuto), ou tout de suite sans tuto
-	joueur:GetAttributeChangedSignal("TutoEtape"):Connect(function()
-		guiderDebutant(joueur)
-	end)
+	for _, nom in {"TutoEtape", "ChoixTutoAvance"} do
+		joueur:GetAttributeChangedSignal(nom):Connect(function()
+			guiderDebutant(joueur)
+		end)
+	end
 	guiderDebutant(joueur)
 end
 Players.PlayerAdded:Connect(surJoueur)

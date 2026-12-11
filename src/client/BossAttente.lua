@@ -96,7 +96,7 @@ function Attente.init(ctx)
 		local etat = dossier:GetAttribute("Etat")
 		local r = reste()
 		local mode: string? = nil
-		if ctx.etat.cinematique or dansArene() then
+		if ctx.etat.cinematique or dansArene() or Outils.enTuto(joueur) then
 			mode = nil
 		elseif etat == "Attente" and r <= Config.ANNONCE then
 			mode = nil -- dernière minute : c'est la carte BossAnnonce (en haut d'écran) qui annonce le boss

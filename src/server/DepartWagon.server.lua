@@ -25,10 +25,12 @@ local REGARD_GARE = Vector3.new(D.RAIL_DEBUT.X, 0, SOL_GARE.Z)
 
 local FONDU_DIRECT = 0.45 -- hors tuto : le temps que l'écran passe au noir avant la téléportation
 
--- La cinématique n'est jouée que pendant le tuto (attribut publié par ParcoursTuto) ; après, trajet direct.
+-- La cinématique n'est jouée qu'au premier aller-retour du tuto (attribut publié par ParcoursTuto) ; après, trajet direct
+-- (11/12 : le tuto redescend à la mine avec la Silex, inutile de revoir deux fois les mêmes plans).
+local ETAPES_CINEMATIQUE = {minage = true, retour = true}
 local function pendantTuto(joueur: Player): boolean
 	local etape = joueur:GetAttribute("TutoEtape")
-	return type(etape) == "string" and etape ~= "aucun" and etape ~= "fini"
+	return type(etape) == "string" and ETAPES_CINEMATIQUE[etape] == true
 end
 
 local enCours = {}

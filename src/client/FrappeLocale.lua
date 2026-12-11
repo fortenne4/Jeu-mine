@@ -6,7 +6,9 @@
 --   3. envoie la frappe au serveur (FrappePioche : point visé, issue prédite, numéro du coup).
 -- Le serveur refait tout et décide. Il ne renvoie pas au joueur les effets déjà joués quand la prédiction est juste.
 -- Quand il répond « fin », les blocs cachés à tort (encore présents) réapparaissent.
--- Les blocs ne sont cachés que chez ce joueur (LocalTransparencyModifier, CanCollide, CanQuery locaux).
+-- Les blocs ne sont cachés que chez ce joueur (LocalTransparencyModifier, CanQuery locaux). Ils restent solides jusqu'à
+-- la réponse du serveur (11/12) : les blocs d'en dessous n'existent pas encore, le joueur passait au travers du sol et
+-- tombait dans le massif creux jusqu'au fond quand sa connexion était lente.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -77,7 +79,6 @@ local function cacher(parts: {BasePart}): {Cache}
 	for _, p in parts do
 		table.insert(liste, {part = p, collision = p.CanCollide, requete = p.CanQuery})
 		p.LocalTransparencyModifier = 1
-		p.CanCollide = false
 		p.CanQuery = false
 		habillage(p, true)
 	end

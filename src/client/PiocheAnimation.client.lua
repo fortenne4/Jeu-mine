@@ -18,6 +18,7 @@ local TraineesPioches = require(script.Parent:WaitForChild("TraineesPioches"))
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local remote = ReplicatedStorage:WaitForChild("CoupPioche") :: RemoteEvent
 local FrappeLocale = require(script.Parent:WaitForChild("FrappeLocale"))
+local Curseur = require(script.Parent:WaitForChild("Curseur")) -- fenêtre ou message ouvert : on arrête de frapper
 -- Anneau du viseur et coup parfait (clic au bon moment)
 local RythmePioche = require(script.Parent:WaitForChild("RythmePioche"))
 local geste = ReplicatedStorage:WaitForChild("GestePioche") :: RemoteEvent
@@ -205,6 +206,12 @@ end
 
 local dernierLocal = -math.huge
 
+-- Une fenêtre, un dialogue ou une découverte est à l'écran (11/12) : plus aucun coup. Le relâchement du clic est alors
+-- avalé par la fenêtre : sans ça, le joueur continuait de frapper tout seul jusqu'à ce qu'il la ferme.
+local function interrompu(): boolean
+	return Curseur.estLibre() or joueur:GetAttribute("Fige") ~= nil and joueur:GetAttribute("Fige") ~= false
+end
+
 -- Lance un geste si la cadence le permet ; parfait : le clic est tombé dans la fenêtre de l'anneau (RythmePioche)
 local function cliquer(outil: Tool, parfait: boolean): boolean
 	local perso = joueur.Character
@@ -212,8 +219,8 @@ local function cliquer(outil: Tool, parfait: boolean): boolean
 	if not perso or not h or h.Health <= 0 or outil.Parent ~= perso then
 		return false
 	end
-	if joueur:GetAttribute("Fige") then
-		return false -- découverte d'un minerai en cours (DecouverteMinerai.client) : pas de coup
+	if interrompu() then
+		return false
 	end
 	local t = os.clock()
 	-- jamais en avance sur la cadence du serveur (PiocheBraise : chaque coup en avance s'y cumule)
@@ -239,6 +246,7 @@ local function brancher(o: Instance)
 		-- Coup parfait : un NOUVEAU clic dans la fenêtre de l'anneau (pas le clic maintenu). Un clic un peu en avance
 		-- est gardé : le geste part tout seul à l'instant prêt, même si le bouton est déjà relâché.
 		o.Activated:Connect(function()
+			if interrompu() then return end
 			tenu = true
 			appui += 1
 			local n = appui
@@ -249,6 +257,10 @@ local function brancher(o: Instance)
 			local limite = t + (if parfait then 0.7 else 0.45)
 			task.spawn(function()
 				while (tenu or (garde and os.clock() < limite)) and appui == n and o.Parent == joueur.Character do
+					if interrompu() then
+						tenu = false -- il faudra recliquer une fois le message fermé
+						break
+					end
 					if cliquer(o, parfait) then
 						garde, parfait = false, false
 					end
