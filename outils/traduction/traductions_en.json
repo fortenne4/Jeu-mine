@@ -3349,5 +3349,14 @@
  "Achète la pioche de Silex": "Buy the Flint Pickaxe",
  "Essaie ta nouvelle pioche": "Try your new pickaxe",
  "Essaie ta pioche !": "Try your pickaxe!",
- "Achète ta nouvelle pioche : elle tape plus fort !": "Buy your new pickaxe: it hits harder!"
+ "Achète ta nouvelle pioche : elle tape plus fort !": "Buy your new pickaxe: it hits harder!",
+ "MINER": "MINE",
+ "Maintiens MINER": "Hold MINE",
+ "Reviens demain : tes nains minent même sans toi !": "Come back tomorrow: your dwarves keep mining without you!",
+ "Bon retour !": "Welcome back!",
+ "BON RETOUR !": "WELCOME BACK!",
+ "TES NAINS ONT MINÉ !": "YOUR DWARVES KEPT MINING!",
+ "Pendant ton absence, ils ont gagné :": "While you were away, they earned:",
+ "Pendant tes {1} h d'absence, ils ont gagné :": "During your {1} h away, they earned:",
+ "Pendant tes {1} jours d'absence, ils ont gagné :": "During your {1} days away, they earned:"
 }

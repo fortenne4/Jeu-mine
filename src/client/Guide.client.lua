@@ -148,7 +148,12 @@ local function jouer(scene: Guide.Scene)
 		replique.MaxVisibleGraphemes = -1
 		suite.Visible = true
 		task.wait(0.15) -- évite qu'un double clic saute la réplique suivante
-		avancer.Event:Wait()
+		-- 11/12 : scène du tuto : se ferme seule (scene.auto secondes), un appui la passe plus vite
+		local passe = false
+		local suivant = avancer.Event:Once(function() passe = true end)
+		local limite = if scene.auto then os.clock() + scene.auto else math.huge
+		while not passe and os.clock() < limite do task.wait() end
+		suivant:Disconnect()
 		UI.jouer("passer")
 	end
 	TweenService:Create(barreHaut, LENT, {Size = UDim2.fromScale(1, 0)}):Play()

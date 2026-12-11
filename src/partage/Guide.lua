@@ -7,7 +7,7 @@
 
 local Guide = {}
 
-export type Scene = {pnj: string, nom: string, role: string, repliques: {string}}
+export type Scene = {pnj: string, nom: string, role: string, repliques: {string}, auto: number?} -- auto : réplique passée toute seule après N s
 
 Guide.SCENES = {
 	bienvenue = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
@@ -47,7 +47,7 @@ Guide.SCENES = {
 -- Ces clés sont écrites par le serveur seulement (Guide.server refuse qu'un client les envoie).
 Guide.CLES_TUTO = {tutoFini = true, tutoPasse = true, tutoSilexAchetee = true, tutoEssai = true} :: {[string]: boolean}
 
-Guide.SCENES.tutoIntro = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", repliques = {
+Guide.SCENES.tutoIntro = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", auto = 2.2, repliques = {
 	-- 10/12 : une seule réplique très courte (public jeune), jouée juste après le rocher d'accueil (premier coup de pioche)
 	"Super coup de pioche ! Suis les flèches dorées !",
 }}

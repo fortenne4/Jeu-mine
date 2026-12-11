@@ -403,7 +403,7 @@ local function fondu(duree: number)
 	numeroFondu += 1
 	local numero = numeroFondu
 	animerEcran(0, 0, 0.35)
-	task.delay(math.clamp(duree, 0.4, 3), function()
+	task.delay(math.clamp(duree, 0.4, 5), function()
 		if numero == numeroFondu and not actif then animerEcran(1, 0, 0.5) end
 	end)
 end
@@ -420,7 +420,9 @@ local function depart(sens, wagon, points, arrivee, autre): boolean
 end
 
 evenement.OnClientEvent:Connect(function(action, sens, wagon, points, arrivee, autre)
-	if action == "direct" then fondu(1.3) return end -- hors tuto : téléportation directe, sans cinématique
+	-- téléportation directe, sans cinématique ; sens = true (tuto, VoyageTuto) : noir jusqu'à « arrive » (5 s au plus)
+	if action == "direct" then fondu(if sens == true then 5 else 1.3) return end
+	if action == "arrive" then fondu(0.4) return end
 	if action ~= "depart" then return end
 	-- L'accusé déclenche la téléportation ; sans cinématique, simple fondu pendant la téléportation.
 	if depart(sens, wagon, points, arrivee, autre) then pret:FireServer() else fondu(2) end

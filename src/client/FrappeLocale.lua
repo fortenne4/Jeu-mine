@@ -13,6 +13,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local G = require(Partage:WaitForChild("GeometrieMine"))
@@ -124,7 +125,7 @@ local function personnages(): {Instance}
 end
 
 -- Centre de l'écran (le rond du viseur), à PORTEE studs de la tête au plus
-local function pointVise(perso: Model): Vector3?
+local function pointCentre(perso: Model): Vector3?
 	local camera = workspace.CurrentCamera
 	if not camera then return nil end
 	local centre = camera.ViewportSize / 2
@@ -207,6 +208,51 @@ local function mineraiVise(perso: Model, origine: Vector3, cible: Vector3): Base
 		end
 	end
 	return meilleur
+end
+
+-- Visée aidée au doigt (11/12 : sur téléphone, presque personne ne finissait les minerais du tuto, il fallait tourner la
+-- caméra pour amener le petit rond pile dessus). Si le centre de l'écran ne tombe sur aucun minerai, le coup part vers le
+-- minerai le plus proche : à portée, devant le joueur, visible à l'écran, sans roche entre les deux et cassable avec sa
+-- Force. Le point renvoyé est sur le minerai : le serveur le valide avec ses règles habituelles.
+local function mineraiAide(perso: Model, tete: BasePart): Vector3?
+	local camera = workspace.CurrentCamera
+	local racine = perso:FindFirstChild("HumanoidRootPart")
+	if not camera or not (racine and racine:IsA("BasePart")) then return nil end
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = {perso}
+	local origine, devant = tete.Position, racine.CFrame.LookVector
+	local force = joueur:GetAttribute("Force")
+	local point: Vector3?, meilleur = nil, math.huge
+	for _, coeur in CollectionService:GetTagged("Minerai") do
+		if coeur:IsA("BasePart") then
+			local vers = coeur.Position - origine
+			local d = vers.Magnitude
+			if d < meilleur and d > 0.1 and d < PORTEE + 4 and vers:Dot(devant) > 0 and (coeur:GetAttribute("PV") or 1) > 0
+				and frappable(coeur) and CouchesMine.ecartForce(tonumber(coeur:GetAttribute("Palier")) or 1, force) < 2 then
+				local _, aLEcran = camera:WorldToViewportPoint(coeur.Position)
+				local hit = if aLEcran then workspace:Raycast(origine, vers, rp) else nil
+				if hit and hit.Instance:IsA("BasePart") and coeurDe(hit.Instance) == coeur and hit.Distance <= PORTEE then
+					point, meilleur = hit.Position, d
+				end
+			end
+		end
+	end
+	return point
+end
+
+local function auDoigt(): boolean
+	return UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled
+		or UserInputService:GetLastInputType() == Enum.UserInputType.Touch)
+end
+
+-- Ce que vise le joueur : le centre de l'écran, ou au doigt le minerai proche si le centre n'en touche aucun
+local function pointVise(perso: Model): Vector3?
+	local centre = pointCentre(perso)
+	local tete = perso:FindFirstChild("Head")
+	if not auDoigt() or not (tete and tete:IsA("BasePart")) then return centre end
+	if centre and (centre - tete.Position).Magnitude <= PORTEE and mineraiVise(perso, tete.Position, centre) then return centre end
+	return mineraiAide(perso, tete) or centre
 end
 
 -- ================= Roche de sa mine privée =================

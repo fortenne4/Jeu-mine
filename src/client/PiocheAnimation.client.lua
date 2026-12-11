@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
 
 local IK = require(script.Parent:WaitForChild("RigIK"))
 -- Traînée et particules propres à chaque pioche (02/12)
@@ -236,18 +237,16 @@ local function cliquer(outil: Tool, parfait: boolean): boolean
 	return true
 end
 
-local branches: {[Tool]: boolean} = {}
+local branches: {[Tool]: () -> ()} = {} -- pioche → lance la série de coups (clic, ou bouton MINER au doigt)
+local boutonTenu = false -- bouton MINER maintenu (BoutonMiner, plus bas)
 local function brancher(o: Instance)
 	if o:IsA("Tool") and o:GetAttribute("PiocheId") and not branches[o] then
-		branches[o] = true
 		-- Clic maintenu : un geste à chaque fois que la cadence le permet, jusqu'au relâchement
 		local tenu = false
 		local appui = 0
 		-- Coup parfait : un NOUVEAU clic dans la fenêtre de l'anneau (pas le clic maintenu). Un clic un peu en avance
 		-- est gardé : le geste part tout seul à l'instant prêt, même si le bouton est déjà relâché.
-		o.Activated:Connect(function()
-			if interrompu() then return end
-			tenu = true
+		local function serie()
 			appui += 1
 			local n = appui
 			local t = os.clock()
@@ -256,9 +255,9 @@ local function brancher(o: Instance)
 			-- l'anneau ne suit pas la cadence : un clic parfait attend le geste suivant (jusqu'à une recharge complète)
 			local limite = t + (if parfait then 0.7 else 0.45)
 			task.spawn(function()
-				while (tenu or (garde and os.clock() < limite)) and appui == n and o.Parent == joueur.Character do
+				while (tenu or boutonTenu or (garde and os.clock() < limite)) and appui == n and o.Parent == joueur.Character do
 					if interrompu() then
-						tenu = false -- il faudra recliquer une fois le message fermé
+						tenu, boutonTenu = false, false -- il faudra recliquer une fois le message fermé
 						break
 					end
 					if cliquer(o, parfait) then
@@ -267,6 +266,12 @@ local function brancher(o: Instance)
 					RunService.Heartbeat:Wait()
 				end
 			end)
+		end
+		branches[o] = serie
+		o.Activated:Connect(function()
+			if interrompu() then return end
+			tenu = true
+			serie()
 		end)
 		o.Deactivated:Connect(function()
 			tenu = false
@@ -300,6 +305,106 @@ joueur.ChildAdded:Connect(function(o)
 end)
 suivreConteneur(joueur.Character)
 suivreConteneur(joueur:FindFirstChildOfClass("Backpack"))
+
+-- ================= Bouton MINER (tactile, 11/12) =================
+-- Au doigt, toucher l'écran ne donnait qu'un coup à la fois. Ce gros bouton se maintient : un coup à chaque recharge, et
+-- glisser le doigt dessus tourne toujours la caméra (Active = false : le toucher n'est pas avalé). Il sort aussi la
+-- pioche du sac si les mains sont vides. Placé à gauche de « Courir » (Hud.client), mêmes formules que le bouton Saut.
+if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+	local ecran = Instance.new("ScreenGui")
+	ecran.Name = "BoutonMiner"
+	ecran.ResetOnSpawn = false
+	ecran.DisplayOrder = 6
+	ecran:SetAttribute("TailleLibre", true) -- AdaptationTelephone : taille gérée ici
+	local bouton = Instance.new("Frame")
+	bouton.Name = "Miner"
+	bouton.Active = false
+	bouton.AnchorPoint = Vector2.new(1, 0.5)
+	bouton.BackgroundColor3 = Color3.fromRGB(214, 120, 30)
+	bouton.BackgroundTransparency = 0.1
+	bouton.Visible = false
+	bouton.Parent = ecran
+	Instance.new("UICorner", bouton).CornerRadius = UDim.new(0.5, 0)
+	local bord = Instance.new("UIStroke")
+	bord.Color = Color3.fromRGB(255, 226, 120)
+	bord.Thickness = 3
+	bord.Parent = bouton
+	local echelle = Instance.new("UIScale")
+	echelle.Parent = bouton
+	local libelle = Instance.new("TextLabel")
+	libelle.AnchorPoint = Vector2.new(0.5, 0.5)
+	libelle.Position = UDim2.fromScale(0.5, 0.5)
+	libelle.Size = UDim2.fromScale(0.78, 0.36)
+	libelle.BackgroundTransparency = 1
+	libelle.Font = Enum.Font.FredokaOne
+	libelle.Text = "MINER"
+	libelle.TextColor3 = Color3.new(1, 1, 1)
+	libelle.TextScaled = true
+	libelle.Parent = bouton
+	local contour = Instance.new("UIStroke")
+	contour.Color = Color3.fromRGB(60, 26, 6)
+	contour.Thickness = 2
+	contour.Parent = libelle
+	ecran.Parent = joueur:WaitForChild("PlayerGui")
+
+	local doigt: InputObject? = nil
+	local function relacher()
+		doigt = nil
+		boutonTenu = false
+		echelle.Scale = 1
+	end
+	local function piocheDans(c: Instance?): Tool?
+		for _, o in if c then c:GetChildren() else {} do
+			if o:IsA("Tool") and o:GetAttribute("PiocheId") then return o end
+		end
+		return nil
+	end
+	bouton.InputBegan:Connect(function(entree)
+		if entree.UserInputType ~= Enum.UserInputType.Touch or doigt or interrompu() then return end
+		doigt = entree
+		echelle.Scale = 0.9
+		local perso = joueur.Character
+		local outil = piocheDans(perso)
+		if not outil then
+			outil = piocheDans(joueur:FindFirstChildOfClass("Backpack"))
+			local humain = perso and perso:FindFirstChildOfClass("Humanoid")
+			if not outil or not humain or humain.Health <= 0 then return end
+			humain:EquipTool(outil)
+		end
+		brancher(outil)
+		boutonTenu = true
+		local serie = branches[outil]
+		if serie then serie() end
+	end)
+	-- le doigt peut se lever hors du bouton (caméra tournée en glissant)
+	UserInputService.InputEnded:Connect(function(entree)
+		if entree == doigt then relacher() end
+	end)
+
+	local function placer()
+		local camera = workspace.CurrentCamera
+		if not camera then return end
+		local vp = camera.ViewportSize
+		local saut = if math.min(vp.X, vp.Y) <= 500 then 70 else 120
+		local taille = math.floor(saut * 1.15)
+		bouton.Size = UDim2.fromOffset(taille, taille)
+		bouton.Position = UDim2.new(1, -(saut * 1.5 - 10) - 26 - math.floor(saut * 0.78), 1, -taille / 2 - 12)
+	end
+	task.spawn(function()
+		while true do
+			placer()
+			-- pioche en main, ou mains vides avec une pioche dans le sac (pas avec l'épée)
+			local perso = joueur.Character
+			local enMain = perso and perso:FindFirstChildOfClass("Tool")
+			local pioche = if enMain then enMain:GetAttribute("PiocheId") ~= nil
+				else piocheDans(joueur:FindFirstChildOfClass("Backpack")) ~= nil
+			local humain = perso and perso:FindFirstChildOfClass("Humanoid")
+			bouton.Visible = pioche and humain ~= nil and humain.Health > 0 and not interrompu()
+			if not bouton.Visible and doigt then relacher() end
+			task.wait(0.2)
+		end
+	end)
+end
 
 remote.OnClientEvent:Connect(function(perso: any)
 	if typeof(perso) ~= "Instance" or not perso:IsA("Model") then

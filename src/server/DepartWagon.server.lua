@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local D = require(ServerStorage:WaitForChild("Monde"):WaitForChild("Disposition"))
 local accesMine = require(script.Parent:WaitForChild("AccesMine"))
+local VoyageTuto = require(script.Parent:WaitForChild("VoyageTuto"))
 
 local voyage = Instance.new("RemoteEvent")
 voyage.Name = "VoyageWagon"
@@ -151,6 +152,14 @@ direct.OnInvoke = function(joueur: Player, wagon: Model): boolean
 	if not (personnage and humain and racine and racine:IsA("BasePart")) or humain.Health <= 0 then return false end
 	enCours[joueur] = true
 	derniers[joueur] = os.clock()
+	-- 11/12 : pendant le tuto, le wagon de la gare dépose directement dans la mine privée (pas de caverne à traverser)
+	if sens == "aller" and VoyageTuto.vaALaMine(joueur) then
+		task.spawn(function()
+			if not VoyageTuto.versMine(joueur) then derniers[joueur] = nil end -- raté : il peut réessayer tout de suite
+			enCours[joueur] = nil
+		end)
+		return true
+	end
 	task.spawn(function()
 		local ok, erreur = xpcall(function()
 			voyage:FireClient(joueur, "direct")

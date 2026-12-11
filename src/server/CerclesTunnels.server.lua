@@ -9,6 +9,7 @@ local monde = ServerStorage:WaitForChild("Monde")
 local D = require(monde:WaitForChild("Disposition"))
 local Cercle = require(monde:WaitForChild("CercleLumineux"))
 local MinePrivee = require(monde:WaitForChild("MinePrivee"))
+local VoyageTuto = require(script.Parent:WaitForChild("VoyageTuto"))
 
 local PAS = 0.1          -- période de la boucle de détection
 local ACTIVATION = 0.35  -- effet visible avant la téléportation
@@ -83,6 +84,13 @@ end
 
 local function sortirMine(joueur, mine)
 	enCours[joueur] = true
+	-- 11/12 : pendant le tuto, la sortie mène directement au village
+	if VoyageTuto.vaAuVillage(joueur) then
+		VoyageTuto.versVillage(joueur)
+		if joueur.Parent then derniers[joueur] = os.clock() end
+		enCours[joueur] = nil
+		return
+	end
 	local ok, resultat = pcall(voyager, joueur, mine.retour, mine.centreRetour, arriveeCaverne(tunnelDe[joueur] or 1))
 	if not ok then warn("[Cercles] Sortie interrompue : " .. tostring(resultat)) end
 	-- Sortie réussie : la mine est détruite (moins de pièces répliquées), reconstruite au prochain passage

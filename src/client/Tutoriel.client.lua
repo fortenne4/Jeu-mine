@@ -7,7 +7,7 @@
 -- L'étape vient du serveur (attribut « TutoEtape ») : le client ne fait qu'afficher. La sous-étape affichée dépend du
 -- lieu (village, caverne, mine privée) : mort, détour ou reconnexion ne cassent rien, les flèches suivent.
 -- Guidage : carte d'objectif en haut de l'écran (10/12, pensée pour les 8-14 ans : grande illustration dessinée de l'étape,
--- consigne de 3 à 5 mots, puces animées qui montrent le geste selon clavier / tactile / manette, frise des 11 étapes,
+-- consigne de 3 à 5 mots, puces animées qui montrent le geste selon clavier / tactile / manette, frise des 9 étapes,
 -- barre « 3/4 » des minerais), chevrons dorés qui coulent au sol jusqu'à la cible (PathfindingService, sinon ligne droite),
 -- balise lumineuse, flèche au bord de l'écran quand la cible est hors champ, et pour les cibles à repérer (tunnel n° 1,
 -- minerai visé, wagonnet du quai) un contour orange avec un point d'exclamation qui rebondit.
@@ -171,22 +171,22 @@ type Etape = {id: string, numero: number, pnj: string, titre: string}
 K.ETAPES = {
 	{id = "rocher", numero = 1, pnj = "Taverne", titre = "Casse ton premier rocher"}, -- 10/12 : premier coup de pioche tout de suite
 	{id = "wagon", numero = 2, pnj = "Taverne", titre = "Prends le wagonnet"},
-	{id = "tunnel", numero = 3, pnj = "Taverne", titre = "Entre dans le tunnel n° 1"},
-	{id = "minerais", numero = 4, pnj = "Vente", titre = "Mine les 4 minerais"},
-	{id = "sortie", numero = 5, pnj = "Taverne", titre = "Sors du tunnel"},
-	{id = "remonter", numero = 6, pnj = "Taverne", titre = "Remonte en wagonnet"},
-	{id = "vente", numero = 7, pnj = "Vente", titre = "Vends tes minerais"},
-	{id = "pioche", numero = 8, pnj = "Outils", titre = "Achète la pioche de Silex"},
-	{id = "reminer", numero = 9, pnj = "Taverne", titre = "Essaie ta nouvelle pioche"},
-	{id = "forge", numero = 10, pnj = "Forge", titre = "Forge ton épée chez Brom"},
-	{id = "equiper", numero = 11, pnj = "Forge", titre = "Équipe ton épée"},
+	{id = "tunnel", numero = 2, pnj = "Taverne", titre = "Entre dans le tunnel n° 1"},
+	{id = "minerais", numero = 3, pnj = "Vente", titre = "Mine les 4 minerais"},
+	{id = "sortie", numero = 4, pnj = "Taverne", titre = "Sors du tunnel"},
+	{id = "remonter", numero = 4, pnj = "Taverne", titre = "Remonte en wagonnet"},
+	{id = "vente", numero = 5, pnj = "Vente", titre = "Vends tes minerais"},
+	{id = "pioche", numero = 6, pnj = "Outils", titre = "Achète la pioche de Silex"},
+	{id = "reminer", numero = 7, pnj = "Taverne", titre = "Essaie ta nouvelle pioche"},
+	{id = "forge", numero = 8, pnj = "Forge", titre = "Forge ton épée chez Brom"},
+	{id = "equiper", numero = 9, pnj = "Forge", titre = "Équipe ton épée"},
 }
-K.NB_ETAPES = #K.ETAPES
+K.NB_ETAPES = 9 -- 11/12 : trajets directs (VoyageTuto), « tunnel » et « remonter » ne sont plus que des filets
 K.PAR_ID = {}
 for _, e in K.ETAPES do
 	K.PAR_ID[e.id] = e
 end
--- Numéro affiché : le deuxième aller-retour (Silex, puis Brom) repasse par wagon / tunnel / sortie, déjà numérotés 2 à 6
+-- Numéro affiché : le deuxième aller-retour (Silex, puis Brom) repasse par wagon / sortie, déjà numérotés 2 à 4
 -- au premier : il garde le numéro de son but, la frise ne recule jamais
 function K.numeroEtape(id: string): number?
 	local srv = etapeServeur()
@@ -463,7 +463,7 @@ local function flechesEt(action: Puce): {Puce}
 	return {K.FLECHES, action}
 end
 local function puceFrappe(): Puce
-	if tactile() then return {t = "doigt", label = "Touche l'écran"} end
+	if tactile() then return {t = "doigt", label = "Maintiens MINER"} end
 	if manette() then return {t = "touche", lettre = "R2"} end
 	return {t = "souris", label = "Clique"}
 end
@@ -766,7 +766,7 @@ local numero = UI.texte({Text = "1", Font = Enum.Font.FredokaOne, TextColor3 = C
 numero:SetAttribute("PasTraduire", true)
 local echellePastille = creer("UIScale", {Parent = pastilleNumero})
 
--- ===== Frise des 11 étapes (en haut) =====
+-- ===== Frise des 9 étapes (en haut) =====
 K.TAILLE_POINT, K.ECART_POINT = 13, 6
 local filFrise = creer("Frame", {Name = "FilFrise", Position = UDim2.fromOffset(K.X0 + 4, 14), Size = UDim2.fromOffset(0, 3),
 	BackgroundColor3 = Color3.fromRGB(28, 18, 12), BorderSizePixel = 0, ZIndex = 2, Parent = carte}, {coin(0.5)})
@@ -776,7 +776,7 @@ local frise = creer("Frame", {Position = UDim2.fromOffset(K.X0, 9), Size = UDim2
 local points: {Frame} = {}
 local echellesPoints: {UIScale} = {}
 local bouclePoint: Tween? = nil
--- n points (11 étapes du tuto, puis 5 objectifs débutant) : refaite seulement au changement de chaîne
+-- n points (9 étapes du tuto, puis 5 objectifs débutant) : refaite seulement au changement de chaîne
 local function construireFrise(n: number)
 	if bouclePoint then
 		bouclePoint:Cancel()
@@ -2047,7 +2047,7 @@ task.spawn(function()
 				UI.jouer("trophee")
 				-- ChoixTutoAvance.client attend la fin de la bannière (« TutoFeteFinie ») : jamais de chevauchement
 				joueur:SetAttribute("BanniereTutoFin", true)
-				banniereFin("TUTORIEL TERMINÉ !", "La mine est à toi. Bonne chance, mineur !", function()
+				banniereFin("TUTORIEL TERMINÉ !", "Reviens demain : tes nains minent même sans toi !", function()
 					joueur:SetAttribute("BanniereTutoFin", nil)
 					joueur:SetAttribute("TutoFeteFinie", true)
 				end)

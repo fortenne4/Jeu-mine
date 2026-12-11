@@ -10,6 +10,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local MinePrivee = require(ServerStorage:WaitForChild("Monde"):WaitForChild("MinePrivee"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local Carnet = require(script.Parent:WaitForChild("Carnet"))
+local VoyageTuto = require(script.Parent:WaitForChild("VoyageTuto"))
 
 -- Repères locaux de la mine : y = 0 au sol de la galerie. Un bloc de 2 studs = 1 m.
 local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CouchesMine"))
@@ -56,6 +57,11 @@ evenement.OnServerEvent:Connect(function(joueur)
 	if t - (derniere[joueur] or 0) < ATTENTE then return end
 	derniere[joueur] = t
 	if not profondeur(joueur) then return end
+	-- 11/12 : pendant le tuto, « Remonter » ramène directement au village (vente, pioche, forge)
+	if VoyageTuto.vaAuVillage(joueur) then
+		if VoyageTuto.versVillage(joueur) then joueur:SetAttribute("ProfondeurMine", nil) end
+		return
+	end
 	local mine = MinePrivee.trouver(joueur)
 	local perso, racine, humain = vivant(joueur)
 	if not mine or not perso or not racine or not humain then return end

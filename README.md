@@ -882,7 +882,7 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   dessin suivant quand une étape est réussie), consigne de 3 à 5 mots en gros (« Casse le rocher ! », « Monte dans le
   wagon ! », « Mine les 4 minerais ! », « Va voir Brom ! »…), **puces animées** qui montrent le geste au lieu de
   l'expliquer (touche « E » / « 1 » / « B » qui s'enfonce, souris qui clique, doigt avec onde au toucher, croix de manette,
-  chevrons « Suis les flèches »), frise des 11 étapes (le point en cours bat, celui qu'on vient de finir rebondit), barre
+  chevrons « Suis les flèches »), frise des 9 étapes (le point en cours bat, celui qu'on vient de finir rebondit), barre
   à 4 cases + compteur « 3/4 » qui saute à chaque minerai ; bulle avec le portrait de Brom / Gaspard aux étapes forge et
   vente. Rien n'est reconstruit tant que la consigne ne change pas. Taille : jusqu'à 0,9 sur PC, calée sur la hauteur
   sur téléphone (0,6 sur un écran de 390 px de haut). Chevrons dorés au sol (PathfindingService puis chemin « tendu »), balise, flèche au bord de
@@ -951,6 +951,18 @@ Le comptoir se ferme si on s'éloigne (bouton rouge ou touche E / X manette pour
 Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dans `Forge.server.lua`) : de quoi vendre tout de suite.
 
 ### Garder les joueurs après le tuto (10/12, contre « 5 joueurs sur 69 achètent la pioche de Cuivre »)
+
+**Améliorations du 11/12 (entonnoir : 34 premiers minerais → 24 entrées dans la mine ; téléphone : 1 tuto fini sur 22)**
+
+- **Téléphone** : gros bouton **MINER** à maintenir (`PiocheAnimation.client`, tactile seulement) et visée aidée
+  (`FrappeLocale.mineraiAide`) : si le centre de l'écran ne touche aucun minerai, le coup part vers le plus proche, à
+  portée, visible et cassable. Le serveur garde ses vérifications habituelles.
+- **Trajets directs pendant le tuto** (`server/VoyageTuto.lua`) : le wagon de la gare dépose dans la mine privée ;
+  « Remonter » ou le cercle de sortie ramène au village. Après le tuto, les trajets normaux reviennent. La réplique de
+  Margot du tuto se ferme seule (champ `auto` de `Partage/Guide`).
+- **Gains pendant l'absence** (`server/Absence.server.lua`, `client/Absence.client.lua`) : dès 1 h d'absence, 1 min de
+  gains par tranche de 40 min, plafond 8 h (= 12 min de minage). Sauvegarde : `faits.vuLe`, `faits.absGain`. Pas pendant
+  le tuto.
 
 Diagnostic : ce n'est pas l'argent (≈ 400 à 580 pièces à la fin du tuto), mais l'absence de but après « TUTORIEL TERMINÉ ! »
 et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
