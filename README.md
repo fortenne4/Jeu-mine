@@ -463,7 +463,7 @@ traverse les vieilles couches de plus en plus vite.
   (avant : anciens prix Charbon 1 … Or 25). Valeur moyenne d'un minerai 3,06 → 10,9 ; forge et wagonnet suivent la même
   hausse (×3,6). Exemples : rang 1 « Mine 18 charbons » 165 pièces, rang 4 « Mine 25 bronzes » 545.
 - **Mesures** (`Mesures.server.lua`, jeu publié seulement) : entonnoir de découverte dans Creator Hub › Analytics
-  (refait le 10/12, 20 étapes : 1 arrivée, 2 personnage apparu, 3 fin de cinématique, 4 premier minerai, 5 accueil de
+  (refait le 10/12, 20 étapes : 1 arrivée, 2 chargement fini (avant le 11/12 : personnage apparu), 3 fin de cinématique, 4 premier minerai, 5 accueil de
   Margot, 6 wagon pris, 7 entrée dans sa mine, 8 1er minerai du tuto, 9 les 7 minerais, 10 retour au village, 11 épée
   forgée, 12 épée équipée, 13 première vente, 14 tuto terminé, 15 redescente dans sa mine, 16 deuxième vente, 17 Silex,
   18 Cuivre, 19 Fer, 20 première grotte ; les numéros ont changé : prendre une plage de dates après la publication) et
@@ -824,8 +824,8 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   fenêtre du cadeau du jour attend ; une scène attend aussi qu'aucune autre fenêtre ne soit ouverte.
 - **Tutoriel guidé** (refonte du 08/12 · étapes et minerais : `Partage/TutoParcours.lua` ; progression validée et
   sauvegardée par le serveur : `ParcoursTuto.lua`, démarré par `Tutoriel.server.lua` ; guidage : `Tutoriel.client.lua` ;
-  focus des fenêtres : `Focus.lua`) : avant tout, **cinématique d'arrivée** de 12 s (`CinematiqueArrivee.lua`, nouveaux
-  joueurs seulement, sans bouton Passer, bandes noires + musique douce) : un double local du joueur arrive lentement par le pont du sud en regardant autour de lui,
+  focus des fenêtres : `Focus.lua`) : avant tout, **cinématique d'arrivée** de 12 s, ou ≈ 4 s sur téléphone et tablette (seulement le
+  ramassage de la pioche) (`CinematiqueArrivee.lua`, nouveaux joueurs seulement, passée d'un seul appui, bandes noires + musique douce) : un double local du joueur arrive lentement par le pont du sud en regardant autour de lui,
   trouve sa pioche de départ couchée au milieu du pont (lueur dorée), s'accroupit, la saisit par le manche et la lève (éclat de lumière + son) ; 5 plans
   (large au-dessus de la rivière, trajet testé pour qu'aucune maison ne cache la vue ; caméra basse dans le dos, gros plan sur la pioche, face, plan tournant) ; le joueur reprend sur le pont.
   **Rocher d'accueil (10/12, contre la perte de 48 % entre « Arrivée » et « Premier minerai » dans Analytics › Funnels)** :
@@ -846,7 +846,7 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   puis sur l'épée, puis ÉQUIPER (obligatoire), 8 flèches vers Gaspard qui ouvre directement son comptoir : focus sur « Tout
   vendre » (obligatoire). Fin : bannière « TUTORIEL TERMINÉ ! » (ruban doré, rayons, police LuckiestGuy), puis plus aucun
   guidage (flèches, contours, « ! », focus). Pas de bouton « passer » pour le tuto ; seule la **cinématique d'arrivée**
-  (`CinematiqueArrivee.lua`) se passe en maintenant **Espace** 2,5 s (manette A, tactile : doigt posé), jauge en bas à
+  (`CinematiqueArrivee.lua`) se passe d'un **seul appui** (Espace, clic, manette A ou doigt sur l'écran), rappel en bas à
   droite ; le tuto continue ensuite normalement. Le **cadeau du jour** s'ouvre seul 10 s après la fin
   du tuto (10 s après l'apparition pour un joueur qui l'a déjà fini ; `Retention.client`), le bonus de connexion ensuite.
   Après le tuto, chaque épée forgée fait **équiper automatiquement l'épée la plus forte** du sac (`Forge.server`).

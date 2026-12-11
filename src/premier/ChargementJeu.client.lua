@@ -1424,3 +1424,6 @@ ecran.Parent = fondu
 tween(fondu, 0.9, {GroupTransparency = 1}, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Wait()
 connexion:Disconnect()
 gui:Destroy()
+-- étape « Chargement fini » de l'entonnoir Analytics (Mesures.server)
+local chargementFini = game:GetService("ReplicatedStorage"):WaitForChild("ChargementFini", 30)
+if chargementFini and chargementFini:IsA("RemoteEvent") then chargementFini:FireServer() end

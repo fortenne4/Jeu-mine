@@ -4,13 +4,16 @@
 -- Ne marche que dans le jeu publié, avec de vrais joueurs (rien n'est envoyé depuis Studio).
 --
 -- Entonnoir de découverte (refait le 10/12 pour suivre chaque moment du tuto ; une fois par joueur et par session) :
---   1 Arrivée · 2 Personnage apparu (chargement fini) · 3 Fin de la cinématique · 4 Premier minerai (rocher d'accueil)
+--   1 Arrivée · 2 Chargement fini (écran de chargement fermé) · 3 Fin de la cinématique · 4 Premier minerai (rocher d'accueil)
 --   5 Accueil de Margot · 6 Wagon pris · 7 Entrée dans sa mine privée · 8 1er minerai du tuto · 9 Les 7 minerais
 --   10 Retour au village · 11 Épée forgée · 12 Épée équipée · 13 Première vente · 14 Tuto terminé
 --   15 Redescente dans sa mine (après le tuto) · 16 Deuxième vente · 17 Pioche de Silex · 18 Pioche de Cuivre
 --   19 Pioche de Fer · 20 Première grotte terminée
 -- Les étapes du tuto (5, 9 à 12, 14) suivent l'attribut « TutoEtape » publié par ParcoursTuto ; 3 vient de la demande du
 -- rocher d'accueil (ParcoursTuto → Mesure « cinematique ») ; 8 suit « TutoMinerais ».
+-- Étape 2 (11/12) : c'était « Personnage apparu », vraie pendant l'écran de chargement (aucune perte visible). Le client la
+-- signale maintenant quand l'écran se ferme (ChargementJeu → RemoteEvent « ChargementFini ») : on distingue ceux qui partent
+-- pendant le chargement (1 → 2) de ceux qui partent pendant la cinématique (2 → 3). Aucun autre numéro n'a changé.
 -- ⚠ Les numéros ont changé le 10/12 : dans le Creator Hub, choisir une plage de dates qui commence après la publication.
 -- Autres scripts : ServerStorage.Mesure:Fire(genre, joueur, valeur) :
 --   « vente » (Marchand.server, valeur = pièces gagnées) ;
@@ -23,11 +26,12 @@
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ETAPES = {
 	arrivee = {1, "Arrivee"},
-	personnage = {2, "Personnage apparu"},
+	chargement = {2, "Chargement fini"},
 	cinematique = {3, "Fin cinematique"},
 	minerai = {4, "Premier minerai"},
 	margot = {5, "Accueil Margot"},
@@ -112,8 +116,6 @@ local function surJoueur(joueur: Player)
 	ventes[joueur] = 0
 	sessionsOffre[joueur] = {}
 	etape(joueur, "arrivee")
-	if joueur.Character then etape(joueur, "personnage") end
-	joueur.CharacterAdded:Connect(function() etape(joueur, "personnage") end)
 	-- entrée dans sa mine privée : l'attribut « CoucheMine » apparaît (RemonterMine.server) ; après le tuto = redescente
 	joueur:GetAttributeChangedSignal("CoucheMine"):Connect(function()
 		if joueur:GetAttribute("CoucheMine") == nil then return end
@@ -134,6 +136,13 @@ Players.PlayerAdded:Connect(surJoueur)
 for _, j in Players:GetPlayers() do
 	surJoueur(j)
 end
+-- simple statistique : etape() ne compte qu'une fois par joueur, le client ne peut rien y gagner
+local chargementFini = Instance.new("RemoteEvent")
+chargementFini.Name = "ChargementFini"
+chargementFini.Parent = ReplicatedStorage
+chargementFini.OnServerEvent:Connect(function(joueur: Player)
+	etape(joueur, "chargement")
+end)
 Players.PlayerRemoving:Connect(function(joueur)
 	faites[joueur] = nil
 	ventes[joueur] = nil
