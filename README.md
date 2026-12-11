@@ -966,6 +966,14 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
   Cuivre. Brom le présente (scène de guide `invitationGrottes`, `Guide.client`) ; la carte guide gare → caverne → grand
   cercle violet le plus proche (cible `TutoCibles.GrotteN`), rempli en arrivant dans une grotte, seul ou en groupe. Le n° 6
   voulait dire « chaîne finie » : un 6 sauvegardé avant (sans `faits.objDebV`) reste « fini » (`ParcoursTuto.numeroObjectif`).
+- **Bouton « GROTTES » du rail** (`BoutonGrottes.client`, en tête, pastille pendant l'objectif grotte, caché pendant le
+  tuto et en grotte) : remote `Grottes.Aller` → fondu au noir et arrivée devant le cercle le plus libre, tourné vers lui
+  (`VoyageTuto.versGrottes` : accès caverne autorisé, mine privée libérée). Brom le cite dans sa scène.
+- **Annonce de groupe** : un chef qui choisit une expédition à 2-4 et à qui il manque du monde prévient les joueurs libres
+  du serveur (remote `Grottes.Annonce`, une fois par 20 s et par groupe, aussi quand une place se libère ; pas pendant le
+  tuto). Carte « X cherche N mineurs » avec **REJOINDRE** / PLUS TARD (`InterfaceGrottes`, même pile que les
+  invitations) → remote `Grottes.Rejoindre` : on entre dans le groupe comme une invitation acceptée et on part avec lui
+  d'où l'on est. En solo, le panneau du chef rappelle « 2+ = renforts ! ».
 - **Détection du téléphone** : partout `UserInputService.PreferredInput == Enum.PreferredInput.Touch` (avant : « tactile sans
   clavier », faux dans le Device Simulator de Studio, qui montrait l'interface PC).
 - **Trajets directs pendant le tuto** (`server/VoyageTuto.lua`) : le wagon de la gare dépose dans la mine privée ;

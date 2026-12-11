@@ -50,7 +50,7 @@ Guide.CLES_TUTO = {tutoFini = true, tutoPasse = true, tutoSilexAchetee = true, t
 -- 11/12 : jouée quand l'objectif « Explore une grotte ! » commence (après la pioche de Cuivre)
 Guide.SCENES.invitationGrottes = {pnj = "Forge", nom = "Brom", role = "Maître forgeron", repliques = {
 	"Avec cette pioche, tu es prêt pour les grottes ! Il y a des trésors… et des monstres.",
-	"Prends le wagon jusqu'à la mine, puis entre dans le grand cercle violet. Seul ou avec des amis !",
+	"Appuie sur GROTTES dans ton menu, puis entre dans le grand cercle violet. Seul ou avec des amis !",
 }}
 
 Guide.SCENES.tutoIntro = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", auto = 2.2, repliques = {

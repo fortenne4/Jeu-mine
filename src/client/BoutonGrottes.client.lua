@@ -1,0 +1,59 @@
+--!strict
+-- Bouton « GROTTES » du rail · SCRIPT CLIENT (11/12)
+-- Personne ne trouvait les grottes coop : un appui emmène devant les deux grands cercles violets de la caverne
+-- (Grottes.server, remote « Aller » : fondu au noir, VoyageTuto.versGrottes). Caché pendant le tuto et dans une grotte ;
+-- pastille « 1 » pendant l'objectif débutant « Explore une grotte ! » (Partage › TutoParcours).
+if not game:IsLoaded() then game.Loaded:Wait() end
+task.wait(6)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local TutoParcours = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("TutoParcours"))
+local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local RailHUD = require(script.Parent:WaitForChild("RailHUD"))
+
+local joueur = Players.LocalPlayer
+local aller = ReplicatedStorage:WaitForChild("Grottes"):WaitForChild("Aller") :: RemoteEvent
+
+-- ordre 0 : en tête du rail, sous le menu
+local rail = RailHUD.bouton({nom = "Grottes", ordre = 0, icone = "💎", texte = "GROTTES COOP · TRÉSORS ET BOSS",
+	couleur = Color3.fromRGB(92, 52, 140)})
+
+local numeroGrotte = 0
+for i, o in TutoParcours.OBJECTIFS do
+	if o.id == "grotte" then numeroGrotte = i end
+end
+
+local function dansGrotte(): boolean
+	local perso = joueur.Character
+	local r = perso and perso:FindFirstChild("HumanoidRootPart")
+	return r ~= nil and r:IsA("BasePart") and TutoParcours.lieu(r.Position) == "grotte"
+end
+
+local visible: boolean?, pastille: number? = nil, nil
+local function maj()
+	-- le rail ne se réarrange que si quelque chose change
+	local e = joueur:GetAttribute("TutoEtape") -- posée par ParcoursTuto : « fini » ou « aucun » hors tuto
+	local v = (e == nil or e == "fini" or e == TutoParcours.AUCUN) and not dansGrotte()
+	local n = if numeroGrotte > 0 and joueur:GetAttribute("ObjectifDebutant") == numeroGrotte then 1 else 0
+	if v ~= visible then visible = v; rail.visible(v) end
+	if n ~= pastille then pastille = n; rail.pastille(n) end
+end
+joueur:GetAttributeChangedSignal("TutoEtape"):Connect(maj)
+joueur:GetAttributeChangedSignal("ObjectifDebutant"):Connect(maj)
+maj()
+
+local dernier = -math.huge
+rail.bouton.Activated:Connect(function()
+	if os.clock() - dernier < 4 then return end
+	dernier = os.clock()
+	UI.jouer("clic")
+	aller:FireServer()
+end)
+
+-- entrée / sortie de grotte : un coup d'œil par seconde suffit
+while true do
+	task.wait(1)
+	maj()
+end

@@ -483,6 +483,10 @@ Grottes.REMOTES = {
 	"Repondre",     -- client → serveur : (chefUserId, accepte: boolean)
 	"Message",      -- serveur → client : (texte) petite notification
 	"Taille",       -- client → serveur : (n) le chef choisit la taille de l'expédition (1 à MAX_JOUEURS)
+	-- 11/12 : grottes coop mises en avant
+	"Annonce",      -- serveur → client : (chefUserId, chefNom, manquants) un chef cherche des mineurs (carte « REJOINDRE »)
+	"Rejoindre",    -- client → serveur : (chefUserId) rejoindre un groupe annoncé (places libres, taille choisie)
+	"Aller",        -- client → serveur : () bouton « GROTTES » du rail : voyage jusque devant les cercles
 }
 -- etat envoyé par « Ouvrir » : {chef = userId, membres = {{userId, nom}}, invites = {userId...}, estChef = bool,
 --   taille = n (taille de l'expédition), tailleChoisie = bool (false : la taille suit le nombre de membres)}

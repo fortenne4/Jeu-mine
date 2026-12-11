@@ -102,4 +102,15 @@ function VoyageTuto.versVillage(joueur: Player): boolean
 	end)
 end
 
+-- 11/12 : bouton « GROTTES » du rail (Grottes.server, remote « Aller ») : même fondu, arrivée devant un cercle des grottes
+-- coop (dans la caverne : accès autorisé ; sa mine privée, s'il en sortait, est libérée comme à la sortie par le cercle)
+function VoyageTuto.versGrottes(joueur: Player, arrivee: CFrame): boolean
+	return voyager(joueur, function()
+		if not deposer(joueur, arrivee) then return nil end
+		accesMine.autoriser(joueur, joueur.Character :: Model)
+		MinePrivee.liberer(joueur)
+		return arrivee
+	end)
+end
+
 return VoyageTuto

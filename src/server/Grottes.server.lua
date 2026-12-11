@@ -26,6 +26,8 @@ local EvenementsGrotte = require(script.Parent:WaitForChild("EvenementsGrotte"))
 local ArenaTemple = require(script.Parent:WaitForChild("ArenaTemple")) -- palier 1 : arène du temple (gong)
 local TroneLave = require(script.Parent:WaitForChild("TroneLave")) -- palier 4 : trône de magma, le Roi déchu
 local BossProfondeurs = require(script.Parent:WaitForChild("BossProfondeurs")) -- paliers 7 et 8 : Léviathan, Gardien des astres
+local VoyageTuto = require(script.Parent:WaitForChild("VoyageTuto")) -- bouton « GROTTES » : voyage jusqu'aux cercles
+local TutoParcours = require(Partage:WaitForChild("TutoParcours"))
 
 local monde = ServerStorage:WaitForChild("Monde")
 local D = require(monde:WaitForChild("Disposition"))
@@ -357,6 +359,30 @@ local function dissoudre(teleporteur, raison: string?)
 	end
 end
 
+-- 11/12 : un chef qui a choisi une expédition à plusieurs et à qui il manque du monde prévient tout le serveur
+-- (carte « REJOINDRE » chez les joueurs libres, InterfaceGrottes.client). Une annonce par groupe toutes les ANNONCE_DELAI s.
+local ANNONCE_DELAI = 20
+-- tuto pas fini (étape posée par ParcoursTuto ; « TutoActif » n'existe que chez le client)
+local function enTuto(p: Player): boolean
+	local e = p:GetAttribute("TutoEtape")
+	return type(e) == "string" and e ~= "fini" and e ~= TutoParcours.AUCUN
+end
+local function annoncer(teleporteur)
+	local groupe = teleporteur.groupe
+	if not groupe or groupe.depart or not groupe.tailleChoisie then return end
+	local manque = groupe.taille - #groupe.membres
+	if manque <= 0 or os.clock() - (groupe.annonce or -math.huge) < ANNONCE_DELAI then return end
+	groupe.annonce = os.clock()
+	local n = 0
+	for _, p in Players:GetPlayers() do
+		if not groupesJoueurs[p] and not expeditions[p] and not enTuto(p) then
+			R.Annonce:FireClient(p, groupe.chef.UserId, groupe.chef.DisplayName, manque)
+			n += 1
+		end
+	end
+	if n > 0 then R.Message:FireClient(groupe.chef, "Annonce envoyée aux mineurs du serveur !") end
+end
+
 local function retirerDuGroupe(j: Player)
 	local teleporteur = groupesJoueurs[j]
 	if not teleporteur then return end
@@ -375,7 +401,12 @@ local function retirerDuGroupe(j: Player)
 	if not groupe.depart and groupe.chef.Parent == Players then
 		R.Message:FireClient(groupe.chef, j.DisplayName .. " a quitté le groupe")
 	end
-	if groupe.depart then compteur(teleporteur) else diffuser(teleporteur) end
+	if groupe.depart then
+		compteur(teleporteur)
+	else
+		diffuser(teleporteur)
+		annoncer(teleporteur) -- une place s'est libérée
+	end
 end
 
 local function rejoindre(teleporteur, joueur: Player)
@@ -586,6 +617,44 @@ R.Taille.OnServerEvent:Connect(function(joueur, n)
 	end
 	groupe.taille, groupe.tailleChoisie = n, true
 	diffuser(teleporteur)
+	annoncer(teleporteur)
+end)
+
+R.Rejoindre.OnServerEvent:Connect(function(joueur, chefId)
+	if not limite(joueur, "Rejoindre", 0.5) then return end
+	local chef = if type(chefId) == "number" then Players:GetPlayerByUserId(chefId) else nil
+	local teleporteur = chef and groupesJoueurs[chef]
+	local groupe = teleporteur and teleporteur.groupe
+	if not groupe or groupe.depart or groupe.chef ~= chef or not groupe.tailleChoisie or #groupe.membres >= groupe.taille then
+		R.Message:FireClient(joueur, "Ce groupe n'est plus disponible")
+		return
+	end
+	if groupesJoueurs[joueur] or expeditions[joueur] or not vivant(joueur) then
+		R.Message:FireClient(joueur, "Tu es déjà dans une expédition")
+		return
+	end
+	rejoindre(teleporteur, joueur) -- comme une invitation acceptée : il part avec le groupe, où qu'il soit
+	R.Message:FireClient(groupe.chef, joueur.DisplayName .. " rejoint l'expédition !")
+end)
+
+-- Bouton « GROTTES » du rail (BoutonGrottes.client) : voyage jusque devant le cercle le plus libre, tourné vers lui
+R.Aller.OnServerEvent:Connect(function(joueur)
+	if not limite(joueur, "Aller", 4) then return end
+	local _, racine = vivant(joueur)
+	if not racine or expeditions[joueur] or groupesJoueurs[joueur] then return end
+	if enTuto(joueur) then
+		R.Message:FireClient(joueur, "Termine d'abord le tutoriel !")
+		return
+	end
+	if TutoParcours.lieu(racine.Position) == "grotte" then return end
+	local choix = nil
+	for _, t in teleporteurs do
+		if t.retour and (not choix or (choix.groupe and not t.groupe)) then choix = t end
+	end
+	if not choix then return end
+	local retour, centre = choix.retour.Position, choix.centre
+	local arrivee = CFrame.lookAt(retour, Vector3.new(centre.X, retour.Y, centre.Z))
+	if VoyageTuto.versGrottes(joueur, arrivee) then derniers[joueur] = os.clock() end
 end)
 
 R.Quitter.OnServerEvent:Connect(function(joueur)

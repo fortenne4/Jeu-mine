@@ -1007,6 +1007,9 @@ local function majTaille()
 	if estChef and #membres ~= tailleExp then
 		libelleTaille.Text = string.format('<font color="#%s">Il faut %d joueurs</font><br/>%d/%d dans le groupe',
 			T.Rouge:ToHex(), tailleExp, #membres, tailleExp)
+	elseif d.pv == 1 and estChef and not tailleChoisie then
+		-- 11/12 : choisir 2 à 4 prévient les mineurs du serveur (carte « REJOINDRE »)
+		libelleTaille.Text = string.format('Expédition solo<br/><font color="#%s">2+ = renforts !</font>', T.Or:ToHex())
 	elseif d.pv == 1 then
 		libelleTaille.Text = "Expédition solo<br/>Difficulté normale"
 	else
@@ -1700,7 +1703,7 @@ local function notifier(txt: string)
 	end)
 end
 
-type CarteInvitation = {cadre: Frame, id: number}
+type CarteInvitation = {cadre: Frame, id: number, annonce: boolean?} -- annonce : un chef cherche des mineurs (11/12)
 local cartes: {[number]: CarteInvitation} = {}
 local ordreCartes: {number} = {}
 local idCarte = 0
@@ -1724,7 +1727,10 @@ local function retirerCarte(chef: number, reponse: boolean?)
 	if idx then
 		table.remove(ordreCartes, idx)
 	end
-	if reponse ~= nil then
+	if c.annonce then
+		-- annonce : « REJOINDRE » seulement (pas de réponse à envoyer sinon)
+		if reponse == true then (dossier:WaitForChild("Rejoindre") :: RemoteEvent):FireServer(chef) end
+	elseif reponse ~= nil then
 		evRepondre:FireServer(chef, reponse)
 	end
 	local e = c.cadre:FindFirstChildOfClass("UIScale")
@@ -1736,7 +1742,8 @@ local function retirerCarte(chef: number, reponse: boolean?)
 	placerCartes()
 end
 
-local function afficherInvitation(chef: number, nomChef: string)
+-- manque : carte d'annonce (« X cherche N mineurs », REJOINDRE / PLUS TARD) au lieu d'une invitation
+local function afficherInvitation(chef: number, nomChef: string, manque: number?)
 	if cartes[chef] then
 		local ancien = cartes[chef]
 		cartes[chef] = nil
@@ -1758,16 +1765,17 @@ local function afficherInvitation(chef: number, nomChef: string)
 	local anneau = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.1, 1.1),
 		BackgroundTransparency = 1, ZIndex = 3, Parent = cercle}, {coin(0.5), trait(CRISTAL, 2, 0.2)})
 	TweenService:Create(anneau, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Size = UDim2.fromScale(1.3, 1.3)}):Play()
-	texte({Text = "<b>" .. echapper(nomChef) .. "</b> t'invite dans la grotte", RichText = true, Font = Enum.Font.GothamMedium,
+	texte({Text = if manque then string.format(if manque > 1 then "<b>%s</b> cherche %d mineurs pour une grotte" else "<b>%s</b> cherche %d mineur pour une grotte", echapper(nomChef), manque)
+		else "<b>" .. echapper(nomChef) .. "</b> t'invite dans la grotte", RichText = true, Font = Enum.Font.GothamMedium,
 		TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(106, 12), Size = UDim2.fromOffset(270, 44), ZIndex = 3, Parent = cadre}, 20)
-	local accepter = boutonSimple({Position = UDim2.fromOffset(106, 60), Size = UDim2.fromOffset(150, 50), ZIndex = 3, Parent = cadre}, "ACCEPTER", T.Vert)
-	local refuser = boutonSimple({Position = UDim2.fromOffset(264, 60), Size = UDim2.fromOffset(112, 50), ZIndex = 3, Parent = cadre}, "REFUSER", T.Rouge, 18)
+	local accepter = boutonSimple({Position = UDim2.fromOffset(106, 60), Size = UDim2.fromOffset(150, 50), ZIndex = 3, Parent = cadre}, if manque then "REJOINDRE" else "ACCEPTER", T.Vert)
+	local refuser = boutonSimple({Position = UDim2.fromOffset(264, 60), Size = UDim2.fromOffset(112, 50), ZIndex = 3, Parent = cadre}, if manque then "PLUS TARD" else "REFUSER", T.Rouge, 18)
 	local minuterie = creer("Frame", {Position = UDim2.fromOffset(14, 116), Size = UDim2.fromOffset(362, 4), BackgroundColor3 = T.Or, BorderSizePixel = 0,
 		ZIndex = 3, Parent = cadre}, {coin(0.5)})
 	TweenService:Create(minuterie, TweenInfo.new(DUREE_INVITATION, Enum.EasingStyle.Linear), {Size = UDim2.fromOffset(0, 4),
 		BackgroundColor3 = T.Rouge}):Play()
 
-	cartes[chef] = {cadre = cadre, id = moi}
+	cartes[chef] = {cadre = cadre, id = moi, annonce = manque ~= nil}
 	table.insert(ordreCartes, chef)
 	UI.pop(cadre, 0.7)
 	placerCartes()
@@ -1865,6 +1873,12 @@ end)
 evInvitation.OnClientEvent:Connect(function(chef, nomChef)
 	if type(chef) == "number" then
 		afficherInvitation(chef, if type(nomChef) == "string" then nomChef else "Un mineur")
+	end
+end)
+-- 11/12 : un chef cherche des mineurs (Grottes.server › annoncer) ; pas de carte si on est déjà dans un groupe
+dossier:WaitForChild("Annonce").OnClientEvent:Connect(function(chef, nomChef, manque)
+	if type(chef) == "number" and type(manque) == "number" and not ouverte and chef ~= joueur.UserId then
+		afficherInvitation(chef, if type(nomChef) == "string" then nomChef else "Un mineur", math.clamp(math.floor(manque), 1, Grottes.MAX_JOUEURS))
 	end
 end)
 evMessage.OnClientEvent:Connect(function(txt)
