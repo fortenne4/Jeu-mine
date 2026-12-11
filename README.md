@@ -983,12 +983,13 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
   tuto). Carte « X cherche N mineurs » avec **REJOINDRE** / PLUS TARD (`InterfaceGrottes`, même pile que les
   invitations) → remote `Grottes.Rejoindre` : on entre dans le groupe comme une invitation acceptée et on part avec lui
   d'où l'on est. En solo, le panneau du chef rappelle « 2+ = renforts ! ».
-- **Vitrine des grottes au village** (`VitrineGrottes.server`) : arche « GROTTES COOP » sur l'avenue de la gare
-  (z = -40, entre les classements), face au point d'apparition. Panneau : nombre de grottes et de boss (lus dans
-  `Partage/Grottes`), mineurs en expédition en direct (attribut du workspace `MineursEnGrotte`, tenu par
-  `Grottes.server` toutes les 5 s), rappel du bouton GROTTES ; coffres de butin et cristaux violets. Invite « Aller aux
-  grottes » sous l'arche : même voyage que le bouton (BindableEvent `ServerStorage › AllerAuxGrottes`), cachée par
-  `BoutonGrottes.client` pendant le tuto et en grotte. Une trentaine de pièces, deux lumières.
+- **Vitrine des grottes au village** (`VitrineGrottes.server`) : entrée de caverne sur la pelouse à droite de l'avenue
+  de la gare (20 ; -64), en face de la statue dorée, tournée vers la place. Tertre de rochers, bouche sombre qui luit en
+  violet, cadre de mine en bois avec l'enseigne « GROTTES COOP », cristaux violets, wagonnet de butin, lanterne, et
+  panneau d'affichage en parchemin : nombre de grottes et de boss (lus dans `Partage/Grottes`), mineurs en expédition
+  en direct (attribut du workspace `MineursEnGrotte`, tenu par `Grottes.server` toutes les 5 s). Invite « Aller aux
+  grottes » devant la bouche : même voyage que le bouton (BindableEvent `ServerStorage › AllerAuxGrottes`), cachée par
+  `BoutonGrottes.client` pendant le tuto et en grotte. Une cinquantaine de pièces, deux lumières.
 - **Détection du téléphone** : partout `UserInputService.PreferredInput == Enum.PreferredInput.Touch` (avant : « tactile sans
   clavier », faux dans le Device Simulator de Studio, qui montrait l'interface PC).
 - **Trajets directs pendant le tuto** (`server/VoyageTuto.lua`) : le wagon de la gare dépose dans la mine privée ;
