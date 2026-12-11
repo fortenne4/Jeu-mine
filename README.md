@@ -854,7 +854,8 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   puis sur l'épée, puis ÉQUIPER (obligatoire). Aucune annonce de boss pendant le tuto (`BossOutils.enTuto`). Fin : bannière « TUTORIEL TERMINÉ ! » (ruban doré, rayons, police LuckiestGuy), puis plus aucun
   guidage (flèches, contours, « ! », focus). Pas de bouton « passer » pour le tuto ; seule la **cinématique d'arrivée**
   (`CinematiqueArrivee.lua`) se passe d'un **seul appui** (Espace, clic, manette A ou doigt sur l'écran), rappel en bas à
-  droite ; le tuto continue ensuite normalement. Le **cadeau du jour** s'ouvre seul 10 s après la fin
+  droite ; le tuto continue ensuite normalement. 12/12 : à la fin de la scène, filet contre le perso invisible signalé chez
+  des nouveaux joueurs (caméra repoussée à 10 studs derrière lui, pièces du perso forcées visibles 3 s). Le **cadeau du jour** s'ouvre seul 10 s après la fin
   du tuto (10 s après l'apparition pour un joueur qui l'a déjà fini ; `Retention.client`), le bonus de connexion ensuite.
   Après le tuto, chaque épée forgée fait **équiper automatiquement l'épée la plus forte** du sac (`Forge.server`).
   **Serveur autoritaire** : étape dans `profil.faits.tuto` (1 intro · 2 minage · 3 retour · 4 forge · 5 equiper · 6 vente ·

@@ -826,6 +826,28 @@ function Cinematique.jouer()
 	end
 	ProximityPromptService.Enabled = invites
 	if controles then pcall(function() controles:Enable() end) end
+	-- 12/12 : des nouveaux joueurs ne voyaient pas leur propre perso au début (pas reproduit dans Studio, avatar par
+	-- défaut). Filet : la caméra repart à bonne distance derrière lui (même geste que CameraMine en sortant de sa mine :
+	-- sinon elle peut rester collée à la tête, vue à la 1re personne qui cache le perso) et, pendant 3 s, chaque pièce
+	-- du vrai perso est forcée visible après la caméra de Roblox (pièces de l'avatar chargées en retard comprises).
+	local zoomMin = joueur.CameraMinZoomDistance
+	local recul = math.max(zoomMin, 10)
+	joueur.CameraMinZoomDistance = recul
+	task.delay(0.15, function()
+		if joueur.CameraMinZoomDistance == recul then joueur.CameraMinZoomDistance = zoomMin end
+	end)
+	local NOM_VISIBLE = "CinematiqueArriveeVisible"
+	local finVisible = os.clock() + 3
+	RunService:BindToRenderStep(NOM_VISIBLE, Enum.RenderPriority.Camera.Value + 5, function()
+		local perso = joueur.Character
+		if os.clock() > finVisible or not perso then
+			RunService:UnbindFromRenderStep(NOM_VISIBLE)
+			return
+		end
+		for _, d in perso:GetDescendants() do
+			if d:IsA("BasePart") and d.LocalTransparencyModifier > 0 then d.LocalTransparencyModifier = 0 end
+		end
+	end)
 	joueur:SetAttribute("CinematiqueArrivee", nil)
 	for _, b in bandes do
 		TweenService:Create(b, TweenInfo.new(0.4), {Size = UDim2.fromScale(1, 0)}):Play()
