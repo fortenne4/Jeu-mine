@@ -962,6 +962,10 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
   verrouillée », « Viser le boss » seulement près d'un boss, pas de viseur au centre ni de numéros sur la barre d'outils,
   REMONTER en petit rond, bandeau des couches sur une ligne (caché pendant le tuto), suivi de la guilde caché pendant le
   tuto et sans quête en cours.
+- **Grottes coop mises en avant** : 6e et dernier objectif débutant « Explore une grotte ! » (+60 pièces), après la
+  Cuivre. Brom le présente (scène de guide `invitationGrottes`, `Guide.client`) ; la carte guide gare → caverne → grand
+  cercle violet le plus proche (cible `TutoCibles.GrotteN`), rempli en arrivant dans une grotte, seul ou en groupe. Le n° 6
+  voulait dire « chaîne finie » : un 6 sauvegardé avant (sans `faits.objDebV`) reste « fini » (`ParcoursTuto.numeroObjectif`).
 - **Détection du téléphone** : partout `UserInputService.PreferredInput == Enum.PreferredInput.Touch` (avant : « tactile sans
   clavier », faux dans le Device Simulator de Studio, qui montrait l'interface PC).
 - **Trajets directs pendant le tuto** (`server/VoyageTuto.lua`) : le wagon de la gare dépose dans la mine privée ;
@@ -977,7 +981,7 @@ et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
 1. **Tuto avancé / objectifs débutant** (`Partage/TutoParcours.OBJECTIFS`, `ParcoursTuto`, `Tutoriel.client`,
    `ChoixTutoAvance.client`) : à la fin du tuto, une fenêtre propose le **TUTO AVANCÉ** (« C'EST PARTI ! ») ou « NON
    MERCI » (RemoteEvent `ChoixTutoAvance`, attribut joueur `ChoixTutoAvance` tant qu'il n'a pas répondu ; reproposée à
-   la connexion ; refus définitif : `faits.objDeb = 6`). Le cadeau du jour attend la réponse. S'il accepte, la même
+   la connexion ; refus définitif : `faits.objDeb = 7`, ou un ancien `6` sans `objDebV`). Le cadeau du jour attend la réponse. S'il accepte, la même
    carte d'objectif enchaîne 5 buts courts : acheter le Silex, descendre à −20 m, trouver un minerai jamais miné, aller
    voir Margot, puis **en dernier** la Cuivre (barre pièces / prix ; sinon « Vends ton sac à Gaspard » si le sac comble le
    manque, ou « Mine encore ! ») : à la fin du tuto on n'a de quoi acheter que la Silex, les buts du milieu font miner.

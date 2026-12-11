@@ -47,6 +47,12 @@ Guide.SCENES = {
 -- Ces clés sont écrites par le serveur seulement (Guide.server refuse qu'un client les envoie).
 Guide.CLES_TUTO = {tutoFini = true, tutoPasse = true, tutoSilexAchetee = true, tutoEssai = true} :: {[string]: boolean}
 
+-- 11/12 : jouée quand l'objectif « Explore une grotte ! » commence (après la pioche de Cuivre)
+Guide.SCENES.invitationGrottes = {pnj = "Forge", nom = "Brom", role = "Maître forgeron", repliques = {
+	"Avec cette pioche, tu es prêt pour les grottes ! Il y a des trésors… et des monstres.",
+	"Prends le wagon jusqu'à la mine, puis entre dans le grand cercle violet. Seul ou avec des amis !",
+}}
+
 Guide.SCENES.tutoIntro = {pnj = "Taverne", nom = "Margot", role = "Maîtresse de la Guilde", auto = 2.2, repliques = {
 	-- 10/12 : une seule réplique très courte (public jeune), jouée juste après le rocher d'accueil (premier coup de pioche)
 	"Super coup de pioche ! Suis les flèches dorées !",

@@ -228,6 +228,17 @@ task.spawn(function()
 	end
 	joueur:GetAttributeChangedSignal("GuideDemande"):Connect(demande)
 	demande()
+	-- 11/12 : objectif « Explore une grotte ! » (Partage › TutoParcours) : Brom présente les grottes coop
+	local TutoParcours = require(game:GetService("ReplicatedStorage"):WaitForChild("Partage"):WaitForChild("TutoParcours"))
+	local numeroGrotte = 0
+	for i, o in TutoParcours.OBJECTIFS do
+		if o.id == "grotte" then numeroGrotte = i end
+	end
+	local function objectifGrotte()
+		if numeroGrotte > 0 and joueur:GetAttribute("ObjectifDebutant") == numeroGrotte then decouvrir("invitationGrottes", 2.5) end
+	end
+	joueur:GetAttributeChangedSignal("ObjectifDebutant"):Connect(objectifGrotte)
+	objectifGrotte()
 	-- un nouveau joueur suit le tutoriel : son intro remplace la scène « bienvenue »
 	local t0 = os.clock()
 	-- 10/12 : on attend aussi le chargement du profil (sans accès aux API en Studio, 4 essais DataStore = plusieurs

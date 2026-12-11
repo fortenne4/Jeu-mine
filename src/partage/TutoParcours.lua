@@ -119,7 +119,10 @@ local OBJECTIFS: {Objectif} = {
 	{id = "profondeur", pieces = 25, metres = 20, sautable = true}, -- record de profondeur (RemonterMine : faits.recordMine)
 	{id = "minerai", pieces = 25}, -- un minerai jamais miné (Donnees.decouvrirMinerai)
 	{id = "margot", pieces = 30}, -- aller voir Margot à la taverne (quêtes de la Guilde)
-	{id = "cuivre", pieces = 40, pioche = "Cuivre", sautable = true}, -- Pioche de Cuivre chez Liesel : fin de la chaîne
+	{id = "cuivre", pieces = 40, pioche = "Cuivre", sautable = true}, -- Pioche de Cuivre chez Liesel
+	-- 11/12 : personne ne trouvait les grottes coop ; Brom les présente (Guide « invitationGrottes ») et la carte guide
+	-- jusqu'au grand cercle violet de la caverne. Rempli en arrivant dans une grotte (seul ou en groupe) : fin de la chaîne
+	{id = "grotte", pieces = 60},
 }
 TutoParcours.OBJECTIFS = OBJECTIFS
 TutoParcours.OBJ_FIN = #TutoParcours.OBJECTIFS + 1

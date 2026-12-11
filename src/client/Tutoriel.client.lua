@@ -143,6 +143,8 @@ local function butObjectif(o: TutoParcours.Objectif): (string, string)
 		return "mine", "miner"
 	elseif o.id == "margot" then
 		return "Margot", "parler"
+	elseif o.id == "grotte" then
+		return "grotte", "explorer"
 	end
 	return "mine", o.id
 end
@@ -154,7 +156,10 @@ local function etapeObjectif(l: string): string?
 	if not o or l == "grotte" then return nil end
 	local but, action = butObjectif(o)
 	local trajet
-	if but == "mine" then
+	if but == "grotte" then
+		-- gare du village → caverne (wagon) → grand cercle des grottes ; depuis sa mine : remonter d'abord
+		trajet = if l == "village" then "wagon" elseif l == "caverne" then "cercle" else "sortie"
+	elseif but == "mine" then
 		trajet = if l == "village" then "wagon" elseif l == "caverne" then "tunnel" else "ici"
 	else
 		trajet = if l == "mine" then "sortie" elseif l == "caverne" then "remonter" else "pnj"
@@ -381,6 +386,16 @@ local function cibleEtape(id: string): (Vector3?, string?, Instance?)
 		local _, but, _, trajet = decouper(id)
 		if trajet == "pnj" then return ciblePnj(but) end
 		if trajet == "tunnel" then return tunnelProche() end
+		if trajet == "cercle" then
+			-- grand cercle des grottes coop le plus proche (Guide.server : TutoCibles « Grotte1 », « Grotte2 »)
+			local meilleur: Vector3?, d = nil, math.huge
+			for i = 1, 4 do
+				local c = cible("Grotte" .. i)
+				local dd = if c and r then (c - r.Position).Magnitude else i
+				if c and dd < d then meilleur, d = c, dd end
+			end
+			return meilleur, "GROTTES COOP", nil
+		end
 		if trajet == "ici" then return nil, nil, nil end
 		id = trajet -- wagon, sortie, remonter : mêmes cibles que pendant le tuto
 	end
@@ -475,11 +490,13 @@ K.TITRES_OBJ = {
 	profondeur = "Descends à -20 m !",
 	minerai = "Trouve un nouveau minerai !",
 	margot = "Va voir Margot !",
+	grotte = "Explore une grotte !",
 }
 K.COULEURS_OBJ = {
 	silex = Color3.fromRGB(176, 170, 160),
 	cuivre = Color3.fromRGB(222, 124, 70),
 	minerai = Color3.fromRGB(120, 210, 255),
+	grotte = Color3.fromRGB(170, 110, 235), -- violet des cercles « GROTTES COOP »
 }
 
 -- 10/12 : remonter de sa mine = touche H (manette Y, téléphone : bouton REMONTER), montrée telle quelle
@@ -499,8 +516,10 @@ local function vueObjectif(id: string): Vue
 		vue.logo, vue.badge = "pepite", "?"
 	elseif oid == "margot" then
 		vue.logo = "parchemin"
+	elseif oid == "grotte" then
+		vue.logo, vue.pnj = "coffre", "Forge" -- trésors des grottes ; Brom, qui les a présentées
 	end
-	vue.pnj = K.SERVICE_PNJ[but] -- portrait du nain à aller voir (nil pour la mine)
+	vue.pnj = K.SERVICE_PNJ[but] or vue.pnj -- portrait du nain à aller voir (nil pour la mine)
 	-- sous-consigne : ce qu'il faut faire maintenant pour avancer
 	local label
 	if action == "acheter" then
@@ -511,6 +530,8 @@ local function vueObjectif(id: string): Vue
 		label = "Va à la taverne"
 	elseif action == "miner" then
 		label = "Mine encore !"
+	elseif action == "explorer" then
+		label = if trajet == "cercle" then "Entre dans le cercle" else "Va à la mine"
 	elseif action == "profondeur" then
 		label = if trajet == "ici" then "Creuse vers le bas" else "Va à la mine"
 	else

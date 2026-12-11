@@ -87,8 +87,12 @@ end
 local OBJ = TutoParcours.OBJECTIFS
 local OBJ_FIN = TutoParcours.OBJ_FIN
 
+-- 11/12 : l'objectif « grotte » a pris le n° 6, qui voulait dire « chaîne finie ». Un 6 écrit avant (sans objDebV) reste
+-- « fini » : ceux qui avaient refusé ou fini la chaîne ne la voient pas revenir.
+local ANCIEN_FIN = 6
 local function numeroObjectif(p: Donnees.Profil): number?
 	local n = p.faits.objDeb
+	if n == ANCIEN_FIN and not (p.faits :: any).objDebV then n = OBJ_FIN end
 	return if type(n) == "number" and n >= 1 and n <= OBJ_FIN then math.floor(n) else nil
 end
 
@@ -154,6 +158,9 @@ local function objectifRempli(joueur: Player, p: Donnees.Profil, n: number): boo
 		local pos = racine and positionMargot()
 		if not racine or not pos then return false end
 		return (racine.Position - pos).Magnitude <= TutoParcours.DISTANCE_MARGOT
+	elseif o.id == "grotte" then
+		local racine = vivant(joueur)
+		return racine ~= nil and TutoParcours.lieu(racine.Position) == "grotte"
 	end
 	return false
 end
@@ -165,6 +172,7 @@ local function poserObjectif(joueur: Player, p: Donnees.Profil, n: number)
 	end
 	local faits = p.faits :: any
 	faits.objDeb = n
+	faits.objDebV = 2
 	faits.objDebMin = if OBJ[n] and OBJ[n].id == "minerai" then nbDecouverts(p) else nil
 end
 
@@ -631,7 +639,7 @@ function ParcoursTuto.demarrer()
 				Donnees.notifier(joueur)
 				return "étape " .. id
 			elseif commande == "objectif" then
-				-- Studio : tuto marqué fini et saut à l'objectif débutant n (1 Silex · 2 Cuivre · 3 -20 m · 4 minerai ·
+				-- Studio : tuto marqué fini et saut à l'objectif débutant n (voir TutoParcours.OBJECTIFS ; 6 grotte ·
 				-- 5 Margot · 6 fini). Le guidage suit si Tutoriel.client tourne encore (tuto en cours au lancement,
 				-- TEST_STUDIO) : sinon relancer la partie n'aide pas (TEST_STUDIO remet le tuto au début).
 				local n = math.floor(tonumber(valeur) or 0)
@@ -640,6 +648,7 @@ function ParcoursTuto.demarrer()
 				faits.tuto, faits.tutoMin, faits.tutoRocher = TutoParcours.FINI, TutoParcours.TOUS, 1
 				guide.tutoFini, guide.tutoIntro = true, true
 				faits.objDeb = n
+				faits.objDebV = 2
 				faits.objDebMin = if OBJ[n] and OBJ[n].id == "minerai" then nbDecouverts(p) else nil
 				publierGuide(joueur, p)
 				publier(joueur)
