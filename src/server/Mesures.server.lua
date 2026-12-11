@@ -139,6 +139,18 @@ local function noterObjectif(joueur: Player)
 	end
 end
 
+-- ===== Entonnoir « Vente tuto » (12/12) : première vente chez Gaspard =====
+-- 1 Arrive au village · 2 Comptoir ouvert (Marchand.server, invite de Gaspard pendant l'étape « vente ») · 3 Vendu.
+-- Sépare ceux qui partent avant d'avoir trouvé Gaspard de ceux qui partent devant son comptoir.
+local NOMS_VENTE = {"Arrive au village", "Comptoir ouvert", "Vendu"}
+local venteNotee: {[Player]: number} = {}
+local function venteTuto(joueur: Player, n: number)
+	if (venteNotee[joueur] or 0) >= n then return end
+	venteNotee[joueur] = n
+	if RunService:IsStudio() then return end
+	pcall(AnalyticsService.LogFunnelStepEvent, AnalyticsService, joueur, "Vente tuto", nil, n, NOMS_VENTE[n])
+end
+
 local function surJoueur(joueur: Player)
 	faites[joueur] = {}
 	joueur:GetAttributeChangedSignal("ObjectifDebutant"):Connect(function()
@@ -155,9 +167,15 @@ local function surJoueur(joueur: Player)
 		if e == "reminer" or e == "fini" or e == "aucun" then etape(joueur, "redescente") end
 	end)
 	-- tuto : étapes validées par le serveur (ParcoursTuto publie l'étape en cours)
+	local etapeAvant = joueur:GetAttribute("TutoEtape")
 	joueur:GetAttributeChangedSignal("TutoEtape"):Connect(function()
-		local cle = PAR_ETAPE_TUTO[joueur:GetAttribute("TutoEtape")]
+		local e = joueur:GetAttribute("TutoEtape")
+		local cle = PAR_ETAPE_TUTO[e]
 		if cle then etape(joueur, cle) end
+		-- 12/12 · entonnoir « Vente tuto » : 1 arrivé au village (retour → vente) · 3 vendu (vente → pioche)
+		if etapeAvant == "retour" and e == "vente" then venteTuto(joueur, 1)
+		elseif etapeAvant == "vente" and e == "pioche" then venteTuto(joueur, 3) end
+		etapeAvant = e
 	end)
 	joueur:GetAttributeChangedSignal("TutoMinerais"):Connect(function()
 		if (tonumber(joueur:GetAttribute("TutoMinerais")) or 0) > 0 then etape(joueur, "tutoMinerai") end
@@ -179,6 +197,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 	premiereVente[joueur] = nil
 	sessionsOffre[joueur] = nil
 	objectifsNotes[joueur] = nil
+	venteNotee[joueur] = nil
 end)
 
 mesure.Event:Connect(function(genre: string, joueur: Player, valeur: any)
@@ -205,6 +224,8 @@ mesure.Event:Connect(function(genre: string, joueur: Player, valeur: any)
 	elseif (genre == "piecesRobux" or genre == "piecesJeu") and type(valeur) == "table" then
 		economie(joueur, true, tonumber(valeur.n) or 0, tostring(valeur.objet),
 			if genre == "piecesRobux" then Enum.AnalyticsEconomyTransactionType.IAP else nil)
+	elseif genre == "venteTuto" and type(valeur) == "number" then
+		venteTuto(joueur, valeur)
 	elseif genre == "offre" and type(valeur) == "table" and type(valeur.cle) == "string" and type(valeur.etape) == "string" then
 		offre(joueur, valeur.cle, valeur.etape)
 	end

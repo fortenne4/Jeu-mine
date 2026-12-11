@@ -842,7 +842,10 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   **exactement 4 minerais en surface** (charbon, 2 bronze, puis l'**Argent** en dernier, 4 PV, tous au palier 1 même l'Argent) posés naturellement autour de la descente (mur de droite,
   sol, paroi du fond, mur de gauche ; disposition fixe), minés **de droite à gauche** : un seul visé à la fois (contour orange, « ! », flèches au sol), le suivant une fois le précédent
   dans le sac ; 4 flèches vers le cercle « Sortie », 5 wagonnet du quai entouré (contour + « ! ») pour remonter au village,
-  6 **grande vente** chez Gaspard (11/12) : comptoir ouvert directement, focus sur « Tout vendre », les minerais sortent un par
+  6 **grande vente** chez Gaspard (11/12) : 12/12, le retour de la mine dépose sur la place à ≈ 14 pas de Gaspard (et non
+  plus au quai de la gare, à ≈ 115 pas ; `VoyageTuto.versVillage`), qui appelle le joueur dans une bulle « Hé, mineur ! Montre-moi
+  ce que tu as trouvé ! » + son, rappel « Par ici ! » 12 s plus tard s'il ne s'est pas approché (`AppelGaspard.client`) ; le
+  joueur va lui-même au comptoir (E). Entonnoir Roblox **« Vente tuto »** (arrivé au village · comptoir ouvert · vendu) ; comptoir ouvert directement, focus sur « Tout vendre », les minerais sortent un par
   un avec leur prix, le total grimpe, les pièces volent (`grandeVente` dans `Marchand.client`, ≈ 4 s) : 92 pièces + la **prime de
   première vente** de Gaspard, qui complète une seule fois jusqu'au prix de la Silex (`ParcoursTuto.surVente`), 7 **Pioche de Silex** chez Liesel (boutique ouverte
   directement, focus sur l'achat, célébration, la boutique se referme seule), 8 retour à la mine (mine normale) : casser 3 minerais avec

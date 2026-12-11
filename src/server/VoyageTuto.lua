@@ -14,7 +14,7 @@ local accesMine = require(script.Parent:WaitForChild("AccesMine"))
 
 local VoyageTuto = {}
 
--- Arrivée au village : quai de la gare, tourné vers Gaspard (prochaine étape : la vente)
+-- Arrivée au village : quai de la gare, tourné vers Gaspard ; pour la première vente (12/12), sur la place près de lui
 VoyageTuto.SOL_GARE = Vector3.new(-9.5, 2.2, D.RAIL_DEBUT.Z - 28)
 local REGARD_GARE = Vector3.new(-45, 0, -18)
 local FONDU = 0.45 -- l'écran passe au noir avant la téléportation
@@ -90,10 +90,33 @@ function VoyageTuto.versMine(joueur: Player): boolean
 	end)
 end
 
+-- 12/12 : retour de la mine pour la PREMIÈRE VENTE (étape « retour ») : 6 joueurs sur 22 revenaient sans jamais vendre,
+-- le quai de la gare était à ≈ 115 pas du comptoir. Arrivée sur la place, à une quinzaine de pas de Gaspard, tournée vers
+-- lui ; il appelle le joueur (AppelGaspard.client), qui va lui-même au comptoir. Sol introuvable ou encombré : la gare.
+local DISTANCE_GASPARD = 14
+local function arriveeGaspard(): CFrame?
+	local cibles = ReplicatedStorage:FindFirstChild("TutoCibles")
+	local g = cibles and cibles:GetAttribute("Gaspard")
+	local carte = workspace:FindFirstChild("Carte")
+	if typeof(g) ~= "Vector3" or not carte then return nil end
+	local versPlace = Vector3.new(-g.X, 0, -g.Z) -- la place est au centre (0, 0)
+	if versPlace.Magnitude < DISTANCE_GASPARD + 1 then return nil end
+	local p = Vector3.new(g.X, 0, g.Z) + versPlace.Unit * DISTANCE_GASPARD
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = {carte}
+	local r = workspace:Raycast(p + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0), params)
+	if not r or r.Position.Y > g.Y + 1 then return nil end -- toit, arbre, lampadaire : pas là
+	local sol = Vector3.new(p.X, r.Position.Y, p.Z)
+	return CFrame.lookAt(sol, Vector3.new(g.X, sol.Y, g.Z))
+end
+
 function VoyageTuto.versVillage(joueur: Player): boolean
+	local premiereVente = joueur:GetAttribute("TutoEtape") == "retour"
 	return voyager(joueur, function()
 		local sol = VoyageTuto.SOL_GARE
-		local arrivee = CFrame.lookAt(sol, Vector3.new(REGARD_GARE.X, sol.Y, REGARD_GARE.Z))
+		local arrivee = (if premiereVente then arriveeGaspard() else nil)
+			or CFrame.lookAt(sol, Vector3.new(REGARD_GARE.X, sol.Y, REGARD_GARE.Z))
 		if not deposer(joueur, arrivee) then return nil end
 		accesMine.retirer(joueur)
 		MinePrivee.liberer(joueur) -- comme la sortie par le cercle : reconstruite au prochain passage

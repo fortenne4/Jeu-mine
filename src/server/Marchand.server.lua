@@ -349,6 +349,10 @@ task.spawn(function()
 	prompt.Triggered:Connect(function(joueur)
 		local p = Donnees.profil(joueur)
 		if p and joueur:GetAttribute("DonneesChargees") then
+			if joueur:GetAttribute("TutoEtape") == "vente" then -- entonnoir « Vente tuto » (Mesures.server) : comptoir ouvert
+				local mesure = game:GetService("ServerStorage"):FindFirstChild("Mesure")
+				if mesure and mesure:IsA("BindableEvent") then mesure:Fire("venteTuto", joueur, 2) end
+			end
 			ouvrir:FireClient(joueur, etat(p), part.Position)
 		end
 	end)
