@@ -966,6 +966,15 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
   Cuivre. Brom le présente (scène de guide `invitationGrottes`, `Guide.client`) ; la carte guide gare → caverne → grand
   cercle violet le plus proche (cible `TutoCibles.GrotteN`), rempli en arrivant dans une grotte, seul ou en groupe. Le n° 6
   voulait dire « chaîne finie » : un 6 sauvegardé avant (sans `faits.objDebV`) reste « fini » (`ParcoursTuto.numeroObjectif`).
+- **Rappels du cadeau du jour (notifications Roblox)** : juste après avoir pris le cadeau, `RappelsNotifications.client`
+  propose une fois par session la fenêtre Roblox d'accord (`ExperienceNotificationService`, texte imposé ; Roblox ne la
+  montre pas aux moins de 13 ans ni plus d'une fois par 30 jours). `Quotidien.server` range à chaque passage, dans la
+  mémoire partagée `RappelsCadeau` (clé UserId), l'heure du rappel (16 h UTC le jour où le cadeau attend, jamais moins
+  de 4 h après le passage) et le jour de série. Le robot GitHub `.github/workflows/rappels-cadeau.yml` (toutes les heures)
+  lance `outils/notifications/envoyer_rappels.py` : notifications dues envoyées par Open Cloud puis effacées (essai
+  sans envoi : `--essai`). Secrets GitHub : `ROBLOX_CLE_API` (droits `memory-store.sorted-map:read/write` et
+  `user.user-notification:write`) et `ROBLOX_MESSAGE_ID` (texte de notification du Creator Hub, paramètre `{jour}`).
+  Mesure : entonnoir « Rappels » (1 Demande proposée · 2 Retour par notification, donnée de lancement `rappelCadeau`).
 - **Bouton « GROTTES » du rail** (`BoutonGrottes.client`, en tête, pastille pendant l'objectif grotte, caché pendant le
   tuto et en grotte) : remote `Grottes.Aller` → fondu au noir et arrivée devant le cercle le plus libre, tourné vers lui
   (`VoyageTuto.versGrottes` : accès caverne autorisé, mine privée libérée). Brom le cite dans sa scène.

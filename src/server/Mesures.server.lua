@@ -24,6 +24,7 @@
 --   « offre » (Robux.server, Grottes, valeur = {cle, etape}) : entonnoir de chaque offre Robux (Analytics › Funnels),
 --     nommé « Offre <cle> » : 1 Proposée (seulement Réapparition et Seconde chance, proposées à la mort) ·
 --     Fenêtre d'achat · Achetée. Une session d'entonnoir par proposition (ou par fenêtre pour les autres offres).
+--   « rappel » (Quotidien.server, valeur = "proposee" | "retour") : entonnoir « Rappels » des notifications Roblox.
 
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
@@ -154,6 +155,13 @@ mesure.Event:Connect(function(genre: string, joueur: Player, valeur: any)
 	if typeof(joueur) ~= "Instance" or not joueur:IsA("Player") then return end
 	if genre == "cinematique" then
 		etape(joueur, "cinematique")
+	elseif genre == "rappel" then
+		-- 11/12 · entonnoir « Rappels » (Quotidien.server) : 1 Demande proposée · 2 Retour par notification
+		local n = if valeur == "proposee" then 1 elseif valeur == "retour" then 2 else nil
+		if n and not RunService:IsStudio() then
+			pcall(AnalyticsService.LogFunnelStepEvent, AnalyticsService, joueur, "Rappels", nil, n,
+				if n == 1 then "Demande proposee" else "Retour par notification")
+		end
 	elseif genre == "vente" then
 		etape(joueur, "vente")
 		-- « Tout vendre » envoie un événement par sorte de minerai : la deuxième vente doit être un autre passage au comptoir

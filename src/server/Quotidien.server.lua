@@ -5,8 +5,17 @@
 -- Remotes : « Quotidien » (RemoteEvent, serveur → client : état à la connexion et après réclamation),
 -- « QuotidienReclamer » (RemoteFunction → {ok, message, pieces, boost}).
 
+-- 11/12 · rappels : chaque passage (connexion, réclamation) range dans la mémoire partagée « RappelsCadeau » l'heure du
+-- prochain rappel (HEURE_RAPPEL UTC le jour où le cadeau attend) et le jour de série annoncé. Le robot GitHub
+-- (.github/workflows/rappels-cadeau.yml → outils/notifications/envoyer_rappels.py) envoie toutes les heures les
+-- notifications Roblox dues puis les efface. Seuls les joueurs de 13 ans et plus qui ont accepté les notifications les
+-- reçoivent (demande : RappelsNotifications.client, juste après avoir pris le cadeau). Retour par notification :
+-- donnée de lancement « rappelCadeau » → entonnoir « Rappels » (Mesures.server).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local RunService = game:GetService("RunService")
+local MemoryStoreService = game:GetService("MemoryStoreService")
 
 local Pioches = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pioches"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
@@ -51,9 +60,30 @@ local function prochain(p: any): (number, boolean)
 	return 1, true
 end
 
+local HEURE_RAPPEL = 16 -- h UTC : 17 h en France l'hiver, 18 h l'été (après l'école)
+local ECART_MIN = 4 * 3600 -- jamais de rappel moins de 4 h après être passé
+local rappels = MemoryStoreService:GetSortedMap("RappelsCadeau")
+
+local function planifier(joueur: Player, p: any)
+	if RunService:IsStudio() then return end
+	local maintenant = os.time()
+	local _, dispo = prochain(p)
+	local du = (aujourdhui() + (if dispo then 0 else 1)) * 86400 + HEURE_RAPPEL * 3600
+	while du < maintenant + ECART_MIN do du += 86400 end
+	-- jour de série qui attendra ce jour-là (un jour manqué remet la série à 1)
+	local q = p.quotidien
+	local jour = if q.dernier == du // 86400 - 1 then q.serie % 7 + 1 else 1
+	local cle, valeur, duree = tostring(joueur.UserId), {du = du, jour = jour}, du - maintenant + 2 * 86400
+	task.spawn(function()
+		local ok, err = pcall(rappels.SetAsync, rappels, cle, valeur, duree, du)
+		if not ok then warn("[Quotidien] Rappel non rangé : " .. tostring(err)) end
+	end)
+end
+
 local function envoyer(joueur: Player)
 	local p = Donnees.profil(joueur)
 	if not p then return end
+	planifier(joueur, p)
 	local jour, dispo = prochain(p)
 	evEtat:FireClient(joueur, {jour = jour, disponible = dispo, recompenses = recompenses(joueur, p)})
 end
@@ -84,7 +114,21 @@ reclamer.OnServerInvoke = function(joueur: Player)
 		message = string.format("Jour %d : +%d pièces%s", jour, r.pieces, if r.boost > 0 then string.format(" et vente ×2 pendant %d min", r.boost // 60) else "")}
 end
 
+-- entonnoir « Rappels » (Mesures.server) : demande d'accord affichée, retour par une notification
+local rappelPropose = Instance.new("RemoteEvent")
+rappelPropose.Name = "RappelPropose"
+rappelPropose.Parent = ReplicatedStorage
+local function mesurer(joueur: Player, etape: string)
+	local m = ServerStorage:FindFirstChild("Mesure")
+	if m and m:IsA("BindableEvent") then m:Fire("rappel", joueur, etape) end
+end
+rappelPropose.OnServerEvent:Connect(function(joueur: Player) mesurer(joueur, "proposee") end)
+
 local function surJoueur(joueur: Player)
+	local ok, donnees = pcall(joueur.GetJoinData, joueur)
+	if ok and type(donnees) == "table" and donnees.LaunchData == "rappelCadeau" then
+		task.delay(5, mesurer, joueur, "retour") -- laisse Mesures préparer le joueur
+	end
 	local function pret()
 		if joueur:GetAttribute("DonneesChargees") then
 			task.delay(4, envoyer, joueur) -- laisse l'écran de chargement se fermer

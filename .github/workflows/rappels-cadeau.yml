@@ -1,0 +1,19 @@
+# Rappels du cadeau du jour : envoie toutes les heures les notifications Roblox dues (outils/notifications/envoyer_rappels.py)
+name: Rappels du cadeau du jour
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python outils/notifications/envoyer_rappels.py
+        env:
+          ROBLOX_CLE_API: ${{ secrets.ROBLOX_CLE_API }}
+          ROBLOX_MESSAGE_ID: ${{ secrets.ROBLOX_MESSAGE_ID }}
