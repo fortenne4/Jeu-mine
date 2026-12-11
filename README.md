@@ -509,7 +509,7 @@ traverse les vieilles couches de plus en plus vite.
 - Animations : remplissage lissé, barre or pâle « dégâts récents » qui rattrape après 0,45 s, flash blanc sur la barre,
   portrait qui rougit et anneau qui sursaute à chaque coup ; sous 25 % de PV, lueur rouge pulsée autour de la barre et
   des éclats. Stamina : lueur bleue pendant la course, « ÉPUISÉ » en gris clignotant. La touche Maj / L3 suit la
-  pointe de la stamina (cachée sur mobile, où le bouton « Courir » reste).
+  pointe de la stamina (cachée sur mobile, où l'on court en poussant le joystick à fond).
 - Taille : 27 % de la largeur de l'écran (48 % sous 900 px), soit ~520 × 75 px en 1080p (AspectType ScaleWithParentSize).
 
 ### Rail repliable et sons de minage (30/11)
@@ -954,9 +954,16 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
 
 **Améliorations du 11/12 (entonnoir : 34 premiers minerais → 24 entrées dans la mine ; téléphone : 1 tuto fini sur 22)**
 
-- **Téléphone** : gros bouton **MINER** à maintenir (`PiocheAnimation.client`, tactile seulement) et visée aidée
-  (`FrappeLocale.mineraiAide`) : si le centre de l'écran ne touche aucun minerai, le coup part vers le plus proche, à
-  portée, visible et cassable. Le serveur garde ses vérifications habituelles.
+- **Téléphone, toucher pour miner** (`PiocheAnimation.client`, `FrappeLocale.sousPoint` / `toucher`) : pas de bouton. Le
+  doigt posé sur un minerai ou un bloc à portée le frappe à cet endroit, et continue tant qu'il reste posé (il peut glisser
+  d'un bloc à l'autre). Un doigt qui glisse tout de suite tourne la caméra. La pioche sort seule du sac ; trop loin :
+  « Approche-toi ! ». Le serveur garde ses vérifications habituelles.
+- **Téléphone, écran dégagé** : plus de bouton « Courir » (on court joystick à fond, `Hud.client`), plus de « Caméra
+  verrouillée », « Viser le boss » seulement près d'un boss, pas de viseur au centre ni de numéros sur la barre d'outils,
+  REMONTER en petit rond, bandeau des couches sur une ligne (caché pendant le tuto), suivi de la guilde caché pendant le
+  tuto et sans quête en cours.
+- **Détection du téléphone** : partout `UserInputService.PreferredInput == Enum.PreferredInput.Touch` (avant : « tactile sans
+  clavier », faux dans le Device Simulator de Studio, qui montrait l'interface PC).
 - **Trajets directs pendant le tuto** (`server/VoyageTuto.lua`) : le wagon de la gare dépose dans la mine privée ;
   « Remonter » ou le cercle de sortie ramène au village. Après le tuto, les trajets normaux reviennent. La réplique de
   Margot du tuto se ferme seule (champ `auto` de `Partage/Guide`).

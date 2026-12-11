@@ -30,7 +30,7 @@ local EXCLUES: {[string]: boolean} = {
 }
 
 local function estTelephone(): boolean
-	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
 
 local function facteur(): number

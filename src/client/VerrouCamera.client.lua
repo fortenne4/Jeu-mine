@@ -56,7 +56,7 @@ bord.Parent = puce
 local echellePuce = Instance.new("UIScale")
 echellePuce.Parent = puce
 -- téléphone (tactile sans clavier) : puce plus petite ; ordinateur : taille normale (BASE = 1)
-local BASE = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 0.65 else 1
+local BASE = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 0.65 else 1
 echellePuce.Scale = BASE
 
 local touche = Instance.new("TextLabel")
@@ -139,9 +139,10 @@ tailleTexte.Parent = etiquette
 
 -- ================= Pastille de touche =================
 -- téléphone détecté une fois au lancement : la puce reste à droite même si une touche clavier arrive (émulateur)
-local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local TELEPHONE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 local function majTouche()
 	local dernier = UserInputService:GetLastInputType()
+	puce.Visible = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch -- 11/12 : inutile au doigt, la caméra se tourne en glissant
 	if dernier.Name:sub(1, 7) == "Gamepad" and not TELEPHONE then
 		touche.Text = "◀"
 	elseif TELEPHONE or dernier == Enum.UserInputType.Touch then
@@ -158,6 +159,7 @@ local function majTouche()
 	end
 end
 UserInputService.LastInputTypeChanged:Connect(majTouche)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTouche)
 majTouche()
 
 -- ================= État =================

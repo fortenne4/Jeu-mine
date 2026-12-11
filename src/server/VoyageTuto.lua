@@ -14,9 +14,9 @@ local accesMine = require(script.Parent:WaitForChild("AccesMine"))
 
 local VoyageTuto = {}
 
--- Arrivée au village : quai de la gare, face au wagon (même endroit que le retour en wagon)
+-- Arrivée au village : quai de la gare, tourné vers Gaspard (prochaine étape : la vente)
 VoyageTuto.SOL_GARE = Vector3.new(-9.5, 2.2, D.RAIL_DEBUT.Z - 28)
-local REGARD_GARE = Vector3.new(D.RAIL_DEBUT.X, 0, VoyageTuto.SOL_GARE.Z)
+local REGARD_GARE = Vector3.new(-45, 0, -18)
 local FONDU = 0.45 -- l'écran passe au noir avant la téléportation
 local FLUX_LIMITE = 3 -- attente max du chargement de la zone d'arrivée
 
@@ -60,7 +60,8 @@ end
 local enCours: {[Player]: boolean} = {}
 
 -- Fondu au noir tenu jusqu'à l'arrivée (CinematiqueWagon : « direct » avec attente, puis « arrive »)
-local function voyager(joueur: Player, trajet: () -> boolean): boolean
+-- « arrive » donne le sens d'arrivée : la caméra gardait sinon l'angle du départ, souvent face à un mur
+local function voyager(joueur: Player, trajet: () -> CFrame?): boolean
 	if enCours[joueur] or not vivant(joueur) then return false end
 	enCours[joueur] = true
 	local voyage = ReplicatedStorage:FindFirstChild("VoyageWagon")
@@ -69,8 +70,9 @@ local function voyager(joueur: Player, trajet: () -> boolean): boolean
 	local ok, resultat = pcall(trajet)
 	if not ok then warn("[VoyageTuto] Trajet interrompu : " .. tostring(resultat)) end
 	enCours[joueur] = nil
-	if voyage and joueur.Parent then voyage:FireClient(joueur, "arrive") end
-	return ok and resultat == true
+	local arrivee = if ok then resultat else nil
+	if voyage and joueur.Parent then voyage:FireClient(joueur, "arrive", arrivee) end
+	return arrivee ~= nil
 end
 
 local function prevenirQuetes(joueur: Player, sens: string)
@@ -82,20 +84,21 @@ function VoyageTuto.versMine(joueur: Player): boolean
 	return voyager(joueur, function()
 		prevenirQuetes(joueur, "aller")
 		local mine = MinePrivee.obtenir(joueur)
-		if not deposer(joueur, mine.apparition) then return false end
+		if not deposer(joueur, mine.apparition) then return nil end
 		accesMine.autoriser(joueur, joueur.Character :: Model)
-		return true
+		return mine.apparition
 	end)
 end
 
 function VoyageTuto.versVillage(joueur: Player): boolean
 	return voyager(joueur, function()
 		local sol = VoyageTuto.SOL_GARE
-		if not deposer(joueur, CFrame.lookAt(sol, Vector3.new(REGARD_GARE.X, sol.Y, REGARD_GARE.Z))) then return false end
+		local arrivee = CFrame.lookAt(sol, Vector3.new(REGARD_GARE.X, sol.Y, REGARD_GARE.Z))
+		if not deposer(joueur, arrivee) then return nil end
 		accesMine.retirer(joueur)
 		MinePrivee.liberer(joueur) -- comme la sortie par le cercle : reconstruite au prochain passage
 		prevenirQuetes(joueur, "retour")
-		return true
+		return arrivee
 	end)
 end
 

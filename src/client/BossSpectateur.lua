@@ -35,7 +35,7 @@ function Spectateur.init(ctx)
 	local function peripherique(): string
 		local dernier = UserInputService:GetLastInputType()
 		if dernier.Name:sub(1, 7) == "Gamepad" then return "manette" end
-		if dernier == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		if dernier == Enum.UserInputType.Touch or (UserInputService.PreferredInput == Enum.PreferredInput.Touch
 			and not UserInputService.GamepadEnabled) then return "tactile" end
 		return "clavier"
 	end

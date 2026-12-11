@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 
 local IK = require(script.Parent:WaitForChild("RigIK"))
 -- Traînée et particules propres à chaque pioche (02/12)
@@ -237,8 +238,8 @@ local function cliquer(outil: Tool, parfait: boolean): boolean
 	return true
 end
 
-local branches: {[Tool]: () -> ()} = {} -- pioche → lance la série de coups (clic, ou bouton MINER au doigt)
-local boutonTenu = false -- bouton MINER maintenu (BoutonMiner, plus bas)
+local branches: {[Tool]: () -> ()} = {} -- pioche → lance la série de coups (clic, ou doigt sur un bloc)
+local boutonTenu = false -- doigt posé sur un bloc (« Toucher un bloc », plus bas)
 local function brancher(o: Instance)
 	if o:IsA("Tool") and o:GetAttribute("PiocheId") and not branches[o] then
 		-- Clic maintenu : un geste à chaque fois que la cadence le permet, jusqu'au relâchement
@@ -260,16 +261,23 @@ local function brancher(o: Instance)
 						tenu, boutonTenu = false, false -- il faudra recliquer une fois le message fermé
 						break
 					end
+					-- doigt posé là où il n'y a plus rien à casser : on attend, sans frapper dans le vide
+					local doigt = FrappeLocale.doigt()
+					if boutonTenu and doigt and FrappeLocale.sousPoint(doigt) ~= "proche" then
+						task.wait(0.1)
+						continue
+					end
 					if cliquer(o, parfait) then
 						garde, parfait = false, false
 					end
-					RunService.Heartbeat:Wait()
+					-- au doigt, inutile de rechercher le bloc touché à chaque image avant le prochain coup
+					if doigt then task.wait(0.03) else RunService.Heartbeat:Wait() end
 				end
 			end)
 		end
 		branches[o] = serie
 		o.Activated:Connect(function()
-			if interrompu() then return end
+			if interrompu() or UserInputService.PreferredInput == Enum.PreferredInput.Touch then return end -- au doigt : plus bas
 			tenu = true
 			serie()
 		end)
@@ -306,52 +314,46 @@ end)
 suivreConteneur(joueur.Character)
 suivreConteneur(joueur:FindFirstChildOfClass("Backpack"))
 
--- ================= Bouton MINER (tactile, 11/12) =================
--- Au doigt, toucher l'écran ne donnait qu'un coup à la fois. Ce gros bouton se maintient : un coup à chaque recharge, et
--- glisser le doigt dessus tourne toujours la caméra (Active = false : le toucher n'est pas avalé). Il sort aussi la
--- pioche du sac si les mains sont vides. Placé à gauche de « Courir » (Hud.client), mêmes formules que le bouton Saut.
-if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+-- ================= Toucher un bloc pour le casser (tactile, 11/12) =================
+-- Pas de bouton : le doigt posé sur un minerai ou un bloc à portée lance la série de coups sur ce point précis, et elle
+-- continue tant que le doigt reste posé (il peut glisser d'un bloc à l'autre). Un doigt qui glisse tout de suite tourne la
+-- caméra, comme d'habitude. La pioche sort toute seule du sac. Trop loin : « Approche-toi ! » sous le doigt.
+do
+	local DUREE_TAPOTE = 0.35 -- s : au-delà, un doigt immobile ne compte plus comme un tapotement
+	local SEUIL_GLISSE = 14 -- px : au-delà, avant le premier coup, le doigt tourne la caméra
+	local ATTENTE = 0.09 -- s : le temps de savoir si le doigt glisse
+	local playerGui = joueur:WaitForChild("PlayerGui") :: PlayerGui
+
 	local ecran = Instance.new("ScreenGui")
-	ecran.Name = "BoutonMiner"
+	ecran.Name = "ToucherBloc"
 	ecran.ResetOnSpawn = false
+	ecran.IgnoreGuiInset = true
 	ecran.DisplayOrder = 6
 	ecran:SetAttribute("TailleLibre", true) -- AdaptationTelephone : taille gérée ici
-	local bouton = Instance.new("Frame")
-	bouton.Name = "Miner"
-	bouton.Active = false
-	bouton.AnchorPoint = Vector2.new(1, 0.5)
-	bouton.BackgroundColor3 = Color3.fromRGB(214, 120, 30)
-	bouton.BackgroundTransparency = 0.1
-	bouton.Visible = false
-	bouton.Parent = ecran
-	Instance.new("UICorner", bouton).CornerRadius = UDim.new(0.5, 0)
-	local bord = Instance.new("UIStroke")
-	bord.Color = Color3.fromRGB(255, 226, 120)
-	bord.Thickness = 3
-	bord.Parent = bouton
-	local echelle = Instance.new("UIScale")
-	echelle.Parent = bouton
-	local libelle = Instance.new("TextLabel")
-	libelle.AnchorPoint = Vector2.new(0.5, 0.5)
-	libelle.Position = UDim2.fromScale(0.5, 0.5)
-	libelle.Size = UDim2.fromScale(0.78, 0.36)
-	libelle.BackgroundTransparency = 1
-	libelle.Font = Enum.Font.FredokaOne
-	libelle.Text = "MINER"
-	libelle.TextColor3 = Color3.new(1, 1, 1)
-	libelle.TextScaled = true
-	libelle.Parent = bouton
+	local avis = Instance.new("TextLabel")
+	avis.Name = "Avis"
+	avis.AnchorPoint = Vector2.new(0.5, 1)
+	avis.Size = UDim2.fromOffset(170, 22)
+	avis.BackgroundTransparency = 1
+	avis.Font = Enum.Font.FredokaOne
+	avis.Text = "Approche-toi !"
+	avis.TextColor3 = Color3.fromRGB(255, 226, 120)
+	avis.TextSize = 19
+	avis.Visible = false
+	avis.Parent = ecran
 	local contour = Instance.new("UIStroke")
 	contour.Color = Color3.fromRGB(60, 26, 6)
 	contour.Thickness = 2
-	contour.Parent = libelle
-	ecran.Parent = joueur:WaitForChild("PlayerGui")
+	contour.Parent = avis
+	ecran.Parent = playerGui
 
 	local doigt: InputObject? = nil
-	local function relacher()
-		doigt = nil
-		boutonTenu = false
-		echelle.Scale = 1
+	local numero, numeroAvis = 0, 0
+	local depart, pose, commence = Vector2.zero, 0, false
+	local joysticks: {[InputObject]: {p: Vector2, t: number}} = {} -- doigts posés sur la zone du joystick
+
+	local function versEcran(p: Vector3): Vector2 -- position d'un toucher → pixels du viewport
+		return Vector2.new(p.X, p.Y) + GuiService:GetGuiInset()
 	end
 	local function piocheDans(c: Instance?): Tool?
 		for _, o in if c then c:GetChildren() else {} do
@@ -359,50 +361,118 @@ if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		end
 		return nil
 	end
-	bouton.InputBegan:Connect(function(entree)
-		if entree.UserInputType ~= Enum.UserInputType.Touch or doigt or interrompu() then return end
-		doigt = entree
-		echelle.Scale = 0.9
+	local function ennemiProche(racine: BasePart): boolean
+		for _, p in workspace:GetPartBoundsInRadius(racine.Position, 18) do
+			local m = p:FindFirstAncestorOfClass("Model")
+			local h = m and m:FindFirstChildOfClass("Humanoid")
+			if m and h and h.Health > 0 and not m:GetAttribute("PNJ") and not Players:GetPlayerFromCharacter(m) then return true end
+		end
+		return false
+	end
+	-- Pioche en main, ou sortie du sac si on touche quelque chose à casser (jamais à la place de l'épée en plein combat)
+	local function prendrePioche(sortir: boolean): Tool?
 		local perso = joueur.Character
 		local outil = piocheDans(perso)
-		if not outil then
-			outil = piocheDans(joueur:FindFirstChildOfClass("Backpack"))
-			local humain = perso and perso:FindFirstChildOfClass("Humanoid")
-			if not outil or not humain or humain.Health <= 0 then return end
-			humain:EquipTool(outil)
+		if outil or not sortir then return outil end
+		local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+		local humain = perso and perso:FindFirstChildOfClass("Humanoid")
+		outil = piocheDans(joueur:FindFirstChildOfClass("Backpack"))
+		if not perso or not outil or not humain or humain.Health <= 0 or not (racine and racine:IsA("BasePart")) then return nil end
+		if perso:FindFirstChildOfClass("Tool") and ennemiProche(racine) then return nil end
+		humain:EquipTool(outil)
+		return outil
+	end
+	-- Le personnage se tourne vers ce qu'il frappe (caméra libre : il pouvait lui tourner le dos)
+	local function faireFace(point: Vector3?)
+		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+		if not point or not (racine and racine:IsA("BasePart")) then return end
+		local plat = (point - racine.Position) * Vector3.new(1, 0, 1)
+		if plat.Magnitude > 0.5 and plat.Unit:Dot(racine.CFrame.LookVector) < 0.6 then
+			racine.CFrame = CFrame.lookAt(racine.Position, racine.Position + plat)
+		end
+	end
+	local function frapper(ou: Vector2): boolean
+		local etat, point = FrappeLocale.sousPoint(ou)
+		if etat == "loin" then
+			numeroAvis += 1
+			local n = numeroAvis
+			avis.Position = UDim2.fromOffset(ou.X, ou.Y - 34)
+			avis.Visible = true
+			task.delay(0.9, function()
+				if n == numeroAvis then avis.Visible = false end
+			end)
+			return false
+		end
+		-- rien à casser sous le doigt : un coup devant soi quand même si la pioche est déjà en main (créatures)
+		local outil = prendrePioche(etat == "proche")
+		if not outil then return false end
+		if etat == "proche" then
+			faireFace(point)
+			FrappeLocale.toucher(ou)
+			RythmePioche.placer(ou)
 		end
 		brancher(outil)
 		boutonTenu = true
 		local serie = branches[outil]
 		if serie then serie() end
-	end)
-	-- le doigt peut se lever hors du bouton (caméra tournée en glissant)
-	UserInputService.InputEnded:Connect(function(entree)
-		if entree == doigt then relacher() end
-	end)
-
-	local function placer()
-		local camera = workspace.CurrentCamera
-		if not camera then return end
-		local vp = camera.ViewportSize
-		local saut = if math.min(vp.X, vp.Y) <= 500 then 70 else 120
-		local taille = math.floor(saut * 1.15)
-		bouton.Size = UDim2.fromOffset(taille, taille)
-		bouton.Position = UDim2.new(1, -(saut * 1.5 - 10) - 26 - math.floor(saut * 0.78), 1, -taille / 2 - 12)
+		return etat == "proche"
 	end
-	task.spawn(function()
-		while true do
-			placer()
-			-- pioche en main, ou mains vides avec une pioche dans le sac (pas avec l'épée)
-			local perso = joueur.Character
-			local enMain = perso and perso:FindFirstChildOfClass("Tool")
-			local pioche = if enMain then enMain:GetAttribute("PiocheId") ~= nil
-				else piocheDans(joueur:FindFirstChildOfClass("Backpack")) ~= nil
-			local humain = perso and perso:FindFirstChildOfClass("Humanoid")
-			bouton.Visible = pioche and humain ~= nil and humain.Health > 0 and not interrompu()
-			if not bouton.Visible and doigt then relacher() end
-			task.wait(0.2)
+	local function relacher()
+		doigt = nil
+		boutonTenu = false
+		FrappeLocale.toucher(nil)
+	end
+
+	-- Toucher avalé par le joystick (sa zone couvre tout le bas à gauche) : un simple tapotement y compte quand même
+	local function surJoystick(p: Vector3): boolean
+		for _, o in playerGui:GetGuiObjectsAtPosition(p.X, p.Y) do
+			if o:IsA("GuiButton") or (o.Active and not o:FindFirstAncestor("TouchGui")) then return false end
 		end
+		return true
+	end
+
+	UserInputService.TouchStarted:Connect(function(entree, traite)
+		if interrompu() then return end
+		if traite then
+			-- zone du joystick : seulement au lever du doigt, et sans gêner l'autre doigt qui mine
+			if surJoystick(entree.Position) then joysticks[entree] = {p = versEcran(entree.Position), t = os.clock()} end
+			return
+		end
+		if doigt and commence then return end
+		numero += 1
+		local n = numero
+		doigt, commence = entree, false
+		depart, pose = versEcran(entree.Position), os.clock()
+		task.delay(ATTENTE, function()
+			if n ~= numero or doigt ~= entree or commence then return end
+			local ici = versEcran(entree.Position)
+			if (ici - depart).Magnitude > SEUIL_GLISSE or FrappeLocale.sousPoint(ici) ~= "proche" then return end
+			commence = frapper(ici)
+		end)
+	end)
+	UserInputService.TouchMoved:Connect(function(entree)
+		if entree == doigt and commence then
+			local ici = versEcran(entree.Position)
+			FrappeLocale.toucher(ici)
+			RythmePioche.placer(ici)
+		end
+	end)
+	UserInputService.TouchEnded:Connect(function(entree)
+		local ici = versEcran(entree.Position)
+		local j = joysticks[entree]
+		joysticks[entree] = nil
+		if entree ~= doigt and (not j or (doigt and commence)) then return end
+		-- tapotement : un seul coup
+		local d, t = if j then j.p else depart, if j then j.t else pose
+		if (j or not commence) and (ici - d).Magnitude <= SEUIL_GLISSE and os.clock() - t <= DUREE_TAPOTE and not interrompu() then
+			frapper(ici)
+			relacher()
+		elseif entree == doigt then
+			relacher()
+		end
+	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		if doigt then relacher() end
 	end)
 end
 

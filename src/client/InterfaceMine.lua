@@ -26,7 +26,7 @@ local invitesCoupees: {[ProximityPrompt]: boolean} = {}
 local fenetresOuvertes = 0
 -- Téléphone / tablette sans clavier (figé au lancement) : fenêtres plus grandes, joystick et bouton Sauter masqués
 -- pendant qu'une fenêtre de PNJ est ouverte (ils recouvraient les boutons du bas de la fenêtre).
-local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local TELEPHONE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 local function couperInvite(p: ProximityPrompt)
 	if p.Enabled and TOUCHES_INTERACTION[p.KeyboardKeyCode] then
 		p.Enabled = false

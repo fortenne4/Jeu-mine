@@ -31,6 +31,12 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 6
 gui.Parent = joueur:WaitForChild("PlayerGui")
 
+-- tout est placé autour du centre de ce calque ; au doigt, il se décale sur le point touché (R.placer)
+local calque = Instance.new("Frame")
+calque.Size = UDim2.fromScale(1, 1)
+calque.BackgroundTransparency = 1
+calque.Parent = gui
+
 local function rond(taille: number): (Frame, UIStroke)
 	local f = Instance.new("Frame")
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -38,7 +44,7 @@ local function rond(taille: number): (Frame, UIStroke)
 	f.Size = UDim2.fromOffset(taille, taille)
 	f.BackgroundTransparency = 1
 	f.Visible = false
-	f.Parent = gui
+	f.Parent = calque
 	Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0)
 	local trait = Instance.new("UIStroke")
 	trait.Color = BLANC
@@ -63,7 +69,7 @@ texte.TextColor3 = OR
 texte.TextStrokeTransparency = 0.4
 texte.Text = "PARFAIT !"
 texte.Visible = false
-texte.Parent = gui
+texte.Parent = calque
 
 -- cadence (pour garder un clic un peu en avance : R.attendre)
 local pret = -math.huge
@@ -78,6 +84,13 @@ local function prochain()
 	avant = math.random(COUPS_MIN, COUPS_MAX)
 end
 prochain()
+
+-- Point de l'écran touché (pixels du viewport)
+function R.placer(ecran: Vector2)
+	local camera = workspace.CurrentCamera
+	local centre = if camera then camera.ViewportSize / 2 else ecran
+	calque.Position = UDim2.fromOffset(ecran.X - centre.X, ecran.Y - centre.Y)
+end
 
 -- Un coup vient de partir (t0) ; le suivant est permis à tPret. Tous les 4 à 6 coups d'une série : un anneau.
 function R.armer(t0: number, tPret: number)

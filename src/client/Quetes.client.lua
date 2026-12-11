@@ -1261,7 +1261,7 @@ TweenService:Create(UI.echelle(logoInvite), TweenInfo.new(0.6, Enum.EasingStyle.
 local replie = false
 -- téléphone (tactile sans clavier) : le suivi démarre replié (juste l'en-tête « GUILDE · … »), on le touche pour l'ouvrir
 local UIS = game:GetService("UserInputService")
-if UIS.TouchEnabled and not UIS.KeyboardEnabled then
+if UIS.PreferredInput == Enum.PreferredInput.Touch then
 	replie = true
 	corpsSuivi.Visible = false
 	flecheSuivi.Rotation = -90
@@ -1277,7 +1277,7 @@ end)
 local function ajusterSuivi()
 	local cam = workspace.CurrentCamera
 	local h = if cam then cam.ViewportSize.Y else 800
-	local mini = if UIS.TouchEnabled and not UIS.KeyboardEnabled then 0.55 else 0.65 -- téléphone : plus compact
+	local mini = if UIS.PreferredInput == Enum.PreferredInput.Touch then 0.55 else 0.65 -- téléphone : plus compact
 	(panneauSuivi:FindFirstChildOfClass("UIScale") :: UIScale).Scale = math.clamp(h / 900, mini, 1.1)
 end
 ajusterSuivi()
@@ -1425,7 +1425,9 @@ local function remplirSuivi()
 	titreSuivi.Text = "GUILDE · " .. string.upper(r.nom)
 	texteCompteSuivi.Text = tostring(#voulu)
 	compteSuivi.Visible = #voulu > 0
-	panneauSuivi.Visible = #voulu > 0 or invite.Visible
+	-- 11/12 : au doigt, l'écran reste dégagé pendant le tuto et tant qu'aucune quête n'est en cours (« ! » sur Margot)
+	panneauSuivi.Visible = if UIS.PreferredInput == Enum.PreferredInput.Touch then #voulu > 0 and not joueur:GetAttribute("TutoActif")
+		else #voulu > 0 or invite.Visible
 end
 
 -- ================= « ! » / « ? » au-dessus de Margot =================

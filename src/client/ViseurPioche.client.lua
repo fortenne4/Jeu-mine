@@ -7,7 +7,9 @@
 -- suit pas la souris). Pour viser haut ou bas, on tourne la caméra.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
+local FrappeLocale = require(script.Parent:WaitForChild("FrappeLocale"))
 local joueur = Players.LocalPlayer
 local PORTEE = 8 -- même portée que le serveur (PiocheBraise.server, VISEE_PORTEE)
 
@@ -104,9 +106,9 @@ if avisMine then
 	end)
 end
 
--- point de l'écran qui vise : le centre (le rond du viseur ne bouge jamais)
+-- point de l'écran qui vise : le centre (le rond du viseur ne bouge jamais), ou au doigt le point touché
 local function pointEcran(camera: Camera): Vector2
-	return camera.ViewportSize / 2
+	return FrappeLocale.doigt() or camera.ViewportSize / 2
 end
 
 local function rayonVise(camera: Camera): Ray
@@ -128,6 +130,19 @@ local function palierVise(perso: Model): number?
 	return if type(p) == "number" then p else nil
 end
 
+local vivant = false
+-- Au doigt (11/12) : pas de rond au milieu de l'écran ; il ne sort qu'au-dessus du doigt, sur une roche trop dure
+local function majRond(dure: boolean)
+	if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+		rond.Visible = vivant
+		rond.Position = UDim2.fromScale(0.5, 0.5)
+		return
+	end
+	local doigt = FrappeLocale.doigt()
+	rond.Visible = vivant and dure and doigt ~= nil
+	if doigt then rond.Position = UDim2.fromOffset(doigt.X, doigt.Y - 78) end
+end
+
 local prochainTest = 0
 game:GetService("RunService").Heartbeat:Connect(function()
 	local t = os.clock()
@@ -146,12 +161,14 @@ game:GetService("RunService").Heartbeat:Connect(function()
 	etiquette.TextColor3 = couleur
 	etiquette.Text = if ecart >= 2 then "TROP DUR" else "TRÈS DUR"
 	jauge.Visible = ecart == 1 or t < finJauge
+	majRond(ecart >= 1)
 end)
 
 local function actualiser()
 	local perso = joueur.Character
 	local humain = perso and perso:FindFirstChildOfClass("Humanoid")
-	rond.Visible = humain ~= nil and humain.Health > 0
+	vivant = humain ~= nil and humain.Health > 0
+	majRond(false)
 end
 
 local function surPersonnage(perso: Model)

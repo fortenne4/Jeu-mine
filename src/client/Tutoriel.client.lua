@@ -85,7 +85,7 @@ local function lieu(): string
 end
 
 local function tactile(): boolean
-	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
 local function manette(): boolean
 	local t = UserInputService:GetLastInputType()
@@ -463,7 +463,7 @@ local function flechesEt(action: Puce): {Puce}
 	return {K.FLECHES, action}
 end
 local function puceFrappe(): Puce
-	if tactile() then return {t = "doigt", label = "Maintiens MINER"} end
+	if tactile() then return {t = "doigt", label = "Touche et maintiens"} end
 	if manette() then return {t = "touche", lettre = "R2"} end
 	return {t = "souris", label = "Clique"}
 end
@@ -951,7 +951,7 @@ local function ajusterTaille()
 	local vy = if cam then cam.ViewportSize.Y else 800
 	-- 10/12 : carte plus grande (textes plus gros) ; sur téléphone, calée sur la hauteur (lisible sur 390 px de haut)
 	local s = math.clamp((vx - 40) / (K.LARGEUR + 40), 0.55, 0.9)
-	if StyleNain.estMobile() then s = math.min(s, math.clamp(vy / 390 * 0.6, 0.55, 0.7)) end
+	if StyleNain.estMobile() then s = math.min(s, math.clamp(vy / 390 * 0.5, 0.46, 0.62)) end -- 11/12 : plus petite, elle tient en haut à côté de la plaque de vie
 	echelleBase = s
 end
 
@@ -1028,7 +1028,10 @@ local function placeLibre(): number
 		end
 	end
 	local basMax = ecran.Y * 0.45
-	local zones = zonesOccupees(centre - largeur / 2 - 30 * s, centre + largeur / 2, basMax + hauteur)
+	-- 11/12 : sur téléphone, seul ce qui est vraiment au milieu compte (la plaque de vie et le combo, à gauche, poussaient la
+	-- carte jusque sur le personnage)
+	local demi = if StyleNain.estMobile() then largeur * 0.25 else largeur / 2
+	local zones = zonesOccupees(centre - demi - (if StyleNain.estMobile() then 0 else 30 * s), centre + demi, basMax + hauteur)
 	local y = depart
 	for _ = 1, 40 do
 		local bouge = false
@@ -1540,12 +1543,15 @@ RunService.RenderStepped:Connect(function(dt)
 		-- jamais sur la carte d'objectif (en haut) ni sur la barre d'objets (en bas)
 		local hautCarte = carte.AbsolutePosition.Y + carte.AbsoluteSize.Y + 50
 		p = Vector2.new(p.X, math.clamp(p.Y, math.min(hautCarte, taille.Y / 2), taille.Y - 130))
+		-- au doigt : jamais sur les boutons de droite (Saut, REMONTER)
+		if tactile() then p = Vector2.new(math.min(p.X, taille.X - 125), p.Y) end
 		flecheBord.Position = UDim2.fromOffset(p.X, p.Y)
 		flecheChevron.Rotation = math.deg(math.atan2(dir.Y, dir.X))
 		-- la flèche pousse vers la cible, et sa pastille bat
 		local pousse = 6 * math.abs(math.sin(temps * 4))
 		flecheChevron.Position = UDim2.new(0.5, dir.X * pousse, 0.5, dir.Y * pousse)
-		flecheBord.Size = UDim2.fromOffset(70 + 6 * math.max(0, math.sin(temps * 4)), 70 + 6 * math.max(0, math.sin(temps * 4)))
+		local cote = (if tactile() then 50 else 70) + 6 * math.max(0, math.sin(temps * 4)) -- 11/12 : plus petite au doigt
+		flecheBord.Size = UDim2.fromOffset(cote, cote)
 		flecheDist.Text = math.floor(dist / 2 + 0.5) .. " m"
 		flecheBord.Visible = true
 	end

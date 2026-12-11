@@ -422,7 +422,16 @@ end
 evenement.OnClientEvent:Connect(function(action, sens, wagon, points, arrivee, autre)
 	-- téléportation directe, sans cinématique ; sens = true (tuto, VoyageTuto) : noir jusqu'à « arrive » (5 s au plus)
 	if action == "direct" then fondu(if sens == true then 5 else 1.3) return end
-	if action == "arrive" then fondu(0.4) return end
+	if action == "arrive" then
+		-- « sens » = où le joueur arrive et vers où il regarde : caméra derrière lui, face au chemin
+		fondu(0.4)
+		local camera = workspace.CurrentCamera
+		if camera and typeof(sens) == "CFrame" and not actif then
+			local tete = sens.Position + Vector3.new(0, 5, 0)
+			camera.CFrame = CFrame.lookAt(tete - sens.LookVector * 11 + Vector3.new(0, 3, 0), tete)
+		end
+		return
+	end
 	if action ~= "depart" then return end
 	-- L'accusé déclenche la téléportation ; sans cinématique, simple fondu pendant la téléportation.
 	if depart(sens, wagon, points, arrivee, autre) then pret:FireServer() else fondu(2) end

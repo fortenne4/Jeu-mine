@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local CouchesMine = require(Partage:WaitForChild("CouchesMine"))
@@ -88,6 +89,18 @@ creer("UIStroke", {Thickness = 1.2, Color = OMBRE, Parent = recordTexte})
 local rangee = creer("Frame", {Position = UDim2.fromOffset(10, 70), Size = UDim2.new(1, -20, 0, 22), BackgroundTransparency = 1,
 	Parent = bandeau}, {creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6),
 	VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder})})
+
+-- 11/12 : au doigt, une seule ligne (couche, nom, profondeur), et rien pendant le tuto : la carte d'objectif suffit
+local TELEPHONE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+if TELEPHONE then
+	bandeau.Size = UDim2.fromOffset(440, 54)
+	pastille.Position = UDim2.fromOffset(10, 7)
+	nom.Position = UDim2.fromOffset(112, 13)
+	profondeurTexte.Position = UDim2.fromOffset(322, 12)
+	for _, o in {sousTitre, barre, rangee, recordTexte} :: {GuiObject} do
+		o.Visible = false
+	end
+end
 
 -- ===== Annonce « Nouvelle couche ! » =====
 -- 10/12 : plus grande, polices rondes et épaisses (LuckiestGuy, comme les panneaux « TUNNEL PRIVÉ »)
@@ -181,6 +194,7 @@ end
 
 local visible = false
 local function montrer(oui: boolean)
+	oui = oui and not (TELEPHONE and joueur:GetAttribute("TutoActif"))
 	if oui == visible then
 		return
 	end
@@ -303,6 +317,7 @@ local function maj()
 	montrer(true)
 end
 joueur:GetAttributeChangedSignal("CoucheMine"):Connect(maj)
+if TELEPHONE then joueur:GetAttributeChangedSignal("TutoActif"):Connect(maj) end
 joueur:GetAttributeChangedSignal("ProfondeurMine"):Connect(maj)
 joueur:GetAttributeChangedSignal("RecordMine"):Connect(maj)
 

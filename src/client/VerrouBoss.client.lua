@@ -55,7 +55,7 @@ bord.Parent = puce
 local echellePuce = Instance.new("UIScale")
 echellePuce.Parent = puce
 -- téléphone (tactile sans clavier) : puce plus petite ; ordinateur : taille normale (BASE = 1)
-local BASE = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 0.65 else 1
+local BASE = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 0.65 else 1
 echellePuce.Scale = BASE
 
 local touche = Instance.new("TextLabel")
@@ -116,7 +116,7 @@ tailleTexte.MinTextSize = 10
 tailleTexte.Parent = etiquette
 
 -- téléphone détecté une fois au lancement : la puce reste à droite même si une touche clavier arrive (émulateur)
-local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local TELEPHONE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 local function majTouche()
 	local dernier = UserInputService:GetLastInputType()
 	if dernier.Name:sub(1, 7) == "Gamepad" and not TELEPHONE then
@@ -135,6 +135,7 @@ UserInputService.LastInputTypeChanged:Connect(majTouche)
 majTouche()
 
 local function majLogo(disponible: boolean)
+	puce.Visible = disponible or verrou or UserInputService.PreferredInput ~= Enum.PreferredInput.Touch -- 11/12 : au doigt, seulement près d'un boss
 	local couleur = if verrou then ROUGE else OR
 	anneauIcone.Color, pointIcone.BackgroundColor3, bord.Color = couleur, couleur, couleur
 	for _, f in icone:GetChildren() do

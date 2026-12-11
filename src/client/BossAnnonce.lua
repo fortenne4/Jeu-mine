@@ -304,12 +304,12 @@ function Annonce.init(ctx)
 	}
 	local peripherique = "clavier"
 	-- téléphone détecté une fois au lancement : l'annonce garde sa petite taille même si une touche clavier arrive
-	local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local TELEPHONE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local function majPeripherique()
 		local dernier = UserInputService:GetLastInputType()
 		peripherique = if TELEPHONE then "tactile"
 			elseif dernier.Name:sub(1, 7) == "Gamepad" then "manette"
-			elseif dernier == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+			elseif dernier == Enum.UserInputType.Touch or (UserInputService.PreferredInput == Enum.PreferredInput.Touch
 				and not UserInputService.GamepadEnabled) then "tactile"
 			else "clavier"
 		lIgnorer.Text = PREFIXES[peripherique].ignorer .. "IGNORER"

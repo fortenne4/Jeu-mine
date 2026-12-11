@@ -645,7 +645,7 @@ bordBulle.Parent = bulle
 local message = UI.toast(gui)
 
 local function montrerBulle(nom: string, nomR: string, couleur: Color3)
-	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
 		return
 	end
 	local p = UserInputService:GetMouseLocation()
@@ -1701,7 +1701,7 @@ task.spawn(function()
 			etaitTuto = true
 			local cle = "o:" .. id
 			if not ouverte then
-				local consigne = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+				local consigne = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
 					then "Touche ton sac pour l'ouvrir : ta nouvelle épée t'y attend."
 					elseif manetteActive() then "Ouvre ton sac (croix droite) : ta nouvelle épée t'y attend."
 					else "Ouvre ton sac (touche B) : ta nouvelle épée t'y attend."

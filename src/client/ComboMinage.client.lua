@@ -20,7 +20,7 @@ local creer, coin, trait, texte, T = UI.creer, UI.coin, UI.trait, UI.texte, UI.T
 local joueur = Players.LocalPlayer
 local playerGui = joueur:WaitForChild("PlayerGui")
 local combo = ReplicatedStorage:WaitForChild("ComboMinage") :: RemoteEvent
-local MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local MOBILE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 
 local ACCEL_MAX = 0.3 -- même plafond que le serveur (PiocheBraise.server, CONFIG.ACCEL_MAX)
 local DUREE_AFFICHAGE = 1.6 -- secondes sans coup avant que le médaillon s'éteigne

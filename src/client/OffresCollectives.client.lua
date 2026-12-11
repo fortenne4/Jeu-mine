@@ -306,7 +306,7 @@ local pile = creer("Frame", {Name = "Occasions", AnchorPoint = Vector2.new(1, 0)
 	BackgroundTransparency = 1, Visible = false, Parent = gui}, {creer("UIListLayout", {Padding = UDim.new(0, ECART),
 	HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder})})
 local echellePile = creer("UIScale", {Parent = pile}) :: UIScale
-local tactile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 
 local function placerPile(nombre: number)
 	if nombre == 0 then

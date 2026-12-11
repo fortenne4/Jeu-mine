@@ -240,7 +240,7 @@ function Cinematique.jouer()
 	local vraiRac = vraiPerso:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	if not vraiRac then return end
 	joueur:SetAttribute("CinematiqueArrivee", true)
-	local tactile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled -- version courte
+	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch -- version courte
 
 	-- ===== écran : noir, bandes de cinéma, éclat =====
 	local ecran = creer("ScreenGui", {Name = "CinematiqueArriveeEcran", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 61},

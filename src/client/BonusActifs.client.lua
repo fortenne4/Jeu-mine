@@ -48,7 +48,7 @@ liste.Padding = UDim.new(0, 10)
 liste.SortOrder = Enum.SortOrder.LayoutOrder
 liste.Parent = pile
 
-local TACTILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled -- figé au lancement (téléphone)
+local TACTILE = UserInputService.PreferredInput == Enum.PreferredInput.Touch -- figé au lancement (téléphone)
 local function placer()
 	local tactile = TACTILE
 	pile.Position = UDim2.new(1, -MARGE, 1, -(if tactile then MARGE_TACTILE else MARGE))

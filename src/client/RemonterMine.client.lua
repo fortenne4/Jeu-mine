@@ -20,8 +20,12 @@ local OMBRE = Color3.fromRGB(16, 8, 4)
 local HORS_ECRAN = UDim2.new(1, 220, 0.42, 0)
 local EN_PLACE = UDim2.new(1, -16, 0.42, 0)
 
-local gui = creer("ScreenGui", {Name = "RemonterMine", ResetOnSpawn = false, DisplayOrder = 7,
-	Parent = joueur:WaitForChild("PlayerGui")})
+-- 11/12 : au doigt, petit rond avec la flèche et son nom dessous (la profondeur est déjà dans le bandeau des couches)
+local TELEPHONE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+
+local gui = creer("ScreenGui", {Name = "RemonterMine", ResetOnSpawn = false, DisplayOrder = 7})
+gui:SetAttribute("TailleLibre", TELEPHONE) -- AdaptationTelephone : taille gérée ici
+gui.Parent = joueur:WaitForChild("PlayerGui")
 
 local bouton = creer("TextButton", {Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = HORS_ECRAN,
 	Size = UDim2.fromOffset(190, 62), BackgroundColor3 = T.Bois, Visible = false, Parent = gui},
@@ -63,12 +67,20 @@ UI.dore(titre, 2)
 local sousTitre = texte({Text = "Profondeur 0 m", Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin,
 	TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(63, 36), Size = UDim2.fromOffset(120, 16), Parent = bouton}, 15)
 creer("UIStroke", {Thickness = 1.5, Color = OMBRE, Parent = sousTitre})
+if TELEPHONE then
+	bouton.Size = UDim2.fromOffset(48, 48);
+	(bouton:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0)
+	pastille.AnchorPoint, pastille.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	titre.AnchorPoint, titre.Position, titre.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 1, 2), UDim2.fromOffset(74, 13)
+	titre.TextXAlignment = Enum.TextXAlignment.Center
+	sousTitre.Visible = false
+end
 
 -- touche affichée selon l'appareil : H au clavier, Y à la manette, rien au tactile
 local function majTouche()
 	local t = UserInputService:GetLastInputType()
 	titre.Text = if string.sub(t.Name, 1, 7) == "Gamepad" then "[Y] REMONTER"
-		elseif t == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then "REMONTER"
+		elseif t == Enum.UserInputType.Touch or (UserInputService.PreferredInput == Enum.PreferredInput.Touch) then "REMONTER"
 		else "[H] REMONTER"
 end
 UserInputService.LastInputTypeChanged:Connect(majTouche)

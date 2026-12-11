@@ -348,10 +348,11 @@ local function majReperes()
 	local manette = string.sub(t.Name, 1, 7) == "Gamepad"
 	repereGauche.Visible, repereDroite.Visible = manette, manette
 	for _, s in slots do
-		s.touche.Visible = not manette
+		s.touche.Visible = not manette and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
 	end
 end
 UserInputService.LastInputTypeChanged:Connect(majReperes)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majReperes)
 majReperes()
 
 for i, s in slots do

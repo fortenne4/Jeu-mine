@@ -124,17 +124,22 @@ local function personnages(): {Instance}
 	return liste
 end
 
--- Centre de l'écran (le rond du viseur), à PORTEE studs de la tête au plus
-local function pointCentre(perso: Model): Vector3?
+-- Doigt posé sur le monde (PiocheAnimation.client, 11/12) : point de l'écran, en pixels du viewport. Doigt levé : le
+-- point touché reste visé un court instant, le temps que le geste arrive à l'impact.
+local doigt: Vector2? = nil
+local pointFige: Vector3?, finFige = nil, 0
+
+-- Ce qu'il y a sous un point de l'écran (par défaut le rond du viseur, au centre), à PORTEE studs de la tête au plus
+local function pointCentre(perso: Model, ecran: Vector2?, portee: number?): (Vector3?, BasePart?)
 	local camera = workspace.CurrentCamera
 	if not camera then return nil end
-	local centre = camera.ViewportSize / 2
+	local centre = ecran or camera.ViewportSize / 2
 	local rayon = camera:ViewportPointToRay(centre.X, centre.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = {perso}
 	local tete = perso:FindFirstChild("Head")
-	local longueur = PORTEE + (if tete and tete:IsA("BasePart") then (tete.Position - rayon.Origin).Magnitude else 0)
+	local longueur = (portee or PORTEE) + (if tete and tete:IsA("BasePart") then (tete.Position - rayon.Origin).Magnitude else 0)
 	-- 10/12 : on traverse ce qui n'est pas de la roche ni un minerai (éclats du coup précédent, effets, autres joueurs) :
 	-- avant, un éclat posé au sol arrêtait le rayon et le coup partait dans le vide (5-6 coups sans creuser)
 	local ignores = {perso}
@@ -147,7 +152,7 @@ local function pointCentre(perso: Model): Vector3?
 			or (partie.Parent ~= nil and partie.Parent:IsA("Model") and partie.Parent.PrimaryPart ~= nil
 				and CollectionService:HasTag(partie.Parent.PrimaryPart, "Minerai")))
 		local modele = partie:FindFirstAncestorOfClass("Model")
-		if solide and not (modele and modele:FindFirstChildOfClass("Humanoid")) then return hit.Position end
+		if solide and not (modele and modele:FindFirstChildOfClass("Humanoid")) then return hit.Position, partie end
 		table.insert(ignores, if modele and modele:FindFirstChildOfClass("Humanoid") then modele else partie)
 	end
 	return nil
@@ -242,15 +247,47 @@ local function mineraiAide(perso: Model, tete: BasePart): Vector3?
 end
 
 local function auDoigt(): boolean
-	return UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled
-		or UserInputService:GetLastInputType() == Enum.UserInputType.Touch)
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
 
--- Ce que vise le joueur : le centre de l'écran, ou au doigt le minerai proche si le centre n'en touche aucun
+-- Au doigt (11/12) : ce que touche le joueur. « proche » = minerai ou roche de sa mine, à portée ; « loin » = minerai ou
+-- roche hors de portée (il faut avancer) ; nil = rien à casser là.
+function FrappeLocale.sousPoint(ecran: Vector2): (string?, Vector3?)
+	local perso = joueur.Character
+	local tete = perso and perso:FindFirstChild("Head")
+	if not perso or not (tete and tete:IsA("BasePart")) then return nil end
+	local point, partie = pointCentre(perso, ecran, 40)
+	if not point or not partie then return nil end
+	local cassable = CollectionService:HasTag(partie, "BlocMine")
+	if not cassable then
+		local coeur = coeurDe(partie)
+		cassable = coeur ~= nil and frappable(coeur)
+	end
+	if (point - tete.Position).Magnitude > PORTEE then return if cassable then "loin" else nil, point end
+	-- doigt juste à côté du minerai (sol, paroi) : même tolérance que la frappe
+	return if cassable or mineraiVise(perso, tete.Position, point) then "proche" else nil, point
+end
+
+function FrappeLocale.toucher(ecran: Vector2?)
+	if not ecran and doigt then
+		local perso = joueur.Character
+		pointFige, finFige = if perso then (pointCentre(perso, doigt)) else nil, os.clock() + 0.7
+	end
+	doigt = ecran
+end
+
+-- Point de l'écran touché en ce moment (nil = aucun doigt sur le monde)
+function FrappeLocale.doigt(): Vector2?
+	return doigt
+end
+
+-- Ce que vise le joueur : le centre de l'écran, ou au doigt le point touché, sinon le minerai proche
 local function pointVise(perso: Model): Vector3?
 	local centre = pointCentre(perso)
 	local tete = perso:FindFirstChild("Head")
 	if not auDoigt() or not (tete and tete:IsA("BasePart")) then return centre end
+	local touche = if doigt then (pointCentre(perso, doigt)) elseif os.clock() < finFige then pointFige else nil
+	if touche and (touche - tete.Position).Magnitude <= PORTEE then return touche end
 	if centre and (centre - tete.Position).Magnitude <= PORTEE and mineraiVise(perso, tete.Position, centre) then return centre end
 	return mineraiAide(perso, tete) or centre
 end
@@ -498,7 +535,8 @@ function FrappeLocale.apercu(outil: Tool): (string?, {BasePart})
 	if not perso or not (racine and racine:IsA("BasePart")) or not (tete and tete:IsA("BasePart")) or outil.Parent ~= perso then
 		return nil, {}
 	end
-	local point = pointVise(perso)
+	-- au doigt, rien n'est visé tant qu'on ne touche pas : le cadre montre seulement le minerai à toucher
+	local point = if auDoigt() and not doigt then mineraiAide(perso, tete) else pointVise(perso)
 	if not point or (point - tete.Position).Magnitude > PORTEE then return nil, {} end
 	local origine = tete.Position
 	local noeud = mineraiVise(perso, origine, point)

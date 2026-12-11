@@ -86,7 +86,7 @@ local function ajuster()
 	plaqueNom.Position = UDim2.new(0, x, 0, -20)
 	replique.TextSize = if mobile then 20 else 26
 	replique.Position, replique.Size = UDim2.new(0, x + 4, 0, 26), UDim2.new(1, -(x + 22), 1, -58)
-	suite.Text = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "Passer >>>" else "Passer >>>" -- même texte partout (demande joueur)
+	suite.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then "Passer >>>" else "Passer >>>" -- même texte partout (demande joueur)
 end
 
 local avancer = Instance.new("BindableEvent")

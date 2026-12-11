@@ -1,6 +1,6 @@
 --!strict
 -- HUD du mineur · SCRIPT CLIENT : plaque PV, stamina et pièces (haut à gauche) et course.
--- Course : maintenir Maj (Shift gauche/droite) en se déplaçant · manette : L3 (bascule) · mobile : bouton « Courir » (bascule).
+-- Course : maintenir Maj (Shift gauche/droite) en se déplaçant · manette : L3 (bascule) · mobile : joystick poussé à fond (pas de bouton).
 -- La vitesse de marche normale est LUE sur l'Humanoid (jamais écrite en dur) : si un autre script la change,
 -- elle devient la nouvelle base et la course la multiplie. La stamina vit dans le module partagé Stamina.
 
@@ -26,7 +26,7 @@ local FOV_BONUS = 8
 local VITESSE_REELLE = 2 -- studs/s horizontaux minimum pour compter comme « bouge vraiment »
 local RETARD_DELAI = 0.45 -- la barre claire attend avant de rattraper
 local SEUIL_CRITIQUE = 0.25
-local ARRET_BASCULE = 0.5 -- s immobile avant d'annuler la course en mode bascule (L3 / mobile)
+local ARRET_BASCULE = 0.5 -- s immobile avant d'annuler la course en mode bascule (L3)
 
 local FAST, BOUNCY = UI.FAST, UI.BOUNCY
 local PULSE = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
@@ -214,30 +214,6 @@ for _, a in {-140, 140, -40, 40} do
 	local r = math.rad(a)
 	losange(anneau, UDim2.fromScale(0.5 + math.cos(r) * 0.5, 0.5 + math.sin(r) * 0.5), 0.045, 9)
 	losange(anneau, UDim2.fromScale(0.5 + math.cos(r) * 0.535, 0.5 + math.sin(r) * 0.535), 0.025, 9)
-end
-
--- ================= Lanterne (icône du bouton mobile « Courir ») =================
-type Lanterne = {pivot: Frame, corps: Frame, halo: Frame}
-local function lanterne(parent: Instance, z: number): Lanterne
-	local pivot = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = z, Parent = parent})
-	local halo = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.57), Size = UDim2.fromScale(1.05, 1.05),
-		BackgroundColor3 = Color3.fromRGB(255, 176, 70), BackgroundTransparency = 0.85, ZIndex = z, Parent = pivot}, {coin(0.5)})
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.02), Size = UDim2.fromScale(0.38, 0.3),
-		BackgroundTransparency = 1, ZIndex = z, Parent = pivot}, {coin(0.5), trait(T.FerSombre, 2)})
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.64, 0.13),
-		BackgroundColor3 = T.Fer, ZIndex = z + 1, Parent = pivot}, {coin(0.35), trait(T.FerSombre, 1.5)})
-	local corps = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromScale(0.5, 0.48),
-		BackgroundColor3 = Color3.fromRGB(255, 196, 90), ZIndex = z + 1, Parent = pivot}, {coin(0.25), trait(T.FerSombre, 2),
-		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 110, 30))})})
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.58), Size = UDim2.fromScale(0.36, 0.5),
-		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.25, ZIndex = z + 2, Parent = corps}, {coin(0.5)}) -- flamme
-	for _, x in {0.3, 0.7} do
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.new(0, 2, 1, 0),
-			BackgroundColor3 = T.FerSombre, BorderSizePixel = 0, ZIndex = z + 3, Parent = corps})
-	end
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.fromScale(0.7, 0.13),
-		BackgroundColor3 = T.Fer, ZIndex = z + 1, Parent = pivot}, {coin(0.35), trait(T.FerSombre, 1.5)})
-	return {pivot = pivot, corps = corps, halo = halo}
 end
 
 -- ================= Barres =================
@@ -524,21 +500,6 @@ local touche = creer("TextLabel", {Name = "Touche", Text = "Maj", Font = Enum.Fo
 	PaddingBottom = UDim.new(0.14, 0), PaddingLeft = UDim.new(0.08, 0), PaddingRight = UDim.new(0.08, 0)})})
 local echelleTouche = UI.echelle(touche)
 
--- ================= Bouton mobile « Courir » =================
-local boutonCourir = creer("TextButton", {Name = "Courir", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
-	BackgroundColor3 = T.Bois, Visible = false, ZIndex = 2, Parent = gui}, {coin(0.5),
-	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 115))})})
-local traitCourir = trait(Color3.new(1, 1, 1), 3)
-traitCourir.Parent = boutonCourir
-Gloire.biseau(traitCourir)
-local iconeCourir = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.1), Size = UDim2.fromScale(0.5, 0.5),
-	BackgroundTransparency = 1, ZIndex = 3, Parent = boutonCourir})
-local lanterneCourir = lanterne(iconeCourir, 3)
-local texteCourir = texte({Text = "COURIR", Font = Enum.Font.GothamBlack, Position = UDim2.fromScale(0.1, 0.6), Size = UDim2.fromScale(0.8, 0.24),
-	ZIndex = 4, Parent = boutonCourir}, 16)
-creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(28, 12, 6), Parent = texteCourir})
-UI.reactif(boutonCourir, 1.06)
-
 -- ================= Mise en page responsive =================
 local camConnexion: RBXScriptConnection? = nil
 local function ajusterTaille()
@@ -547,13 +508,8 @@ local function ajusterTaille()
 		return
 	end
 	local vp = cam.ViewportSize
-	-- 27 % de la largeur (≈ 520 × 75 px en 1080p, ~8 % de la hauteur), 48 % sur petit écran (téléphone 844 px : ~405 × 59)
-	plaque.Size = UDim2.fromScale(if vp.X < 900 then 0.48 else 0.27, 0)
-	-- bouton Courir à gauche du bouton Saut tactile de Roblox (mêmes formules que TouchJump)
-	local saut = if math.min(vp.X, vp.Y) <= 500 then 70 else 120
-	local taille = math.floor(saut * 0.78)
-	boutonCourir.Size = UDim2.fromOffset(taille, taille)
-	boutonCourir.Position = UDim2.new(1, -(saut * 1.5 - 10) - 14, 1, -saut / 2 - 20)
+	-- 27 % de la largeur (≈ 520 × 75 px en 1080p, ~8 % de la hauteur), au moins 360 px ; téléphone : 400 px, ramenés à ~240 par AdaptationTelephone
+	plaque.Size = UDim2.fromOffset(if math.min(vp.X, vp.Y) < 500 then 400 else math.max(360, vp.X * 0.27), 0)
 end
 local function suivreCamera()
 	if camConnexion then
@@ -570,13 +526,12 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(suivreCamera)
 suivreCamera()
 
 -- Affichage selon le dernier périphérique utilisé
-local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled -- figé au lancement
+local TELEPHONE = UserInputService.PreferredInput == Enum.PreferredInput.Touch -- figé au lancement
 local function majPeripherique()
 	local dernier = UserInputService:GetLastInputType()
-	local tactile = TELEPHONE or dernier == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local tactile = TELEPHONE or dernier == Enum.UserInputType.Touch or (UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		and not UserInputService.GamepadEnabled)
 	local manette = dernier.Name:sub(1, 7) == "Gamepad"
-	boutonCourir.Visible = tactile
 	touche.Visible = not tactile
 	touche.Text = if manette then "L3" else "Maj"
 end
@@ -689,7 +644,8 @@ local function lireSante(instantane: boolean)
 end
 
 -- ================= Course =================
-local bascule = false -- mode L3 / mobile
+local bascule = false -- mode L3
+local elan = false -- tactile : course automatique, joystick poussé à fond
 local immobile = 0
 local enCourse = false
 local facteur = 1
@@ -705,10 +661,6 @@ local function definirBascule(b: boolean)
 		return
 	end
 	bascule = b
-	traitCourir.Color = if b then T.Or else T.OrFonce
-	traitCourir.Thickness = if b then 4 else 3
-	TweenService:Create(boutonCourir, FAST, {BackgroundColor3 = if b then T.CarteClaire else T.Bois}):Play()
-	TweenService:Create(lanterneCourir.halo, FAST, {BackgroundTransparency = if b then 0.35 else 0.85}):Play()
 end
 
 local function libre(h: Humanoid): boolean
@@ -749,17 +701,6 @@ local function majEpuise(e: boolean)
 	end
 	valeur.TextColor3 = if e then Color3.fromRGB(255, 120, 100) else Color3.fromRGB(255, 244, 230)
 end
-
-boutonCourir.Activated:Connect(function()
-	if not bascule and not Stamina.peutCourir() then
-		UI.secouer(boutonCourir, 5)
-		UI.jouer("clic", 0.6)
-		return
-	end
-	UI.jouer("clic", if bascule then 0.85 else 1.1)
-	immobile = 0
-	definirBascule(not bascule)
-end)
 
 UserInputService.InputBegan:Connect(function(input, traite)
 	if input.KeyCode == Enum.KeyCode.ButtonL3 and not traite then
@@ -833,7 +774,10 @@ RunService.RenderStepped:Connect(function(dt)
 		local maj = (UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift))
 			and UserInputService:GetFocusedTextBox() == nil
 		local garde = joueur:GetAttribute("EpeeGarde") == true -- parade à l'épée (EpeeAnimation.client) : marche ralentie, pas de course
-		if (maj or bascule) and intention and not garde and libre(h) and Stamina.peutCourir() then
+		-- au doigt : on court tant que le joystick est à fond, en gardant de la stamina pour la parade (jamais essoufflé)
+		elan = UserInputService.PreferredInput == Enum.PreferredInput.Touch and h.MoveDirection.Magnitude > 0.85
+			and Stamina.fraction() > (if elan then 0.3 else 0.6)
+		if (maj or bascule or elan) and intention and not garde and libre(h) and Stamina.peutCourir() then
 			local v = r.AssemblyLinearVelocity
 			-- au démarrage on accélère déjà ; la stamina ne baisse que si on avance réellement
 			veut = true

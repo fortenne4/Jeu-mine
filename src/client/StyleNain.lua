@@ -44,7 +44,7 @@ function StyleNain.majuscules(t: string): string
 end
 
 -- téléphone figé au lancement : la disposition ne change plus en cours de partie (ex. touche clavier dans l'émulateur)
-local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local TELEPHONE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 function StyleNain.estMobile(): boolean
 	local cam = workspace.CurrentCamera
 	local h = if cam then cam.ViewportSize.Y else 1000

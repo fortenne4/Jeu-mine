@@ -41,7 +41,7 @@ local HAUTEUR = 500
 local CRISTAL = Color3.fromRGB(120, 210, 255)
 local BOUTON_BLEU = Color3.fromRGB(56, 140, 205)
 local DUREE_INVITATION = 20
-local TACTILE = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+local TACTILE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 local BLANC = Color3.new(1, 1, 1)
 local ENCRE = Color3.fromRGB(24, 14, 8)
 
