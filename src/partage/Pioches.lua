@@ -48,7 +48,7 @@ Pioches.LISTE = {
 		metal = Color3.fromRGB(91, 88, 86), manche = Color3.fromRGB(192, 154, 102),
 	},
 	{
-		id = "Cuivre", nom = "Pioche de Cuivre", rarete = "Peu commun", prix = 575, puissance = 2, recharge = 0.57, -- 10/12 : casse l'Argent en 1 coup dès 1 000 de Force (2 × 2,0 = 4 PV) ; 575 = Silex achetée à la fin du tuto + ≈ 1 min 30 de minage
+		id = "Cuivre", nom = "Pioche de Cuivre", rarete = "Peu commun", prix = 400, puissance = 2, recharge = 0.57, -- 12/12 : 575 → 400 (2 allers-retours avec un sac de 50, 4 joueurs sur 11 l'achetaient) ; 10/12 : casse l'Argent en 1 coup dès 1 000 de Force (2 × 2,0 = 4 PV) ; 575 = Silex achetée à la fin du tuto + ≈ 1 min 30 de minage
 		description = "Coulée d'une seule pièce. Ses rivets brillent encore, le vert-de-gris gagne les creux.",
 		lueur = Color3.fromRGB(255, 138, 58), lueur2 = Color3.fromRGB(75, 161, 137),
 		metal = Color3.fromRGB(189, 101, 50), manche = Color3.fromRGB(173, 134, 86),

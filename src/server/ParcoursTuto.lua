@@ -89,10 +89,14 @@ local OBJ_FIN = TutoParcours.OBJ_FIN
 
 -- 11/12 : l'objectif « grotte » a pris le n° 6, qui voulait dire « chaîne finie ». Un 6 écrit avant (sans objDebV) reste
 -- « fini » : ceux qui avaient refusé ou fini la chaîne ne la voient pas revenir.
+-- 12/12 (objDebV 3) : « cuivre » et « margot » échangés (4 et 5). Un 5 écrit avant voulait dire « Cuivre à acheter » :
+-- il redevient 4 (Margot sera redemandée après, sans dommage) ; les autres numéros gardent leur sens.
 local ANCIEN_FIN = 6
 local function numeroObjectif(p: Donnees.Profil): number?
 	local n = p.faits.objDeb
-	if n == ANCIEN_FIN and not (p.faits :: any).objDebV then n = OBJ_FIN end
+	local v = (p.faits :: any).objDebV
+	if n == ANCIEN_FIN and not v then n = OBJ_FIN end
+	if n == 5 and (tonumber(v) or 0) < 3 then n = 4 end
 	return if type(n) == "number" and n >= 1 and n <= OBJ_FIN then math.floor(n) else nil
 end
 
@@ -172,7 +176,7 @@ local function poserObjectif(joueur: Player, p: Donnees.Profil, n: number)
 	end
 	local faits = p.faits :: any
 	faits.objDeb = n
-	faits.objDebV = 2
+	faits.objDebV = 3
 	faits.objDebMin = if OBJ[n] and OBJ[n].id == "minerai" then nbDecouverts(p) else nil
 end
 

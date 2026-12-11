@@ -118,8 +118,10 @@ local OBJECTIFS: {Objectif} = {
 	{id = "silex", pieces = 20, pioche = "Pierre", sautable = true}, -- Pioche de Silex chez Liesel
 	{id = "profondeur", pieces = 25, metres = 20, sautable = true}, -- record de profondeur (RemonterMine : faits.recordMine)
 	{id = "minerai", pieces = 25}, -- un minerai jamais miné (Donnees.decouvrirMinerai)
-	{id = "margot", pieces = 30}, -- aller voir Margot à la taverne (quêtes de la Guilde)
+	-- 12/12 : la Cuivre AVANT Margot (Margot obligeait à remonter au village en plein minage, puis à redescendre) :
+	-- on vend et on achète au village, Margot est à côté. Sauvegardes : voir ParcoursTuto.numeroObjectif (objDebV 3)
 	{id = "cuivre", pieces = 40, pioche = "Cuivre", sautable = true}, -- Pioche de Cuivre chez Liesel
+	{id = "margot", pieces = 30}, -- aller voir Margot à la taverne (quêtes de la Guilde)
 	-- 11/12 : personne ne trouvait les grottes coop ; Brom les présente (Guide « invitationGrottes ») et la carte guide
 	-- jusqu'au grand cercle violet de la caverne. Rempli en arrivant dans une grotte (seul ou en groupe) : fin de la chaîne
 	{id = "grotte", pieces = 60},

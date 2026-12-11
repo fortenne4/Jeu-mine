@@ -529,7 +529,9 @@ local function vueObjectif(id: string): Vue
 	elseif action == "parler" then
 		label = "Va à la taverne"
 	elseif action == "miner" then
-		label = "Mine encore !"
+		-- 12/12 : combien il reste à miner (pièces + valeur du sac déjà rempli), en direct
+		local reste = if o and o.pioche then prixPioche(o.pioche) - pieces() - (tonumber(joueur:GetAttribute("SacValeur")) or 0) else 0
+		label = if reste > 0 then "Encore " .. math.ceil(reste) .. " pièces" else "Mine encore !"
 	elseif action == "explorer" then
 		label = if trajet == "cercle" then "Entre dans le cercle" else "Va à la mine"
 	elseif action == "profondeur" then

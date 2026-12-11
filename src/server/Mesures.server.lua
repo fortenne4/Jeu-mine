@@ -114,8 +114,37 @@ local function offre(joueur: Player, cle: string, etape: string)
 	pcall(AnalyticsService.LogFunnelStepEvent, AnalyticsService, joueur, "Offre " .. cle, session, numero, nom)
 end
 
+-- ===== Entonnoir « Objectifs » (12/12) : objectifs débutant après le tuto =====
+-- Étape n = objectif n commencé (attribut « ObjectifDebutant » publié par ParcoursTuto), dernière = chaîne finie.
+-- Un objectif sauté (déjà rempli) compte comme passé : les étapes intermédiaires sont notées aussi.
+local TutoParcours = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("TutoParcours"))
+local NOMS_OBJ = {silex = "Pioche de Silex", profondeur = "Descendre a 20 m", minerai = "Nouveau minerai",
+	cuivre = "Pioche de Cuivre", margot = "Voir Margot", grotte = "Premiere grotte"}
+local objectifsNotes: {[Player]: number} = {}
+
+local function noterObjectif(joueur: Player)
+	local n = joueur:GetAttribute("ObjectifDebutant")
+	if type(n) ~= "number" then return end
+	n = math.clamp(math.floor(n), 1, TutoParcours.OBJ_FIN)
+	local vu = objectifsNotes[joueur]
+	objectifsNotes[joueur] = math.max(vu or 0, n)
+	-- chaîne déjà finie au chargement du profil (anciens joueurs) : rien à noter
+	if vu == nil and n >= TutoParcours.OBJ_FIN then return end
+	local deja = vu or 0
+	if n <= deja or RunService:IsStudio() then return end
+	for i = deja + 1, n do
+		local o = TutoParcours.OBJECTIFS[i]
+		local nom = if o then (NOMS_OBJ[o.id] or o.id) else "Objectifs finis"
+		pcall(AnalyticsService.LogFunnelStepEvent, AnalyticsService, joueur, "Objectifs", nil, i, nom)
+	end
+end
+
 local function surJoueur(joueur: Player)
 	faites[joueur] = {}
+	joueur:GetAttributeChangedSignal("ObjectifDebutant"):Connect(function()
+		noterObjectif(joueur)
+	end)
+	noterObjectif(joueur)
 	sessionsOffre[joueur] = {}
 	etape(joueur, "arrivee")
 	-- entrée dans sa mine privée : l'attribut « CoucheMine » apparaît (RemonterMine.server) ; après la Silex = redescente
@@ -149,6 +178,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 	faites[joueur] = nil
 	premiereVente[joueur] = nil
 	sessionsOffre[joueur] = nil
+	objectifsNotes[joueur] = nil
 end)
 
 mesure.Event:Connect(function(genre: string, joueur: Player, valeur: any)

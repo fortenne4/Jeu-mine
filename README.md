@@ -1006,9 +1006,11 @@ et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
    `ChoixTutoAvance.client`) : à la fin du tuto, une fenêtre propose le **TUTO AVANCÉ** (« C'EST PARTI ! ») ou « NON
    MERCI » (RemoteEvent `ChoixTutoAvance`, attribut joueur `ChoixTutoAvance` tant qu'il n'a pas répondu ; reproposée à
    la connexion ; refus définitif : `faits.objDeb = 7`, ou un ancien `6` sans `objDebV`). Le cadeau du jour attend la réponse. S'il accepte, la même
-   carte d'objectif enchaîne 5 buts courts : acheter le Silex, descendre à −20 m, trouver un minerai jamais miné, aller
-   voir Margot, puis **en dernier** la Cuivre (barre pièces / prix ; sinon « Vends ton sac à Gaspard » si le sac comble le
-   manque, ou « Mine encore ! ») : à la fin du tuto on n'a de quoi acheter que la Silex, les buts du milieu font miner.
+   carte d'objectif enchaîne 6 buts courts : acheter le Silex, descendre à −20 m, trouver un minerai jamais miné, la
+   **Cuivre** (barre pièces / prix et « Encore N pièces », sac compris ; sinon « Vends ton sac à Gaspard » si le sac comble
+   le manque), aller voir Margot, puis explorer une grotte. 12/12 : la Cuivre passe avant Margot (Margot obligeait à
+   remonter au village en plein minage) ; anciennes sauvegardes : un `5` sans `objDebV ≥ 3` redevient `4` (Cuivre).
+   Entonnoir Roblox **« Objectifs »** (`Mesures.server`) : une étape par objectif commencé, puis « Objectifs finis ».
    Flèches dorées, contour orange + « ! », coche + « BIEN JOUÉ ! » + « +N » pièces (20, 25, 25, 30, 40, créditées par le
    serveur). Fin : « TU ES UN VRAI MINEUR ! ». Un but déjà rempli est sauté sans récompense
    (depuis le 11/12, la Silex s'achète pendant le tuto : la fenêtre n'affiche alors que 4 étapes, +120). Seuls ceux qui ont fini le
@@ -1016,7 +1018,7 @@ et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
    `game.ServerStorage.TutoAPI:Invoke("objectif", game.Players.TonNom, n)`.
 2. **La Cuivre se ressent** (`Pioches.lua`) : puissance Cuivre 1,6 → **2,0**, Fer 1,8 → 2,3, Quartz 2,1 → 2,6, Givre
    2,4 → 2,9, Volcan 3,2 → 3,4. Force par coup décalée d'un cran (Silex ×2, Cuivre ×3, Fer ×4…). **Prix** : Silex
-   **150**, Cuivre **575**, Fer 1 500, Quartz 6 500, Givre 18 000, Volcan 57 000, Céleste 150 000, Démon 315 000, Néant
+   **150**, Cuivre **400** (575 avant le 12/12 : deux allers-retours avec un sac de 50, 4 joueurs sur 11 l'achetaient), Fer 1 500, Quartz 6 500, Givre 18 000, Volcan 57 000, Céleste 150 000, Démon 315 000, Néant
    795 000, Légende 1 590 000 (≈ 120 h au simulateur, qui ne compte pas la Force). Calcul du début : à la fin du tuto
    le joueur a ≈ 600 pièces (vente ≈ 56 + cadeau du jour 330 + bonus des 3 min 200 + objectif Silex 20) : il peut
    acheter la Silex, puis doit miner ≈ 1 min 30 (≈ 75 pièces/min) pour la Cuivre. La Cuivre
