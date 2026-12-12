@@ -615,15 +615,18 @@ bois et or :
   Depuis le 04/12 : le bouton « Cadeau du jour » reste toujours dans le rail (« PRÊT ! » + pastille rouge, sinon le compte
   à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
   bouton « PROCHAIN DANS 5:12:03 »).
-- **Récompenses** (`Recompenses.client.lua`) : le pop-up s'ouvre trois minutes après la connexion,
-  une fois par partie et seulement tant que les 200 pièces n'ont pas été prises (12/12) ; une fenêtre ouverte libère toujours
-  la souris, même en 1re personne dans sa mine (filet `CameraViseeCurseur` en fin d'image). « RÉCUPÉRER MES
-  PIÈCES » crédite 200 pièces une fois par profil. Fenêtre refaite le 08/12 : rayons dorés qui tournent, pile de
-  pièces qui flotte (la grosse pièce tourne), étiquette « GRATUIT », étincelles, gros « +200 » doré, bouton vert qui bat,
-  pluie de pièces à la réclamation. Le panneau affiche ensuite la confirmation et les boutons de
-  soutien. « Ajouter aux favoris » ouvre la boîte de dialogue Roblox et « Aimer le jeu » indique où voter.
-  Si « Cadeau du jour » est ouvert ou attend la fin du guide
-  de découverte, le bonus de connexion attend la fermeture de cette fenêtre.
+- **Récompenses et favori** (`Recompenses.client.lua`, refaite le 12/12) : trois minutes après la connexion, une fois par
+  partie, la fenêtre s'ouvre seulement s'il reste quelque chose à faire. **Les 200 pièces se débloquent en mettant le jeu
+  en favori** (choix du 12/12, une fois par profil ; ceux qui les avaient déjà reçues ne sont pas repayés) : le bouton ouvre
+  la vraie demande Roblox (`AvatarEditorService:PromptSetFavorite`) et le serveur crédite à l'acceptation. Déjà en favori
+  d'après Roblox (`GetFavoriteAsync`) sans avoir pris les pièces : bouton RÉCUPÉRER (le serveur refuse sans favori noté).
+  Plus jamais demandée une fois le favori fait, ni après 3 parties « plus tard » (faits `FavoriFait`, `FavoriRefus`).
+  Attention : les règles Roblox sur les récompenses contre un favori sont floues. Roblox ne permet pas d'ouvrir le J'aime :
+  une ligne dit où est le 👍. Fenêtre maison épurée « style mine » : carte de pierre sombre à double filet doré, gemme
+  taillée (pièce pour la récupération) qui respire dans ses anneaux, pastille « +200 », poussière d'or, titres
+  Merriweather, fond flouté. En Studio, l'attribut PlayerGui `TestRecompenses` (« favori », « deja », « merci ») ouvre la
+  fenêtre à la main. Une fenêtre ouverte libère toujours la souris, même en 1re personne dans sa mine (filet
+  `CameraViseeCurseur`). Si « Cadeau du jour » est ouvert, la fenêtre attend qu'il soit fermé.
 - **Boosts** (`Boosts.lua`) : boosts temporaires sauvegardés (`profil.boosts`, le temps continue hors ligne) ; « vente » ×2 chez
   Gaspard (`Marchand.server.lua`). Servira aussi aux produits Robux.
   Affichage (04/12, `BonusActifs.client.lua`) : en bas à droite, un médaillon par bonus actif (logo dessiné « vente ×2 »,
