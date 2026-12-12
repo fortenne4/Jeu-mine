@@ -5,18 +5,20 @@
 -- frontale suit le regard (caméra à la 1re personne, CameraMine.client). Volontairement faible et un peu chaude : elle
 -- n'éclaire qu'à quelques pas, et elle scintille (souffle irrégulier + petites baisses brèves de temps en temps, comme
 -- une vieille lampe à pile). Allumage en deux ou trois clignotements en entrant, extinction en sortant.
--- Un seul Part local invisible + un SpotLight sans ombres (éclairage ShadowMap : les lampes locales n'en projettent
+-- Un seul Part local invisible + un SpotLight (faisceau) et un petit PointLight (halo autour du mineur), sans ombres (éclairage ShadowMap : les lampes locales n'en projettent
 -- pas) ; mis à jour à chaque image seulement dans la mine. Rien n'est visible des autres joueurs.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local joueur = Players.LocalPlayer
 
-local LUMIERE = 2.4 -- luminosité de base (12/12 : 1,1 ne se voyait pas, la mine a déjà ses torches à 1,5)
-local PORTEE = 22 -- studs
-local ANGLE = 48 -- degrés : faisceau serré, on voit le rond de lumière
+local LUMIERE = 5 -- luminosité de base (12/12 : 1,1 puis 2,4 ne se remarquaient pas assez à côté des torches à 1,5)
+local PORTEE = 30 -- studs
+local ANGLE = 52 -- degrés : faisceau assez serré, on voit le rond de lumière
 local COULEUR = Color3.fromRGB(255, 214, 160) -- ampoule un peu jaune
 local DECALAGE = CFrame.new(0, 0.25, 0.1) -- juste au-dessus des yeux
+local HALO = 0.9 -- petite lueur tout autour du mineur (une vraie lampe éclaire aussi ses mains et la paroi d'à côté)
+local PORTEE_HALO = 9
 
 local LIAISON = "LampeFrontale"
 local PROFONDEUR_ALLUMAGE = 10 -- mètres
@@ -24,6 +26,7 @@ local PROFONDEUR_EXTINCTION = 9
 
 local support: Part? = nil
 local lampe: SpotLight? = nil
+local halo: PointLight? = nil
 local allumee = false
 local t = 0
 local debutAllumage = 0
@@ -46,13 +49,19 @@ local function creer()
 	l.Color = COULEUR
 	l.Shadows = false
 	l.Parent = p
+	local h = Instance.new("PointLight")
+	h.Brightness = 0
+	h.Range = PORTEE_HALO
+	h.Color = COULEUR
+	h.Shadows = false
+	h.Parent = p
 	p.Parent = workspace
-	support, lampe = p, l
+	support, lampe, halo = p, l, h
 end
 
 local function detruire()
 	if support then support:Destroy() end
-	support, lampe = nil, nil
+	support, lampe, halo = nil, nil, nil
 end
 
 -- Luminosité du moment : souffle lent + frémissement rapide, baisses brèves au hasard, allumage qui clignote
@@ -80,7 +89,9 @@ local function suivre(dt: number)
 	local camera = workspace.CurrentCamera
 	if not l or not p or not camera then return end
 	p.CFrame = camera.CFrame * DECALAGE
-	l.Brightness = intensite(dt)
+	local i = intensite(dt)
+	l.Brightness = i
+	if halo then halo.Brightness = HALO * i / LUMIERE end
 	l.Range = PORTEE * (0.97 + 0.03 * math.noise(t * 2, graine + 3))
 end
 
