@@ -17,6 +17,17 @@ local SOUS_TERRE = {
 	correction = {Contrast = 0.02, Saturation = -0.05, Brightness = 0.03},
 }
 
+-- Lampe frontale allumée (mine privée sous 10 m, LampeFrontale.client) : l'ombre redevient sombre pour que le
+-- rond du faisceau se voie ; les torches de la mine éclairent toujours leur coin
+local SOUS_TERRE_LAMPE = {
+	lighting = {Ambient = Color3.fromRGB(40, 37, 48), ExposureCompensation = -0.1},
+	bloom = SOUS_TERRE.bloom,
+	correction = {Contrast = 0.08, Saturation = -0.08, Brightness = 0},
+}
+local function reglageSousTerre()
+	return if Lighting:GetAttribute("LampeFrontale") then SOUS_TERRE_LAMPE else SOUS_TERRE
+end
+
 local dehors: {[string]: any}? = nil -- réglages d'origine relevés au premier passage sous terre
 local sousTerre = false
 local params = RaycastParams.new()
@@ -66,6 +77,10 @@ local function estSousTerre(): boolean
 	return touches >= 3
 end
 
+Lighting:GetAttributeChangedSignal("LampeFrontale"):Connect(function()
+	if sousTerre and not Lighting:GetAttribute("GrotteActive") then appliquer(reglageSousTerre()) end
+end)
+
 while true do
 	-- dans une grotte profonde, AmbianceGrotte gère tout l'éclairage (et le restaure en sortant)
 	while Lighting:GetAttribute("GrotteActive") do
@@ -75,7 +90,7 @@ while true do
 	if s ~= sousTerre then
 		if s then
 			if not dehors then releverDehors() end
-			appliquer(SOUS_TERRE)
+			appliquer(reglageSousTerre())
 		elseif dehors then
 			appliquer(dehors)
 		end

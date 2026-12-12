@@ -5,20 +5,24 @@
 -- frontale suit le regard (caméra à la 1re personne, CameraMine.client). Volontairement faible et un peu chaude : elle
 -- n'éclaire qu'à quelques pas, et elle scintille (souffle irrégulier + petites baisses brèves de temps en temps, comme
 -- une vieille lampe à pile). Allumage en deux ou trois clignotements en entrant, extinction en sortant.
+-- 12/12 (3e essai) : faisceau serré (30°) qui part du front et suit le regard avec un léger retard, et la mine
+-- s'assombrit autour (attribut Lighting « LampeFrontale » lu par LumiereSouterraine) : on voit un vrai rond de lumière.
 -- Un seul Part local invisible + un SpotLight (faisceau) et un petit PointLight (halo autour du mineur), sans ombres (éclairage ShadowMap : les lampes locales n'en projettent
 -- pas) ; mis à jour à chaque image seulement dans la mine. Rien n'est visible des autres joueurs.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 
 local joueur = Players.LocalPlayer
 
-local LUMIERE = 5 -- luminosité de base (12/12 : 1,1 puis 2,4 ne se remarquaient pas assez à côté des torches à 1,5)
-local PORTEE = 30 -- studs
-local ANGLE = 52 -- degrés : faisceau assez serré, on voit le rond de lumière
+local LUMIERE = 6 -- luminosité de base : un rond franc au centre de la vue (la mine s'assombrit autour, LumiereSouterraine)
+local PORTEE = 40 -- studs
+local ANGLE = 30 -- degrés : faisceau serré = un rond net au milieu de l'écran, pas tout le mur
 local COULEUR = Color3.fromRGB(255, 214, 160) -- ampoule un peu jaune
-local DECALAGE = CFrame.new(0, 0.25, 0.1) -- juste au-dessus des yeux
-local HALO = 0.9 -- petite lueur tout autour du mineur (une vraie lampe éclaire aussi ses mains et la paroi d'à côté)
-local PORTEE_HALO = 9
+local DECALAGE = CFrame.new(0, 0.45, 0) * CFrame.Angles(math.rad(-4), 0, 0) -- sur le front, un peu penché vers le bas
+local SUIVI = 22 -- vitesse à laquelle le faisceau rattrape le regard (léger retard = lampe portée sur la tête)
+local HALO = 0.35 -- toute petite lueur qui touche la pioche en main, sans éclairer les murs
+local PORTEE_HALO = 4
 
 local LIAISON = "LampeFrontale"
 local PROFONDEUR_ALLUMAGE = 10 -- mètres
@@ -28,6 +32,7 @@ local support: Part? = nil
 local lampe: SpotLight? = nil
 local halo: PointLight? = nil
 local allumee = false
+local direction: CFrame? = nil -- orientation lissée du faisceau
 local t = 0
 local debutAllumage = 0
 local prochaineBaisse = 0
@@ -88,7 +93,16 @@ local function suivre(dt: number)
 	local l, p = lampe, support
 	local camera = workspace.CurrentCamera
 	if not l or not p or not camera then return end
-	p.CFrame = camera.CFrame * DECALAGE
+	local cible = camera.CFrame * DECALAGE
+	local d = direction
+	if d then
+		d = d:Lerp(cible, 1 - math.exp(-SUIVI * dt))
+		d = CFrame.new(cible.Position) * d.Rotation
+	else
+		d = cible
+	end
+	direction = d
+	p.CFrame = d
 	local i = intensite(dt)
 	l.Brightness = i
 	if halo then halo.Brightness = HALO * i / LUMIERE end
@@ -98,7 +112,9 @@ end
 local function allumer()
 	if allumee then return end
 	allumee = true
+	direction = nil
 	creer()
+	Lighting:SetAttribute("LampeFrontale", true) -- LumiereSouterraine assombrit la mine autour du faisceau
 	debutAllumage = t
 	prochaineBaisse = t + 3 + math.random() * 4
 	RunService:BindToRenderStep(LIAISON, Enum.RenderPriority.Camera.Value + 1, suivre)
@@ -108,6 +124,7 @@ local function eteindre()
 	if not allumee then return end
 	allumee = false
 	RunService:UnbindFromRenderStep(LIAISON)
+	Lighting:SetAttribute("LampeFrontale", nil)
 	detruire()
 end
 
