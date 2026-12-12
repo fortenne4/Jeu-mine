@@ -1333,8 +1333,8 @@ en v5 n'est plus lisible par un serveur v4 (ancienne version publiée, s'il y en
 Dans les tunnels privés (mines privées), la caméra est forcée en **1re personne**. En ressortant, elle repasse en
 3e personne. La mine publique et les grottes profondes gardent la caméra libre. `src/client/CameraMine.client.lua`
 lit l'attribut joueur `CoucheMine` calculé par le serveur à partir des limites de sa mine.
-**Lampe frontale** (12/12, `src/client/LampeFrontale.client.lua`) : dans sa mine privée seulement, une petite lampe
-chaude suit le regard (SpotLight local sans ombres, luminosité 1,1, portée 18, angle 62°), volontairement faible ;
+**Lampe frontale** (12/12, `src/client/LampeFrontale.client.lua`) : dans sa mine privée seulement, à partir de 10 m de descente (s'éteint au-dessus de 9 m), une petite lampe
+chaude suit le regard (SpotLight local sans ombres, luminosité 2,4, portée 22, angle 48° ; 1,1 ne se voyait pas à côté des torches) ;
 elle scintille (souffle irrégulier, petites baisses brèves toutes les 3 à 8 s) et s'allume en clignotant en entrant.
 
 ## Tunnels privés (mines privées)

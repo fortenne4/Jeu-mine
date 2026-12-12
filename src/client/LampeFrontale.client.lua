@@ -1,6 +1,7 @@
 --!strict
 -- Lampe frontale · SCRIPT CLIENT (12/12)
--- Dans sa mine privée seulement (attribut joueur « CoucheMine », publié par RemonterMine.server) : une petite lampe
+-- Dans sa mine privée seulement, à partir de 10 m de descente (attributs « CoucheMine » et « ProfondeurMine », en
+-- mètres, publiés par RemonterMine.server ; s'éteint au-dessus de 9 m pour ne pas clignoter à la limite) : une petite lampe
 -- frontale suit le regard (caméra à la 1re personne, CameraMine.client). Volontairement faible et un peu chaude : elle
 -- n'éclaire qu'à quelques pas, et elle scintille (souffle irrégulier + petites baisses brèves de temps en temps, comme
 -- une vieille lampe à pile). Allumage en deux ou trois clignotements en entrant, extinction en sortant.
@@ -11,13 +12,15 @@ local RunService = game:GetService("RunService")
 
 local joueur = Players.LocalPlayer
 
-local LUMIERE = 1.1 -- luminosité de base (faible exprès)
-local PORTEE = 18 -- studs
-local ANGLE = 62 -- degrés
+local LUMIERE = 2.4 -- luminosité de base (12/12 : 1,1 ne se voyait pas, la mine a déjà ses torches à 1,5)
+local PORTEE = 22 -- studs
+local ANGLE = 48 -- degrés : faisceau serré, on voit le rond de lumière
 local COULEUR = Color3.fromRGB(255, 214, 160) -- ampoule un peu jaune
 local DECALAGE = CFrame.new(0, 0.25, 0.1) -- juste au-dessus des yeux
 
 local LIAISON = "LampeFrontale"
+local PROFONDEUR_ALLUMAGE = 10 -- mètres
+local PROFONDEUR_EXTINCTION = 9
 
 local support: Part? = nil
 local lampe: SpotLight? = nil
@@ -59,7 +62,7 @@ local function intensite(dt: number): number
 	-- petite baisse brève toutes les 3 à 8 s (parfois deux de suite)
 	if t >= prochaineBaisse then
 		finBaisse = t + 0.05 + math.random() * 0.1
-		forceBaisse = 0.45 + math.random() * 0.3
+		forceBaisse = 0.3 + math.random() * 0.3
 		prochaineBaisse = t + (if math.random() < 0.25 then 0.18 else 3 + math.random() * 5)
 	end
 	local baisse = if t < finBaisse then forceBaisse else 1
@@ -98,8 +101,11 @@ local function eteindre()
 end
 
 local function actualiser()
-	if joueur:GetAttribute("CoucheMine") ~= nil then allumer() else eteindre() end
+	local profondeur = tonumber(joueur:GetAttribute("ProfondeurMine")) or 0
+	local seuil = if allumee then PROFONDEUR_EXTINCTION else PROFONDEUR_ALLUMAGE
+	if joueur:GetAttribute("CoucheMine") ~= nil and profondeur >= seuil then allumer() else eteindre() end
 end
 
 joueur:GetAttributeChangedSignal("CoucheMine"):Connect(actualiser)
+joueur:GetAttributeChangedSignal("ProfondeurMine"):Connect(actualiser)
 actualiser()
