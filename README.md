@@ -615,7 +615,9 @@ bois et or :
   Depuis le 04/12 : le bouton « Cadeau du jour » reste toujours dans le rail (« PRÊT ! » + pastille rouge, sinon le compte
   à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
   bouton « PROCHAIN DANS 5:12:03 »).
-- **Récompenses** (`Recompenses.client.lua`) : le pop-up s'ouvre trois minutes après chaque connexion. « RÉCUPÉRER MES
+- **Récompenses** (`Recompenses.client.lua`) : le pop-up s'ouvre trois minutes après la connexion,
+  une fois par partie et seulement tant que les 200 pièces n'ont pas été prises (12/12) ; une fenêtre ouverte libère toujours
+  la souris, même en 1re personne dans sa mine (filet `CameraViseeCurseur` en fin d'image). « RÉCUPÉRER MES
   PIÈCES » crédite 200 pièces une fois par profil. Fenêtre refaite le 08/12 : rayons dorés qui tournent, pile de
   pièces qui flotte (la grosse pièce tourne), étiquette « GRATUIT », étincelles, gros « +200 » doré, bouton vert qui bat,
   pluie de pièces à la réclamation. Le panneau affiche ensuite la confirmation et les boutons de
@@ -1334,7 +1336,8 @@ Dans les tunnels privés (mines privées), la caméra est forcée en **1re perso
 3e personne. La mine publique et les grottes profondes gardent la caméra libre. `src/client/CameraMine.client.lua`
 lit l'attribut joueur `CoucheMine` calculé par le serveur à partir des limites de sa mine.
 **Lampe frontale** (12/12, `src/client/LampeFrontale.client.lua`) : dans sa mine privée seulement, à partir de 10 m de descente (s'éteint au-dessus de 9 m), une petite lampe
-chaude suit le regard (SpotLight local sans ombres posé sur le front, faisceau serré 30°, luminosité 6, portée 40, qui rattrape le regard avec
+chaude suit le regard (SpotLight local sans ombres posé juste devant le front, faisceau serré 30°, + une lueur posée sur la paroi visée
+(rayon depuis la caméra) qui dessine le rond même quand le projecteur est mal rendu, luminosité 6, portée 40, qui rattrape le regard avec
 un léger retard, + minuscule halo pour la pioche) ; pendant qu'elle est allumée, `LumiereSouterraine` assombrit l'ombre
 de la mine (attribut Lighting `LampeFrontale`) pour qu'on voie un vrai rond de lumière ;
 elle scintille (souffle irrégulier, petites baisses brèves toutes les 3 à 8 s) et s'allume en clignotant en entrant.

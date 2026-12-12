@@ -187,6 +187,18 @@ end
 
 -- Juste après la caméra de Roblox (qui remet souris et rotation à chaque image)
 RunService:BindToRenderStep("CameraVisee", Enum.RenderPriority.Camera.Value + 1, miseAJour)
+-- 12/12 : filet en toute fin d'image : une fenêtre ouverte (récompenses…) libère toujours la souris, même en
+-- 1re personne forcée dans sa mine où la caméra de Roblox la rebloquait parfois au centre
+RunService:BindToRenderStep("CameraViseeCurseur", Enum.RenderPriority.Last.Value, function()
+	if Curseur.estLibre() then
+		if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end
+		if not UserInputService.MouseIconEnabled then
+			UserInputService.MouseIconEnabled = true
+		end
+	end
+end)
 
 joueur.CharacterAdded:Connect(function()
 	decalageEcrit = false

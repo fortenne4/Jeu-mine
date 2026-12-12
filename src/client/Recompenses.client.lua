@@ -285,6 +285,12 @@ while type(ouverture) ~= "number" do
 	ouverture = joueur:GetAttribute(Recompenses.OUVERTURE)
 end
 task.delay(math.max(0, ouverture - workspace:GetServerTimeNow()), function()
+	-- 12/12 : plus jamais d'ouverture automatique une fois les 200 pièces prises (elle revenait à chaque connexion)
+	local attente = os.clock()
+	while joueur:GetAttribute("DonneesChargees") ~= true and os.clock() - attente < 20 do
+		task.wait(0.5)
+	end
+	if joueur:GetAttribute(Recompenses.ATTRIBUT) == true then return end
 	local cadeauDuJour = playerGui:FindFirstChild("Retention")
 	if cadeauDuJour then
 		local changement = cadeauDuJour:GetAttributeChangedSignal("CadeauDuJourEnCours")
@@ -293,6 +299,7 @@ task.delay(math.max(0, ouverture - workspace:GetServerTimeNow()), function()
 			task.wait() -- La touche Échap qui ferme le cadeau ne doit pas fermer le bonus.
 		end
 	end
+	if joueur:GetAttribute(Recompenses.ATTRIBUT) == true then return end
 	fenetre.ouvrir()
 	lancer(true)
 	afficher()

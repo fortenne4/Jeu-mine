@@ -19,7 +19,10 @@ local LUMIERE = 6 -- luminosité de base : un rond franc au centre de la vue (la
 local PORTEE = 40 -- studs
 local ANGLE = 30 -- degrés : faisceau serré = un rond net au milieu de l'écran, pas tout le mur
 local COULEUR = Color3.fromRGB(255, 214, 160) -- ampoule un peu jaune
-local DECALAGE = CFrame.new(0, 0.45, 0) * CFrame.Angles(math.rad(-4), 0, 0) -- sur le front, un peu penché vers le bas
+local DECALAGE = CFrame.new(0, 0.35, -1.6) * CFrame.Angles(math.rad(-4), 0, 0) -- devant le front (hors de la tête et du casque,
+-- sinon certains réglages graphiques étouffent la lampe), un peu penché vers le bas
+local TACHE = 2.2 -- rond de lumière posé sur la paroi visée (sûr même quand le projecteur est mal rendu)
+local ECART_TACHE = 1.3 -- studs entre la paroi et la lueur du rond
 local SUIVI = 22 -- vitesse à laquelle le faisceau rattrape le regard (léger retard = lampe portée sur la tête)
 local HALO = 0.35 -- toute petite lueur qui touche la pioche en main, sans éclairer les murs
 local PORTEE_HALO = 4
@@ -31,6 +34,11 @@ local PROFONDEUR_EXTINCTION = 9
 local support: Part? = nil
 local lampe: SpotLight? = nil
 local halo: PointLight? = nil
+local tache: Part? = nil
+local lueurTache: PointLight? = nil
+local rayon = RaycastParams.new()
+rayon.FilterType = Enum.RaycastFilterType.Exclude
+rayon.IgnoreWater = true
 local allumee = false
 local direction: CFrame? = nil -- orientation lissée du faisceau
 local t = 0
@@ -62,11 +70,25 @@ local function creer()
 	h.Parent = p
 	p.Parent = workspace
 	support, lampe, halo = p, l, h
+	local q = Instance.new("Part")
+	q.Name = "LampeFrontaleTache"
+	q.Size = Vector3.one * 0.2
+	q.Transparency = 1
+	q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = true, false, false, false, false
+	local lt = Instance.new("PointLight")
+	lt.Brightness = 0
+	lt.Range = 6
+	lt.Color = COULEUR
+	lt.Shadows = false
+	lt.Parent = q
+	q.Parent = workspace
+	tache, lueurTache = q, lt
 end
 
 local function detruire()
 	if support then support:Destroy() end
-	support, lampe, halo = nil, nil, nil
+	if tache then tache:Destroy() end
+	support, lampe, halo, tache, lueurTache = nil, nil, nil, nil, nil
 end
 
 -- Luminosité du moment : souffle lent + frémissement rapide, baisses brèves au hasard, allumage qui clignote
@@ -106,6 +128,24 @@ local function suivre(dt: number)
 	local i = intensite(dt)
 	l.Brightness = i
 	if halo then halo.Brightness = HALO * i / LUMIERE end
+	-- rond sur la paroi visée : plus large et plus doux quand elle est loin, rien au-delà de la portée
+	local q, lt = tache, lueurTache
+	if q and lt then
+		local perso = joueur.Character
+		rayon.FilterDescendantsInstances = if perso then {perso, p, q} else {p, q}
+		local origine = camera.CFrame.Position
+		local visee = d.LookVector
+		local touche = workspace:Raycast(origine, visee * PORTEE, rayon)
+		if touche then
+			local distance = touche.Distance
+			local f = math.clamp(1 - distance / PORTEE, 0, 1)
+			q.Position = touche.Position - visee * math.min(ECART_TACHE + distance * 0.04, distance * 0.5)
+			lt.Range = 4.5 + distance * 0.18
+			lt.Brightness = TACHE * (0.35 + 0.65 * f) * i / LUMIERE
+		else
+			lt.Brightness = 0
+		end
+	end
 	l.Range = PORTEE * (0.97 + 0.03 * math.noise(t * 2, graine + 3))
 end
 
