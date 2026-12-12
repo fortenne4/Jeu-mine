@@ -375,7 +375,7 @@ local function annoncer(teleporteur)
 	groupe.annonce = os.clock()
 	local n = 0
 	for _, p in Players:GetPlayers() do
-		if not groupesJoueurs[p] and not expeditions[p] and not enTuto(p) then
+		if not groupesJoueurs[p] and not expeditions[p] and not TutoParcours.grottesFermees(p) then
 			R.Annonce:FireClient(p, groupe.chef.UserId, groupe.chef.DisplayName, manque)
 			n += 1
 		end
@@ -588,6 +588,15 @@ local function limite(joueur: Player, nom: string, delai: number): boolean
 	return true
 end
 
+-- 12/12 : grottes fermées avant l'objectif « Explore une grotte ! » (TutoParcours.grottesFermees)
+local FERMEES = "Termine d'abord tes objectifs pour ouvrir les grottes !"
+local function fermeesPour(joueur: Player): boolean
+	if not TutoParcours.grottesFermees(joueur) then return false end
+	if limite(joueur, "Fermees", 6) then R.Message:FireClient(joueur, if enTuto(joueur) then "Termine d'abord le tutoriel !" else FERMEES) end
+	return true
+end
+
+
 R.Choisir.OnServerEvent:Connect(function(joueur, niveauId)
 	if not limite(joueur, "Choisir", 1) then return end
 	local teleporteur = groupesJoueurs[joueur]
@@ -633,6 +642,7 @@ R.Rejoindre.OnServerEvent:Connect(function(joueur, chefId)
 		R.Message:FireClient(joueur, "Tu es déjà dans une expédition")
 		return
 	end
+	if fermeesPour(joueur) then return end
 	rejoindre(teleporteur, joueur) -- comme une invitation acceptée : il part avec le groupe, où qu'il soit
 	R.Message:FireClient(groupe.chef, joueur.DisplayName .. " rejoint l'expédition !")
 end)
@@ -644,10 +654,7 @@ local function allerAuxGrottes(joueur)
 	if not limite(joueur, "Aller", 4) then return end
 	local _, racine = vivant(joueur)
 	if not racine or expeditions[joueur] or groupesJoueurs[joueur] then return end
-	if enTuto(joueur) then
-		R.Message:FireClient(joueur, "Termine d'abord le tutoriel !")
-		return
-	end
+	if fermeesPour(joueur) then return end
 	if TutoParcours.lieu(racine.Position) == "grotte" then return end
 	local choix = nil
 	for _, t in teleporteurs do
@@ -721,6 +728,11 @@ R.Repondre.OnServerEvent:Connect(function(joueur, chefId, accepte)
 	groupe.invites[joueur.UserId] = nil
 	if accepte ~= true then
 		R.Message:FireClient(groupe.chef, joueur.DisplayName .. " a refusé")
+		diffuser(teleporteur)
+		return
+	end
+	if fermeesPour(joueur) then
+		R.Message:FireClient(groupe.chef, joueur.DisplayName .. " doit d'abord finir ses objectifs")
 		diffuser(teleporteur)
 		return
 	end
@@ -922,6 +934,7 @@ local function examiner(joueur: Player, maintenant: number)
 	if maintenant - (derniers[joueur] or -math.huge) <= RECHARGE then return end
 	for _, teleporteur in teleporteurs do
 		if not dedans(teleporteur.centre, p, RAYON) then continue end
+		if fermeesPour(joueur) then return end
 		local groupe = teleporteur.groupe
 		if not groupe then
 			teleporteur.groupe = {chef = joueur, membres = {}, invites = {}, depart = false, taille = 1, tailleChoisie = false}

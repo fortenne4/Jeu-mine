@@ -7,6 +7,10 @@
 -- une vieille lampe à pile). Allumage en deux ou trois clignotements en entrant, extinction en sortant.
 -- 12/12 (3e essai) : faisceau serré (30°) qui part du front et suit le regard avec un léger retard, et la mine
 -- s'assombrit autour (attribut Lighting « LampeFrontale » lu par LumiereSouterraine) : on voit un vrai rond de lumière.
+-- 12/12 (4e essai) : « on doit voir bien mieux le rond » → cône d'ombre à l'écran (vignette) : tout ce qui est hors du
+-- faisceau s'assombrit en anneaux doux autour d'un disque clair au centre de la vue, qui scintille avec la lampe. C'est
+-- ce qui donne vraiment l'impression d'une lampe sur le crâne (marche avec tous les réglages graphiques). 8 Frames
+-- rondes avec un UIStroke extérieur, sous le HUD (DisplayOrder négatif) ; rien n'est créé hors de la mine.
 -- Un seul Part local invisible + un SpotLight (faisceau) et un petit PointLight (halo autour du mineur), sans ombres (éclairage ShadowMap : les lampes locales n'en projettent
 -- pas) ; mis à jour à chaque image seulement dans la mine. Rien n'est visible des autres joueurs.
 local Players = game:GetService("Players")
@@ -27,6 +31,13 @@ local SUIVI = 22 -- vitesse à laquelle le faisceau rattrape le regard (léger r
 local HALO = 0.35 -- toute petite lueur qui touche la pioche en main, sans éclairer les murs
 local PORTEE_HALO = 4
 
+-- Vignette : disque clair au centre (fraction du plus petit côté de l'écran), ombre qui monte en anneaux vers les bords
+local RAYON_ROND = 0.24
+local PAS_ANNEAU = 0.045
+local ANNEAUX = 8
+local OMBRE_ANNEAU = 0.83 -- transparence de chaque anneau : ~78 % d'ombre au bord après les 8 anneaux
+local COULEUR_OMBRE = Color3.fromRGB(6, 5, 8)
+
 local LIAISON = "LampeFrontale"
 local PROFONDEUR_ALLUMAGE = 10 -- mètres
 local PROFONDEUR_EXTINCTION = 9
@@ -36,6 +47,9 @@ local lampe: SpotLight? = nil
 local halo: PointLight? = nil
 local tache: Part? = nil
 local lueurTache: PointLight? = nil
+local vignette: ScreenGui? = nil
+local cadre: Frame? = nil
+local traits: {UIStroke} = {}
 local rayon = RaycastParams.new()
 rayon.FilterType = Enum.RaycastFilterType.Exclude
 rayon.IgnoreWater = true
@@ -83,11 +97,54 @@ local function creer()
 	lt.Parent = q
 	q.Parent = workspace
 	tache, lueurTache = q, lt
+
+	-- vignette à l'écran : le rond de la lampe dans la vision
+	local g = Instance.new("ScreenGui")
+	g.Name = "LampeFrontaleVignette"
+	g.IgnoreGuiInset = true
+	g.ResetOnSpawn = false
+	g.DisplayOrder = -10 -- sous tout le HUD
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local c = Instance.new("Frame")
+	c.Name = "Centre"
+	c.BackgroundTransparency = 1
+	c.AnchorPoint = Vector2.new(0.5, 0.5)
+	c.Position = UDim2.fromScale(0.5, 0.5)
+	c.Size = UDim2.fromScale(1, 1)
+	c.Parent = g
+	table.clear(traits)
+	for k = 1, ANNEAUX do
+		local f = Instance.new("Frame")
+		f.Name = "Anneau" .. k
+		f.BackgroundTransparency = 1
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		local cote = 2 * (RAYON_ROND + (k - 1) * PAS_ANNEAU)
+		f.Size = UDim2.fromScale(cote, cote)
+		local coin = Instance.new("UICorner")
+		coin.CornerRadius = UDim.new(0.5, 0)
+		coin.Parent = f
+		local trait = Instance.new("UIStroke")
+		trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		trait.Color = COULEUR_OMBRE
+		trait.Thickness = 4000 -- jusqu'au bord de n'importe quel écran
+		trait.Transparency = 1
+		pcall(function() (trait :: any).BorderStrokePosition = (Enum :: any).BorderStrokePosition.Outer end)
+		trait.Parent = f
+		table.insert(traits, trait)
+		f.Parent = c
+	end
+	g.Parent = joueur:WaitForChild("PlayerGui")
+	vignette, cadre = g, c
 end
 
 local function detruire()
 	if support then support:Destroy() end
 	if tache then tache:Destroy() end
+	if vignette then vignette:Destroy() end
+	vignette, cadre = nil, nil
+	table.clear(traits)
 	support, lampe, halo, tache, lueurTache = nil, nil, nil, nil, nil
 end
 
@@ -145,6 +202,20 @@ local function suivre(dt: number)
 		else
 			lt.Brightness = 0
 		end
+	end
+	-- vignette : l'ombre se renforce quand la lampe faiblit (scintillement, allumage), et le rond suit le léger retard
+	-- du faisceau sur le regard
+	local force = math.clamp(i / LUMIERE, 0, 1.2)
+	local transparence = 1 - (1 - OMBRE_ANNEAU) * (1.35 - 0.35 * force)
+	for _, trait in traits do
+		trait.Transparency = transparence
+	end
+	local c = cadre
+	if c then
+		local ecart = camera.CFrame:VectorToObjectSpace(d.LookVector)
+		local vue = camera.ViewportSize
+		local echelle = vue.Y * 0.9
+		c.Position = UDim2.new(0.5, ecart.X * echelle, 0.5, -ecart.Y * echelle)
 	end
 	l.Range = PORTEE * (0.97 + 0.03 * math.noise(t * 2, graine + 3))
 end

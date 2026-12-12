@@ -4,6 +4,7 @@
 -- (Grottes.server, remote « Aller » : fondu au noir, VoyageTuto.versGrottes). Caché pendant le tuto et dans une grotte ;
 -- pastille « 1 » pendant l'objectif débutant « Explore une grotte ! » (Partage › TutoParcours).
 -- L'invite « Aller aux grottes » de la vitrine du village (VitrineGrottes.server) suit la même règle.
+-- 12/12 : caché aussi avant l'objectif « Explore une grotte ! » (TutoParcours.grottesFermees ; le serveur refuse aussi).
 if not game:IsLoaded() then game.Loaded:Wait() end
 task.wait(6)
 
@@ -35,8 +36,8 @@ end
 local visible: boolean?, pastille: number? = nil, nil
 local function maj()
 	-- le rail ne se réarrange que si quelque chose change
-	local e = joueur:GetAttribute("TutoEtape") -- posée par ParcoursTuto : « fini » ou « aucun » hors tuto
-	local v = (e == nil or e == "fini" or e == TutoParcours.AUCUN) and not dansGrotte()
+	-- 12/12 : caché aussi tant que les objectifs avant « Explore une grotte ! » ne sont pas faits
+	local v = not TutoParcours.grottesFermees(joueur) and not dansGrotte()
 	local n = if numeroGrotte > 0 and joueur:GetAttribute("ObjectifDebutant") == numeroGrotte then 1 else 0
 	if v ~= visible then visible = v; rail.visible(v) end
 	if n ~= pastille then pastille = n; rail.pastille(n) end

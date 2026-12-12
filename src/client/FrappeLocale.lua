@@ -343,22 +343,30 @@ local function creuser(mine: Mine, racine: BasePart, palier: number, origine: Ve
 		local retires, fendus = {}, {}
 		local aSonNiveau: {BasePart} = {}
 		local coupsTrou = 0
+		local visible = false
 		for _, p in workspace:GetPartBoundsInBox(monde, taille, op) do
 			if CollectionService:HasTag(p, "BlocMine") and p.CanQuery and #aSonNiveau < G.MAX_PAR_COUP then
 				local q = monde:PointToObjectSpace(p.Position)
 				if math.abs(q.X) <= demi.X and math.abs(q.Y) <= demi.Y and math.abs(q.Z) <= demi.Z then
+					-- 12/12 : bloc « Avance » (préparé derrière un bloc, MinePrivee.avancer) : caché avec le trou, mais ne
+					-- compte ni pour le nombre de coups ni comme mur, comme au serveur
+					local avance = p:GetAttribute("Avance") == true
 					local ecart = CouchesMine.ecartForce(tonumber(p:GetAttribute("Palier")) or 1, palier) -- palier = Force (08/12)
 					if ecart >= 2 then
-						mur = mur or p
+						if not avance then mur = mur or p end
 					elseif ecart == 1 then
-						resiste = resiste or p
+						if not avance then resiste = resiste or p end
 					else
 						table.insert(aSonNiveau, p)
-						coupsTrou = math.max(coupsTrou, coupsDe(p, palier))
+						if not avance then
+							visible = true
+							coupsTrou = math.max(coupsTrou, coupsDe(p, palier))
+						end
 					end
 				end
 			end
 		end
+		if not visible then table.clear(aSonNiveau) end
 		-- roche à son niveau : tout le trou cède au même coup, celui du bloc le plus solide (comme MinePrivee.retirer ;
 		-- coups déjà reçus : serveur + prédits)
 		for _, p in aSonNiveau do

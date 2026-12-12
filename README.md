@@ -988,6 +988,10 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
 - **Bouton « GROTTES » du rail** (`BoutonGrottes.client`, en tête, pastille pendant l'objectif grotte, caché pendant le
   tuto et en grotte) : remote `Grottes.Aller` → fondu au noir et arrivée devant le cercle le plus libre, tourné vers lui
   (`VoyageTuto.versGrottes` : accès caverne autorisé, mine privée libérée). Brom le cite dans sa scène.
+- **Grottes fermées avant leur objectif** (12/12, `TutoParcours.grottesFermees`) : pendant le tuto et tant que l'objectif
+  débutant en cours est AVANT « Explore une grotte ! », le serveur (`Grottes.server`) refuse le cercle, le bouton, la
+  vitrine, REJOINDRE et les invitations (« Termine d'abord tes objectifs pour ouvrir les grottes ! ») et ne lui envoie pas
+  d'annonce ; le bouton GROTTES et l'invite de la vitrine sont cachés. Hors chaîne (refusée, finie) : rien ne change.
 - **Annonce de groupe** : un chef qui choisit une expédition à 2-4 et à qui il manque du monde prévient les joueurs libres
   du serveur (remote `Grottes.Annonce`, une fois par 20 s et par groupe, aussi quand une place se libère ; pas pendant le
   tuto). Carte « X cherche N mineurs » avec **REJOINDRE** / PLUS TARD (`InterfaceGrottes`, même pile que les
@@ -1341,6 +1345,9 @@ chaude suit le regard (SpotLight local sans ombres posé juste devant le front, 
 un léger retard, + minuscule halo pour la pioche) ; pendant qu'elle est allumée, `LumiereSouterraine` assombrit l'ombre
 de la mine (attribut Lighting `LampeFrontale`) pour qu'on voie un vrai rond de lumière ;
 elle scintille (souffle irrégulier, petites baisses brèves toutes les 3 à 8 s) et s'allume en clignotant en entrant.
+12/12 (4e essai) : **rond de lumière dans la vision** : une vignette à l'écran (ScreenGui `LampeFrontaleVignette`, sous le
+HUD) assombrit tout ce qui est hors du faisceau en 8 anneaux doux autour d'un disque clair (24 % de la hauteur d'écran),
+qui suit le léger retard du faisceau et s'assombrit quand la lampe faiblit. Créée seulement quand la lampe est allumée.
 
 ## Tunnels privés (mines privées)
 
@@ -1449,7 +1456,10 @@ au sac (`MineraiCasse` → `Minerais.server` → `Donnees.ajouterMinerai`) et sa
 du geste il prévient le serveur (`GestePioche`, relayé aux joueurs proches pour l'animation) ; au moment où la pioche
 touche, `src/client/FrappeLocale.lua` prédit le résultat et le montre tout de suite (blocs cachés, éclats, son, recul de
 caméra), puis envoie la frappe (`FrappePioche` : point visé, résultat prédit, numéro). Le serveur (`PiocheBraise.server`)
-décide de tout et répond « fin » : les blocs que le serveur n'a pas retirés réapparaissent. La forme du trou est calculée
+décide de tout et répond « fin » : les blocs que le serveur n'a pas retirés réapparaissent. 12/12 : **couche d'avance**
+(`MinePrivee.avancer` / `exposer`) : les cases pleines derrière chaque bloc visible ont déjà leur Part (attribut
+« Avance », pas de minerai d'avance), sinon un bloc cassé d'un coup laissait voir une image de vide noir avant la réponse
+du serveur ; les blocs d'avance ne comptent ni comme visibles ni pour le nombre de coups (serveur et `FrappeLocale`). La forme du trou est calculée
 au même endroit des deux côtés (`Partage › GeometrieMine.boites`). Le serveur valide la frappe (≤ 8 studs de la tête,
 cadence de la pioche avec 0,12 s de tolérance, rayon serveur jusqu'au premier bloc touché) et `MinePrivee.creuser` retire, dans SA mine seulement,
 un trou aligné sur la grille : 2 × 3 blocs devant, 2 × 2 vers le bas, plus profond avec la surpuissance (voir

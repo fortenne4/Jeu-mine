@@ -418,6 +418,36 @@ local function creerBloc(mine, i, j, k)
 	mine.blocs[n] = bloc
 end
 
+-- 12/12 : couche d'avance. Avant, les cases derrière un bloc n'avaient pas de Part tant qu'il était là : en cassant un
+-- bloc d'un coup (pioche avancée), le client le cachait tout de suite (FrappeLocale) et on voyait une image de vide noir
+-- avant que le serveur crée les voisines. Maintenant, chaque bloc exposé a déjà ses voisines pleines créées (cachées
+-- derrière lui), marquées « Avance » : elles ne comptent pas comme visibles (retirer, FrappeLocale) tant qu'une case
+-- d'air ne les touche pas. Pas de minerai d'avance (les repères ne doivent pas montrer un nœud pas encore découvert).
+local function avancer(mine, i, j, k)
+	for _, v in VOISINS do
+		local a, b, c = i + v.X, j + v.Y, k + v.Z
+		local n = indice(a, b, c)
+		if dansGrille(a, b, c) and not mine.blocs[n] and estPleine(mine, a, b, c) and not minerai(mine, a, b, c) then
+			creerBloc(mine, a, b, c)
+			local bloc = mine.blocs[n]
+			if bloc then bloc:SetAttribute("Avance", true) end
+		end
+	end
+end
+
+-- Case pleine voisine d'une case devenue de l'air : elle devient visible (créée, ou bloc d'avance révélé), et ses
+-- propres voisines pleines sont préparées en avance
+local function exposer(mine, i, j, k)
+	if not (dansGrille(i, j, k) and estPleine(mine, i, j, k)) then return end
+	local bloc = mine.blocs[indice(i, j, k)]
+	if bloc then
+		if bloc:GetAttribute("Avance") then bloc:SetAttribute("Avance", nil) end
+	else
+		creerBloc(mine, i, j, k)
+	end
+	avancer(mine, i, j, k)
+end
+
 -- Nœud cassé par la pioche (PiocheBraise retire le tag à PV 0 ; la récompense passe par MineraiCasse) :
 -- le rocher s'efface, la case devient creusée pour de bon, les voisines apparaissent
 CollectionService:GetInstanceRemovedSignal("Minerai"):Connect(function(coeur)
@@ -439,8 +469,7 @@ CollectionService:GetInstanceRemovedSignal("Minerai"):Connect(function(coeur)
 		Debris:AddItem(modele, 1.2)
 	end
 	for _, v in VOISINS do
-		local i, j, k = info.i + v.X, info.j + v.Y, info.k + v.Z
-		if dansGrille(i, j, k) and estPleine(mine, i, j, k) then creerBloc(mine, i, j, k) end
+		exposer(mine, info.i + v.X, info.j + v.Y, info.k + v.Z)
 	end
 end)
 
@@ -453,13 +482,18 @@ local function massif(mine)
 	mine.degats = {} -- [case] = coups déjà reçus par une roche fendue (CouchesMine.coupsRoche)
 	-- Seules les cases autour de la descente ouverte (au bout de la galerie) peuvent être exposées
 	local J_PENTE = math.max(1, math.floor((-PENTE * LONGUEUR_PENTE - 6 - Y_BAS) / T))
+	local exposees = {}
 	for k = 1, K_OUVERT + 1 do
 		for j = J_PENTE, NY do -- en dessous de la descente ouverte, rien ne peut être exposé
 			for i = 1, NX do
-				if estPleine(mine, i, j, k) and expose(mine, i, j, k) then creerBloc(mine, i, j, k) end
+				if estPleine(mine, i, j, k) and expose(mine, i, j, k) then
+					creerBloc(mine, i, j, k)
+					table.insert(exposees, Vector3.new(i, j, k))
+				end
 			end
 		end
 	end
+	for _, c in exposees do avancer(mine, c.X, c.Y, c.Z) end -- couche d'avance (voir avancer)
 	-- Lueur douce au milieu de la descente (pas de torche dans la roche creusable)
 	local lueur = O.decor(O.bloc(mine.modele, Vector3.new(0.2, 0.2, 0.2),
 		mine.base * CFrame.new(0, -PENTE * LONGUEUR_PENTE / 2 + 6, Z_MUR - LONGUEUR_PENTE / 2), FLAMME, M.Lisse, "LueurPente"))
@@ -491,12 +525,13 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 			for i = i0, i1 do
 				if #cases < MAX_PAR_COUP and estPleine(mine, i, j, k) then
 					local q = boite:PointToObjectSpace(centreCase(i, j, k))
-					local aPart = mine.blocs[indice(i, j, k)] ~= nil
+					local partCase = mine.blocs[indice(i, j, k)]
+					local aPart = partCase ~= nil and not partCase:GetAttribute("Avance") -- bloc d'avance : pas visible
 					if math.abs(q.X) <= demi.X and math.abs(q.Y) <= demi.Y and math.abs(q.Z) <= demi.Z
 						and not minerai(mine, i, j, k) then
 						local c = coucheCase(i, j, k)
 						local ecart = CouchesMine.ecartForce(CouchesMine.LISTE[c].palier, palier) -- palier = Force du joueur (08/12)
-						local b = mine.blocs[indice(i, j, k)]
+						local b = if aPart then partCase else nil
 						if ecart >= 2 then
 							if b then trace.bloquee, trace.mur = math.max(trace.bloquee or 0, c), trace.mur or b end
 						elseif ecart == 1 and not dur then
@@ -543,8 +578,7 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 	end
 	for _, c in retirees do
 		for _, v in VOISINS do
-			local i, j, k = c.X + v.X, c.Y + v.Y, c.Z + v.Z
-			if dansGrille(i, j, k) and estPleine(mine, i, j, k) then creerBloc(mine, i, j, k) end
+			exposer(mine, c.X + v.X, c.Y + v.Y, c.Z + v.Z)
 		end
 	end
 	return premier, #retirees, fendu
@@ -691,8 +725,7 @@ function MinePrivee.fracas(joueur, i0: number, j0: number, k0: number, rayon: nu
 		end
 		for _, c in retirees do
 			for _, v in VOISINS do
-				local i, j, k = c.X + v.X, c.Y + v.Y, c.Z + v.Z
-				if dansGrille(i, j, k) and estPleine(mine, i, j, k) then creerBloc(mine, i, j, k) end
+				exposer(mine, c.X + v.X, c.Y + v.Y, c.Z + v.Z)
 			end
 		end
 	end

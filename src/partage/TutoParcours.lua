@@ -131,6 +131,22 @@ local OBJECTIFS: {Objectif} = {
 }
 TutoParcours.OBJECTIFS = OBJECTIFS
 TutoParcours.OBJ_FIN = #TutoParcours.OBJECTIFS + 1
+local NUMERO_GROTTE = 0
+for i, o in OBJECTIFS do
+	if o.id == "grotte" then NUMERO_GROTTE = i end
+end
+TutoParcours.NUMERO_GROTTE = NUMERO_GROTTE
+
+-- 12/12 : grottes coop fermées tant que le tuto ou les objectifs AVANT « Explore une grotte ! » ne sont pas faits
+-- (un joueur était allé en grotte avant son « nouveau minerai », puis la carte lui demandait d'y aller alors qu'il
+-- l'avait déjà fait). Lit les attributs publiés par ParcoursTuto : « TutoEtape » et « ObjectifDebutant ».
+-- Les joueurs hors chaîne (refusée, finie, anciens comptes) ne sont pas concernés.
+function TutoParcours.grottesFermees(joueur: Player): boolean
+	local e = joueur:GetAttribute("TutoEtape")
+	if type(e) == "string" and e ~= "fini" and e ~= TutoParcours.AUCUN then return true end
+	local n = joueur:GetAttribute("ObjectifDebutant")
+	return type(n) == "number" and NUMERO_GROTTE > 0 and n < NUMERO_GROTTE
+end
 TutoParcours.DISTANCE_MARGOT = 14 -- studs : « Va voir Margot » est rempli à cette distance
 
 -- ===== Lieux (même découpage que l'ancien tutoriel) =====
