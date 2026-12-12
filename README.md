@@ -665,6 +665,9 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   de la Guilde puis multiplié par le boost de vente ; rang affiché dans la colonne « Renaissance » du classement et titre
   « Renaissance I … X ». Attributs joueur `BonusRenaissance` (%) et `Renaissances`. Données : `profil.renaissances`.
 - Le comptoir de Gaspard (`Marchand.client.lua`) affiche maintenant les prix avec tous les bonus (Guilde, renaissance, vente ×2).
+- **Écran** (redessiné le 12/12, pas encore vu en jeu) : autel central violet (pioche de Légende en 3D, rayons, titre à gagner,
+  bonus avant > après, dix losanges de rang), panneau rouge « Tu perds » à gauche, vert « Tu gardes » à droite, une icône 3D
+  par ligne (`IconesObjets`, construites à la première ouverture). Animations coupées si effets ou mouvements réduits.
 - Tests Studio : `game.ServerStorage.RenaissanceAPI:Invoke("legende", joueur)` (donne la pioche Légende), `"statue"`
   (téléporte à la statue), `"reset"`.
 
