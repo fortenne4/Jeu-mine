@@ -437,7 +437,8 @@ local function verifier(joueur: Player)
 		if racine and TutoParcours.lieu(racine.Position) == "village" then avancer(joueur, p, "vente") end
 	elseif etape == "pioche" then
 		-- Silex achetée (Boutique.server), ou plus de quoi la payer (pièces dépensées ailleurs) : on ne bloque jamais
-		if aLaSilex(p) or piecesDe(joueur) < prixSilex() then avancer(joueur, p, "reminer") end
+		-- 12/12 : Brom d'abord (épée), puis la mine avec la Silex ; épée déjà forgée (tuto commencé avant) : la mine
+		if aLaSilex(p) or piecesDe(joueur) < prixSilex() then avancer(joueur, p, if p.faits.tutoEpee then "reminer" else "forge") end
 	elseif etape == "reminer" then
 		if (tonumber(p.faits.tutoReminer) or 0) >= TutoParcours.NB_REMINER then
 			avancer(joueur, p, if p.faits.tutoEpee then "fini" else "forge")
@@ -451,7 +452,13 @@ local function verifier(joueur: Player)
 			publier(joueur)
 			Donnees.notifier(joueur)
 		end
-		if o and p.equipement.Epee == o.id then avancer(joueur, p, if p.faits.tutoVendu then "fini" else "vente") end
+		if o and p.equipement.Epee == o.id then
+			-- ce qui manque encore : la vente (très anciens tutos), puis les 3 minerais avec la Silex, sinon la fin
+			local suite = if not p.faits.tutoVendu then "vente"
+				elseif (tonumber(p.faits.tutoReminer) or 0) < TutoParcours.NB_REMINER then "reminer"
+				else "fini"
+			avancer(joueur, p, suite)
+		end
 	elseif etape == "vente" then
 		if aVendre(p) == 0 then
 			for id, q in TutoParcours.QUANTITES do

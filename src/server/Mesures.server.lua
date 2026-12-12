@@ -55,7 +55,9 @@ local ETAPES = {
 	grotte = {20, "Premiere grotte"},
 }
 -- TutoEtape (étape EN COURS) → étape de l'entonnoir qui vient d'être réussie
-local PAR_ETAPE_TUTO = {minage = "margot", retour = "tutoTous", vente = "village", forge = "reminer", equiper = "epee", fini = "tutoFini"}
+-- 12/12 : Brom passe avant le retour à la mine ; « 3 minerais avec la Silex » est noté en QUITTANT l'étape « reminer »
+-- (vers « fini » maintenant, vers « forge » pour les tutos commencés avant)
+local PAR_ETAPE_TUTO = {minage = "margot", retour = "tutoTous", vente = "village", equiper = "epee", fini = "tutoFini"}
 
 local mesure = Instance.new("BindableEvent")
 mesure.Name = "Mesure"
@@ -170,6 +172,7 @@ local function surJoueur(joueur: Player)
 	local etapeAvant = joueur:GetAttribute("TutoEtape")
 	joueur:GetAttributeChangedSignal("TutoEtape"):Connect(function()
 		local e = joueur:GetAttribute("TutoEtape")
+		if etapeAvant == "reminer" and e ~= "reminer" then etape(joueur, "reminer") end
 		local cle = PAR_ETAPE_TUTO[e]
 		if cle then etape(joueur, cle) end
 		-- 12/12 · entonnoir « Vente tuto » : 1 arrivé au village (retour → vente) · 3 vendu (vente → pioche)

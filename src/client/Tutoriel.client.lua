@@ -182,9 +182,10 @@ K.ETAPES = {
 	{id = "remonter", numero = 4, pnj = "Taverne", titre = "Remonte en wagonnet"},
 	{id = "vente", numero = 5, pnj = "Vente", titre = "Vends tes minerais"},
 	{id = "pioche", numero = 6, pnj = "Outils", titre = "Achète la pioche de Silex"},
-	{id = "reminer", numero = 7, pnj = "Taverne", titre = "Essaie ta nouvelle pioche"},
-	{id = "forge", numero = 8, pnj = "Forge", titre = "Forge ton épée chez Brom"},
-	{id = "equiper", numero = 9, pnj = "Forge", titre = "Équipe ton épée"},
+	-- 12/12 : Brom avant le retour à la mine (TutoParcours.SUITE) ; le tuto finit dans la mine
+	{id = "forge", numero = 7, pnj = "Forge", titre = "Forge ton épée chez Brom"},
+	{id = "equiper", numero = 8, pnj = "Forge", titre = "Équipe ton épée"},
+	{id = "reminer", numero = 9, pnj = "Taverne", titre = "Essaie ta nouvelle pioche"},
 }
 K.NB_ETAPES = 9 -- 11/12 : trajets directs (VoyageTuto), « tunnel » et « remonter » ne sont plus que des filets
 K.PAR_ID = {}

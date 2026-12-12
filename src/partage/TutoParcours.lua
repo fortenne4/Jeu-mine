@@ -26,7 +26,10 @@ for i, id in TutoParcours.ETAPES do
 	TutoParcours.NUMERO[id] = i
 end
 TutoParcours.FINI = TutoParcours.NUMERO.fini
-TutoParcours.SUITE = {"intro", "minage", "retour", "vente", "pioche", "reminer", "forge", "equiper", "fini"} -- ordre de jeu
+-- 12/12 : Brom (forge, équiper) AVANT le retour à la mine avec la Silex : un aller-retour mine → village en moins, et le
+-- tuto finit dans la mine, là où commence l'objectif suivant (-20 m). Les transitions de ParcoursTuto ne dépendent pas
+-- de l'ordre (chacun fait seulement ce qui lui manque : épée ou minerais) : les tutos commencés avant suivent.
+TutoParcours.SUITE = {"intro", "minage", "retour", "vente", "pioche", "forge", "equiper", "reminer", "fini"} -- ordre de jeu
 TutoParcours.RANG = {} :: {[string]: number}
 for i, id in TutoParcours.SUITE do
 	TutoParcours.RANG[id] = i

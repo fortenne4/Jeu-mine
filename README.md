@@ -851,10 +851,11 @@ Le joueur qui revient chaque jour est très récompensé (le cadeau du jour vaut
   joueur va lui-même au comptoir (E). Entonnoir Roblox **« Vente tuto »** (arrivé au village · comptoir ouvert · vendu) ; comptoir ouvert directement, focus sur « Tout vendre », les minerais sortent un par
   un avec leur prix, le total grimpe, les pièces volent (`grandeVente` dans `Marchand.client`, ≈ 4 s) : 92 pièces + la **prime de
   première vente** de Gaspard, qui complète une seule fois jusqu'au prix de la Silex (`ParcoursTuto.surVente`), 7 **Pioche de Silex** chez Liesel (boutique ouverte
-  directement, focus sur l'achat, célébration, la boutique se referme seule), 8 retour à la mine (mine normale) : casser 3 minerais avec
-  la nouvelle pioche, 9 flèches vers Brom qui ouvre directement la forge : **focus** sur le charbon (seul choix), puis sur FORGER → cinématique
-  de forge et **Épée de charbon** gratuite (3 charbons, 0 pièce : `TutoParcours.recetteEpee`), 10 focus sur le bouton du sac,
-  puis sur l'épée, puis ÉQUIPER (obligatoire). Aucune annonce de boss pendant le tuto (`BossOutils.enTuto`). Fin : bannière « TUTORIEL TERMINÉ ! » (ruban doré, rayons, police LuckiestGuy), puis plus aucun
+  directement, focus sur l'achat, célébration, la boutique se referme seule), puis (12/12 : Brom passe AVANT le retour à la mine,
+  un aller-retour en moins, `TutoParcours.SUITE`) 8 flèches vers Brom qui ouvre directement la forge : **focus** sur le charbon (seul choix), puis sur FORGER → cinématique
+  de forge et **Épée de charbon** gratuite (3 charbons, 0 pièce : `TutoParcours.recetteEpee`), 9 focus sur le bouton du sac,
+  puis sur l'épée, puis ÉQUIPER (obligatoire), 10 retour à la mine (mine normale) : casser 3 minerais avec la nouvelle pioche ;
+  le tuto finit dans la mine, où commence l'objectif suivant (-20 m). Aucune annonce de boss pendant le tuto (`BossOutils.enTuto`). Fin : bannière « TUTORIEL TERMINÉ ! » (ruban doré, rayons, police LuckiestGuy), puis plus aucun
   guidage (flèches, contours, « ! », focus). Pas de bouton « passer » pour le tuto ; seule la **cinématique d'arrivée**
   (`CinematiqueArrivee.lua`) se passe d'un **seul appui** (Espace, clic, manette A ou doigt sur l'écran), rappel en bas à
   droite ; le tuto continue ensuite normalement. 12/12 : à la fin de la scène, filet contre le perso invisible signalé chez
