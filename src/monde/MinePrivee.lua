@@ -408,6 +408,10 @@ local function creerBloc(mine, i, j, k)
 	local visuel = filon and MineraisModeles.VISUEL[filon.id]
 	if visuel then teinte = teinte:Lerp(visuel.couleur, 0.18) end
 	local bloc = O.bloc(mine.massif, Vector3.new(T, T, T), cf, teinte, couche.materiau, "BlocMine")
+	-- 13/12 (optimisation) : pas d'ombre projetée. La boîte de roche-mère (coque) ferme le massif sur ses 6 faces et
+	-- coupe déjà le soleil ; les lumières de la mine n'ont pas d'ombres. Des milliers de petits blocs dans la carte
+	-- d'ombres du soleil ne servaient qu'à coûter des images par seconde.
+	bloc.CastShadow = false
 	if filon then bloc:SetAttribute("Veine", filon.id) end
 	bloc:SetAttribute("Colonne", i)
 	bloc:SetAttribute("Ligne", j)

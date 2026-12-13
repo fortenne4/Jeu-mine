@@ -19,13 +19,18 @@ local BLANC = Color3.new(1, 1, 1)
 
 local poses: {[BasePart]: {Texture}} = {}
 
-local function poser(bloc: BasePart, id: string)
+-- 13/12 (optimisation) : paillettes seulement sur les faces tournées vers la caméra au moment de la pose (3 au plus,
+-- avant 6 : les faces cachées dans la roche coûtaient autant à dessiner)
+local function poser(bloc: BasePart, id: string, oeil: Vector3)
 	local visuel = MineraisModeles.VISUEL[id]
 	local couleur = if visuel then visuel.couleur:Lerp(BLANC, 0.35) else BLANC
 	local r = Random.new((tonumber(bloc:GetAttribute("Colonne")) or 0) * 7349 + (tonumber(bloc:GetAttribute("Ligne")) or 0) * 131
 		+ (tonumber(bloc:GetAttribute("Couche")) or 0) * 977)
 	local liste = {}
+	local versOeil = bloc.CFrame:PointToObjectSpace(oeil)
 	for _, face in FACES do
+		local normale = Vector3.fromNormalId(face)
+		if normale:Dot(versOeil) <= 0 then continue end
 		local t = Instance.new("Texture")
 		t.Name = "Moucheture"
 		t.Texture = IMAGE
@@ -74,7 +79,7 @@ while true do
 		for _, bloc in workspace:GetPartBoundsInRadius(centre, RAYON, op) do
 			if not poses[bloc] and bloc:GetAttribute("Avance") ~= true then -- bloc d'avance : caché, pas de paillettes
 				local id = bloc:GetAttribute("Veine")
-				if type(id) == "string" then poser(bloc, id) end
+				if type(id) == "string" then poser(bloc, id, centre) end
 			end
 		end
 	end
