@@ -545,6 +545,7 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 				fx("impact", premier.Position, math.min(1.4, n / 12), couleur)
 			end
 			fx("eclats", premier.Position, premier.Size, premier.Color, premier.Material, couleur)
+			if rafale >= 2 then fx("forage", premier.Position, rafale, couleur) end -- 13/12 : étincelles et secousse
 			-- le bloc avait déjà été fendu : dernier craquement, le plus aigu, puis il cède
 			if avant > 0 then
 				fx("melange", premier.Position, SonsMinage.recette(SonsMinage.FISSURE, SonsMinage.hauteurFissure(avant + 1), 0.8))

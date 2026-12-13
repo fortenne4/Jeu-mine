@@ -320,6 +320,8 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   la vitesse monte de +10 % par coup jusqu'à ×2 et le coup peut descendre à 0,2 s (geste joué plus vite). Pas de gel
   à la casse en rafale, et le son de roche monte d'un cran à chaque bloc. Une roche fendue, trop dure ou une pause fait
   retomber la rafale (`PiocheBraise.server` compte, `FrappeLocale.rafale` suit la même règle chez le joueur).
+  Effet « forage » (`PiocheBraise.client`) : gerbe d'étincelles (4 à 14) et secousse de caméra qui montent avec la
+  rafale, plafonnées (20 blocs) ; la secousse suit le réglage de secousse du joueur.
 - **Clic maintenu jamais coupé par un minerai (13/12)** : le court figé d'un minerai cassé (« Fige ») met la série en
   pause, elle repart toute seule ; seule une fenêtre ouverte l'arrête.
 - **Visée automatique (13/12)** : dans sa mine, si rien de cassable n'est à portée sous le viseur, `FrappeLocale` vise

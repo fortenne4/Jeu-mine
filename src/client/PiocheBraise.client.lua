@@ -590,6 +590,14 @@ local function traiter(local_: boolean, genre: string, position: any, a: any, b:
 			local_ or estAMoi(position))
 	elseif genre == "eclats" then
 		eclats(position, a, b, c, if typeof(d) == "Color3" then d else BLANC)
+	elseif genre == "forage" then
+		-- 13/12 : rafale (la roche cède à chaque coup, FrappeLocale) : gerbe d'étincelles et secousse qui montent
+		-- avec la rafale (a = nombre de blocs de suite), plafonnées pour rester discrètes
+		local n = math.clamp(tonumber(a) or 2, 2, 20)
+		secousse = math.max(secousse, math.min(0.5, 0.1 + 0.03 * n))
+		local att = Instance.new("Attachment")
+		att.Parent = ancre(position, 1.2)
+		etincelles(att, if typeof(b) == "Color3" then b else BLANC, 4 + math.floor(n / 2), NumberRange.new(10, 14 + n))
 	elseif genre == "vide" then
 		if proximite(position, 100) <= 0 then return end
 		local att = Instance.new("Attachment")
