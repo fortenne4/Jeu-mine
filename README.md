@@ -316,6 +316,14 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   après le coup en cours. C'est le serveur qui enchaîne les coups (mêmes contrôles qu'un clic).
 - **Accélération** : chaque coup enchaîné sans pause ajoute +3,5 % de vitesse, jusqu'à +30 %. Une pause remet à zéro.
   La cadence ne descend jamais sous 0,35 s par coup (durée du geste).
+- **Rafale / forage (13/12)** : quand la roche part à chaque coup sans se fendre (grosse pioche sur une couche facile),
+  la vitesse monte de +10 % par coup jusqu'à ×2 et le coup peut descendre à 0,2 s (geste joué plus vite). Pas de gel
+  à la casse en rafale, et le son de roche monte d'un cran à chaque bloc. Une roche fendue, trop dure ou une pause fait
+  retomber la rafale (`PiocheBraise.server` compte, `FrappeLocale.rafale` suit la même règle chez le joueur).
+- **Clic maintenu jamais coupé par un minerai (13/12)** : le court figé d'un minerai cassé (« Fige ») met la série en
+  pause, elle repart toute seule ; seule une fenêtre ouverte l'arrête.
+- **Visée automatique (13/12)** : dans sa mine, si rien de cassable n'est à portée sous le viseur, `FrappeLocale` vise
+  le bloc visible le plus en face à portée (cône d'environ 55°) : on avance en tenant le clic et on creuse sans arrêt.
 - Les combos, leur jauge et les éclats parfaits sont réservés à la mine publique, aux mines privées et aux expéditions.
   Au village ou dans une arène, la pioche frappe à sa cadence normale.
 - **Éclat parfait** : un minerai cassé d'une seule série (commencée sur le minerai intact, sans viser ailleurs)

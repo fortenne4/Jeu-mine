@@ -36,6 +36,10 @@ end
 local V = Vector3.new
 
 local OCCUPE = 0.35 -- verrou serveur après un coup
+-- 13/12 : en rafale (la roche cède à chaque coup, PiocheBraise « ACCEL_MAX_RAFALE »), le serveur permet un coup toutes
+-- les GESTE_RAPIDE s et le geste joue plus vite (Etat.vitesse) ; même valeurs que PiocheBraise.server
+local GESTE_RAPIDE = 0.2
+local VITESSE_NORMALE_MAX = 1.3 -- 1 + ACCEL_MAX du serveur
 local DUREE_MIN = 0.5
 local T_HAUT, T_IMPACT, T_FIGE, T_REBOND = 0.13, 0.2, 0.25, 0.31
 -- gel en plus du figé de l'impact (T_IMPACT → T_FIGE, 50 ms) quand le bloc cède / sur un coup parfait qui casse
@@ -75,6 +79,7 @@ type Etat = {
 	poids: number, poidsDepart: number, p0: Vector3, th0: number, pitch: number, yaw: number, pitch0: number, yaw0: number,
 	impP: Vector3, impTh: number, yawT: number, grip: CFrame, trail: Trail?, trailOn: boolean, variante: number,
 	vfx: TraineesPioches.Etat?, impactFait: boolean, frappeFaite: boolean, estLocal: boolean, parfait: boolean, gel: number,
+	vitesse: number,
 }
 
 local etats: {[Model]: Etat} = {}
@@ -87,7 +92,7 @@ local function etatDe(perso: Model): Etat
 			poids = 0, poidsDepart = 0, p0 = GARDE_P, th0 = GARDE_TH, pitch = 0, yaw = 0, pitch0 = 0, yaw0 = 0,
 			impP = GARDE_P, impTh = GARDE_TH, yawT = 0, grip = CFrame.identity, trail = nil, trailOn = false, vfx = nil, impactFait = false,
 			frappeFaite = false, estLocal = perso == joueur.Character, parfait = false, gel = 0,
-			variante = #VARIANTES,
+			variante = #VARIANTES, vitesse = 1,
 		}
 		etats[perso] = e
 		perso.Destroying:Once(function()
@@ -101,7 +106,8 @@ local function cadence(outil: Instance): number
 	local def = Pioches.get(outil:GetAttribute("PiocheId"))
 	-- « Vitesse » : accélération de la série de coups (clic maintenu), réglée par le serveur
 	local vitesse = math.max(outil:GetAttribute("Vitesse") or 1, 1)
-	return math.max((if def then def.recharge else 0.6) / vitesse, OCCUPE)
+	local plancher = if vitesse > VITESSE_NORMALE_MAX + 1e-3 then GESTE_RAPIDE else OCCUPE
+	return math.max((if def then def.recharge else 0.6) / vitesse, plancher)
 end
 
 local function trainee(e: Etat, on: boolean)
@@ -198,7 +204,10 @@ local function demarrer(e: Etat, outil: Instance)
 	viser(e, b, S)
 	e.variante = e.variante % #VARIANTES + 1 -- geste suivant
 	e.t = 0
-	e.duree = math.max(cadence(outil), DUREE_MIN)
+	-- geste plus court que l'animation (rafale) : elle est jouée plus vite pour tenir dans la cadence
+	local c = cadence(outil)
+	e.vitesse = math.max(1, OCCUPE / c)
+	e.duree = math.max(c * e.vitesse, DUREE_MIN)
 	e.poidsDepart, e.pitch0, e.yaw0 = e.poids, e.pitch, e.yaw
 	e.actif = true
 	e.perso:SetAttribute("PiocheGeste", true)
@@ -258,8 +267,15 @@ local function brancher(o: Instance)
 			task.spawn(function()
 				while (tenu or boutonTenu or (garde and os.clock() < limite)) and appui == n and o.Parent == joueur.Character do
 					if interrompu() then
-						tenu, boutonTenu = false, false -- il faudra recliquer une fois le message fermé
-						break
+						-- 13/12 : seule une fenêtre ouverte arrête la série. Le court figé d'un minerai cassé (« Fige »,
+						-- Minerais.server) coupait le clic maintenu : avec une grosse pioche, il fallait recliquer sans arrêt.
+						-- Maintenant on attend la fin du figé et la pioche repart toute seule.
+						if Curseur.estLibre() then
+							tenu, boutonTenu = false, false -- il faudra recliquer une fois la fenêtre fermée
+							break
+						end
+						task.wait(0.05)
+						continue
 					end
 					-- doigt posé là où il n'y a plus rien à casser : on attend, sans frapper dans le vide
 					local doigt = FrappeLocale.doigt()
@@ -500,7 +516,7 @@ local function avancer(e: Etat, dt: number)
 		e.gel -= g
 		dt -= g
 	end
-	e.t += dt
+	e.t += dt * (e.vitesse or 1)
 	local t, D, b = e.t, e.duree, e.bras
 	if t >= D or not b or not IK.brasValide(b) or e.outil == nil or (e.outil :: Instance).Parent ~= e.perso then
 		finir(e)
@@ -516,6 +532,9 @@ local function avancer(e: Etat, dt: number)
 			local ok, issue = pcall(FrappeLocale.frapper, outil, e.parfait)
 			if not ok then
 				warn("[Pioche] frappe locale : " .. tostring(issue))
+			elseif issue == "roche" and FrappeLocale.rafale() >= 2 then
+				-- 13/12 : la roche cède à chaque coup (grosse pioche) : pas de gel, le geste file (minage fluide)
+				e.gel = 0
 			elseif issue == "roche" then
 				-- le bloc cède : l'impact se fige un peu plus longtemps (hitstop), encore plus sur un coup parfait
 				e.gel = if e.parfait then GEL_PARFAIT else GEL_CASSE

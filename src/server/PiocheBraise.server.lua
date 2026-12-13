@@ -53,6 +53,10 @@ local CONFIG = {
 	ACCEL_PAR_COUP = 0.035, -- +3,5 % de vitesse par coup enchaîné…
 	ACCEL_MAX = 0.3, -- …jusqu'à +30 % (la cadence reste bornée par le verrou de 0,35 s du geste)
 	PAUSE_SERIE = 0.3, -- secondes de pause tolérées (au-delà de la recharge) avant que la série retombe
+	-- 13/12 : rafale = coups de suite qui emportent de la roche sans la fendre (pioche qui « one-shot » la couche) :
+	-- la cadence monte bien plus haut, jusqu'à ×2, et le geste peut descendre à GESTE_RAPIDE (minage fluide)
+	ACCEL_PAR_COUP_RAFALE = 0.1,
+	ACCEL_MAX_RAFALE = 1.0,
 	-- Éclat parfait : minerai cassé d'une seule série (commencée sur le minerai intact, sans viser ailleurs)
 	BONUS_ECLAT = 1, -- minerai(s) en plus dans le sac
 	COUPS_MIN_ECLAT = 3, -- le minerai doit demander au moins 3 coups (pas de bonus sur ceux cassés d'un coup)
@@ -87,6 +91,7 @@ local TIRAGE_GEODE = { -- {rareté, chance cumulée, × pièces}
 local OUVERTURE_GEODE = 1.1
 
 local DUREE_GESTE = 0.35 -- durée du geste : jamais deux coups plus rapprochés (en moyenne)
+local GESTE_RAPIDE = 0.2 -- 13/12 : plancher en rafale (vitesse au-delà de 1 + ACCEL_MAX), même valeur chez PiocheAnimation.client
 local TOLERANCE_CADENCE = 0.12 -- avance permise sur la cadence (gigue du réseau), sans cumul
 
 local BLANC = Color3.new(1, 1, 1)
@@ -206,7 +211,7 @@ gesteEvent.Parent = ReplicatedStorage
 local derniersGestes: {[Player]: number} = {}
 gesteEvent.OnServerEvent:Connect(function(joueur)
 	local t = os.clock()
-	if t - (derniersGestes[joueur] or 0) < DUREE_GESTE - TOLERANCE_CADENCE then return end
+	if t - (derniersGestes[joueur] or 0) < GESTE_RAPIDE - TOLERANCE_CADENCE then return end
 	derniersGestes[joueur] = t
 	local perso = joueur.Character
 	local outil = perso and perso:FindFirstChildOfClass("Tool")
@@ -519,6 +524,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 	local dernierCoup = 0
 	local suivant = 0 -- heure à partir de laquelle le coup suivant est permis (cadence de la pioche)
 	local serie = 0 -- coups enchaînés sans pause
+	local rafale = 0 -- 13/12 : coups de suite qui ont emporté de la roche sans la fendre (CONFIG.ACCEL_MAX_RAFALE)
 	local dernierParfait = -math.huge
 	local mineraiSerie: BasePart? = nil -- minerai frappé par la série en cours
 	local serieIntacte = false -- la série a commencé sur ce minerai encore intact
@@ -530,6 +536,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 	end
 
 	local function finirSerie(joueur: Player?)
+		rafale = 0
 		if serie == 0 then return end
 		serie, mineraiSerie, serieIntacte = 0, nil, false
 		tool:SetAttribute("Vitesse", 1)
@@ -551,7 +558,8 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		if maintenant < suivant - TOLERANCE_CADENCE then return end
 		local serieMiniere = dansMine(joueur, racine.Position)
 		local function cadence()
-			return math.max(if serieMiniere then recharge() else def.recharge, DUREE_GESTE)
+			local rapide = (tool:GetAttribute("Vitesse") or 1) > 1 + CONFIG.ACCEL_MAX + 1e-3 -- en rafale
+			return math.max(if serieMiniere then recharge() else def.recharge, if rapide then GESTE_RAPIDE else DUREE_GESTE)
 		end
 		-- coup parfait : seulement en série dans une mine, et au rythme (pas après une pause)
 		local parfait = parfaitDemande == true and serieMiniere and serie >= 1
@@ -560,9 +568,13 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		if serieMiniere then
 			if maintenant - dernierCoup > cadence() + CONFIG.PAUSE_SERIE then
 				serie, mineraiSerie, serieIntacte = 0, nil, false -- pause : la série retombe
+				rafale = 0
 			end
 			serie += 1
 			local vitesse = 1 + math.min(CONFIG.ACCEL_MAX, (serie - 1) * CONFIG.ACCEL_PAR_COUP)
+			if rafale >= 2 then -- la roche cède à chaque coup : on fore (13/12)
+				vitesse = 1 + math.min(CONFIG.ACCEL_MAX_RAFALE, CONFIG.ACCEL_MAX + (rafale - 1) * CONFIG.ACCEL_PAR_COUP_RAFALE)
+			end
 			tool:SetAttribute("Vitesse", vitesse)
 			comboEvent:FireClient(joueur, "serie", serie, vitesse)
 		else
@@ -634,6 +646,12 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			-- nœuds de minerai restent et se cassent comme dans la mine publique)
 			local bloc, resiste, impossible, nombre, fendu = MinePrivee.creuser(joueur, racine, cible, origine,
 				(if parfait then 1 else 0) + (multForce - 1))
+			-- rafale (13/12) : la roche part sans se fendre → +1 ; fendue, trop dure ou bloquée → on retombe
+			if bloc then
+				rafale += 1
+			elseif fendu or resiste or impossible then
+				rafale = 0
+			end
 			if bloc then
 				local sauf = if predit == "roche" then joueur else nil -- déjà joué chez le mineur (FrappeLocale)
 				-- son de roche discret, hauteur un peu au hasard (Partage › SonsMinage) ; le grondement suit la série

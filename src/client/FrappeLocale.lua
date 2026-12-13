@@ -409,6 +409,49 @@ end
 
 -- ================= Le coup =================
 local serie, dernier = 0, 0
+-- 13/12 : rafale = coups de suite qui emportent de la roche sans la fendre (même règle que PiocheBraise.server) :
+-- PiocheAnimation n'y met plus de gel, et le son de roche monte d'un cran à chaque bloc (sensation de forage)
+local rafale = 0
+function FrappeLocale.rafale(): number
+	return rafale
+end
+
+-- 13/12 : clic maintenu dans sa mine, rien de cassable sous le viseur (le bloc visé vient de partir, le prochain est
+-- plus loin que la portée) : on vise tout seul le bloc le plus en face à portée, pour que le minage ne s'arrête pas.
+local function blocAPortee(perso: Model, tete: BasePart): Vector3?
+	local mine = maMine()
+	local camera = workspace.CurrentCamera
+	if not mine or not camera then return nil end
+	local regard = camera.CFrame.LookVector
+	local force = tonumber(joueur:GetAttribute("Force")) or 0
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = {mine.massif}
+	local meilleur, score = nil, -math.huge
+	for _, p in workspace:GetPartBoundsInRadius(tete.Position, PORTEE - 0.6, op) do
+		if p.CanQuery and p.LocalTransparencyModifier < 1 and p:GetAttribute("Avance") ~= true
+			and CollectionService:HasTag(p, "BlocMine")
+			and CouchesMine.ecartForce(tonumber(p:GetAttribute("Palier")) or 1, force) < 2 then
+			local v = p.Position - tete.Position
+			local d = v.Magnitude
+			if d > 0.5 then
+				local face = v.Unit:Dot(regard)
+				if face > 0.55 then -- dans un cône d'environ 55° autour du regard
+					local s = face * 2 - d / PORTEE
+					if s > score then meilleur, score = p, s end
+				end
+			end
+		end
+	end
+	if not meilleur then return nil end
+	-- point sur la face réellement touchée (le serveur refait ce même rayon depuis la tête)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = {mine.massif}
+	local v = meilleur.Position - tete.Position
+	local hit = workspace:Raycast(tete.Position, v.Unit * (v.Magnitude + 1), params)
+	return if hit then hit.Position else nil
+end
 
 -- Appelée par PiocheAnimation.client au moment de l'impact du geste du joueur local.
 -- parfait : clic tombé dans la fenêtre de l'anneau (RythmePioche) ; le serveur le revalide
@@ -426,6 +469,9 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 	dernier = t
 
 	local point = pointVise(perso)
+	if tete and tete:IsA("BasePart") and (not point or (point - tete.Position).Magnitude > PORTEE) then
+		point = blocAPortee(perso, tete) or point -- 13/12 : rien à portée sous le viseur → bloc en face le plus proche
+	end
 	local origine = if point and tete and tete:IsA("BasePart") and (point - tete.Position).Magnitude <= PORTEE then tete.Position else nil
 	local cible = if origine then point else nil
 
@@ -489,19 +535,23 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 				if d < dMin then premier, dMin = p, d end
 			end
 			local n = #caches
-			fx("melange", premier.Position, SonsMinage.recette(SonsMinage.couche(premier:GetAttribute("Palier")), SonsMinage.hauteurRoche()))
+			local avant = FissuresBlocs.recus(premier)
+			rafale = if avant > 0 or serie == 1 then 1 else rafale + 1 -- comme le serveur : fendu avant ou pause → on repart à 1
+			-- en rafale, chaque bloc sonne un cran plus haut (forage) ; sinon petite variation au hasard
+			local hauteur = if rafale >= 2 then SonsMinage.hauteurSerie(rafale) else SonsMinage.hauteurRoche()
+			fx("melange", premier.Position, SonsMinage.recette(SonsMinage.couche(premier:GetAttribute("Palier")), hauteur))
 			if n >= 8 then
 				fx("melange", premier.Position, SonsMinage.recette(SonsMinage.GRONDEMENT, SonsMinage.hauteurSerie(serie), math.min(1.4, 0.6 + n / 30)))
 				fx("impact", premier.Position, math.min(1.4, n / 12), couleur)
 			end
 			fx("eclats", premier.Position, premier.Size, premier.Color, premier.Material, couleur)
 			-- le bloc avait déjà été fendu : dernier craquement, le plus aigu, puis il cède
-			local avant = FissuresBlocs.recus(premier)
 			if avant > 0 then
 				fx("melange", premier.Position, SonsMinage.recette(SonsMinage.FISSURE, SonsMinage.hauteurFissure(avant + 1), 0.8))
 			end
 			fx("recul", if n >= 8 then 1.6 else 1)
 		elseif issue == "fissure" then
+			rafale = 0
 			-- la roche se fend sans céder : choc plus aigu à chaque coup, fissures qui s'étendent, petit sursaut
 			local f = fendus[1]
 			local repere = cible or racine.Position
@@ -514,6 +564,7 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 			fx("eclats", position, f.part.Size * 0.4, f.part.Color, f.part.Material, couleur)
 			fx("recul", 0.55 + 0.15 * f.recus)
 		elseif (issue == "dur" or issue == "bloque") and bloc then
+			rafale = 0
 			fx("melange", bloc.Position, SonsMinage.recette(SonsMinage.TROP_DUR))
 			fx("impact", bloc.Position, 0.3, if issue == "bloque" then TROP_DUR else DUR)
 			fx("recul", 0.4)
