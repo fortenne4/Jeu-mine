@@ -1476,7 +1476,9 @@ caméra), puis envoie la frappe (`FrappePioche` : point visé, résultat prédit
 décide de tout et répond « fin » : les blocs que le serveur n'a pas retirés réapparaissent. 12/12 : **couche d'avance**
 (`MinePrivee.avancer` / `exposer`) : les cases pleines derrière chaque bloc visible ont déjà leur Part (attribut
 « Avance », pas de minerai d'avance), sinon un bloc cassé d'un coup laissait voir une image de vide noir avant la réponse
-du serveur ; les blocs d'avance ne comptent ni comme visibles ni pour le nombre de coups (serveur et `FrappeLocale`). La forme du trou est calculée
+du serveur ; les blocs d'avance ne comptent ni comme visibles ni pour le nombre de coups (serveur et `FrappeLocale`). 13/12 : `FrappeLocale`
+ne cache plus les blocs d'avance (une pioche avancée creuse plusieurs tranches : cacher la tranche d'avance montrait le
+vide derrière) ; ils partent avec la réponse du serveur, qui crée les blocs de derrière en même temps. La forme du trou est calculée
 au même endroit des deux côtés (`Partage › GeometrieMine.boites`). Le serveur valide la frappe (≤ 8 studs de la tête,
 cadence de la pioche avec 0,12 s de tolérance, rayon serveur jusqu'au premier bloc touché) et `MinePrivee.creuser` retire, dans SA mine seulement,
 un trou aligné sur la grille : 2 × 3 blocs devant, 2 × 2 vers le bas, plus profond avec la surpuissance (voir

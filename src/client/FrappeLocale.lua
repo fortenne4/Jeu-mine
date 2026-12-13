@@ -348,20 +348,21 @@ local function creuser(mine: Mine, racine: BasePart, palier: number, origine: Ve
 			if CollectionService:HasTag(p, "BlocMine") and p.CanQuery and #aSonNiveau < G.MAX_PAR_COUP then
 				local q = monde:PointToObjectSpace(p.Position)
 				if math.abs(q.X) <= demi.X and math.abs(q.Y) <= demi.Y and math.abs(q.Z) <= demi.Z then
-					-- 12/12 : bloc « Avance » (préparé derrière un bloc, MinePrivee.avancer) : caché avec le trou, mais ne
-					-- compte ni pour le nombre de coups ni comme mur, comme au serveur
+					-- 12/12 : bloc « Avance » (préparé derrière un bloc, MinePrivee.avancer) : ne compte ni pour le nombre de
+					-- coups ni comme mur, comme au serveur. 13/12 : et on ne le cache plus d'avance : une pioche avancée creuse
+					-- plusieurs tranches d'un coup, et cacher la tranche d'avance laissait voir du vide derrière (rien n'y est
+					-- préparé) jusqu'à la réponse du serveur. Il reste affiché ; le serveur l'enlève en même temps qu'il crée
+					-- les blocs de derrière, donc plus de trou noir (la tranche du fond part une fraction de seconde après).
 					local avance = p:GetAttribute("Avance") == true
 					local ecart = CouchesMine.ecartForce(tonumber(p:GetAttribute("Palier")) or 1, palier) -- palier = Force (08/12)
 					if ecart >= 2 then
 						if not avance then mur = mur or p end
 					elseif ecart == 1 then
 						if not avance then resiste = resiste or p end
-					else
+					elseif not avance then
 						table.insert(aSonNiveau, p)
-						if not avance then
-							visible = true
-							coupsTrou = math.max(coupsTrou, coupsDe(p, palier))
-						end
+						visible = true
+						coupsTrou = math.max(coupsTrou, coupsDe(p, palier))
 					end
 				end
 			end
