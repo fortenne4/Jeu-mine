@@ -2077,7 +2077,8 @@ task.spawn(function()
 				UI.jouer("trophee")
 				-- ChoixTutoAvance.client attend la fin de la bannière (« TutoFeteFinie ») : jamais de chevauchement
 				joueur:SetAttribute("BanniereTutoFin", true)
-				banniereFin("TUTORIEL TERMINÉ !", "Reviens demain : tes nains minent même sans toi !", function()
+				-- 13/12 : plus de « Reviens demain » ici : c'est le moment de continuer, pas de partir
+				banniereFin("TUTORIEL TERMINÉ !", "La vraie aventure commence : creuse vers les profondeurs !", function()
 					joueur:SetAttribute("BanniereTutoFin", nil)
 					joueur:SetAttribute("TutoFeteFinie", true)
 				end)

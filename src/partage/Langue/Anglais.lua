@@ -1504,6 +1504,7 @@ return {
 	["La réserve de la Guilde est presque vide. Apporte ce qu'il faut à la taverne, on compte sur toi."] = "The Guild's stockpile is almost empty. Bring what's needed to the tavern, we're counting on you.",
 	["La statue du roi des mineurs, près de la gare, peut te faire renaître : tu repars de zéro, mais tes ventes rapporteront plus, pour toujours."] = "The statue of the king of miners, near the station, can give you a Rebirth: you start over from zero, but your sales earn more, forever.",
 	["La veine d'or"] = "The Gold Vein",
+	["La vraie aventure commence : creuse vers les profondeurs !"] = "The real adventure begins: dig into the depths!",
 	["Label"] = "Label",
 	["Lac"] = "Lake",
 	["Lame"] = "Blade",

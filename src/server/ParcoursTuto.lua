@@ -220,8 +220,10 @@ local function avancer(joueur: Player, p: Donnees.Profil, id: string)
 	if id == "fini" then
 		p.guide.tutoFini = true -- clé de l'ancien tuto : un joueur qui a fini ne le refait jamais
 		publierGuide(joueur, p)
-		-- 10/12 : les objectifs débutant ne démarrent plus d'office : le joueur choisit « Tuto avancé » ou « Plus tard »
-		-- dans la fenêtre ChoixTutoAvance (attribut publié par publier tant que faits.objDeb est vide)
+		-- 13/12 : les objectifs débutant démarrent d'office à la fin du tuto (entonnoir du 12/12 : 5 joueurs sur 12 partaient
+		-- avant -20 m, juste après la bannière puis la fenêtre obligatoire « Tuto avancé »). La fenêtre ChoixTutoAvance
+		-- ne reste que pour les joueurs qui avaient fini le tuto sans encore répondre (attribut publié tant que objDeb est vide).
+		if p.faits.objDeb == nil then demarrerObjectifs(joueur, p, true) end
 	end
 	print(string.format("[Tuto] %s : étape %s", joueur.Name, id))
 	publier(joueur)

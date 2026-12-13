@@ -1,13 +1,18 @@
-# Rappels du cadeau du jour : envoie toutes les heures les notifications Roblox dues (outils/notifications/envoyer_rappels.py)
+# Rappels du cadeau du jour : envoie les notifications Roblox dues (outils/notifications/envoyer_rappels.py)
+# 13/12 : la tâche horaire n'était lancée que 2 fois en 2 jours. Chaque lancement tourne maintenant 5 h 40 en boucle
+# (un passage toutes les 10 min), relancé toutes les 2 h : une seule boucle à la fois, la suivante attend son tour.
 name: Rappels du cadeau du jour
 on:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "17 */2 * * *"
   workflow_dispatch:
+concurrency:
+  group: rappels-cadeau
+  cancel-in-progress: false
 jobs:
   envoyer:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,3 +22,5 @@ jobs:
         env:
           ROBLOX_CLE_API: ${{ secrets.ROBLOX_CLE_API }}
           ROBLOX_MESSAGE_ID: ${{ secrets.ROBLOX_MESSAGE_ID }}
+          ROBLOX_DUREE: "20400"
+          ROBLOX_PAUSE: "600"

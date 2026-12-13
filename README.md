@@ -976,13 +976,15 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
   Cuivre. Brom le présente (scène de guide `invitationGrottes`, `Guide.client`) ; la carte guide gare → caverne → grand
   cercle violet le plus proche (cible `TutoCibles.GrotteN`), rempli en arrivant dans une grotte, seul ou en groupe. Le n° 6
   voulait dire « chaîne finie » : un 6 sauvegardé avant (sans `faits.objDebV`) reste « fini » (`ParcoursTuto.numeroObjectif`).
-- **Rappels du cadeau du jour (notifications Roblox)** : juste après avoir pris le cadeau, `RappelsNotifications.client`
-  propose une fois par session la fenêtre Roblox d'accord (`ExperienceNotificationService`, texte imposé ; Roblox ne la
+- **Rappels du cadeau du jour (notifications Roblox)** : juste après avoir pris le cadeau, et (13/12) au premier objectif débutant réussi,
+  `RappelsNotifications.client` propose une fois par session la fenêtre Roblox d'accord (`ExperienceNotificationService`, texte imposé ; Roblox ne la
   montre pas aux moins de 13 ans ni plus d'une fois par 30 jours). `Quotidien.server` range à chaque passage, dans la
   mémoire partagée `RappelsCadeau` (clé UserId), l'heure du rappel (16 h UTC le jour où le cadeau attend, jamais moins
-  de 4 h après le passage) et le jour de série. Le robot GitHub `.github/workflows/rappels-cadeau.yml` (toutes les heures)
-  lance `outils/notifications/envoyer_rappels.py` : notifications dues envoyées par Open Cloud puis effacées (essai
-  sans envoi : `--essai`). Secrets GitHub : `ROBLOX_CLE_API` (droits `memory-store.sorted-map:read/write` et
+  de 4 h après le passage) et le jour de série. Le robot GitHub `.github/workflows/rappels-cadeau.yml` (13/12 : relancé
+  toutes les 2 h, chaque lancement tourne 5 h 40 en boucle avec un passage toutes les 10 min, une seule boucle à la fois :
+  la tâche horaire n'était lancée que 2 fois en 2 jours ; dépôt public, minutes gratuites) lance `outils/notifications/envoyer_rappels.py` : notifications dues envoyées par Open Cloud puis effacées (essai
+  sans envoi : `--essai`). Joueur qui n'a pas accepté les notifications : Roblox refuse (FAILED_PRECONDITION), le rappel
+  est effacé et compté à part (« sans notifications acceptées »). Secrets GitHub : `ROBLOX_CLE_API` (droits `memory-store.sorted-map:read/write` et
   `user.user-notification:write`) et `ROBLOX_MESSAGE_ID` (texte de notification du Creator Hub, paramètre `{jour}`).
   Mesure : entonnoir « Rappels » (1 Demande proposée · 2 Retour par notification, donnée de lancement `rappelCadeau`).
 - **Bouton « GROTTES » du rail** (`BoutonGrottes.client`, en tête, pastille pendant l'objectif grotte, caché pendant le
@@ -1017,7 +1019,9 @@ Diagnostic : ce n'est pas l'argent (≈ 400 à 580 pièces à la fin du tuto), m
 et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
 
 1. **Tuto avancé / objectifs débutant** (`Partage/TutoParcours.OBJECTIFS`, `ParcoursTuto`, `Tutoriel.client`,
-   `ChoixTutoAvance.client`) : à la fin du tuto, une fenêtre propose le **TUTO AVANCÉ** (« C'EST PARTI ! ») ou « NON
+   `ChoixTutoAvance.client`) : 13/12 : à la fin du tuto, les objectifs démarrent d'office (`ParcoursTuto.avancer`
+   « fini ») et la bannière dit « La vraie aventure commence : creuse vers les profondeurs ! » (plus de « Reviens
+   demain ») ; la fenêtre qui suit ne reste que pour les joueurs qui avaient fini le tuto sans encore répondre. Elle propose le **TUTO AVANCÉ** (« C'EST PARTI ! ») ou « NON
    MERCI » (RemoteEvent `ChoixTutoAvance`, attribut joueur `ChoixTutoAvance` tant qu'il n'a pas répondu ; reproposée à
    la connexion ; refus définitif : `faits.objDeb = 7`, ou un ancien `6` sans `objDebV`). Le cadeau du jour attend la réponse. S'il accepte, la même
    carte d'objectif enchaîne 6 buts courts : acheter le Silex, descendre à −20 m, trouver un minerai jamais miné, la

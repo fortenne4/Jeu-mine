@@ -6,6 +6,10 @@
 # Secrets GitHub : ROBLOX_CLE_API (clé Open Cloud : memory-store.sorted-map:read + write, user.user-notification:write,
 # limitée à l'expérience) et ROBLOX_MESSAGE_ID (« Copy Asset ID » du texte de notification, avec un paramètre {jour}).
 # Essai sans rien envoyer : python envoyer_rappels.py --essai
+# 13/12 : GitHub ne lançait la tâche horaire que 2 fois en 2 jours. Le robot tourne maintenant en boucle : un passage
+# toutes les PAUSE secondes pendant DUREE secondes (variables d'environnement ROBLOX_DUREE / ROBLOX_PAUSE), relancé
+# toutes les 2 h par GitHub ; une seule boucle à la fois (concurrency du workflow), donc un lancement sauté ne coupe rien.
+# Joueur sans notifications acceptées (refus FAILED_PRECONDITION de Roblox) : rappel effacé, compté à part.
 import json
 import os
 import sys
@@ -56,14 +60,9 @@ def valeur(item):
     return v if isinstance(v, dict) else {}
 
 
-def main():
-    cle = os.environ.get("ROBLOX_CLE_API")
-    message = os.environ.get("ROBLOX_MESSAGE_ID")
-    if not cle or not message:
-        print("Secrets ROBLOX_CLE_API / ROBLOX_MESSAGE_ID absents : rien à faire.")
-        return
+def passage(cle, message):
     maintenant = time.time()
-    envoyes = attente = echecs = 0
+    envoyes = attente = echecs = sans_accord = 0
     for item in rappels(cle):
         ident = item.get("id") or item.get("path", "").rsplit("/", 1)[-1]
         v = valeur(item)
@@ -89,13 +88,35 @@ def main():
             echecs += 1  # on réessaiera à l'heure suivante
             print(f"{ident} : réessai plus tard ({code})")
             continue
-        if code != 200:
+        if code != 200 and "not opted in" in json.dumps(rep):
+            sans_accord += 1  # n'a pas accepté les notifications du jeu : rien à faire
+        elif code != 200:
             echecs += 1
             print(f"{ident} : refusé ({code}) {rep}")
         else:
             envoyes += 1
         appel("DELETE", f"{BASE}/{urllib.parse.quote(ident)}", cle)  # envoyé ou refusé pour de bon : on l'efface
-    print(f"Envoyés : {envoyes} · en attente : {attente} · échecs : {echecs}")
+    print(time.strftime("%H:%M UTC", time.gmtime()) + f" · envoyés : {envoyes} · en attente : {attente}"
+          f" · sans notifications acceptées : {sans_accord} · échecs : {echecs}", flush=True)
+
+
+def main():
+    cle = os.environ.get("ROBLOX_CLE_API")
+    message = os.environ.get("ROBLOX_MESSAGE_ID")
+    if not cle or not message:
+        print("Secrets ROBLOX_CLE_API / ROBLOX_MESSAGE_ID absents : rien à faire.")
+        return
+    duree = int(os.environ.get("ROBLOX_DUREE") or 0)
+    pause = max(60, int(os.environ.get("ROBLOX_PAUSE") or 600))
+    fin = time.time() + duree
+    while True:
+        try:
+            passage(cle, message)
+        except SystemExit as e:  # lecture impossible : on réessaie au passage suivant
+            print(e, flush=True)
+        if ESSAI or time.time() + pause > fin:
+            return
+        time.sleep(pause)
 
 
 if __name__ == "__main__":
