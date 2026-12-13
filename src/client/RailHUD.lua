@@ -225,30 +225,31 @@ local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
 local cadreOr, cristal = Gloire.cadreOr, Gloire.cristal
 
 -- ===== Style « Blocs de minerai » (13/12) =====
--- Une image par bouton, exportée de la maquette A (assets/hud/bloc_*.png) puis importée dans Studio AU NOM DU GROUPE.
--- Tant qu'une image n'est pas importée (id vide), le bloc est dessiné en code avec les mêmes couleurs et l'icône texte.
+-- Une seule image importée au nom du groupe : assets/hud/rail_hud.png (1024 × 768), planche de cases de 256 px exportées
+-- de la maquette A : ligne 1 passe, coffre, cadeau, sac ; ligne 2 amis, coop, menu, planche clouée (256 × 92).
+-- Chaque bouton découpe sa case (case = {colonne, ligne}). Si IMAGE_RAIL est vide, bloc et planche sont dessinés en code.
+local IMAGE_RAIL = "rbxassetid://72828070427340" -- importée le 13/12 au nom du groupe
 -- couleur : base du bloc (aplat), clair : facette du haut, fonce : facette du bas
-local BLOCS: {[string]: {image: string, couleur: Color3, clair: Color3, fonce: Color3}} = {
-	Carnet = {image = "", couleur = Color3.fromRGB(160, 92, 240), clair = Color3.fromRGB(227, 184, 255), fonce = Color3.fromRGB(92, 31, 160)},
-	Boutique = {image = "", couleur = Color3.fromRGB(232, 54, 79), clair = Color3.fromRGB(255, 176, 184), fonce = Color3.fromRGB(168, 21, 47)},
-	Cadeau = {image = "", couleur = Color3.fromRGB(255, 184, 31), clair = Color3.fromRGB(255, 240, 168), fonce = Color3.fromRGB(176, 112, 8)},
-	VendreDistance = {image = "", couleur = Color3.fromRGB(63, 191, 74), clair = Color3.fromRGB(196, 247, 168), fonce = Color3.fromRGB(26, 122, 42)},
-	InviterAmi = {image = "", couleur = Color3.fromRGB(47, 149, 240), clair = Color3.fromRGB(184, 230, 255), fonce = Color3.fromRGB(18, 84, 170)},
-	Grottes = {image = "", couleur = Color3.fromRGB(24, 184, 154), clair = Color3.fromRGB(196, 255, 242), fonce = Color3.fromRGB(11, 122, 102)},
-	MenuRail = {image = "", couleur = Color3.fromRGB(154, 139, 120), clair = Color3.fromRGB(230, 221, 208), fonce = Color3.fromRGB(92, 80, 66)},
+local BLOCS: {[string]: {case: {number}, couleur: Color3, clair: Color3, fonce: Color3}} = {
+	Carnet = {case = {0, 0}, couleur = Color3.fromRGB(160, 92, 240), clair = Color3.fromRGB(227, 184, 255), fonce = Color3.fromRGB(92, 31, 160)},
+	Boutique = {case = {1, 0}, couleur = Color3.fromRGB(232, 54, 79), clair = Color3.fromRGB(255, 176, 184), fonce = Color3.fromRGB(168, 21, 47)},
+	Cadeau = {case = {2, 0}, couleur = Color3.fromRGB(255, 184, 31), clair = Color3.fromRGB(255, 240, 168), fonce = Color3.fromRGB(176, 112, 8)},
+	VendreDistance = {case = {3, 0}, couleur = Color3.fromRGB(63, 191, 74), clair = Color3.fromRGB(196, 247, 168), fonce = Color3.fromRGB(26, 122, 42)},
+	InviterAmi = {case = {0, 1}, couleur = Color3.fromRGB(47, 149, 240), clair = Color3.fromRGB(184, 230, 255), fonce = Color3.fromRGB(18, 84, 170)},
+	Grottes = {case = {1, 1}, couleur = Color3.fromRGB(24, 184, 154), clair = Color3.fromRGB(196, 255, 242), fonce = Color3.fromRGB(11, 122, 102)},
+	MenuRail = {case = {2, 1}, couleur = Color3.fromRGB(154, 139, 120), clair = Color3.fromRGB(230, 221, 208), fonce = Color3.fromRGB(92, 80, 66)},
 }
-local IMAGE_PLANCHE = "" -- assets/hud/planche.png (planche clouée, découpée en 9 : les clous restent aux bouts)
 local BOIS, BOIS_CLAIR, BOIS_FONCE = Color3.fromRGB(176, 106, 52), Color3.fromRGB(224, 160, 96), Color3.fromRGB(122, 66, 28)
 local CREME = Color3.fromRGB(255, 243, 220)
 local DOUX = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 -- bloc de minerai : image importée, sinon aplat + facettes claire et foncée, contour d'encre
 local function creerBloc(parent: GuiObject, nom: string, icone: string): Frame
-	local def = BLOCS[nom] or {image = "", couleur = Color3.fromRGB(154, 139, 120), clair = Color3.fromRGB(230, 221, 208), fonce = Color3.fromRGB(92, 80, 66)}
+	local def = BLOCS[nom] or {case = {2, 1}, couleur = Color3.fromRGB(154, 139, 120), clair = Color3.fromRGB(230, 221, 208), fonce = Color3.fromRGB(92, 80, 66)}
 	local bloc = creer("Frame", {Name = "Medaillon", BackgroundTransparency = 1, ZIndex = 4, Parent = parent})
-	if def.image ~= "" then
-		creer("ImageLabel", {Name = "Image", Image = def.image, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4,
-			ScaleType = Enum.ScaleType.Fit, Parent = bloc})
+	if IMAGE_RAIL ~= "" then
+		creer("ImageLabel", {Name = "Image", Image = IMAGE_RAIL, ImageRectOffset = Vector2.new(def.case[1] * 256, def.case[2] * 256),
+			ImageRectSize = Vector2.new(256, 256), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = bloc})
 		return bloc
 	end
 	local corps = creer("Frame", {Name = "Corps", Position = UDim2.fromScale(0.06, 0.06), Size = UDim2.fromScale(0.88, 0.88),
@@ -268,10 +269,12 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 	sousTitre: string?}): Bouton
 	-- planche de bois clouée (o.couleur reste accepté par l'appel, le bois prend la même teinte pour tous les boutons)
 	local b = creer("TextButton", {Name = o.nom, Text = "", AutoButtonColor = false, LayoutOrder = o.ordre,
-		BackgroundTransparency = if IMAGE_PLANCHE ~= "" then 1 else 0, BackgroundColor3 = BOIS, Size = UDim2.fromOffset(176, 46), Parent = rail})
-	if IMAGE_PLANCHE ~= "" then
-		creer("ImageLabel", {Name = "Planche", Image = IMAGE_PLANCHE, BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 4),
-			Size = UDim2.new(1, -16, 1, -8), ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(40, 20, 216, 72), ZIndex = 1, Parent = b})
+		BackgroundTransparency = if IMAGE_RAIL ~= "" then 1 else 0, BackgroundColor3 = BOIS, Size = UDim2.fromOffset(176, 46), Parent = rail})
+	if IMAGE_RAIL ~= "" then
+		-- planche découpée en 9 (SliceCenter dans la case) : les clous restent aux bouts quand elle s'allonge
+		creer("ImageLabel", {Name = "Planche", Image = IMAGE_RAIL, ImageRectOffset = Vector2.new(768, 256), ImageRectSize = Vector2.new(256, 92),
+			BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 2), Size = UDim2.new(1, -16, 1, -4), ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Rect.new(40, 20, 216, 72), ZIndex = 1, Parent = b})
 	else
 		-- planche dessinée : bois, liseré clair en haut, ombre en bas, un clou au bout, contour d'encre
 		creer("UICorner", {CornerRadius = UDim.new(0, 5), Parent = b})

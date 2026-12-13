@@ -480,10 +480,10 @@ traverse les vieilles couches de plus en plus vite.
   Grottes coop turquoise, Menu gris) posé sur une **planche de bois clouée** qui porte le titre (LuckiestGuy, contour
   d'encre) et le sous-titre (FredokaOne). Pastille ronde rouge cernée d'encre. Au survol : la planche gonfle, le bloc se
   soulève et penche un peu. Sur téléphone : le bloc seul, mot court dessous.
-- **Images** : `assets/hud/bloc_*.png` (256 × 256, fond transparent) et `assets/hud/planche.png`, exportées de la maquette.
-  Elles doivent être **importées dans Studio au nom du groupe** (gestionnaire de ressources), puis leurs ids collés dans
-  `BLOCS` et `IMAGE_PLANCHE` en haut de la partie « Blocs de minerai » de `RailHUD.lua`. Tant qu'un id est vide, le bloc et
-  la planche sont dessinés en code (mêmes couleurs, icône texte).
+- **Image** : une seule planche `assets/hud/rail_hud.png` (1024 × 768, cases de 256 px : passe, coffre, cadeau, sac / amis,
+  coop, menu, planche clouée), importée au nom du groupe (`IMAGE_RAIL` = rbxassetid://72828070427340). Chaque bouton
+  découpe sa case (`BLOCS[nom].case`, ImageRectOffset). Pour la modifier : réimporter l'image au nom du groupe et changer
+  `IMAGE_RAIL`. Si `IMAGE_RAIL` est vide, bloc et planche sont dessinés en code (mêmes couleurs, icône texte).
 
 ### Nouveau style du rail et jauge de cadence (30/11)
 
