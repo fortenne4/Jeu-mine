@@ -1351,12 +1351,8 @@ de la mine (attribut Lighting `LampeFrontale`) pour qu'on voie un vrai rond de l
 elle scintille (souffle irrégulier, petites baisses brèves toutes les 3 à 8 s) et s'allume en clignotant en entrant.
 12/12 (4e essai) : **rond de lumière dans la vision** : une vignette à l'écran (ScreenGui `LampeFrontaleVignette`, sous le
 HUD) assombrit tout ce qui est hors du faisceau en 8 anneaux doux autour d'un disque clair (24 % de la hauteur d'écran),
-qui suit le léger retard du faisceau et s'assombrit quand la lampe faiblit. Créée seulement quand la lampe est allumée. 13/12 (5e essai, vu dans
-Studio) : l'ombre de départ ne se voyait pas sur une mine déjà sombre → 12 anneaux fins (~93 % d'ombre au bord) et une
-lueur chaude au centre (8 disques empilés, qui faiblissent avec le scintillement). 13/12 (6e essai, rendu validé dans
-Studio) : le joueur trouvait les anneaux pas beaux (marches visibles) → ombre lisse avec l'image fournie par Roblox
-`rbxasset://textures/loading/loadingvignette.png` (deux fois, 1,25 × l'écran) et halo chaud fait de 30 disques à peine
-visibles empilés (dégradé rond sans marches, rayon 42 % de la hauteur), qui baisse avec le scintillement.
+qui suit le léger retard du faisceau et s'assombrit quand la lampe faiblit. Créée seulement quand la lampe est allumée. 13/12 : deux essais d'ombre plus forte (anneaux puis
+dégradé + halo, version 465) jugés moins beaux par le joueur → retour au script de la version 464.
 
 ## Tunnels privés (mines privées)
 

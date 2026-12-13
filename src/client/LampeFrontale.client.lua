@@ -31,17 +31,12 @@ local SUIVI = 22 -- vitesse à laquelle le faisceau rattrape le regard (léger r
 local HALO = 0.35 -- toute petite lueur qui touche la pioche en main, sans éclairer les murs
 local PORTEE_HALO = 4
 
--- 13/12 (6e essai, choisi sur rendu dans Studio) : ombre lisse = image de vignette fournie avec Roblox
--- (rbxasset loadingvignette : noir transparent au centre, sombre aux bords), deux fois pour plus de nuit ; halo chaud =
--- 30 disques à peine visibles empilés (rayon décroissant), ce qui donne un dégradé rond sans marches. Les anneaux
--- (UIStroke) du 4e/5e essai se voyaient à peine ou en marches.
-local IMAGE_OMBRE = "rbxasset://textures/loading/loadingvignette.png"
-local OMBRES = 2
-local TAILLE_OMBRE = 1.25 -- fois l'écran (marge : le rond suit le regard avec un léger retard)
-local HALO_DISQUES = 30
-local HALO_RAYON = 0.42 -- fraction de la hauteur d'écran
-local HALO_TRANSPARENCE = 0.98 -- chaque disque : ~45 % de lumière chaude au centre une fois empilés
-local COULEUR_HALO = Color3.fromRGB(255, 220, 165)
+-- Vignette : disque clair au centre (fraction du plus petit côté de l'écran), ombre qui monte en anneaux vers les bords
+local RAYON_ROND = 0.24
+local PAS_ANNEAU = 0.045
+local ANNEAUX = 8
+local OMBRE_ANNEAU = 0.83 -- transparence de chaque anneau : ~78 % d'ombre au bord après les 8 anneaux
+local COULEUR_OMBRE = Color3.fromRGB(6, 5, 8)
 
 local LIAISON = "LampeFrontale"
 local PROFONDEUR_ALLUMAGE = 10 -- mètres
@@ -54,8 +49,7 @@ local tache: Part? = nil
 local lueurTache: PointLight? = nil
 local vignette: ScreenGui? = nil
 local cadre: Frame? = nil
-local ombres: {ImageLabel} = {}
-local disques: {Frame} = {}
+local traits: {UIStroke} = {}
 local rayon = RaycastParams.new()
 rayon.FilterType = Enum.RaycastFilterType.Exclude
 rayon.IgnoreWater = true
@@ -118,35 +112,28 @@ local function creer()
 	c.Position = UDim2.fromScale(0.5, 0.5)
 	c.Size = UDim2.fromScale(1, 1)
 	c.Parent = g
-	table.clear(ombres)
-	for _ = 1, OMBRES do
-		local v = Instance.new("ImageLabel")
-		v.Name = "Ombre"
-		v.BackgroundTransparency = 1
-		v.Image = IMAGE_OMBRE
-		v.AnchorPoint = Vector2.new(0.5, 0.5)
-		v.Position = UDim2.fromScale(0.5, 0.5)
-		v.Size = UDim2.fromScale(TAILLE_OMBRE, TAILLE_OMBRE)
-		v.Parent = c
-		table.insert(ombres, v)
-	end
-	table.clear(disques)
-	for k = 1, HALO_DISQUES do
-		local d = Instance.new("Frame")
-		d.Name = "Halo"
-		d.BorderSizePixel = 0
-		d.BackgroundColor3 = COULEUR_HALO
-		d.BackgroundTransparency = 1
-		d.AnchorPoint = Vector2.new(0.5, 0.5)
-		d.Position = UDim2.fromScale(0.5, 0.5)
-		d.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		local r = HALO_RAYON * (1 - (k - 1) / HALO_DISQUES) ^ 0.8
-		d.Size = UDim2.fromScale(2 * r, 2 * r)
+	table.clear(traits)
+	for k = 1, ANNEAUX do
+		local f = Instance.new("Frame")
+		f.Name = "Anneau" .. k
+		f.BackgroundTransparency = 1
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		local cote = 2 * (RAYON_ROND + (k - 1) * PAS_ANNEAU)
+		f.Size = UDim2.fromScale(cote, cote)
 		local coin = Instance.new("UICorner")
 		coin.CornerRadius = UDim.new(0.5, 0)
-		coin.Parent = d
-		d.Parent = c
-		table.insert(disques, d)
+		coin.Parent = f
+		local trait = Instance.new("UIStroke")
+		trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		trait.Color = COULEUR_OMBRE
+		trait.Thickness = 4000 -- jusqu'au bord de n'importe quel écran
+		trait.Transparency = 1
+		pcall(function() (trait :: any).BorderStrokePosition = (Enum :: any).BorderStrokePosition.Outer end)
+		trait.Parent = f
+		table.insert(traits, trait)
+		f.Parent = c
 	end
 	g.Parent = joueur:WaitForChild("PlayerGui")
 	vignette, cadre = g, c
@@ -157,8 +144,7 @@ local function detruire()
 	if tache then tache:Destroy() end
 	if vignette then vignette:Destroy() end
 	vignette, cadre = nil, nil
-	table.clear(ombres)
-	table.clear(disques)
+	table.clear(traits)
 	support, lampe, halo, tache, lueurTache = nil, nil, nil, nil, nil
 end
 
@@ -217,12 +203,12 @@ local function suivre(dt: number)
 			lt.Brightness = 0
 		end
 	end
-	-- vignette : le rond suit le léger retard du faisceau sur le regard
+	-- vignette : l'ombre se renforce quand la lampe faiblit (scintillement, allumage), et le rond suit le léger retard
+	-- du faisceau sur le regard
 	local force = math.clamp(i / LUMIERE, 0, 1.2)
-	-- quand la lampe faiblit (scintillement, allumage), le halo baisse avec elle (l'ombre, elle, ne bouge pas)
-	local voile = 1 - (1 - HALO_TRANSPARENCE) * math.min(force, 1.1)
-	for _, disque in disques do
-		disque.BackgroundTransparency = voile
+	local transparence = 1 - (1 - OMBRE_ANNEAU) * (1.35 - 0.35 * force)
+	for _, trait in traits do
+		trait.Transparency = transparence
 	end
 	local c = cadre
 	if c then
