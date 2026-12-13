@@ -1,11 +1,11 @@
 -- Rail du HUD · MODULE CLIENT
 -- Range au même endroit les boutons ajoutés par la refonte (carnet, boutique, cadeau du jour, vente à distance, boost)
 -- pour qu'ils ne s'éparpillent pas sur l'écran :
--- * ordinateur : petit carré de boutons sous le sac, sur deux colonnes (grottes, passe, inviter | boutique, cadeau, vendre) ;
+-- * ordinateur : grille de deux colonnes qui part du sac (14/12) : sac | boutique, passe | coop, inviter | cadeau, puis vendre ;
 -- * téléphone ou petit écran : seul le bouton MENU reste affiché ; un clic montre les autres en rangée (plus petits), au-dessus
 --   du sac sur téléphone, en dessous sur ordinateur.
 -- Les éléments invisibles ne prennent pas de place. Le sac (Sac.client.lua) est centré à 55 % de la hauteur, côté 11 % de la
--- hauteur (entre 56 et 92 px) : le rail se cale dessus.
+-- hauteur (entre 56 et 92 px) : il occupe la première case de la grille, le rail se cale dessus.
 --
 -- RailHUD.bouton({nom, ordre, icone, texte, couleur?, toujours?, sousTitre?}) → {bouton, definir(texte), pastille(n), visible(b)}
 --   toujours : reste visible quand le rail est replié (téléphone et petit écran, bouton MENU)
@@ -54,13 +54,25 @@ local coteSac = 56
 
 -- ===== Ordinateur : le rail ne descend jamais sur les puces du bas à gauche =====
 -- Les puces « Viser le boss » (VerrouBoss) et « Caméra verrouillée » (VerrouCamera) occupent les 98 derniers pixels.
--- Les boutons forment un carré : deux colonnes de trois (COLONNE_DROITE à droite, les autres à gauche). Le carré rétrécit
--- selon la place ; sous ECHELLE_MENU, le bouton MENU prend le relais. Un bouton caché ne laisse pas de trou.
+-- Les boutons forment une grille de deux colonnes (PLACES), dont la première case est le sac lui-même (SacHUD, jamais déplacé).
+-- La boutique, à côté de lui, garde exactement sa taille ; les lignes du dessous rétrécissent si la hauteur manque ; sous
+-- ECHELLE_MENU, le bouton MENU prend le relais.
 local RESERVE_BAS = 104 -- puces du bas (98 px) + petite marge
 local ECART = 10
 local TUILE, TUILE_MOBILE = Vector2.new(112, 138), Vector2.new(60, 74) -- mêmes proportions que la maquette
-local ECHELLE_MAX, ECHELLE_MENU, ECHELLE_MIN = 0.85, 0.5, 0.4
-local COLONNE_DROITE = {Boutique = true, Cadeau = true, VendreDistance = true}
+local ECHELLE_MENU, ECHELLE_MIN = 0.5, 0.4
+-- case de chaque bouton : X = colonne, Y = ligne (0 = ligne du sac). Donne aussi l'ordre de la rangée sur téléphone
+local PLACES: {[string]: Vector2} = {
+	Boutique = Vector2.new(1, 0),
+	Carnet = Vector2.new(0, 1), Grottes = Vector2.new(1, 1),
+	InviterAmi = Vector2.new(0, 2), Cadeau = Vector2.new(1, 2),
+	VendreDistance = Vector2.new(0, 3),
+}
+-- échelle des lignes sous le sac (en pixels : place = hauteur libre depuis le haut du sac)
+local function echelleLignes(place: number, lignes: number, hauteurPuces: number): number
+	local ligneSac = coteSac * (TUILE.Y + ECART) / TUILE.X
+	return (place - ligneSac) / math.max(lignes * (TUILE.Y + ECART) - ECART + hauteurPuces, 1)
+end
 local function disposer()
 	if mobile then
 		liste.Parent = rail
@@ -70,44 +82,49 @@ local function disposer()
 	end
 	liste.Parent = nil -- placement à la main
 	rail.AutomaticSize = Enum.AutomaticSize.None
-	local groupes: {{GuiObject}} = {{}, {}} -- gauche, droite
+	local boutons: {GuiObject} = {}
 	local puces: {GuiObject} = {}
+	local lignes = 0 -- lignes occupées sous celle du sac
 	for _, e in elements do
 		local c = e.cadre
 		if c.Visible then
-			table.insert(if not c:IsA("GuiButton") then puces elseif COLONNE_DROITE[c.Name] then groupes[2] else groupes[1], c)
+			local case = PLACES[c.Name]
+			if case then
+				table.insert(boutons, c)
+				lignes = math.max(lignes, case.Y)
+			elseif not c:IsA("GuiButton") then
+				table.insert(puces, c)
+			end
 		end
 	end
-	local function trier(x: GuiObject, y: GuiObject): boolean
-		if x.LayoutOrder ~= y.LayoutOrder then return x.LayoutOrder < y.LayoutOrder end
-		return x.Name < y.Name -- même ordre : Carnet avant InviterAmi
-	end
-	table.sort(groupes[1], trier)
-	table.sort(groupes[2], trier)
-	table.sort(puces, trier)
+	table.sort(puces, function(x, y) return x.LayoutOrder < y.LayoutOrder end)
 	local hauteurEcran = gui.AbsoluteSize.Y
-	-- haut réel du rail (sous l'étiquette « SAC x/y ») ; repli sur le calcul de placer() avant le premier affichage
+	-- haut réel du rail (haut du sac) ; repli sur le calcul de placer() avant le premier affichage
 	local depart = rail.AbsolutePosition.Y - gui.AbsolutePosition.Y
-	if depart <= 0 then depart = hauteurEcran * 0.55 + coteSac / 2 + 30 end
-	local place = math.max(hauteurEcran - RESERVE_BAS - depart, 60)
-	local lignes = math.max(#groupes[1], #groupes[2])
+	if depart <= 0 then depart = hauteurEcran * 0.55 - coteSac / 2 end
 	local hauteurPuces = 0
 	for _, c in puces do hauteurPuces += c.Size.Y.Offset + ECART end
-	local hauteur = math.max(lignes * (TUILE.Y + ECART) + hauteurPuces - ECART, 1)
-	echelle.Scale = math.clamp(place / hauteur, ECHELLE_MIN, ECHELLE_MAX)
-	for g, groupe in groupes do
-		for i, c in groupe do
-			local col, lig = g - 1, i - 1
-			-- centre du bouton (ancré au milieu : il gonfle sur place au survol)
-			c.Position = UDim2.fromOffset(col * (TUILE.X + ECART) + TUILE.X / 2, lig * (TUILE.Y + ECART) + TUILE.Y / 2)
-		end
+	local grande = coteSac / TUILE.X -- échelle qui donne au bloc la taille du sac
+	local e = math.clamp(echelleLignes(hauteurEcran - RESERVE_BAS - depart, lignes, hauteurPuces), math.min(ECHELLE_MIN, grande), grande)
+	echelle.Scale = e
+	-- le UIScale multiplie tout par e : on divise par e ce qui se mesure sur le sac
+	local r = grande / e
+	local pasX = (TUILE.X + ECART) * r
+	local ligneSac = (TUILE.Y + ECART) * r
+	for _, c in boutons do
+		local case = PLACES[c.Name]
+		local k = if case.Y == 0 then r else 1
+		c.Size = UDim2.fromOffset(TUILE.X * k, TUILE.Y * k)
+		-- centre du bouton (ancré au milieu : il gonfle sur place au survol)
+		c.Position = UDim2.fromOffset(TUILE.X * r / 2 + case.X * pasX,
+			if case.Y == 0 then TUILE.Y * r / 2 else ligneSac + (case.Y - 1) * (TUILE.Y + ECART) + TUILE.Y / 2)
 	end
-	local y = lignes * (TUILE.Y + ECART)
+	local y = ligneSac + lignes * (TUILE.Y + ECART)
 	for _, c in puces do
 		c.Position = UDim2.fromOffset(0, y)
 		y += c.Size.Y.Offset + ECART
 	end
-	rail.Size = UDim2.fromOffset(2 * (TUILE.X + ECART) - ECART, hauteur)
+	rail.Size = UDim2.fromOffset(2 * pasX - ECART * r, y)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(disposer)
 rail:GetPropertyChangedSignal("AbsolutePosition"):Connect(disposer)
@@ -159,9 +176,13 @@ local function placer()
 	coteSac = cote
 	local avant = mobile
 	local telephone = StyleNain.estMobile()
-	-- ordinateur : hauteur libre entre le sac et les puces du bas, comparée au carré complet de trois lignes
-	local place = h - RESERVE_BAS - (h * 0.55 + cote / 2 + 30)
-	mobile = telephone or place < ECHELLE_MENU * (3 * (TUILE.Y + ECART) - ECART)
+	-- ordinateur : taille qu'auraient les lignes sous le sac, jusqu'aux puces du bas
+	local lignes = 0
+	for _, e in elements do
+		local case = PLACES[e.cadre.Name]
+		if case and e.voulu then lignes = math.max(lignes, case.Y) end
+	end
+	mobile = telephone or echelleLignes(h - RESERVE_BAS - (h * 0.55 - cote / 2), math.max(lignes, 2), 0) < ECHELLE_MENU
 	if mobile ~= avant or not mobile then
 		ouvert = not mobile -- changement d'appareil : replié au toucher, déplié à la souris
 	end
@@ -180,10 +201,11 @@ local function placer()
 			rail.Position = UDim2.new(0, 16, 0.55, -cote / 2 - 12)
 		end
 	else
-		liste.FillDirection = Enum.FillDirection.Horizontal -- petit écran seulement : sinon disposer() place le carré
+		liste.FillDirection = Enum.FillDirection.Horizontal -- petit écran seulement : sinon disposer() place la grille
 		liste.VerticalAlignment = Enum.VerticalAlignment.Top
 		rail.AnchorPoint = Vector2.new(0, 0)
-		rail.Position = UDim2.new(0, 16, 0.55, cote / 2 + 30) -- sous l'étiquette « SAC x/y »
+		-- petit écran : MENU sous la pancarte « SAC x/y » ; sinon la grille part du coin du sac
+		rail.Position = UDim2.new(0, 16, 0.55, if mobile then cote / 2 + 30 else -cote / 2)
 	end
 	for _, e in elements do
 		e.majMode(mobile)
@@ -245,9 +267,10 @@ local BLOC_REPOS, BLOC_LEVE = UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.5, 0.
 function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: string, couleur: Color3?, toujours: boolean?,
 	sousTitre: string?}): Bouton
 	local def = BLOCS[o.nom] or {case = Vector2.new(2, 1), penche = 1}
+	local place = PLACES[o.nom]
 	-- tout est en proportions de la tuile (112 × 138) : seule la taille du bouton change entre ordinateur et téléphone
-	local b = creer("TextButton", {Name = o.nom, Text = "", AutoButtonColor = false, LayoutOrder = o.ordre, BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(TUILE.X, TUILE.Y), Parent = rail})
+	local b = creer("TextButton", {Name = o.nom, Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
+		LayoutOrder = if place then place.Y * 2 + place.X else o.ordre, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(TUILE.X, TUILE.Y), Parent = rail})
 	local medaillon = creer("ImageLabel", {Name = "Medaillon", Image = IMAGE_RAIL, ImageRectOffset = def.case * 256,
 		ImageRectSize = Vector2.new(256, 256), BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = BLOC_REPOS,
 		Size = UDim2.fromScale(1, 112 / 138), ZIndex = 2, Parent = b})
@@ -288,8 +311,7 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 
 	local texteLong = o.texte
 	local function majMode(m: boolean)
-		local t = if m then TUILE_MOBILE else TUILE
-		b.Size = UDim2.fromOffset(t.X, t.Y)
+		if m then b.Size = UDim2.fromOffset(TUILE_MOBILE.X, TUILE_MOBILE.Y) end -- ordinateur : taille donnée par disposer()
 		contour.Thickness = if m then 1.4 else 2.2
 		libelle.Text = Langue.t(def.nom or texteLong)
 		-- Le dictionnaire traduit la phrase entière, y compris les valeurs après le « · ».
@@ -322,8 +344,9 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 			end
 		end,
 		visible = function(v: boolean)
+			if element.voulu == v then return end
 			element.voulu = v
-			appliquer()
+			placer() -- le nombre de lignes peut changer (bouton vendre)
 		end,
 	}
 end

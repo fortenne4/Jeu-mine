@@ -501,13 +501,14 @@ traverse les vieilles couches de plus en plus vite.
   pancarte de bois clouée juste en dessous** (nom court : COOP, PASSE, INVITER, BOUTIQUE, CADEAU, VENDRE), mêmes proportions
   que la maquette (tuile de 112 × 138). Au survol : le bouton gonfle, le bloc se soulève, et une bulle donne le texte complet
   (niveau du passe, temps avant le prochain cadeau, bonus d'ami…). Il n'y a plus de barre d'XP sur le bouton du passe.
-- **Disposition en carré** : grottes, passe, inviter à gauche ; boutique, cadeau, vendre à droite (`COLONNE_DROITE`). Le
-  carré rétrécit selon la hauteur libre sous le sac (`disposer`).
+- **Disposition en grille** (14/12, `PLACES` et `disposer`) : deux colonnes qui partent du sac, resté à sa place :
+  sac | boutique, passe | coop, inviter | cadeau, puis vendre en dessous quand il apparaît (passe de vente à distance).
+  La boutique a la taille du sac ; les lignes du dessous rétrécissent si la hauteur manque. Un bouton caché laisse sa case vide.
 - **Bouton du sac** (`Sac.client.lua`) dans le même style : sac dessiné sur un bloc bleu, pancarte avec le remplissage
   (« SAC 37/40 », rouge quand il est plein). Image `assets/hud/sac_hud.png` (bloc à gauche, sac à droite), importée au nom
   du groupe (`IMAGE_SAC` = rbxassetid://78845322275624). Le sac se balance au survol.
-- **Bouton MENU** : sur téléphone, tablette et écran d'ordinateur trop bas pour le carré (moins de 920 px de haut environ,
-  `ECHELLE_MENU`), seul le bouton MENU reste affiché. Un clic montre les autres en rangée, un second clic les cache ; ils
+- **Bouton MENU** : sur téléphone, tablette et écran d'ordinateur trop bas pour la grille (moins de 720 px de haut
+  environ, 920 avec le bouton vendre, `ECHELLE_MENU`), seul le bouton MENU reste affiché. Un clic montre les autres en rangée, un second clic les cache ; ils
   se cachent aussi après un choix ou 8 s. La pastille rouge du MENU signale qu'un bouton caché attend.
 - **Image** : une seule planche `assets/hud/rail_hud.png` (1024 × 768, cases de 256 px : passe, coffre, cadeau, sac / amis,
   coop, menu, planche clouée), importée au nom du groupe (`IMAGE_RAIL` = rbxassetid://72828070427340). Chaque bouton
