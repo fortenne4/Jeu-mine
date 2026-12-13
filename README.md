@@ -1191,6 +1191,7 @@ la fenêtre de Brom se cache pendant et affiche le résultat après.
 | `src/partage/Forge.lua` | Recettes (logique pure partagée) : échelles épée/casque, minerai dominant, dégâts/défense, prix. |
 | `src/server/Forge.server.lua` | Valide la recette, débite minerais et Pièces, crée l'objet, lance la cinématique. |
 | `src/server/Epee.server.lua` | Construit l'épée en main (épée forgée équipée ou épée de base), attribut `Degats` sur l'outil. |
+| `src/server/EpeesLegeres.lua` | Allège l'épée tenue en main : au démarrage du serveur, les pièces de même matière sont fusionnées (26 à 85 pièces → 6 à 18, même apparence). Les icônes, la forge et la boutique gardent le modèle d'origine. Si une fusion échoue, les pièces d'origine restent. |
 | `src/client/Forge.client.lua` | Interface de la forge (objet et minerais requis, sac avec cadenas de rareté, enclume, aperçu 3D, FORGER centré, célébration après la cinématique). |
 | `src/client/ForgeCinematique.client.lua` | Cinématique locale (~5,7 s) : Brom (clone, sur une estrade) martèle 6 fois un lingot de lave sur la grosse enclume, qui s'étire vers l'épée ou le casque, refroidit et révèle l'objet. Attribut joueur `ForgeCinematique` pendant ; repli en fondu si la forge n'est pas chargée. |
 
@@ -2091,6 +2092,8 @@ fine et des étincelles aux couleurs du boss s'élèvent du cercle.
 - **HUD droit** (`HudDroite.lua`) : les offres de groupe et l'annonce de boss se placent dans les espaces libres autour du suivi de quêtes, des reliques et des autres boutons à droite.
 - **Parade à l'épée** (`src/server/Parade.lua`, `EpeeAnimation.client.lua`) : maintenir la touche **F** (L2, bouton « Parade » sur téléphone) : garde lame en travers, marche ralentie, coûte de l'endurance. Pare 85 % des coups au corps à corps et projectiles devant soi (cône 120°), 100 % + mob étourdi si la garde est levée moins de 0,25 s avant l'impact. Ne pare ni feu, ni lave, ni brûlure, ni chutes, ni attaques de zone.
 - **Combo d'épée** (`EpeeAnimation.client.lua`, `Epee.server.lua`) : 4 coups, droite→gauche, gauche→droite, **fendoir à deux mains** (remplace l'ancien coup vertical, dégâts ×1,5) puis **coup montant**.
+  Le combo repart au coup 1 après 1,2 s sans frapper ou quand on ressort l'épée : `FENETRE_COMBO`, **même valeur** dans les deux fichiers, sinon le coup affiché n'est plus celui que le serveur compte. Le serveur accepte un coup arrivé jusqu'à 0,2 s en avance (réseau irrégulier), sans dépasser un coup par 0,45 s en moyenne.
+  Les gestes des autres joueurs ne sont calculés que s'ils sont à moins de 180 studs et à l'écran (ou à moins de 40 studs).
 - La parade est indisponible en position assise. S'asseoir pendant une garde la coupe.
 - **Coups à valider** (`src/client/CoupsEpeeAValider.lua`) : aperçu **en Studio seulement**, l'épée en main : Y estoc fendu, U moulinet (pas encore dans le combo) ; J coup montant et K fendoir sont validés et déjà dans le combo.
 - **Ciblage** : le boss attaque au hasard un des mineurs à moins de 24 studs de lui et change de cible toutes les

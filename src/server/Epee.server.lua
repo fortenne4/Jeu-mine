@@ -13,10 +13,12 @@ local ServerStorage = game:GetService("ServerStorage")
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
 local UsureOutils = require(script.Parent:WaitForChild("UsureOutils")) -- usure et améliorations (refonte de l'économie)
+local EpeesLegeres = require(script.Parent:WaitForChild("EpeesLegeres")) -- moins de pièces, même apparence
 local Parade = require(script.Parent:WaitForChild("Parade")) -- crée le RemoteEvent ParadeEpee (garde à la touche F)
 
 local NOM_OUTIL = "Épée"
 local CADENCE_MIN = 0.45 -- recharge minimale entre deux coups (le client attend RECHARGE = 0.5 s)
+local TOLERANCE_RESEAU = 0.2 -- s : un coup arrivé en avance est accepté, mais cette avance est retenue sur le suivant
 local SON_COUP = "rbxasset://sounds/swordslash.wav"
 local SON_DEGAINER = "rbxasset://sounds/unsheath.wav"
 
@@ -112,6 +114,7 @@ local function creerGabarit(id: string): Tool
 		c.Parent = tool
 	end
 	m:Destroy()
+	EpeesLegeres.ombres(tool)
 
 	local lame = tool:FindFirstChild("Lame", true)
 	if lame and lame:IsA("BasePart") then
@@ -166,6 +169,34 @@ end
 -- tant que l'épée est en main (même prise que la main droite : LeftGripAttachment × Grip). Les coups restent ceux de l'épée.
 local MODELES_DEUX_MAINS: {[string]: boolean} = {EpeeLion = true}
 local lamesGauches: {[string]: Model} = {}
+local function creerLameGauche(modele: string): Model
+	local gabarit = modeleEpee(modele)
+	for _, d in gabarit:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, false, false, false, true
+		end
+	end
+	gabarit.Name = "EpeeMainGauche"
+	EpeesLegeres.ombres(gabarit)
+	-- traînée de la seconde lame, allumée par EpeeAnimation.client pendant la frappe
+	local lame = gabarit:FindFirstChild("Lame", true)
+	if lame and lame:IsA("BasePart") then
+		local trail = Instance.new("Trail")
+		trail.Name = "TraineeEpee"
+		trail.Attachment0 = attache(lame, "TrailA", -lame.Size.Y / 2)
+		trail.Attachment1 = attache(lame, "TrailB", lame.Size.Y / 2)
+		trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		trail.LightEmission = 1
+		trail.Brightness = 2
+		trail.Lifetime = 0.15
+		trail.MinLength = 0.05
+		trail.Transparency = NumberSequence.new(0.15, 1)
+		trail.WidthScale = NumberSequence.new(1, 0.5)
+		trail.Enabled = false
+		trail.Parent = lame
+	end
+	return gabarit
+end
 local function mainGauche(outil: Tool, modele: string)
 	local copie: Model? = nil
 	local function retirer()
@@ -179,34 +210,8 @@ local function mainGauche(outil: Tool, modele: string)
 		local perso = outil.Parent
 		local main = perso and perso:FindFirstChild("LeftHand")
 		if not (main and main:IsA("BasePart")) then return end
-		local gabarit = lamesGauches[modele]
-		if not gabarit then
-			gabarit = modeleEpee(modele)
-			for _, d in gabarit:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, false, false, false, true
-				end
-			end
-			gabarit.Name = "EpeeMainGauche"
-			-- traînée de la seconde lame, allumée par EpeeAnimation.client pendant la frappe
-			local lame = gabarit:FindFirstChild("Lame", true)
-			if lame and lame:IsA("BasePart") then
-				local trail = Instance.new("Trail")
-				trail.Name = "TraineeEpee"
-				trail.Attachment0 = attache(lame, "TrailA", -lame.Size.Y / 2)
-				trail.Attachment1 = attache(lame, "TrailB", lame.Size.Y / 2)
-				trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
-				trail.LightEmission = 1
-				trail.Brightness = 2
-				trail.Lifetime = 0.15
-				trail.MinLength = 0.05
-				trail.Transparency = NumberSequence.new(0.15, 1)
-				trail.WidthScale = NumberSequence.new(1, 0.5)
-				trail.Enabled = false
-				trail.Parent = lame
-			end
-			lamesGauches[modele] = gabarit
-		end
+		local gabarit = lamesGauches[modele] or creerLameGauche(modele)
+		lamesGauches[modele] = gabarit
 		local m = gabarit:Clone()
 		local poignee = (m.PrimaryPart or m:FindFirstChild("Poignee", true)) :: BasePart?
 		if not poignee then
@@ -263,10 +268,50 @@ local function donner(joueur: Player)
 	end
 end
 
-local derniers: {[Player]: number} = {}
+-- Fusion des gabarits en arrière-plan au démarrage du serveur (épée de base d'abord). Rien n'attend : une épée donnée
+-- avant est construite en pièces, puis allégée sur place dès que son gabarit est prêt.
+task.spawn(function()
+	local dossier = ReplicatedStorage:WaitForChild("Partage"):WaitForChild("ArmesVoxels")
+	local ids = (require(dossier) :: any).liste() :: {string}
+	local base = table.find(ids, Forge.EPEE_BASE.modele)
+	if base then
+		table.insert(ids, 1, table.remove(ids, base) :: string)
+	end
+	for _, id in ids do
+		local ok, err = pcall(function()
+			local outil = creerGabarit(id)
+			local poignee = outil:FindFirstChild("Handle") :: BasePart
+			if not EpeesLegeres.fusionner(outil, poignee) then
+				return
+			end
+			gabarits[id] = outil
+			if MODELES_DEUX_MAINS[id] then
+				local gauche = creerLameGauche(id)
+				EpeesLegeres.fusionner(gauche, gauche.PrimaryPart :: BasePart)
+				lamesGauches[id] = gauche
+			end
+			for _, joueur in Players:GetPlayers() do
+				for _, conteneur in {joueur:FindFirstChildOfClass("Backpack"), joueur.Character} :: {Instance} do
+					for _, t in conteneur:GetChildren() do
+						local h = t:FindFirstChild("Handle")
+						if t:IsA("Tool") and t:GetAttribute("Modele") == id and h and h:IsA("BasePart") and not t:FindFirstChild("Fusion") then
+							EpeesLegeres.remplacer(t, h, outil, poignee)
+						end
+					end
+				end
+			end
+		end)
+		if not ok then
+			warn("[Epee] " .. id .. " non allégée (elle garde ses pièces d'origine) : " .. tostring(err))
+		end
+		task.wait()
+	end
+end)
+
+local prochains: {[Player]: number} = {} -- heure à partir de laquelle le coup suivant est dû
 local degaines: {[Player]: number} = {} -- dernier dégainage relayé (0,8 s mini : pas de spam de son chez tout le monde)
 local combos: {[Player]: {n: number, t: number}} = {}
-local FENETRE_COMBO = 1.2 -- s entre deux coups pour enchaîner le combo
+local FENETRE_COMBO = 1.2 -- s entre deux coups pour enchaîner le combo (même valeur dans EpeeAnimation.client)
 
 remote.OnServerEvent:Connect(function(joueur: Player, coup: any)
 	if coup ~= 0 and coup ~= 1 and coup ~= 2 and coup ~= 3 and coup ~= 4 then
@@ -284,16 +329,20 @@ remote.OnServerEvent:Connect(function(joueur: Player, coup: any)
 	end
 	local t = os.clock()
 	if coup == 0 then
+		combos[joueur] = nil -- épée ressortie : le combo repart au coup 1, comme chez le joueur
 		if t - (degaines[joueur] or 0) < 0.8 then
 			return
 		end
 		degaines[joueur] = t
 	end
 	if coup > 0 then
-		if t - (derniers[joueur] or 0) < CADENCE_MIN then
+		-- Le client frappe au plus toutes les 0,5 s, mais le réseau peut rapprocher deux messages : on compare à
+		-- l'heure due, pas au dernier message reçu. La moyenne reste d'un coup par CADENCE_MIN au plus.
+		local du = prochains[joueur] or 0
+		if t < du - TOLERANCE_RESEAU then
 			return
 		end
-		derniers[joueur] = t
+		prochains[joueur] = math.max(t, du) + CADENCE_MIN
 		Parade.finir(joueur) -- frapper baisse la garde
 	end
 	if coup > 0 then
@@ -334,7 +383,7 @@ end)
 
 Players.PlayerAdded:Connect(surJoueur)
 Players.PlayerRemoving:Connect(function(joueur)
-	derniers[joueur] = nil
+	prochains[joueur] = nil
 	degaines[joueur] = nil
 	combos[joueur] = nil
 end)

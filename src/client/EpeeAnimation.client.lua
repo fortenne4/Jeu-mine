@@ -23,7 +23,10 @@ local IK = require(script.Parent:WaitForChild("RigIK"))
 local Stamina = require(script.Parent:WaitForChild("Stamina"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 
-local RESET = 1
+local FENETRE_COMBO = 1.2 -- s entre deux coups pour enchaîner (même valeur et même règle dans Epee.server)
+-- Autres joueurs trop loin, ou hors de l'écran : pas de pose calculée (le bras reprend l'animation normale)
+local DISTANCE_POSE, DISTANCE_HORS_ECRAN = 180, 40
+local DUREE_LACHER = 0.1 -- s : épée rangée en plein coup, le bras redescend vite
 
 type Coup = {
 	duree: number, t: {number}, e: {(number) -> number}, frappe: Vector2, enchainer: number, cache: number,
@@ -118,6 +121,9 @@ type Etat = {
 	gauche: Bras?, garde: boolean, parade: boolean, tg: number, sortieG: number, choc: number,
 	double: boolean, trailG: Trail?, -- deux lames (Général-lion : modèle « EpeeMainGauche » soudé à la main gauche)
 	poidsTenue: number, poidsCourse: number,
+	outil: Tool?, lacher: number, -- épée du coup en cours ; temps écoulé depuis qu'elle n'est plus en main
+	repos: boolean, essaiBras: number, -- pose suspendue (loin / hors écran) ; prochain essai si le rig est incomplet
+	connexion: RBXScriptConnection?,
 }
 
 local etats: {[Model]: Etat} = {}
@@ -131,13 +137,23 @@ local function etatDe(perso: Model): Etat
 			trail = nil, trailOn = false, grip = CFrame.identity, pieces = {}, cache = false, son = nil,
 			gauche = nil, garde = false, parade = false, tg = 0, sortieG = 0, choc = 0,
 			double = false, trailG = nil, poidsTenue = 0, poidsCourse = 0,
+			outil = nil, lacher = 0, repos = false, essaiBras = 0, connexion = nil,
 		}
 		etats[perso] = e
-		perso.Destroying:Once(function()
-			etats[perso] = nil
-		end)
 	end
 	return e :: Etat
+end
+
+-- Personnage remplacé ou joueur parti. « Destroying » n'arrive pas chez le client pour un personnage détruit par le
+-- serveur : sans cet oubli, chaque mort laissait un personnage de plus dans la boucle.
+local function oublier(perso: Model)
+	local e = etats[perso]
+	if e then
+		if e.connexion then
+			e.connexion:Disconnect()
+		end
+		etats[perso] = nil
+	end
 end
 
 local function trainee(e: Etat, on: boolean)
@@ -185,6 +201,7 @@ local function finir(e: Etat)
 		IK.relacherBras(e.gauche)
 	end
 	e.coup = nil
+	e.outil = nil
 	e.double = false
 	e.poids, e.yaw, e.pitch = 0, 0, 0
 	e.perso:SetAttribute("EpeeGeste", nil)
@@ -245,6 +262,7 @@ local function demarrerCoup(e: Etat, c: Coup?)
 		cacher(e, true)
 	end
 	e.coup = c
+	e.outil, e.lacher = outil :: Tool, 0
 	e.t = 0
 	e.poidsDepart, e.yaw0, e.pitch0 = e.poids, e.yaw, e.pitch
 	e.perso:SetAttribute("EpeeGeste", true)
@@ -305,21 +323,22 @@ end
 
 -- ================= Combo du joueur local =================
 
-local combo, finPrevue, tampon = 0, -math.huge, false
+local combo, tampon = 0, false
 local RECHARGE = 0.5 -- s minimum entre deux coups (le serveur refuse en dessous de 0.45 s)
 local dernierCoup = -math.huge
 
 local function lancerLocal(e: Etat)
 	tampon = false
 	local t = os.clock()
-	if t - dernierCoup < RECHARGE then
+	local outil = e.perso:FindFirstChildOfClass("Tool")
+	if t - dernierCoup < RECHARGE or not outil or not outil:GetAttribute("Epee") then
 		return
 	end
+	combo = if t - dernierCoup >= FENETRE_COMBO then 0 else combo
 	dernierCoup = t
-	combo = if t - finPrevue > RESET then 1 else combo % #COUPS + 1
+	combo = combo % #COUPS + 1
 	demarrer(e, combo)
 	if e.coup then
-		finPrevue = t + (e.coup :: Coup).duree
 		remote:FireServer(combo)
 	end
 end
@@ -329,7 +348,7 @@ local function degainer()
 	if perso then
 		local e = etatDe(perso)
 		tampon = false
-		finPrevue = -math.huge
+		combo = 0
 		demarrer(e, 0)
 		if e.coup then
 			remote:FireServer(0)
@@ -534,21 +553,31 @@ local function cliquer()
 	lancerLocal(e)
 end
 
-local branches: {[Tool]: boolean} = {}
+local branches: {[Tool]: {RBXScriptConnection}} = {}
 local function brancher(o: Instance)
 	if o:IsA("Tool") and o:GetAttribute("Epee") and not branches[o] then
-		branches[o] = true
-		o.Activated:Connect(cliquer)
-		o.Equipped:Connect(degainer)
-		o.Equipped:Connect(function()
-			lierParade(true)
-		end)
-		o.Unequipped:Connect(function()
-			lierParade(false)
-		end)
-		o.Destroying:Once(function()
-			branches[o] = nil
-		end)
+		branches[o] = {
+			o.Activated:Connect(cliquer),
+			o.Equipped:Connect(degainer),
+			o.Equipped:Connect(function()
+				lierParade(true)
+			end),
+			o.Unequipped:Connect(function()
+				lierParade(false)
+			end),
+			-- ancienne épée retirée (remplacée, mort) : plus rien ne doit la garder en mémoire
+			o.AncestryChanged:Connect(function()
+				task.defer(function()
+					local liste = branches[o]
+					if liste and not o:IsDescendantOf(game) then
+						branches[o] = nil
+						for _, c in liste do
+							c:Disconnect()
+						end
+					end
+				end)
+			end),
+		}
 		if o.Parent and o.Parent == joueur.Character then
 			lierParade(true)
 		end
@@ -580,7 +609,7 @@ suivreConteneur(joueur.Character)
 suivreConteneur(joueur:FindFirstChildOfClass("Backpack"))
 
 remote.OnClientEvent:Connect(function(perso: any, i: any)
-	if typeof(perso) == "Instance" and perso:IsA("Model") and perso ~= joueur.Character and COUPS[i] then
+	if typeof(perso) == "Instance" and perso:IsA("Model") and perso.Parent and perso ~= joueur.Character and COUPS[i] then
 		demarrer(etatDe(perso), i)
 	end
 end)
@@ -588,6 +617,9 @@ end)
 -- Garde des autres joueurs : attribut répliqué « EpeeParade » posé par le serveur
 local function suivrePerso(perso: Model)
 	local e = etatDe(perso)
+	if e.connexion then
+		return -- déjà suivi
+	end
 	local function maj()
 		if perso ~= joueur.Character then
 			if perso:GetAttribute("EpeeParade") then
@@ -597,18 +629,34 @@ local function suivrePerso(perso: Model)
 			end
 		end
 	end
-	perso:GetAttributeChangedSignal("EpeeParade"):Connect(maj)
+	e.connexion = perso:GetAttributeChangedSignal("EpeeParade"):Connect(maj)
 	if perso:GetAttribute("EpeeParade") then
 		maj()
 	end
 end
+local persoSuivi: {[Player]: Model} = {}
 local function suivreJoueur(p: Player)
-	p.CharacterAdded:Connect(suivrePerso)
+	local function suivre(perso: Model)
+		local ancien = persoSuivi[p]
+		if ancien and ancien ~= perso then
+			oublier(ancien)
+		end
+		persoSuivi[p] = perso
+		suivrePerso(perso)
+	end
+	p.CharacterAdded:Connect(suivre)
 	if p.Character then
-		suivrePerso(p.Character)
+		suivre(p.Character)
 	end
 end
 Players.PlayerAdded:Connect(suivreJoueur)
+Players.PlayerRemoving:Connect(function(p)
+	local perso = persoSuivi[p]
+	persoSuivi[p] = nil
+	if perso then
+		oublier(perso)
+	end
+end)
 for _, p in Players:GetPlayers() do
 	suivreJoueur(p)
 end
@@ -689,6 +737,15 @@ local function avancer(e: Etat, dt: number)
 		finir(e)
 		return
 	end
+	if e.outil == nil or (e.outil :: Tool).Parent ~= e.perso then
+		-- épée rangée ou remplacée en plein coup : ne pas continuer à frapper la main vide
+		e.lacher += dt
+		tampon = tampon and e.perso ~= joueur.Character
+		if e.lacher >= DUREE_LACHER then
+			finir(e)
+			return
+		end
+	end
 	if tampon and u >= c.enchainer and e.perso == joueur.Character then
 		lancerLocal(e)
 		return
@@ -716,6 +773,7 @@ local function avancer(e: Etat, dt: number)
 	if u > T[n] then
 		w *= 1 - lisse((u - T[n]) / (1 - T[n]))
 	end
+	w *= 1 - lisse(e.lacher / DUREE_LACHER)
 	e.poids = w
 
 	local S, L = b.epaule.c0Origine.Position, b.l1 + b.l2
@@ -810,8 +868,14 @@ local function avancerTenue(e: Etat, dt: number, t: number)
 		finirTenue(e)
 		return
 	end
-	if not IK.brasValide(e.bras) then e.bras = IK.preparerBras(perso, "Right") end
-	if not IK.brasValide(e.gauche) then e.gauche = IK.preparerBras(perso, "Left") end
+	if not IK.brasValide(e.bras) or not IK.brasValide(e.gauche) then
+		if t < e.essaiBras then
+			return -- rig incomplet (personnage qui arrive) : ne pas refouiller tout le modèle à chaque image
+		end
+		e.essaiBras = t + 0.3
+		e.bras = IK.preparerBras(perso, "Right")
+		e.gauche = IK.preparerBras(perso, "Left")
+	end
 	local b, g = e.bras, e.gauche
 	if not b or not g then
 		finirTenue(e)
@@ -835,13 +899,60 @@ local function avancerTenue(e: Etat, dt: number, t: number)
 	IK.poserBras(g, g.epaule.c0Origine.Position + miroir(positionMain) * (g.l1 + g.l2), miroir(coude), miroir(lame), -DROITE, prise, poidsPose, true)
 end
 
+-- Faut-il calculer la pose ? Toujours pour soi ; pour les autres, seulement s'ils sont assez près et visibles.
+local function poseUtile(e: Etat, camera: Camera): boolean
+	if e.perso == joueur.Character then
+		return true
+	end
+	local r = e.perso.PrimaryPart
+	if not r or not r:IsDescendantOf(workspace) then
+		return false
+	end
+	local d = (r.Position - camera.CFrame.Position).Magnitude
+	if d > DISTANCE_POSE then
+		return false
+	end
+	if d <= DISTANCE_HORS_ECRAN then
+		return true -- tout près : son ombre ou son épée peut se voir même s'il est hors champ
+	end
+	local v = camera:WorldToViewportPoint(r.Position)
+	local taille = camera.ViewportSize
+	local marge = taille.Y * 0.2
+	return v.Z > 0 and v.X > -marge and v.X < taille.X + marge and v.Y > -marge and v.Y < taille.Y + marge
+end
+
+local function suspendre(e: Etat)
+	if e.coup then
+		if e.cache and e.son then
+			e.son:Play() -- dégainage : on l'entend même sans voir le geste
+		end
+		finir(e) -- geste non repris ; le son d'un coup est déjà parti
+	end
+	finirTenue(e)
+	if e.parade then
+		if not e.garde then
+			finirGarde(e)
+		elseif not e.repos then
+			IK.relacherBras(e.bras)
+			IK.relacherBras(e.gauche)
+		end
+	end
+	e.repos = true
+end
+
 local derniere = os.clock()
 RunService.PreSimulation:Connect(function()
 	local t = os.clock()
 	local dt = math.min(t - derniere, 0.1)
 	derniere = t
 	majGardeLocale(dt)
+	local camera = workspace.CurrentCamera
 	for _, e in etats do
+		if camera and not poseUtile(e, camera) then
+			suspendre(e)
+			continue
+		end
+		e.repos = false
 		if e.coup then
 			avancer(e, dt)
 		elseif e.parade then

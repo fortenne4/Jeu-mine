@@ -287,7 +287,8 @@ local function construire(genre: string, id: string, opts: Options): Model?
 		return nil
 	end
 	for _, d in m:GetDescendants() do
-		if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("BillboardGui") or d:IsA("LuaSourceContainer") then
+		if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("BillboardGui") or d:IsA("LuaSourceContainer")
+			or d:IsA("WeldConstraint") or d:IsA("JointInstance") then -- soudures inutiles : pièces ancrées, moitié moins d'objets à cloner
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.Anchored = true
