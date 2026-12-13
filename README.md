@@ -451,7 +451,7 @@ traverse les vieilles couches de plus en plus vite.
 - **Barre « Prochaine pioche »** (retirée le 06/12 : `ObjectifPioche.client.lua` supprimé, la carte du tutoriel guide déjà vers la pioche suivante) — ancien fonctionnement : barre dorée = pièces, barre pâle =
   pièces + valeur du sac chez Gaspard (bonus de vente compris). « FER · 62 % », « FER · VENDS TON SAC », « FER · PRÊTE ! »
   (pastille) ; un clic donne le détail. Attributs serveur `PiocheSuivante` et `SacValeur` (`Donnees.publierSac`, aussi
-  appelé après un achat chez Liesel). `RailHUD.bouton(...).barre(f, f2)` accepte une seconde barre.
+  appelé après un achat chez Liesel).
 - **Mines privées écartées** (`Disposition.lua`) : 900 studs entre deux colonnes (avant 400), 3 colonnes. Avec le streaming
   (rayon 600), chaque joueur recevait les blocs creusés dans la mine de son voisin.
 
@@ -485,15 +485,19 @@ traverse les vieilles couches de plus en plus vite.
 
 ### Boutons du rail en « Blocs de minerai » (13/12)
 
-- **Style A choisi sur la maquette** (`RailHUD.lua`, tailles et places inchangées) : chaque bouton du rail est un **bloc de
-  minerai taillé** à sa couleur (Passe violet, Boutique rouge, Cadeau du jour jaune, Vendre vert, Inviter bleu,
-  Grottes coop turquoise, Menu gris) posé sur une **planche de bois clouée** qui porte le titre (LuckiestGuy, contour
-  d'encre) et le sous-titre (FredokaOne). Pastille ronde rouge cernée d'encre. Au survol : la planche gonfle, le bloc se
-  soulève et penche un peu. Sur téléphone : le bloc seul, mot court dessous.
+- **Style A choisi sur la maquette** (`RailHUD.lua`) : chaque bouton est un **gros bloc de minerai taillé** avec une **petite
+  pancarte de bois clouée juste en dessous** (nom court : COOP, PASSE, INVITER, BOUTIQUE, CADEAU, VENDRE), mêmes proportions
+  que la maquette (tuile de 112 × 138). Au survol : le bouton gonfle, le bloc se soulève, et une bulle donne le texte complet
+  (niveau du passe, temps avant le prochain cadeau, bonus d'ami…). Il n'y a plus de barre d'XP sur le bouton du passe.
+- **Disposition en carré** : grottes, passe, inviter à gauche ; boutique, cadeau, vendre à droite (`COLONNE_DROITE`). Le
+  carré rétrécit selon la hauteur libre sous le sac (`disposer`).
+- **Bouton MENU** : sur téléphone, tablette et écran d'ordinateur trop bas pour le carré (moins de 920 px de haut environ,
+  `ECHELLE_MENU`), seul le bouton MENU reste affiché. Un clic montre les autres en rangée, un second clic les cache ; ils
+  se cachent aussi après un choix ou 8 s. La pastille rouge du MENU signale qu'un bouton caché attend.
 - **Image** : une seule planche `assets/hud/rail_hud.png` (1024 × 768, cases de 256 px : passe, coffre, cadeau, sac / amis,
   coop, menu, planche clouée), importée au nom du groupe (`IMAGE_RAIL` = rbxassetid://72828070427340). Chaque bouton
   découpe sa case (`BLOCS[nom].case`, ImageRectOffset). Pour la modifier : réimporter l'image au nom du groupe et changer
-  `IMAGE_RAIL`. Si `IMAGE_RAIL` est vide, bloc et planche sont dessinés en code (mêmes couleurs, icône texte).
+  `IMAGE_RAIL`. La pancarte s'affiche entière : ne pas la passer en `ScaleType.Slice` (traits parasites).
 
 ### Nouveau style du rail et jauge de cadence (30/11)
 

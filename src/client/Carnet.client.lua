@@ -717,7 +717,6 @@ local function majBouton()
 	local dans, besoin = joueur:GetAttribute("CarnetXP") or 0, joueur:GetAttribute("CarnetBesoin") or 0
 	local attente = joueur:GetAttribute("CarnetAReclamer") or 0
 	rail.definir(string.format("PASSE DU MINEUR · NIV %d", n))
-	rail.barre(if besoin > 0 then math.clamp(dans / besoin, 0, 1) else 1)
 	rail.pastille(attente)
 	if ouvert and etat and etat.niveau == n then
 		etat.dans, etat.besoin = dans, besoin
