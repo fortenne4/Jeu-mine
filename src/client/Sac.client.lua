@@ -220,44 +220,37 @@ end
 
 local playerGui = joueur:WaitForChild("PlayerGui")
 
--- ================= Bouton HUD : bourse 3D dans un médaillon de verre fumé =================
+-- ================= Bouton HUD : sac dessiné sur un bloc de minerai bleu, pancarte dessous (13/12) =================
+-- Même style que les boutons du rail (RailHUD, « Blocs de minerai »). Images importées au nom du groupe :
+-- assets/hud/sac_hud.png (1024 × 512 : bloc bleu à gauche, sac à droite) et la pancarte de assets/hud/rail_hud.png.
+local IMAGE_SAC = "rbxassetid://78845322275624"
+local IMAGE_RAIL = "rbxassetid://72828070427340"
+local CREME, ENCRE = Color3.fromRGB(255, 246, 224), Color3.fromRGB(18, 10, 6)
 local hud = creer("ScreenGui", {Name = "SacHUD", ResetOnSpawn = false, DisplayOrder = 2, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = playerGui})
 local socle = creer("Frame", {Name = "Sac", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.55, 0),
 	Size = UDim2.fromScale(0.11, 0.11), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, Parent = hud},
 	{creer("UIAspectRatioConstraint", {AspectRatio = 1}), creer("UISizeConstraint", {MinSize = Vector2.new(56, 56), MaxSize = Vector2.new(92, 92)})})
--- lueur chaude qui respire derrière le médaillon
-local haloHud = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.3, 1.3),
-	BackgroundColor3 = T.Braise, BackgroundTransparency = 0.86, Parent = socle}, {coin(0.5)})
-TweenService:Create(haloHud, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-	{BackgroundTransparency = 0.95, Size = UDim2.fromScale(1.45, 1.45)}):Play()
-local boutonSac = creer("TextButton", {Name = "Bouton", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = FOND, BackgroundTransparency = 0.12, ZIndex = 2, Parent = socle},
-	{coin(0.5), relief(1.5, 0.7)})
--- style « Gloire des mineurs » : cercle doré biseauté, filet sombre intérieur, cristal au sommet (StyleGloire)
-Gloire.cadreOr(boutonSac, 3)
-creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.9),
-	BackgroundTransparency = 1, Parent = boutonSac}, {coin(0.5), filet(0.25, Gloire.ENCRE, 1.5)})
-Gloire.cristal(socle, UDim2.fromScale(0.5, 0), 11).ZIndex = 9
-local foyer = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromScale(0.62, 0.62),
-	BackgroundColor3 = T.Braise, BackgroundTransparency = 0.8, Parent = boutonSac}, {coin(0.5)})
-creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.fromScale(0.46, 0.08),
-	BackgroundColor3 = NOIR, BackgroundTransparency = 0.5, Parent = boutonSac}, {coin(0.5), fonduBords(0.2)}) -- ombre de la bourse
--- Pivot en haut de la bourse (la rotation d'un GuiObject se fait autour de son centre : la bourse occupe la moitié basse)
+local boutonSac = creer("ImageButton", {Name = "Bouton", Image = IMAGE_SAC, ImageRectSize = Vector2.new(512, 512), AutoButtonColor = false,
+	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = socle})
+-- Pivot en haut du sac (la rotation d'un GuiObject se fait autour de son centre : le sac occupe la moitié basse)
 local pivotBourse = creer("Frame", {Name = "Pivot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.1),
-	Size = UDim2.fromScale(0.84, 1.6), BackgroundTransparency = 1, ZIndex = 3, Parent = boutonSac})
-local vpBourse = Icones.bourse(pivotBourse, {vitesse = 0, angle = 0.4, hauteur = 0.32, marge = 0.7})
-vpBourse.Position, vpBourse.Size, vpBourse.ZIndex = UDim2.fromScale(0, 0.5), UDim2.fromScale(1, 0.5), 3
-vpBourse.Ambient = Color3.fromRGB(150, 122, 100)
-local etiquetteSac = texte({Text = "SAC", Font = Enum.Font.GothamBlack, TextColor3 = Gloire.TITRE, AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, 1.02), Size = UDim2.fromScale(1, 0.24), ZIndex = 4, Parent = socle}, 15)
-creer("UIStroke", {Thickness = 1.5, Color = NOIR, Transparency = 0.35, Parent = etiquetteSac})
+	Size = UDim2.fromScale(0.78, 1.56), BackgroundTransparency = 1, ZIndex = 3, Parent = boutonSac})
+creer("ImageLabel", {Name = "Image", Image = IMAGE_SAC, ImageRectOffset = Vector2.new(512, 0), ImageRectSize = Vector2.new(512, 512),
+	BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), ZIndex = 3, Parent = pivotBourse})
+-- pancarte clouée sous le bloc : remplissage du sac
+local pancarteSac = creer("ImageLabel", {Name = "Pancarte", Image = IMAGE_RAIL, ImageRectOffset = Vector2.new(768, 256),
+	ImageRectSize = Vector2.new(256, 92), BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 1.06),
+	Size = UDim2.fromScale(0.98, 0.353), Rotation = -1.5, ZIndex = 4, Parent = socle})
+local etiquetteSac = texte({Text = "SAC", Font = Enum.Font.LuckiestGuy, TextColor3 = CREME, AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.78, 0.52), ZIndex = 5, Parent = pancarteSac}, 17)
+creer("UIStroke", {Thickness = 1.8, Color = ENCRE, Parent = etiquetteSac})
 -- Remplissage du sac (capacité limitée, Partage.SacMineur) : « SAC 37/40 », en rouge quand il est plein
 local function majCapaciteSac()
 	local total, capacite = joueur:GetAttribute("SacTotal"), joueur:GetAttribute("SacCapacite")
 	if type(total) == "number" and type(capacite) == "number" then
 		etiquetteSac.Text = string.format("SAC %d/%d", total, capacite)
-		etiquetteSac.TextColor3 = if total >= capacite then Color3.fromRGB(255, 110, 90) else Gloire.TITRE
+		etiquetteSac.TextColor3 = if total >= capacite then Color3.fromRGB(255, 110, 90) else CREME
 	end
 end
 joueur:GetAttributeChangedSignal("SacTotal"):Connect(majCapaciteSac)
@@ -292,36 +285,12 @@ local function balancer(actif: boolean)
 	balancement = t
 	t:Play()
 end
--- Tour complet de la bourse 3D (finit toujours de trois-quarts)
-local ANGLE_BOURSE = 0.4
-local angleBourse = creer("NumberValue", {Value = ANGLE_BOURSE}) :: NumberValue
-angleBourse.Changed:Connect(function(a)
-	local v = Icones.vue(vpBourse)
-	if v then
-		v.angle = a
-		Icones.placer(vpBourse)
-	end
-end)
-local tweenTour: Tween? = nil
-local function tourBourse(duree: number)
-	if tweenTour then
-		tweenTour:Cancel()
-	end
-	angleBourse.Value = (angleBourse.Value - ANGLE_BOURSE) % (math.pi * 2) + ANGLE_BOURSE
-	local t = TweenService:Create(angleBourse, TweenInfo.new(duree, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{Value = ANGLE_BOURSE + math.pi * 2})
-	tweenTour = t
-	t:Play()
-end
 UI.reactif(boutonSac, 1.08, socle)
 boutonSac.MouseEnter:Connect(function()
 	balancer(true)
-	tourBourse(1)
-	TweenService:Create(foyer, FAST, {BackgroundTransparency = 0.55}):Play()
 end)
 boutonSac.MouseLeave:Connect(function()
 	balancer(false)
-	TweenService:Create(foyer, FAST, {BackgroundTransparency = 0.8}):Play()
 end)
 
 -- ================= Fenêtre =================
