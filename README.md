@@ -473,6 +473,18 @@ traverse les vieilles couches de plus en plus vite.
   entonnoir par offre Robux « Offre <cle> » (Proposée → Fenêtre d'achat → Achetée ; « Proposée » seulement pour la
   Réapparition et la Seconde chance, proposées à la mort).
 
+### Boutons du rail en « Blocs de minerai » (13/12)
+
+- **Style A choisi sur la maquette** (`RailHUD.lua`, tailles et places inchangées) : chaque bouton du rail est un **bloc de
+  minerai taillé** à sa couleur (Passe violet, Boutique rouge, Cadeau du jour jaune, Vendre vert, Inviter bleu,
+  Grottes coop turquoise, Menu gris) posé sur une **planche de bois clouée** qui porte le titre (LuckiestGuy, contour
+  d'encre) et le sous-titre (FredokaOne). Pastille ronde rouge cernée d'encre. Au survol : la planche gonfle, le bloc se
+  soulève et penche un peu. Sur téléphone : le bloc seul, mot court dessous.
+- **Images** : `assets/hud/bloc_*.png` (256 × 256, fond transparent) et `assets/hud/planche.png`, exportées de la maquette.
+  Elles doivent être **importées dans Studio au nom du groupe** (gestionnaire de ressources), puis leurs ids collés dans
+  `BLOCS` et `IMAGE_PLANCHE` en haut de la partie « Blocs de minerai » de `RailHUD.lua`. Tant qu'un id est vide, le bloc et
+  la planche sont dessinés en code (mêmes couleurs, icône texte).
+
 ### Nouveau style du rail et jauge de cadence (30/11)
 
 - **Rail du HUD restylé** (`RailHUD.lua`, tailles et places inchangées) : plaque de bois sombre teintée par la couleur du

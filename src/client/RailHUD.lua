@@ -9,10 +9,13 @@
 --
 -- RailHUD.bouton({nom, ordre, icone, texte, couleur?, toujours?, sousTitre?}) → {bouton, definir(texte), pastille(n), visible(b), barre(fraction?, fraction2?)}
 --   toujours : reste visible quand le rail est replié (téléphone, médaillon « ☰ MENU »)
+--   Style « Blocs de minerai » (13/12, maquette A choisie) : bloc de minerai taillé à gauche (image par bouton, cf. BLOCS),
+--   posé sur une planche de bois clouée qui porte le titre. Au survol, le bloc se soulève et penche un peu.
 -- RailHUD.puce({nom, ordre, couleur}) → {cadre, definir(texte), visible(b)} (pastille d'information, ex. « VENTE ×2 · 9:41 »)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Langue"))
@@ -217,60 +220,111 @@ end)
 
 export type Bouton = {bouton: TextButton, definir: (string) -> (), pastille: (number) -> (), visible: (boolean) -> (), barre: (number?, number?) -> ()}
 
--- ===== Style « Gloire des mineurs » (30/11) : plaque de bois sombre, cadre doré biseauté, médaillon rond, titre doré
--- en petites capitales et sous-titre clair, cristal en coin, pastille en gemme rouge. Tailles et places inchangées.
--- Briques communes : StyleGloire.lua. =====
+-- Puces : style « Gloire des mineurs » (30/11), briques communes de StyleGloire.lua
 local Gloire = require(script.Parent:WaitForChild("StyleGloire"))
-local OR_SOMBRE, TITRE, SOUS_TITRE = Gloire.OR_SOMBRE, Gloire.TITRE, Gloire.SOUS_TITRE
-local CRISTAL, BOIS_SOMBRE = Gloire.CRISTAL, Gloire.BOIS_SOMBRE
-local biseau, cadreOr, cristal = Gloire.biseau, Gloire.cadreOr, Gloire.cristal
+local cadreOr, cristal = Gloire.cadreOr, Gloire.cristal
+
+-- ===== Style « Blocs de minerai » (13/12) =====
+-- Une image par bouton, exportée de la maquette A (assets/hud/bloc_*.png) puis importée dans Studio AU NOM DU GROUPE.
+-- Tant qu'une image n'est pas importée (id vide), le bloc est dessiné en code avec les mêmes couleurs et l'icône texte.
+-- couleur : base du bloc (aplat), clair : facette du haut, fonce : facette du bas
+local BLOCS: {[string]: {image: string, couleur: Color3, clair: Color3, fonce: Color3}} = {
+	Carnet = {image = "", couleur = Color3.fromRGB(160, 92, 240), clair = Color3.fromRGB(227, 184, 255), fonce = Color3.fromRGB(92, 31, 160)},
+	Boutique = {image = "", couleur = Color3.fromRGB(232, 54, 79), clair = Color3.fromRGB(255, 176, 184), fonce = Color3.fromRGB(168, 21, 47)},
+	Cadeau = {image = "", couleur = Color3.fromRGB(255, 184, 31), clair = Color3.fromRGB(255, 240, 168), fonce = Color3.fromRGB(176, 112, 8)},
+	VendreDistance = {image = "", couleur = Color3.fromRGB(63, 191, 74), clair = Color3.fromRGB(196, 247, 168), fonce = Color3.fromRGB(26, 122, 42)},
+	InviterAmi = {image = "", couleur = Color3.fromRGB(47, 149, 240), clair = Color3.fromRGB(184, 230, 255), fonce = Color3.fromRGB(18, 84, 170)},
+	Grottes = {image = "", couleur = Color3.fromRGB(24, 184, 154), clair = Color3.fromRGB(196, 255, 242), fonce = Color3.fromRGB(11, 122, 102)},
+	MenuRail = {image = "", couleur = Color3.fromRGB(154, 139, 120), clair = Color3.fromRGB(230, 221, 208), fonce = Color3.fromRGB(92, 80, 66)},
+}
+local IMAGE_PLANCHE = "" -- assets/hud/planche.png (planche clouée, découpée en 9 : les clous restent aux bouts)
+local BOIS, BOIS_CLAIR, BOIS_FONCE = Color3.fromRGB(176, 106, 52), Color3.fromRGB(224, 160, 96), Color3.fromRGB(122, 66, 28)
+local CREME = Color3.fromRGB(255, 243, 220)
+local DOUX = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+-- bloc de minerai : image importée, sinon aplat + facettes claire et foncée, contour d'encre
+local function creerBloc(parent: GuiObject, nom: string, icone: string): Frame
+	local def = BLOCS[nom] or {image = "", couleur = Color3.fromRGB(154, 139, 120), clair = Color3.fromRGB(230, 221, 208), fonce = Color3.fromRGB(92, 80, 66)}
+	local bloc = creer("Frame", {Name = "Medaillon", BackgroundTransparency = 1, ZIndex = 4, Parent = parent})
+	if def.image ~= "" then
+		creer("ImageLabel", {Name = "Image", Image = def.image, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4,
+			ScaleType = Enum.ScaleType.Fit, Parent = bloc})
+		return bloc
+	end
+	local corps = creer("Frame", {Name = "Corps", Position = UDim2.fromScale(0.06, 0.06), Size = UDim2.fromScale(0.88, 0.88),
+		BackgroundColor3 = def.couleur, ZIndex = 4, Parent = bloc}, {coin(0.16), trait(ENCRE, 2.5)})
+	creer("Frame", {Name = "Haut", Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = def.clair, BorderSizePixel = 0, ZIndex = 4, Parent = corps}, {coin(0.4)})
+	creer("Frame", {Name = "Bas", Position = UDim2.fromScale(0, 0.8), Size = UDim2.fromScale(1, 0.2), BackgroundColor3 = def.fonce, BorderSizePixel = 0,
+		ZIndex = 4, Parent = corps}, {coin(0.4)})
+	creer("Frame", {Name = "Face", Position = UDim2.fromScale(0.12, 0.14), Size = UDim2.fromScale(0.76, 0.72), BackgroundColor3 = def.couleur,
+		ZIndex = 4, Parent = corps}, {coin(0.12), trait(def.fonce, 1.5, 0.3)})
+	local texteIcone = UI.texte({Text = icone, Font = Enum.Font.GothamBlack, TextColor3 = CREME, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), ZIndex = 5, Parent = corps}, 28)
+	creer("UIStroke", {Thickness = 1.5, Color = ENCRE, Parent = texteIcone})
+	return bloc
+end
 
 function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: string, couleur: Color3?, toujours: boolean?,
 	sousTitre: string?}): Bouton
-	local couleur = o.couleur or Color3.fromRGB(74, 46, 26)
-	-- plaque : la couleur du bouton teinte le bois (sombre en bas) ; ObjectifPioche la passe en or quand c'est prêt
-	local b = creer("TextButton", {Name = o.nom, Text = "", AutoButtonColor = true, LayoutOrder = o.ordre, BackgroundColor3 = couleur,
-		Size = UDim2.fromOffset(176, 46), Parent = rail}, {coin(0.18),
-		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 210, 190)),
-			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 130, 112)), ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 76, 66))})})})
-	cadreOr(b, 2.5)
-	-- liseré sombre intérieur : donne de l'épaisseur au cadre doré
-	creer("Frame", {Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundTransparency = 1, Parent = b},
-		{coin(0.16), trait(ENCRE, 1.5, 0.15)})
-	-- médaillon de l'icône : disque de bois sombre cerclé d'or
-	local medaillon = creer("Frame", {Name = "Medaillon", Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(36, 36),
-		BackgroundColor3 = BOIS_SOMBRE, ZIndex = 2, Parent = b}, {coin(1),
-		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 120, 120))})})
-	cadreOr(medaillon, 2)
-	local icone = UI.texte({Text = o.icone, Font = Enum.Font.GothamBlack, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78), ZIndex = 3, Parent = medaillon}, 24)
-	local gemme = cristal(b, UDim2.new(1, -9, 1, -9), 7, CRISTAL)
-	local libelle = UI.texte({Text = "", Font = Enum.Font.Fantasy, TextColor3 = TITRE, Position = UDim2.fromOffset(47, 4),
+	-- planche de bois clouée (o.couleur reste accepté par l'appel, le bois prend la même teinte pour tous les boutons)
+	local b = creer("TextButton", {Name = o.nom, Text = "", AutoButtonColor = false, LayoutOrder = o.ordre,
+		BackgroundTransparency = if IMAGE_PLANCHE ~= "" then 1 else 0, BackgroundColor3 = BOIS, Size = UDim2.fromOffset(176, 46), Parent = rail})
+	if IMAGE_PLANCHE ~= "" then
+		creer("ImageLabel", {Name = "Planche", Image = IMAGE_PLANCHE, BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 4),
+			Size = UDim2.new(1, -16, 1, -8), ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(40, 20, 216, 72), ZIndex = 1, Parent = b})
+	else
+		-- planche dessinée : bois, liseré clair en haut, ombre en bas, un clou au bout, contour d'encre
+		creer("UICorner", {CornerRadius = UDim.new(0, 5), Parent = b})
+		creer("UIStroke", {Color = ENCRE, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b})
+		creer("Frame", {Name = "Lisere", Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 0, 4), BackgroundColor3 = BOIS_CLAIR,
+			BorderSizePixel = 0, ZIndex = 1, Parent = b}, {coin(0.5)})
+		creer("Frame", {Name = "Ombre", Position = UDim2.new(0, 2, 1, -8), Size = UDim2.new(1, -4, 0, 6), BackgroundColor3 = BOIS_FONCE,
+			BorderSizePixel = 0, ZIndex = 1, Parent = b}, {coin(0.5)})
+		creer("Frame", {Name = "Clou", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(6, 6),
+			BackgroundColor3 = Color3.fromRGB(133, 147, 161), ZIndex = 2, Parent = b}, {coin(1), trait(ENCRE, 1.2)})
+	end
+	-- bloc de minerai à gauche, qui dépasse un peu de la planche
+	local medaillon = creerBloc(b, o.nom, o.icone)
+	medaillon.AnchorPoint = Vector2.new(0.5, 0.5)
+	local blocPos = UDim2.fromOffset(22, 23)
+	local function poserBloc(cote: number, pos: UDim2)
+		medaillon.Size = UDim2.fromOffset(cote, cote)
+		blocPos = pos
+		medaillon.Position = pos
+	end
+	local libelle = UI.texte({Text = "", Font = Enum.Font.LuckiestGuy, TextColor3 = CREME, Position = UDim2.fromOffset(47, 4),
 		Size = UDim2.new(1, -60, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3}, 19)
 	libelle:SetAttribute("PasTraduire", true)
 	libelle.Parent = b
-	creer("UIStroke", {Thickness = 1.6, Color = ENCRE, Parent = libelle})
-	local sous = UI.texte({Text = "", Font = Enum.Font.GothamBold, TextColor3 = SOUS_TITRE, Position = UDim2.fromOffset(48, 25),
+	creer("UIStroke", {Thickness = 2, Color = ENCRE, Parent = libelle})
+	local sous = UI.texte({Text = "", Font = Enum.Font.FredokaOne, TextColor3 = Color3.fromRGB(255, 226, 170), Position = UDim2.fromOffset(48, 25),
 		Size = UDim2.new(1, -62, 0, 13), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3}, 12)
 	sous:SetAttribute("PasTraduire", true)
 	sous.Parent = b
-	creer("UIStroke", {Thickness = 1.2, Color = ENCRE, Transparency = 0.2, Parent = sous})
-	-- gouttière dorée de la barre de progression
-	local fondBarre = creer("Frame", {Position = UDim2.new(0, 47, 1, -11), Size = UDim2.new(1, -60, 0, 5), BackgroundColor3 = BOIS_SOMBRE,
-		Visible = false, ZIndex = 3, Parent = b}, {coin(0.5), trait(OR_SOMBRE, 1)})
+	creer("UIStroke", {Thickness = 1.4, Color = ENCRE, Parent = sous})
+	-- gouttière de la barre de progression (bois foncé cerclé d'encre)
+	local fondBarre = creer("Frame", {Position = UDim2.new(0, 47, 1, -11), Size = UDim2.new(1, -60, 0, 5), BackgroundColor3 = BOIS_FONCE,
+		Visible = false, ZIndex = 3, Parent = b}, {coin(0.5), trait(ENCRE, 1.2)})
 	-- seconde couche, plus pâle, derrière la barre (ex. pièces + valeur du sac pour la prochaine pioche)
 	local barre2 = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Parchemin, BackgroundTransparency = 0.55, ZIndex = 4,
 		Parent = fondBarre}, {coin(0.5)})
-	local barre = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5, Parent = fondBarre}, {coin(0.5)})
-	biseau(barre)
-	-- pastille : gemme rouge cerclée d'or
-	local pastille = UI.texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5),
+	local barre = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 210, 63), ZIndex = 5, Parent = fondBarre}, {coin(0.5)})
+	-- pastille : rond rouge cerné d'encre, chiffre blanc
+	local pastille = UI.texte({Text = "", Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(20, 20), Visible = false, ZIndex = 7, Parent = b}, 13)
 	pastille.BackgroundTransparency = 0
-	pastille.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
+	pastille.BackgroundColor3 = Color3.fromRGB(239, 59, 74)
 	coin(0.5).Parent = pastille
-	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 200, 200), Color3.fromRGB(150, 60, 60)), Parent = pastille})
-	cadreOr(pastille, 1.5)
+	creer("UIStroke", {Color = ENCRE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = pastille})
+	-- survol : la planche gonfle (UI.reactif), le bloc se soulève et penche un peu
+	local function soulever(oui: boolean)
+		local decalage = if oui then UDim2.fromOffset(0, -4) else UDim2.new()
+		TweenService:Create(medaillon, DOUX, {Position = blocPos + decalage, Rotation = if oui then -6 else 0}):Play()
+	end
+	b.MouseEnter:Connect(function() soulever(true) end)
+	b.MouseLeave:Connect(function() soulever(false) end)
+	b.SelectionGained:Connect(function() soulever(true) end)
+	b.SelectionLost:Connect(function() soulever(false) end)
 	UI.reactif(b, 1.05)
 
 	local texteLong = o.texte
@@ -291,19 +345,19 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 		if m then
 			-- téléphone : médaillon carré, icône en haut, mot court dessous
 			b.Size = UDim2.fromOffset(52, 52)
-			medaillon.Position, medaillon.Size = UDim2.fromOffset(9, 3), UDim2.fromOffset(34, 34)
+			poserBloc(38, UDim2.fromOffset(26, 18))
 			libelle.Position, libelle.Size = UDim2.new(0, 2, 1, -15), UDim2.new(1, -4, 0, 12)
 			libelle.TextXAlignment = Enum.TextXAlignment.Center
 			libelle.Text = court(texteTraduit)
-			sous.Visible, gemme.Visible = false, false
+			sous.Visible = false
 			fondBarre.Position, fondBarre.Size = UDim2.new(0, 6, 1, -4), UDim2.new(1, -12, 0, 3)
 		else
 			b.Size = UDim2.fromOffset(176, 46)
-			medaillon.Position, medaillon.Size = UDim2.fromOffset(5, 5), UDim2.fromOffset(36, 36)
+			poserBloc(52, UDim2.fromOffset(20, 23))
 			local titre, sousTitre = decouper(texteTraduit)
 			libelle.Text, sous.Text = titre, sousTitre
 			libelle.TextXAlignment = Enum.TextXAlignment.Left
-			sous.Visible, gemme.Visible = sousTitre ~= "", true
+			sous.Visible = sousTitre ~= ""
 			if fondBarre.Visible then
 				libelle.Position, libelle.Size = UDim2.fromOffset(47, 2), UDim2.new(1, -60, 0, 18)
 				sous.Position, sous.Size = UDim2.fromOffset(48, 20), UDim2.new(1, -62, 0, 12)
@@ -381,12 +435,13 @@ do
 	bascule = {bouton = b.bouton, definir = b.definir, pastille = b.pastille}
 	-- icône « trois barres » dessinée (le caractère ☰ n'existe pas dans les polices du jeu)
 	-- (dans le médaillon : 34 × 34 à (9, 3) sur téléphone, seul mode où MENU est affiché)
-	local barres = creer("Frame", {Name = "Barres", Position = UDim2.fromOffset(16, 12), Size = UDim2.fromOffset(20, 16),
-		BackgroundTransparency = 1, ZIndex = 4, Parent = b.bouton})
+	local medaillonMenu = b.bouton:FindFirstChild("Medaillon")
+	local corpsMenu = medaillonMenu and medaillonMenu:FindFirstChild("Corps")
+	local barres = creer("Frame", {Name = "Barres", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(20, 16),
+		BackgroundTransparency = 1, ZIndex = 6, Visible = corpsMenu ~= nil, Parent = corpsMenu or b.bouton})
 	for i = 0, 2 do
 		local barreMenu = creer("Frame", {Position = UDim2.fromOffset(0, i * 6), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 4, Parent = barres}, {coin(0.5), trait(ENCRE, 1)})
-		biseau(barreMenu)
+			ZIndex = 6, Parent = barres}, {coin(0.5), trait(ENCRE, 1)})
 	end
 	b.bouton.Activated:Connect(function()
 		ouvrir(not ouvert)
