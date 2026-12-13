@@ -1666,9 +1666,12 @@ changer de version ; ancien profil → déduit du sac et des objets forgés). Mi
 cassé (`Minerais.server.lua`, événement `MineraiCasse`), répliqué par l'attribut joueur `MineraisDecouverts`
 (« Charbon,Bronze »). Le menu se met à jour en direct.
 **Animation de découverte** (`src/client/DecouverteMinerai.client.lua`) : au premier minage d'un minerai, popup plein
-écran (flash, rayons blancs qui tournent, traits de lumière, minerai 3D qui jaillit, « NOUVEAU MINERAI ! », nom et
-rareté). Plus le minerai est rare, plus c'est fort (onde de choc dès Épique, étincelles et secousse dès Légendaire,
-flash blanc pour Mythique, arc-en-ciel pour Divin). Le client compare l'attribut `MineraisDecouverts` avant / après.
+écran refait le 13/12 (`src/client/RevelationMinerai.lua`), en deux versions selon la rareté. Commun, Peu commun, Rare
+(≈ 3 s) : un rai de lumière tombe du plafond, la poussière flotte dedans, le minerai 3D sort de l'ombre. Épique,
+Légendaire (≈ 4 s) : le rai éclaire d'abord une roche, trois coups la fissurent (la couleur du minerai passe par les
+fentes), elle cède et le minerai s'élève dans la lumière. La lumière a la couleur du **minerai** (table `LUMIERES`, à
+compléter pour un nouveau minerai ; sinon déduite de sa couleur), la rareté n'est plus qu'une pastille sous le nom. Lueurs
+douces : texture intégrée à Roblox, aucun import. Le client compare l'attribut `MineraisDecouverts` avant / après.
 Le serveur fige le joueur (attribut `Fige`, `Minerais.server.lua`) : 0,5 s, sans déplacement ni coup de pioche / d'épée.
 Pour les 3 plus rares (Diamant, Orichalque, Néantite) : **cinématique** de 12 s (`src/client/CinematiqueMinerai.lua`).
 Fondu blanc, le mineur est transporté dans un **monde à thème** (`src/client/ThemesMinerais.lua`, construit en local
