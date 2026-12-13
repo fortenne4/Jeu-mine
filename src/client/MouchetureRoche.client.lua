@@ -52,28 +52,29 @@ local function retirer(bloc: BasePart)
 	for _, t in liste do t:Destroy() end
 end
 
+-- 13/12 (optimisation) : avant, toutes les 0,4 s on lisait l'attribut de CHAQUE bloc de la mine (des milliers après une
+-- longue partie : saccades régulières). Maintenant on ne demande à Roblox que les blocs proches de la caméra.
+local op = OverlapParams.new()
+op.FilterType = Enum.RaycastFilterType.Include
 while true do
 	task.wait(PERIODE)
 	local dossier = workspace:FindFirstChild("MinesPrivees")
 	local mine = dossier and dossier:FindFirstChild("MinePrivee_" .. joueur.UserId)
 	local massif = mine and mine:FindFirstChild("MurDeBlocs")
 	local camera = workspace.CurrentCamera
+	local centre = if camera then camera.CFrame.Position else nil
 	for bloc in poses do
-		if not bloc.Parent or not massif or not bloc:IsDescendantOf(massif) then retirer(bloc) end
+		if not bloc.Parent or not massif or not bloc:IsDescendantOf(massif) or not centre
+			or (bloc.Position - centre).Magnitude > RAYON + MARGE or bloc:GetAttribute("Avance") == true then
+			retirer(bloc)
+		end
 	end
-	if massif and camera then
-		local centre = camera.CFrame.Position
-		for _, bloc in massif:GetChildren() do
-			if bloc:IsA("BasePart") then
+	if massif and centre then
+		op.FilterDescendantsInstances = {massif}
+		for _, bloc in workspace:GetPartBoundsInRadius(centre, RAYON, op) do
+			if not poses[bloc] and bloc:GetAttribute("Avance") ~= true then -- bloc d'avance : caché, pas de paillettes
 				local id = bloc:GetAttribute("Veine")
-				if type(id) == "string" then
-					local d = (bloc.Position - centre).Magnitude
-					if d <= RAYON and not poses[bloc] then
-						poser(bloc, id)
-					elseif d > RAYON + MARGE and poses[bloc] then
-						retirer(bloc)
-					end
-				end
+				if type(id) == "string" then poser(bloc, id) end
 			end
 		end
 	end

@@ -75,8 +75,29 @@ local function habillage(p: BasePart, cache: boolean)
 	end
 end
 
+-- 13/12 : les blocs d'avance sont invisibles chez le joueur (BlocsAvance.client, optimisation) : ceux qui touchent le
+-- trou prédit redeviennent visibles tout de suite, sinon on verrait le vide derrière jusqu'à la réponse du serveur
+local function reveler(parts: {BasePart})
+	local premier = parts[1]
+	if not premier then return end
+	local mini, maxi = premier.Position, premier.Position
+	for _, p in parts do
+		mini, maxi = mini:Min(p.Position), maxi:Max(p.Position)
+	end
+	local marge = Vector3.one * (G.TAILLE_BLOC * 3 - 0.2) -- une case de plus de chaque côté
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = {premier.Parent :: Instance}
+	for _, v in workspace:GetPartBoundsInBox(CFrame.new((mini + maxi) / 2), maxi - mini + marge, op) do
+		if v:GetAttribute("Avance") == true then
+			v.LocalTransparencyModifier = 0
+		end
+	end
+end
+
 local function cacher(parts: {BasePart}): {Cache}
 	local liste = {}
+	reveler(parts)
 	for _, p in parts do
 		table.insert(liste, {part = p, collision = p.CanCollide, requete = p.CanQuery})
 		p.LocalTransparencyModifier = 1
