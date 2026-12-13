@@ -11,6 +11,11 @@
 -- faisceau s'assombrit en anneaux doux autour d'un disque clair au centre de la vue, qui scintille avec la lampe. C'est
 -- ce qui donne vraiment l'impression d'une lampe sur le crâne (marche avec tous les réglages graphiques). 8 Frames
 -- rondes avec un UIStroke extérieur, sous le HUD (DisplayOrder négatif) ; rien n'est créé hors de la mine.
+-- 14/12 (style B « vieille lampe à pile », choisi sur maquettes) : les anneaux de la vignette sont remplacés par deux
+-- images dessinées pour le jeu (dégradés lisses, sans bandes) : OMBRE (transparente dans le rond, noire au bord, avec
+-- un léger anneau sombre comme une vraie lampe à réflecteur) et LUEUR (cœur très clair, disque doux, halo large).
+-- Le rond est un peu sous le centre de la vue, suit le léger retard du faisceau, et respire / baisse avec le
+-- scintillement. Une fine poussière lumineuse flotte dans le faisceau (même image LUEUR, en particules).
 -- Un seul Part local invisible + un SpotLight (faisceau) et un petit PointLight (halo autour du mineur), sans ombres (éclairage ShadowMap : les lampes locales n'en projettent
 -- pas) ; mis à jour à chaque image seulement dans la mine. Rien n'est visible des autres joueurs.
 local Players = game:GetService("Players")
@@ -31,12 +36,14 @@ local SUIVI = 22 -- vitesse à laquelle le faisceau rattrape le regard (léger r
 local HALO = 0.35 -- toute petite lueur qui touche la pioche en main, sans éclairer les murs
 local PORTEE_HALO = 4
 
--- Vignette : disque clair au centre (fraction du plus petit côté de l'écran), ombre qui monte en anneaux vers les bords
-local RAYON_ROND = 0.24
-local PAS_ANNEAU = 0.045
-local ANNEAUX = 8
-local OMBRE_ANNEAU = 0.83 -- transparence de chaque anneau : ~78 % d'ombre au bord après les 8 anneaux
+-- Vignette (style B) : images du groupe Jeu Mine Studio (maquettes-lampe/images dans le dossier de réalisation)
+local IMAGE_OMBRE = "rbxassetid://107714699647963" -- lampe_ombre.png
+local IMAGE_LUEUR = "rbxassetid://114466156074246" -- lampe_lueur.png
+local COTE_ROND = 1.45 -- côté des images, en hauteurs d'écran (le rond clair fait ≈ 0,22 hauteur d'écran de rayon)
+local BAISSE_ROND = 0.04 -- le rond est un peu sous le centre de la vue (hauteur d'écran)
 local COULEUR_OMBRE = Color3.fromRGB(6, 5, 8)
+local COULEUR_LUEUR = Color3.fromRGB(255, 205, 140)
+local LUEUR_MAX = 0.34 -- opacité de la lueur à pleine puissance (elle éclaircit la roche sans la cacher)
 
 local LIAISON = "LampeFrontale"
 local PROFONDEUR_ALLUMAGE = 10 -- mètres
@@ -49,7 +56,10 @@ local tache: Part? = nil
 local lueurTache: PointLight? = nil
 local vignette: ScreenGui? = nil
 local cadre: Frame? = nil
-local traits: {UIStroke} = {}
+local poussiere: Part? = nil
+local imageOmbre: ImageLabel? = nil
+local imageLueur: ImageLabel? = nil
+local OMBRE_BORD = 0.07 -- transparence des bandes au-delà de l'image (= bord de l'ombre, 93 % de noir)
 local rayon = RaycastParams.new()
 rayon.FilterType = Enum.RaycastFilterType.Exclude
 rayon.IgnoreWater = true
@@ -98,7 +108,7 @@ local function creer()
 	q.Parent = workspace
 	tache, lueurTache = q, lt
 
-	-- vignette à l'écran : le rond de la lampe dans la vision
+	-- vignette à l'écran : le rond de la lampe dans la vision (ombre + lueur, plus 4 bandes noires au-delà de l'image)
 	local g = Instance.new("ScreenGui")
 	g.Name = "LampeFrontaleVignette"
 	g.IgnoreGuiInset = true
@@ -109,33 +119,64 @@ local function creer()
 	c.Name = "Centre"
 	c.BackgroundTransparency = 1
 	c.AnchorPoint = Vector2.new(0.5, 0.5)
-	c.Position = UDim2.fromScale(0.5, 0.5)
-	c.Size = UDim2.fromScale(1, 1)
+	c.Position = UDim2.fromScale(0.5, 0.5 + BAISSE_ROND)
+	c.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	c.Size = UDim2.fromScale(COTE_ROND, COTE_ROND)
 	c.Parent = g
-	table.clear(traits)
-	for k = 1, ANNEAUX do
-		local f = Instance.new("Frame")
-		f.Name = "Anneau" .. k
-		f.BackgroundTransparency = 1
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(0.5, 0.5)
-		f.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		local cote = 2 * (RAYON_ROND + (k - 1) * PAS_ANNEAU)
-		f.Size = UDim2.fromScale(cote, cote)
-		local coin = Instance.new("UICorner")
-		coin.CornerRadius = UDim.new(0.5, 0)
-		coin.Parent = f
-		local trait = Instance.new("UIStroke")
-		trait.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		trait.Color = COULEUR_OMBRE
-		trait.Thickness = 4000 -- jusqu'au bord de n'importe quel écran
-		trait.Transparency = 1
-		pcall(function() (trait :: any).BorderStrokePosition = (Enum :: any).BorderStrokePosition.Outer end)
-		trait.Parent = f
-		table.insert(traits, trait)
-		f.Parent = c
+	local ombre = Instance.new("ImageLabel")
+	ombre.Name = "Ombre"
+	ombre.BackgroundTransparency = 1
+	ombre.Size = UDim2.fromScale(1, 1)
+	ombre.Image = IMAGE_OMBRE
+	ombre.ImageColor3 = COULEUR_OMBRE
+	ombre.ZIndex = 1
+	ombre.Parent = c
+	for _, cote in {{UDim2.fromScale(-4, -4), UDim2.fromScale(9, 4)}, {UDim2.fromScale(-4, 1), UDim2.fromScale(9, 4)},
+		{UDim2.fromScale(-4, 0), UDim2.fromScale(4, 1)}, {UDim2.fromScale(1, 0), UDim2.fromScale(4, 1)}} do
+		local bande = Instance.new("Frame") -- au-delà de l'image : même noir que son bord
+		bande.Name = "Bord"
+		bande.BorderSizePixel = 0
+		bande.BackgroundColor3 = COULEUR_OMBRE
+		bande.BackgroundTransparency = OMBRE_BORD
+		bande.Position, bande.Size = cote[1], cote[2]
+		bande.Parent = c
 	end
+	local lueur = Instance.new("ImageLabel")
+	lueur.Name = "Lueur"
+	lueur.BackgroundTransparency = 1
+	lueur.Size = UDim2.fromScale(1, 1)
+	lueur.Image = IMAGE_LUEUR
+	lueur.ImageColor3 = COULEUR_LUEUR
+	lueur.ImageTransparency = 1
+	lueur.ZIndex = 2
+	lueur.Parent = c
+	imageOmbre, imageLueur = ombre, lueur
 	g.Parent = joueur:WaitForChild("PlayerGui")
+
+	-- poussière qui flotte dans le faisceau (petites lueurs, visibles seulement dans le rond)
+	local zone = Instance.new("Part")
+	zone.Name = "LampeFrontalePoussiere"
+	zone.Size = Vector3.new(2.4, 2, 6)
+	zone.Transparency = 1
+	zone.Anchored, zone.CanCollide, zone.CanQuery, zone.CanTouch, zone.CastShadow = true, false, false, false, false
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = IMAGE_LUEUR
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.Rate = 10
+	e.Lifetime = NumberRange.new(2.5, 4)
+	e.Speed = NumberRange.new(0.05, 0.3)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Acceleration = Vector3.new(0, -0.04, 0)
+	e.Size = NumberSequence.new(0.06)
+	e.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.45),
+		NumberSequenceKeypoint.new(0.7, 0.55), NumberSequenceKeypoint.new(1, 1)})
+	e.Color = ColorSequence.new(COULEUR_LUEUR)
+	e.LightEmission = 1
+	e.LightInfluence = 0
+	e.Parent = zone
+	zone.Parent = workspace
+	poussiere = zone
 	vignette, cadre = g, c
 end
 
@@ -143,8 +184,10 @@ local function detruire()
 	if support then support:Destroy() end
 	if tache then tache:Destroy() end
 	if vignette then vignette:Destroy() end
+	if poussiere then poussiere:Destroy() end
+	poussiere = nil
 	vignette, cadre = nil, nil
-	table.clear(traits)
+	imageOmbre, imageLueur = nil, nil
 	support, lampe, halo, tache, lueurTache = nil, nil, nil, nil, nil
 end
 
@@ -189,7 +232,10 @@ local function suivre(dt: number)
 	local q, lt = tache, lueurTache
 	if q and lt then
 		local perso = joueur.Character
-		rayon.FilterDescendantsInstances = if perso then {perso, p, q} else {p, q}
+		local exclus: {Instance} = {p, q}
+		if perso then table.insert(exclus, perso) end
+		if poussiere then table.insert(exclus, poussiere) end
+		rayon.FilterDescendantsInstances = exclus
 		local origine = camera.CFrame.Position
 		local visee = d.LookVector
 		local touche = workspace:Raycast(origine, visee * PORTEE, rayon)
@@ -203,19 +249,20 @@ local function suivre(dt: number)
 			lt.Brightness = 0
 		end
 	end
-	-- vignette : l'ombre se renforce quand la lampe faiblit (scintillement, allumage), et le rond suit le léger retard
-	-- du faisceau sur le regard
-	local force = math.clamp(i / LUMIERE, 0, 1.2)
-	local transparence = 1 - (1 - OMBRE_ANNEAU) * (1.35 - 0.35 * force)
-	for _, trait in traits do
-		trait.Transparency = transparence
-	end
+	-- vignette : l'ombre se renforce quand la lampe faiblit (scintillement, allumage), la lueur suit la puissance, et le
+	-- rond suit le léger retard du faisceau sur le regard
+	local g = vignette
+	if g and not g.Enabled then g.Enabled = true end -- une cinématique qui cache l'interface ne l'éteint pas
+	local force = math.clamp(i / LUMIERE, 0, 1.15)
+	local lueur = imageLueur
+	if poussiere then poussiere.CFrame = d * CFrame.new(0, -0.3, -4) end
+	if lueur then lueur.ImageTransparency = 1 - LUEUR_MAX * math.clamp(force, 0, 1) end
 	local c = cadre
 	if c then
 		local ecart = camera.CFrame:VectorToObjectSpace(d.LookVector)
 		local vue = camera.ViewportSize
 		local echelle = vue.Y * 0.9
-		c.Position = UDim2.new(0.5, ecart.X * echelle, 0.5, -ecart.Y * echelle)
+		c.Position = UDim2.new(0.5, ecart.X * echelle, 0.5 + BAISSE_ROND, -ecart.Y * echelle)
 	end
 	l.Range = PORTEE * (0.97 + 0.03 * math.noise(t * 2, graine + 3))
 end

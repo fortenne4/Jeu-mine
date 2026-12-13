@@ -21,6 +21,7 @@ local D = require(script.Parent.Disposition)
 local O = require(script.Parent.Outils)
 local B = require(script.Parent.Batiments)
 local Cercle = require(script.Parent.CercleLumineux)
+local DecorsPoches = require(script.Parent.DecorsPoches) -- décors des poches cachées (13/12)
 local M, C = O.M, O.C
 
 local MinePrivee = {}
@@ -441,8 +442,13 @@ end
 
 -- Case pleine voisine d'une case devenue de l'air : elle devient visible (créée, ou bloc d'avance révélé), et ses
 -- propres voisines pleines sont préparées en avance
+local ouvrirPoche -- (plus bas) poche cachée atteinte : ses parois et son décor apparaissent
+
 local function exposer(mine, i, j, k)
-	if not (dansGrille(i, j, k) and estPleine(mine, i, j, k)) then return end
+	if not dansGrille(i, j, k) then return end
+	local poche = mine.pocheDe and mine.pocheDe[indice(i, j, k)]
+	if poche and not poche.ouverte then ouvrirPoche(mine, poche) end
+	if not estPleine(mine, i, j, k) then return end
 	local bloc = mine.blocs[indice(i, j, k)]
 	if bloc then
 		if bloc:GetAttribute("Avance") then bloc:SetAttribute("Avance", nil) end
@@ -450,6 +456,67 @@ local function exposer(mine, i, j, k)
 		creerBloc(mine, i, j, k)
 	end
 	avancer(mine, i, j, k)
+end
+
+-- ===== Poches cachées (13/12) =====
+-- Dans chaque couche, POCHES_PAR_COUCHE cavités naturelles sont cachées dans la roche, près de là où l'on creuse
+-- (autour de la descente). Leurs cases sont de l'air dès la construction (creuses), mais aucun bloc n'existe autour
+-- tant qu'on n'a pas percé dedans : exposer() sur une case de poche l'ouvre (parois créées d'un coup, puis le décor de
+-- la couche : monde/DecorsPoches). Forme : sol plat de 5 cases de rayon, murs droits sur 3 cases, voûte de 4 cases.
+-- Tirées avec la graine de la visite : d'autres poches à chaque visite. Jamais dans la mine du tutoriel.
+local POCHES_PAR_COUCHE = 4
+local RAYON_POCHE, VOUTE_POCHE, MURS_POCHE = 5, 4, 3
+local function placerPoches(mine)
+	mine.pocheDe = {}
+	mine.nombrePoches = 0
+	if mine.tuto then return end
+	local rng = Random.new(mine.germe + 11)
+	local centres = {}
+	for c, couche in CouchesMine.LISTE do
+		local poses, essais = 0, 0
+		while poses < POCHES_PAR_COUCHE and essais < 80 do
+			essais += 1
+			local d = rng:NextNumber(math.max(couche.debut, 8) + 8, couche.fin - 8)
+			local i = rng:NextInteger(18, NX - 17)
+			local j = math.floor((-d * T - Y_BAS) / T) + 1
+			local k = rng:NextInteger(K_OUVERT + 9, K_OUVERT + 42)
+			if not dansGrille(i, j - MURS_POCHE - 1, k) or coucheCase(i, j, k) ~= c then continue end
+			local libre = true
+			for _, x in centres do
+				if (x - Vector3.new(i, j, k)).Magnitude < 14 then libre = false break end
+			end
+			if not libre then continue end
+			table.insert(centres, Vector3.new(i, j, k))
+			local poche = {i = i, j = j, k = k, couche = c, cellules = {}, ouverte = false}
+			for di = -RAYON_POCHE, RAYON_POCHE do
+				for dk = -RAYON_POCHE, RAYON_POCHE do
+					for dj = -MURS_POCHE, VOUTE_POCHE do
+						local h = math.max(dj, 0) / VOUTE_POCHE
+						if (di * di + dk * dk) / (RAYON_POCHE * RAYON_POCHE) + h * h <= 1 then
+							local n = indice(i + di, j + dj, k + dk)
+							mine.creuses[n] = true
+							mine.pocheDe[n] = poche
+							table.insert(poche.cellules, Vector3.new(i + di, j + dj, k + dk))
+						end
+					end
+				end
+			end
+			poses += 1
+		end
+	end
+	mine.nombrePoches = #centres
+end
+
+ouvrirPoche = function(mine, poche)
+	poche.ouverte = true
+	for _, c in poche.cellules do
+		for _, v in VOISINS do
+			local a, b, d = c.X + v.X, c.Y + v.Y, c.Z + v.Z
+			if mine.pocheDe[indice(a, b, d)] ~= poche then exposer(mine, a, b, d) end
+		end
+	end
+	local sol = centreCase(poche.i, poche.j - MURS_POCHE, poche.k) - Vector3.new(0, T / 2, 0)
+	DecorsPoches.construire(poche.couche, mine.modele, mine.base * CFrame.new(sol), mine.germe + poche.i * 7919 + poche.k * 31)
 end
 
 -- Nœud cassé par la pioche (PiocheBraise retire le tag à PV 0 ; la récompense passe par MineraiCasse) :
@@ -780,6 +847,7 @@ local function construire(joueur, index)
 		end
 	end
 	massif(mine)
+	placerPoches(mine) -- après massif (qui remet les cases creusées à zéro)
 	local retour = Cercle.construire(m, base * CFrame.new(0, 0, Z_RETOUR), "CercleRetour", {texte = "Sortie"})
 	m.Parent = dossier
 	mine.apparition = base * CFrame.new(0, 0, Z_APPARITION) -- au sol, regard vers le massif (-Z)

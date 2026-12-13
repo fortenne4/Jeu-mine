@@ -321,6 +321,13 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   brille (champignons, mica, lichen, braises, glace, cristaux, lave, étoiles du Néant), tiré sur la case du bloc, posé
   sur une face à l'air libre, seulement à 40 studs de la caméra. Seules les 6 lueurs les plus proches éclairent
   (PointLight sans ombre). Tout est local.
+- **Poches cachées (13/12, `monde/DecorsPoches` + `MinePrivee`)** : 4 cavités naturelles par couche, tirées à chaque visite
+  (32 par mine, jamais dans la mine du tutoriel), à 9–42 cases devant la descente. Leurs cases sont de l'air dès la
+  construction mais aucun bloc n'existe autour : percer dedans (`exposer` sur une case de poche) crée leurs parois d'un
+  coup puis le décor de la couche (40–80 pièces simples, une lumière sans ombre) : étai effondré et champignons (Terre),
+  squelette fossile (Grès), galerie abandonnée et wagonnet renversé (Roche grise), orgues basaltiques et eau noire
+  (Basalte), lac gelé et stalactites (Glacier), géode (Cristaux), bassin de lave et pont (Magma), ruines et obélisque
+  à runes (Néant). Purement décoratif pour l'instant. Rien n'est construit tant que la poche n'est pas ouverte.
 - **Rafale / forage (13/12)** : quand la roche part à chaque coup sans se fendre (grosse pioche sur une couche facile),
   la vitesse monte de +10 % par coup jusqu'à ×2 et le coup peut descendre à 0,2 s (geste joué plus vite). Pas de gel
   à la casse en rafale, et le son de roche monte d'un cran à chaque bloc. Une roche fendue, trop dure ou une pause fait
@@ -1387,7 +1394,11 @@ elle scintille (souffle irrégulier, petites baisses brèves toutes les 3 à 8 s
 12/12 (4e essai) : **rond de lumière dans la vision** : une vignette à l'écran (ScreenGui `LampeFrontaleVignette`, sous le
 HUD) assombrit tout ce qui est hors du faisceau en 8 anneaux doux autour d'un disque clair (24 % de la hauteur d'écran),
 qui suit le léger retard du faisceau et s'assombrit quand la lampe faiblit. Créée seulement quand la lampe est allumée. 13/12 : deux essais d'ombre plus forte (anneaux puis
-dégradé + halo, version 465) jugés moins beaux par le joueur → retour au script de la version 464.
+dégradé + halo, version 465) jugés moins beaux par le joueur → retour au script de la version 464. 14/12 (style B « vieille lampe à pile »,
+choisi sur maquettes `maquettes-lampe/` du dossier de réalisation) : les anneaux sont remplacés par deux **images dessinées
+pour le jeu** (dégradés lisses sans bandes) : `lampe_ombre` (rbxassetid 107714699647963 : transparente dans le rond, noire au
+bord, léger anneau sombre de réflecteur) et `lampe_lueur` (114466156074246 : cœur clair, disque doux, halo chaud, qui suit
+le scintillement), rond un peu sous le centre ; plus une fine poussière lumineuse qui flotte dans le faisceau.
 
 ## Tunnels privés (mines privées)
 
