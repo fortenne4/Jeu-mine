@@ -316,6 +316,11 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   après le coup en cours. C'est le serveur qui enchaîne les coups (mêmes contrôles qu'un clic).
 - **Accélération** : chaque coup enchaîné sans pause ajoute +3,5 % de vitesse, jusqu'à +30 %. Une pause remet à zéro.
   La cadence ne descend jamais sous 0,35 s par coup (durée du geste).
+- **Identité des couches (13/12, `DecorCouches.client`)** : dans sa mine, une teinte de lumière propre à chaque couche
+  (effet local « AmbianceCouche », d'après l'attribut « CoucheMine ») ; ≈ 3 % des blocs portent un petit détail qui
+  brille (champignons, mica, lichen, braises, glace, cristaux, lave, étoiles du Néant), tiré sur la case du bloc, posé
+  sur une face à l'air libre, seulement à 40 studs de la caméra. Seules les 6 lueurs les plus proches éclairent
+  (PointLight sans ombre). Tout est local.
 - **Rafale / forage (13/12)** : quand la roche part à chaque coup sans se fendre (grosse pioche sur une couche facile),
   la vitesse monte de +10 % par coup jusqu'à ×2 et le coup peut descendre à 0,2 s (geste joué plus vite). Pas de gel
   à la casse en rafale, et le son de roche monte d'un cran à chaque bloc. Une roche fendue, trop dure ou une pause fait
