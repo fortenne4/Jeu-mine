@@ -1941,6 +1941,15 @@ local function montrerGains()
 	gainsVus = g
 end
 
+-- 15/12 : prime de mi-chemin vers la Cuivre (ParcoursTuto) : « +20 » au milieu de l'écran, sans changer d'objectif
+joueur:GetAttributeChangedSignal("PrimeCuivre"):Connect(function()
+	local n = tonumber(joueur:GetAttribute("PrimeCuivre"))
+	if n and n > 0 then
+		gainPieces(n)
+		UI.jouer("recompense")
+	end
+end)
+
 local function passerAuxObjectifs()
 	modeObjectifs = true
 	joueur:SetAttribute("TutoActif", nil) -- Guide.client : scènes normales (le tuto proprement dit est fini)

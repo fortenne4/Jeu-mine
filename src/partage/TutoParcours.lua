@@ -119,17 +119,19 @@ local OBJECTIFS: {Objectif} = {
 	-- 10/12 : la Cuivre passe en DERNIER : à la fin du tuto on n'a de quoi acheter que la Silex ; les objectifs du
 	-- milieu font miner (≈ 1 min 30) le temps de gagner le reste
 	{id = "silex", pieces = 20, pioche = "Pierre", sautable = true}, -- Pioche de Silex chez Liesel
-	{id = "profondeur", pieces = 25, metres = 20, sautable = true}, -- record de profondeur (RemonterMine : faits.recordMine)
-	{id = "minerai", pieces = 25}, -- un minerai jamais miné (Donnees.decouvrirMinerai)
+	{id = "profondeur", pieces = 80, metres = 20, sautable = true}, -- 15/12 : 25 → 80 (la Cuivre demandait 5 à 7 min de minage) -- record de profondeur (RemonterMine : faits.recordMine)
+	{id = "minerai", pieces = 100}, -- 15/12 : 25 → 100 -- un minerai jamais miné (Donnees.decouvrirMinerai)
 	-- 12/12 : la Cuivre AVANT Margot (Margot obligeait à remonter au village en plein minage, puis à redescendre) :
 	-- on vend et on achète au village, Margot est à côté. Sauvegardes : voir ParcoursTuto.numeroObjectif (objDebV 3)
 	{id = "cuivre", pieces = 40, pioche = "Cuivre", sautable = true}, -- Pioche de Cuivre chez Liesel
+	-- 15/12 : prime de mi-chemin (PRIME_CUIVRE) quand pièces + valeur du sac atteignent la moitié du prix
 	{id = "margot", pieces = 30}, -- aller voir Margot à la taverne (quêtes de la Guilde)
 	-- 11/12 : personne ne trouvait les grottes coop ; Brom les présente (Guide « invitationGrottes ») et la carte guide
 	-- jusqu'au grand cercle violet de la caverne. Rempli en arrivant dans une grotte (seul ou en groupe) : fin de la chaîne
 	{id = "grotte", pieces = 60},
 }
 TutoParcours.OBJECTIFS = OBJECTIFS
+TutoParcours.PRIME_CUIVRE = 20 -- 15/12 : « +20, continue ! » à mi-chemin de la Cuivre (ParcoursTuto, faits.primeCuivre)
 TutoParcours.OBJ_FIN = #TutoParcours.OBJECTIFS + 1
 local NUMERO_GROTTE = 0
 for i, o in OBJECTIFS do

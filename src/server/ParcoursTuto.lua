@@ -405,7 +405,19 @@ end
 local function verifierObjectif(joueur: Player, p: Donnees.Profil)
 	if sansTuto or numero(p) ~= TutoParcours.FINI then return end
 	local n = numeroObjectif(p)
-	if not n or n >= OBJ_FIN or not objectifRempli(joueur, p, n) then return end
+	if not n or n >= OBJ_FIN then return end
+	-- 15/12 : prime de mi-chemin vers la Cuivre (une fois) : pièces + valeur du sac ≥ la moitié du prix
+	if OBJ[n].id == "cuivre" and not p.faits.primeCuivre then
+		local def = Pioches.get("Cuivre")
+		local avance = piecesDe(joueur) + (tonumber(joueur:GetAttribute("SacValeur")) or 0)
+		if def and avance >= def.prix / 2 and not objectifRempli(joueur, p, n) then
+			p.faits.primeCuivre = 1
+			crediter(joueur, TutoParcours.PRIME_CUIVRE)
+			joueur:SetAttribute("PrimeCuivre", TutoParcours.PRIME_CUIVRE) -- Tutoriel.client : « +20 · À mi-chemin ! »
+			Donnees.notifier(joueur)
+		end
+	end
+	if not objectifRempli(joueur, p, n) then return end
 	crediter(joueur, OBJ[n].pieces)
 	-- total gagné pendant cette session (non sauvegardé) : le client affiche « +N » même si deux objectifs tombent d'un coup
 	joueur:SetAttribute("ObjectifGains", (tonumber(joueur:GetAttribute("ObjectifGains")) or 0) + OBJ[n].pieces)

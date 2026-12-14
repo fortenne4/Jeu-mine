@@ -1100,7 +1100,7 @@ et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
    `game.ServerStorage.TutoAPI:Invoke("objectif", game.Players.TonNom, n)`.
 2. **La Cuivre se ressent** (`Pioches.lua`) : puissance Cuivre 1,6 → **2,0**, Fer 1,8 → 2,3, Quartz 2,1 → 2,6, Givre
    2,4 → 2,9, Volcan 3,2 → 3,4. Force par coup décalée d'un cran (Silex ×2, Cuivre ×3, Fer ×4…). **Prix** : Silex
-   **150**, Cuivre **400** (575 avant le 12/12 : deux allers-retours avec un sac de 50, 4 joueurs sur 11 l'achetaient), Fer 1 500, Quartz 6 500, Givre 18 000, Volcan 57 000, Céleste 150 000, Démon 315 000, Néant
+   **150**, Cuivre **300** (15/12 : 400 → 300, 1 joueur sur 5 l'achetait ; objectifs « 20 m » 80 et « nouveau minerai » 100 pièces au lieu de 25, prime de 20 pièces à mi-chemin, `faits.primeCuivre` / attribut `PrimeCuivre` ; 575 avant le 12/12), Fer 1 500, Quartz 6 500, Givre 18 000, Volcan 57 000, Céleste 150 000, Démon 315 000, Néant
    795 000, Légende 1 590 000 (≈ 120 h au simulateur, qui ne compte pas la Force). Calcul du début : à la fin du tuto
    le joueur a ≈ 600 pièces (vente ≈ 56 + cadeau du jour 330 + bonus des 3 min 200 + objectif Silex 20) : il peut
    acheter la Silex, puis doit miner ≈ 1 min 30 (≈ 75 pièces/min) pour la Cuivre. La Cuivre
