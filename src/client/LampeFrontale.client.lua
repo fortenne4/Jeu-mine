@@ -252,7 +252,9 @@ local function suivre(dt: number)
 	-- vignette : l'ombre se renforce quand la lampe faiblit (scintillement, allumage), la lueur suit la puissance, et le
 	-- rond suit le léger retard du faisceau sur le regard
 	local g = vignette
-	if g and not g.Enabled then g.Enabled = true end -- une cinématique qui cache l'interface ne l'éteint pas
+	-- une cinématique qui cache l'interface ne l'éteint pas ; la découverte de couche (caméra hors du joueur) la cache
+	local cache = joueur:GetAttribute("Cinematique") == true
+	if g and g.Enabled == cache then g.Enabled = not cache end
 	local force = math.clamp(i / LUMIERE, 0, 1.15)
 	local lueur = imageLueur
 	if poussiere then poussiere.CFrame = d * CFrame.new(0, -0.3, -4) end
