@@ -11,8 +11,8 @@ local Force = {}
 -- Force gagnée par coup selon la pioche (ids de Partage › Pioches)
 Force.MULTIPLICATEURS = {
 	-- 10/12 : tout décalé d'un cran (Silex ×2, Cuivre ×3, Fer ×4…) pour que chaque achat se sente
-	Bois = 1, Pierre = 2, Cuivre = 3, Fer = 4, Quartz = 6, Givre = 8, Volcan = 12,
-	Celeste = 18, Demon = 25, Neant = 40, Legende = 60,
+	Bois = 1, Pierre = 2, Cuivre = 3, Fer = 4, Quartz = 7, Givre = 10, Volcan = 15,
+	Celeste = 22, Demon = 30, Neant = 60, Legende = 80, -- 14/12 : Quartz à Légende montées (avant 6, 8, 12, 18, 25, 40, 60)
 } :: {[string]: number}
 
 -- Paliers (effet doré dans le HUD quand on en franchit un)

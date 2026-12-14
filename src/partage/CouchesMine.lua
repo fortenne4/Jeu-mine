@@ -114,7 +114,7 @@ end
 -- FRACTION_DUR de la Force demandée, sinon impossible (avis « Il te faut 💪 N de Force »).
 -- Accélération proportionnelle : chaque × PAS_AVANCE de la Force demandée = un cran de surpuissance de plus
 -- (SURPUISSANCE : trou plus profond et plus long). Couche à 0 : on compte à partir de FORCE_MIN_AVANCE.
-CouchesMine.FORCE_COUCHES = {0, 300, 2000, 20000, 80000, 300000, 1000000, 3000000}
+CouchesMine.FORCE_COUCHES = {0, 500, 4000, 25000, 80000, 300000, 1000000, 3000000}
 CouchesMine.FRACTION_DUR = 1 / 3
 CouchesMine.PAS_AVANCE = 3
 CouchesMine.FORCE_MIN_AVANCE = 50

@@ -382,8 +382,8 @@ Réglages dans `CONFIG` de `src/server/PiocheBraise.server.lua` (`ACCEL_PAR_COUP
 ### Force du mineur 💪 (08/12)
 
 - **Gain** : chaque coup de pioche validé par le serveur (même dans le vide, partout) donne **+1 × le multiplicateur
-  de la pioche** : Bûcheron ×1, Silex ×2, Cuivre ×3, Fer ×4, Quartz ×6, Givre ×8, Volcan ×12, Céleste ×18,
-  Démon ×25, Néant ×40, Légende ×60 (décalé d'un cran le 10/12 ; avant : Silex ×1,5, Cuivre ×2…). La cadence de la pioche limite le gain (un autoclicker ne va pas plus vite).
+  de la pioche** : Bûcheron ×1, Silex ×2, Cuivre ×3, Fer ×4, Quartz ×7, Givre ×10, Volcan ×15, Céleste ×22,
+  Démon ×30, Néant ×60, Légende ×80 (Quartz à Légende montées le 14/12 ; décalé d'un cran le 10/12 ; avant : Silex ×1,5, Cuivre ×2…). La cadence de la pioche limite le gain (un autoclicker ne va pas plus vite).
 - **Effet** : la Force fait frapper plus fort, en continu : 100 → ×1,5 · 1 000 → ×2 · 10 000 → ×2,5 ·
   100 000 → ×3 · 1 M → ×3,5 · 10 M → ×4 (maximum). Minerai : dégâts × ce multiplicateur. Roche : un coup compte pour
   ×N coups (la roche « à ton niveau » qui demandait 2 coups part en 1 vers 1 000 de Force).
@@ -1475,7 +1475,7 @@ contrats de descente demandent aussi × 1,5 de profondeur, pour la même récomp
 | 8 | Néant | 450–507 m | Diamant, Orichalque, Néantite |
 
 **Force requise par couche (08/12, remplace les paliers de pioche pour la roche et les minerais)** : chaque couche
-demande une Force 💪 minimale (`CouchesMine.FORCE_COUCHES`) : Terre battue 0, Grès 300, Roche grise 2 000, Basalte 20 000,
+demande une Force 💪 minimale (`CouchesMine.FORCE_COUCHES`) : Terre battue 0, Grès 500, Roche grise 4 000, Basalte 25 000 (14/12 ; avant 300, 2 000, 20 000),
 Glacier 80 000, Cristaux 300 000, Magma 1 000 000, Néant 3 000 000. `CouchesMine.ecartForce(palier, force)`, vérifié côté
 serveur (`MinePrivee`, `PiocheBraise`) :
 - Force < ⅓ du requis : **impossible** (« Il te faut 💪 N de Force pour … ») ;
