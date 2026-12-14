@@ -138,9 +138,31 @@ local function coucheMax(joueur: Player): number?
 	return n
 end
 
+-- 15/12 : la cinématique se joue aussi UNE fois pour les couches atteintes avant qu'elle existe (sans récompense) :
+-- « faits.cineCouche » = plus profonde couche dont le joueur a vu la cinématique. « DecouverteEnCours » (posé AVANT
+-- « CoucheMine ») dit à CoucheMine.client de ne pas jouer l'annonce ordinaire par-dessus.
+local function annoncerDecouverte(joueur: Player, couche: number, pieces: number)
+	if couche > (Donnees.fait(joueur, "cineCouche") or 1) then
+		Donnees.noterFait(joueur, "cineCouche", couche)
+	end
+	joueur:SetAttribute("DecouverteEnCours", couche)
+	task.delay(4, function()
+		if joueur.Parent and joueur:GetAttribute("DecouverteEnCours") == couche then
+			joueur:SetAttribute("DecouverteEnCours", nil)
+		end
+	end)
+	decouverteEvent:FireClient(joueur, couche, pieces)
+end
+
 local function decouvrir(joueur: Player, couche: number)
 	local max = coucheMax(joueur)
-	if not max or couche <= max or not CouchesMine.LISTE[couche] then return end
+	if not max or not CouchesMine.LISTE[couche] then return end
+	if couche <= max then
+		if couche >= 2 and couche > (Donnees.fait(joueur, "cineCouche") or 1) then
+			annoncerDecouverte(joueur, couche, 0)
+		end
+		return
+	end
 	joueur:SetAttribute("CoucheMax", couche)
 	Donnees.noterFait(joueur, "coucheMax", couche)
 	local pieces = 0
@@ -150,7 +172,7 @@ local function decouvrir(joueur: Player, couche: number)
 	local stats = joueur:FindFirstChild("leaderstats")
 	local v = stats and stats:FindFirstChild("Pièces")
 	if v and v:IsA("IntValue") and pieces > 0 then v.Value += pieces end
-	decouverteEvent:FireClient(joueur, couche, pieces)
+	annoncerDecouverte(joueur, couche, pieces)
 end
 
 local function suivreRecord(joueur: Player, metres: number?, couche: number?)
@@ -247,13 +269,14 @@ while true do
 			joueur:SetAttribute("ProfondeurMine", valeur)
 		end
 		local couche = if bas then CouchesMine.index(bas / BLOC) else nil
+		if couche then
+			decouvrir(joueur, couche) -- avant « CoucheMine » : DecouverteEnCours doit arriver avant chez le client
+		end
 		if joueur:GetAttribute("CoucheMine") ~= couche then
 			joueur:SetAttribute("CoucheMine", couche)
 		end
 		suivreRecord(joueur, valeur, couche)
-		if couche then
-			decouvrir(joueur, couche)
-		else
+		if not couche then
 			coucheMax(joueur) -- l'aura de profondeur est connue dès le chargement, même au village
 		end
 	end

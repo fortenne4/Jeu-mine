@@ -310,6 +310,7 @@ local function maj()
 		-- 14/12 : 1re fois dans cette couche → grande cinématique de DecouverteCouche.client à la place de l'annonce
 		local maxAvant = joueur:GetAttribute("CoucheMax")
 		local decouverte = LISTE[c].debut >= recordAvant or (type(maxAvant) == "number" and c > maxAvant)
+			or joueur:GetAttribute("DecouverteEnCours") == c -- 15/12 : cinématique rejouée une fois (couche déjà connue)
 		if not decouverte then
 			annoncer(c, false)
 		end

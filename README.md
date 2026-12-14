@@ -334,7 +334,9 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   (LampeFrontale cache sa vignette). Respecte le réglage Secousses ; tout est nettoyé à la fin ou à la mort. Attribut `CoucheMax` (sauvegardé `faits.coucheMax`, initialisé
   depuis le record : pas de récompense pour les couches déjà atteintes) → **aura de profondeur** permanente vue par tous
   (`AuraProfondeur.client`, cachée chez soi dans sa mine, réglage AURA de l'écran Paramètres → `ParamAura`).
-  Couleurs, phrases et particules : `Partage › AurasCouches`.
+  Couleurs, phrases et particules : `Partage › AurasCouches`. 15/12 : les couches atteintes avant la cinématique la
+  rejouent une fois, sans récompense (`faits.cineCouche` ; attribut `DecouverteEnCours` posé avant `CoucheMine` pour
+  que l'annonce ordinaire ne se superpose pas).
 - **Roche par couche (14/12, `monde/RocheCouches`, appelé par `MinePrivee.creerBloc`)** : chaque couche a sa propre roche,
   sans aucune pièce en plus (seulement couleur, matière et reflet du bloc) : strates ondulées (Terre, Grès, Roche grise,
   Glacier, Magma), orgues en colonnes (Basalte), zones d'une autre matière (boue, gravier, calcaire, neige tassée, glace
