@@ -1,17 +1,16 @@
 --!strict
 -- Découverte d'une couche · SCRIPT CLIENT (14/12, refaite le même jour en « plan de cinéma »).
--- La PREMIÈRE fois que le joueur atteint une couche (RemoteEvent « DecouverteCouche », RemonterMine.server), ≈ 5,5 s
--- de mise en scène, à la place de l'annonce « Nouvelle couche ! » de CoucheMine.client :
---   0,0 s  le minage se fige (attribut local « Fige ») ; la vue se resserre, bandes noires, la roche tremble, de la
---          poussière tombe du plafond, un grondement monte (plus grave à chaque couche) ;
---   0,45 s IMPACT : flash et flou, onde de choc (sphère d'énergie + anneau au sol + lumière), puis une VAGUE DE
---          LUMIÈRE traverse vraiment la roche : chaque bloc autour du joueur s'allume à la couleur de la couche quand
---          le front de l'onde le touche, puis s'éteint ; spirales d'énergie qui montent autour du personnage ;
---   0,7 s  la caméra SORT du joueur : travelling arrière en 3e personne qui tourne lentement autour de lui (sans
---          traverser la roche), on voit son aura et la galerie illuminée ; elle revient dans ses yeux à la fin ;
---   1,0 s  titre : rayons de lumière qui tournent, « COUCHE VII » dans un anneau qui pulse, le nom qui tombe lettre
---          par lettre puis un reflet qui le traverse, la phrase tapée à la machine, compteur de pièces qui défile ;
---   5,0 s  tout s'envole, la vue revient.
+-- La PREMIÈRE fois que le joueur atteint une couche (RemoteEvent « DecouverteCouche », RemonterMine.server), ≈ 10 s
+-- de mise en scène (allongée le 14/12 : elle n'arrive qu'une fois), à la place de l'annonce de CoucheMine.client :
+--   0,0 s  le minage se fige (attribut local « Fige ») ; vue resserrée, bandes noires, la vue tremble, poussière et
+--          cailloux tombent du plafond, grondement (plus grave à chaque couche) ;
+--   0,9 s  IMPACT : flash, flou, sphère d'énergie, anneau au sol, lumière, puis une VAGUE DE LUMIÈRE traverse la roche :
+--          chaque bloc proche s'allume à la couleur de la couche au passage du front, puis s'éteint ; spirales d'énergie ;
+--   1,2 s  la caméra SORT du joueur : travelling arrière en 3e personne qui tourne de 120° autour de lui (sans traverser
+--          la roche) en reculant doucement ; elle revient dans ses yeux à la fin ;
+--   2,0 s  titre : halo doux à la couleur de la couche et trait de lumière, « COUCHE VII » dans un anneau qui pulse, le nom
+--          qui tombe lettre par lettre puis un reflet qui le traverse, la phrase tapée à la machine, compteur de pièces ;
+--   9,4 s  tout s'efface, la vue revient.
 -- Respecte le réglage Secousses (Reglages.facteurSecousse). Tout est local et nettoyé à la fin, même en cas d'erreur.
 -- L'aura qui reste (couche la plus profonde, vue par tous) : AuraProfondeur.client. Données : Partage › AurasCouches.
 
@@ -40,15 +39,15 @@ local SON_GRONDEMENT = "rbxassetid://9118598279"
 local SON_IMPACT = "rbxassetid://9118622391"
 local SON_ACCORD = "rbxassetid://9125635430" -- « Magical Exit Sparkling Pass Bys » (déjà le son de découverte)
 
-local T_IMPACT = 0.45
-local T_CAMERA = 0.7
-local T_TITRE = 1.0
-local T_FIN = 5.0
-local DUREE_AURA = 10
-local VITESSE_VAGUE = 42 -- studs / s : front de la vague de lumière dans la roche
+local T_IMPACT = 0.9 -- 14/12 : séquence allongée (≈ 10 s), elle n'arrive qu'une fois par couche
+local T_CAMERA = 1.2
+local T_TITRE = 2.0
+local T_FIN = 9.4
+local DUREE_AURA = 14
+local VITESSE_VAGUE = 30 -- studs / s : front de la vague de lumière dans la roche
 local RAYON_VAGUE = 70
 local BLOCS_MAX = 700
-local DUREE_ECLAT = 1.1 -- un bloc touché par la vague reste allumé ce temps-là
+local DUREE_ECLAT = 1.6 -- un bloc touché par la vague reste allumé ce temps-là
 
 local BLANC, NOIR = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 
@@ -124,16 +123,16 @@ end
 local scene = creer("Frame", {Name = "Scene", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
 	Size = UDim2.fromScale(1, 0.6), BackgroundTransparency = 1, ZIndex = 5, Parent = gui})
 
--- rayons de lumière qui tournent derrière le titre
-local soleil = creer("Frame", {Name = "Rayons", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48),
-	Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1, ZIndex = 3, Parent = scene})
-local rayons: {Frame} = {}
-for i = 1, 14 do
-	rayons[i] = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 10),
-		Rotation = (i - 1) * 360 / 14, BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = 3, Parent = soleil},
-		{creer("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.55, 0.55), NumberSequenceKeypoint.new(1, 0.25)})})})
-end
+-- halo doux à la couleur de la couche derrière le nom (même image de dégradé que la lueur de la lampe frontale),
+-- et un fin trait de lumière horizontal qui s'étire (remplace les rayons, jugés laids le 14/12)
+local IMAGE_HALO = "rbxassetid://114466156074246"
+local halo = creer("ImageLabel", {Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
+	Size = UDim2.fromScale(0.2, 0.2), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1,
+	Image = IMAGE_HALO, ImageTransparency = 1, ZIndex = 3, Parent = scene})
+local trait = creer("Frame", {Name = "Trait", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
+	Size = UDim2.new(0, 0, 0, 2), BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = 4, Parent = scene},
+	{creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(1, 1)})})})
 
 -- emblème : anneau qui pulse + « COUCHE VII »
 local anneau = creer("Frame", {Name = "Anneau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.1),
@@ -340,7 +339,7 @@ local function aura(couche: number, couleur: Color3)
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
-		if t > 2.4 or not volume.Parent then
+		if t > 5 or not volume.Parent then
 			conn:Disconnect()
 			for _, s in spirales do s.a0:Destroy() s.a1:Destroy() end
 			return
@@ -415,8 +414,8 @@ local function cameraCinema(duree: number, couleur: Color3, secousse: number): (
 		local tete = r.Position + Vector3.new(0, 1.5, 0)
 		-- position voulue sur l'orbite (le joueur reste au centre de l'image)
 		local avance = t / duree
-		local angle = angle0 + sens * math.rad(70) * lisse(avance)
-		local distance, hauteur = 9.5, 3.2
+		local angle = angle0 + sens * math.rad(120) * lisse(avance)
+		local distance, hauteur = 9.5 + 2 * lisse(avance), 3.2 + 1.2 * lisse(avance)
 		local voulu = foyer + Vector3.new(math.sin(angle) * distance, hauteur, math.cos(angle) * distance)
 		local dir = voulu - foyer
 		local coup = workspace:Raycast(foyer, dir, params)
@@ -427,7 +426,7 @@ local function cameraCinema(duree: number, couleur: Color3, secousse: number): (
 		-- entrée (0,8 s) et sortie (0,7 s) en fondu depuis / vers le regard du joueur
 		local yeux = CFrame.lookAt(tete, tete + regard)
 		local cf
-		local entree, sortie = 0.8, 0.7
+		local entree, sortie = 1.3, 1.0
 		if t < entree then
 			cf = depart:Lerp(orbite, 1 - (1 - t / entree) ^ 4)
 		elseif t > duree - sortie then
@@ -548,19 +547,26 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 	traitAnneau.Color = couleur
 	for _, f in filets do f.BackgroundColor3 = couleur end
 	for _, l in liseres do l.BackgroundColor3 = couleur end
-	for _, r in rayons do r.BackgroundColor3 = couleur:Lerp(BLANC, 0.3) end
 
-	-- rayons : s'ouvrent puis tournent doucement
-	soleil.Size = UDim2.fromOffset(10, 10)
-	for _, r in rayons do
-		r.Size = UDim2.fromOffset(14, 0)
-		r.BackgroundTransparency = 0
-		tween(r, 0.9, {Size = UDim2.fromOffset(26, camera.ViewportSize.Y * 0.62)}, Enum.EasingStyle.Quart)
-	end
-	local tourne = os.clock()
+	-- halo qui s'ouvre puis respire lentement, trait de lumière qui traverse l'écran
+	halo.ImageColor3 = couleur
+	halo:SetAttribute("Sortie", nil)
+	halo.Size = UDim2.fromScale(0.3, 0.3)
+	halo.ImageTransparency = 1
+	tween(halo, 1.4, {Size = UDim2.fromScale(1.5, 1.5), ImageTransparency = 0.15}, Enum.EasingStyle.Quart)
+	trait.BackgroundColor3 = couleur:Lerp(BLANC, 0.6)
+	trait.Size = UDim2.new(0, 0, 0, 3)
+	trait.BackgroundTransparency = 0
+	tween(trait, 0.7, {Size = UDim2.new(1.1, 0, 0, 3)}, Enum.EasingStyle.Quart)
+	task.delay(0.7, function()
+		if actif() then tween(trait, 1.2, {BackgroundTransparency = 1, Size = UDim2.new(1.1, 0, 0, 1)}) end
+	end)
+	local respire = os.clock()
 	task.spawn(function()
-		while actif() and gui.Enabled do
-			soleil.Rotation = (os.clock() - tourne) * 9
+		task.wait(1.4)
+		while actif() and gui.Enabled and not halo:GetAttribute("Sortie") do
+			local k = math.sin((os.clock() - respire) * 1.6)
+			halo.Size = UDim2.fromScale(1.5 + k * 0.08, 1.5 + k * 0.08)
 			RunService.RenderStepped:Wait()
 		end
 	end)
@@ -581,7 +587,7 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 
 	-- lettres qui tombent une à une (avec un petit rebond et une rotation qui se redresse)
 	for i, l in lettres do
-		task.delay(0.15 + (i - 1) * 0.055, function()
+		task.delay(0.3 + (i - 1) * 0.11, function()
 			if not actif() or not l.Parent then return end
 			local x = l:GetAttribute("X") :: number
 			l.Rotation = (if i % 2 == 0 then 1 else -1) * 18
@@ -589,7 +595,7 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 			local t0 = os.clock()
 			local contour = l:FindFirstChildOfClass("UIStroke") :: UIStroke
 			while actif() and l.Parent do
-				local k = math.clamp((os.clock() - t0) / 0.42, 0, 1)
+				local k = math.clamp((os.clock() - t0) / 0.6, 0, 1)
 				local e = easeOutBack(k)
 				l.Position = UDim2.new(0.5, x, 0.5, depart * (1 - e))
 				l.Rotation = (if i % 2 == 0 then 1 else -1) * 18 * (1 - e)
@@ -606,7 +612,7 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 		local debutReflet = os.clock()
 		while actif() and gui.Enabled do
 			local t = os.clock() - debutReflet
-			local passage = ((t - 0.5) % 2.2) / 1.0 -- 1 s de passage, puis une pause
+			local passage = ((t - 1.6) % 3.2) / 1.2 -- 1 s de passage, puis une pause
 			local s = -0.2 + passage * 1.4 -- position du reflet sur le nom (0 = gauche, 1 = droite)
 			for _, l in lettres do
 				local g = l:FindFirstChild("Reflet") :: UIGradient?
@@ -614,7 +620,7 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 					local x = (l:GetAttribute("X") :: number + largeur / 2) / math.max(largeur, 1)
 					local w = (l:GetAttribute("W") :: number) / math.max(largeur, 1)
 					local local_ = (s - x) / math.max(w, 0.01) + 0.5
-					g.Color = degrade(couleur, if t < 0.5 or passage > 1 then -1 else local_)
+					g.Color = degrade(couleur, if t < 1.6 or passage > 1 then -1 else local_)
 				end
 			end
 			RunService.RenderStepped:Wait()
@@ -622,12 +628,12 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 	end)
 
 	-- la phrase tapée à la machine
-	task.delay(0.15 + #lettres * 0.055 + 0.25, function()
+	task.delay(0.3 + #lettres * 0.11 + 0.6, function()
 		if not actif() then return end
 		local n = utf8.len(phrase.Text) or #phrase.Text
 		local t0 = os.clock()
 		while actif() do
-			local k = math.clamp((os.clock() - t0) / 1.0, 0, 1)
+			local k = math.clamp((os.clock() - t0) / 2.0, 0, 1)
 			phrase.MaxVisibleGraphemes = math.floor(n * k)
 			if k >= 1 then break end
 			RunService.RenderStepped:Wait()
@@ -637,11 +643,11 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 
 	-- compteur de pièces qui défile
 	if pieces > 0 then
-		task.delay(0.15 + #lettres * 0.055 + 0.6, function()
+		task.delay(0.3 + #lettres * 0.11 + 2.9, function()
 			if not actif() then return end
 			local t0 = os.clock()
 			while actif() do
-				local k = math.clamp((os.clock() - t0) / 1.1, 0, 1)
+				local k = math.clamp((os.clock() - t0) / 1.6, 0, 1)
 				local v = pieces * (1 - (1 - k) ^ 3)
 				gain.Text = "+" .. milliers(v) .. " " .. Langue.t("pièces")
 				if k >= 1 then break end
@@ -664,7 +670,8 @@ local function sortieTitre()
 			if c then tween(c, 0.4, {Transparency = 1}) end
 		end)
 	end
-	for _, r in rayons do tween(r, 0.5, {Size = UDim2.fromOffset(10, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
+	halo:SetAttribute("Sortie", true)
+	tween(halo, 0.9, {ImageTransparency = 1, Size = UDim2.fromScale(2, 2)})
 	tween(surTitre, 0.4, {TextTransparency = 1})
 	tween(contourSur, 0.4, {Transparency = 1})
 	for _, f in filets do tween(f, 0.4, {Size = UDim2.new(0, 0, 0, 3)}) end
@@ -719,7 +726,7 @@ local function jouer(couche: number, pieces: number)
 
 	-- 1. le temps se fige
 	joueur:SetAttribute("Fige", "Couche")
-	task.delay(0.9, function()
+	task.delay(1.4, function()
 		if joueur:GetAttribute("Fige") == "Couche" then joueur:SetAttribute("Fige", nil) end
 	end)
 	son(SON_GRONDEMENT, 1, 1.05 - a.grave * 0.45)
@@ -734,6 +741,7 @@ local function jouer(couche: number, pieces: number)
 		tween(l, 0.8, {Size = UDim2.new(0.9, 0, 0, 2)}, Enum.EasingStyle.Quart)
 	end
 	trembler(T_IMPACT, secousse)
+	task.delay(T_IMPACT * 0.5, function() if actif() then poussiere(origine, couleur) end end)
 	poussiere(origine, couleur)
 
 	-- 2. IMPACT
@@ -771,11 +779,11 @@ local function jouer(couche: number, pieces: number)
 	task.delay(T_FIN, function()
 		if not actif() then return end
 		sortieTitre()
-		tween(cc, 0.8, {Contrast = 0, Saturation = 0, TintColor = BLANC})
+		tween(cc, 1.2, {Contrast = 0, Saturation = 0, TintColor = BLANC})
 		tween(camera, 0.8, {FieldOfView = fov})
 		tween(bandeHaut, 0.55, {Position = UDim2.fromScale(0, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		tween(bandeBas, 0.55, {Position = UDim2.fromScale(0, 1)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(0.9, function()
+		task.delay(1.2, function()
 			if not actif() then return end
 			gui.Enabled = false
 			toutNettoyer()

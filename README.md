@@ -323,13 +323,13 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   (PointLight sans ombre). Tout est local.
 - **Découverte de couche (14/12)** : la 1re fois qu'un joueur atteint une couche, `RemonterMine.server` lui verse une
   récompense (Grès 200, Roche grise 600, Basalte 2 500, Glacier 7 000, Cristaux 20 000, Magma 50 000, Néant 120 000
-  pièces) et envoie `DecouverteCouche` : `DecouverteCouche.client` joue ≈ 5,5 s de « plan de cinéma » à la place de
+  pièces) et envoie `DecouverteCouche` : `DecouverteCouche.client` joue ≈ 10 s de « plan de cinéma » à la place de
   l'annonce « Nouvelle couche ! » : minage figé (attribut local `Fige`), vue resserrée, bandes noires à liseré, la vue
   tremble, poussière et cailloux tombent du plafond, grondement plus grave à chaque couche ; impact (flash, flou,
   sphère d'énergie, anneau au sol, lumière) puis **vague de lumière** qui allume un à un les blocs `BlocMine` autour du
   joueur (couleurs locales, remises après) ; la caméra **sort du joueur** (Scriptable, travelling en 3e personne qui
-  tourne de 70°, sans traverser la roche, retour dans ses yeux) ; spirales d'énergie (Trails) et aura 10 s ; titre :
-  rayons qui tournent, « COUCHE VIII » dans un anneau qui pulse, nom qui tombe lettre par lettre avec un reflet qui le
+  tourne de 120°, sans traverser la roche, retour dans ses yeux) ; spirales d'énergie (Trails) et aura 10 s ; titre :
+  halo doux et trait de lumière (14/12 : remplacent les rayons), « COUCHE VIII » dans un anneau qui pulse, nom qui tombe lettre par lettre avec un reflet qui le
   traverse, phrase tapée à la machine, compteur de pièces qui défile. Attribut joueur `Cinematique` pendant le plan
   (LampeFrontale cache sa vignette). Respecte le réglage Secousses ; tout est nettoyé à la fin ou à la mort. Attribut `CoucheMax` (sauvegardé `faits.coucheMax`, initialisé
   depuis le record : pas de récompense pour les couches déjà atteintes) → **aura de profondeur** permanente vue par tous
