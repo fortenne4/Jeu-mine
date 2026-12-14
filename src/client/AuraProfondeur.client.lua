@@ -40,6 +40,7 @@ local function maj(joueur: Player)
 	volume.Size = Vector3.new(3, 5, 3)
 	volume.Transparency = 1
 	volume.CanCollide, volume.CanQuery, volume.CanTouch, volume.Massless, volume.CastShadow = false, false, false, true, false
+	volume.RootPriority = -127 -- pièce locale : ne doit jamais devenir la racine du corps d'un autre joueur (saccades)
 	volume.CFrame = racine.CFrame
 	volume:SetAttribute("Couche", couche)
 	local soudure = Instance.new("WeldConstraint")

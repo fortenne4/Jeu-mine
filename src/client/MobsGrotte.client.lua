@@ -377,6 +377,27 @@ for _, m in CollectionService:GetTagged(TAG) do
 	suivre(m)
 end
 
+-- Le serveur déplace les mobs par petits sauts (position répliquée sans interpolation) : le corps visible suit Root en
+-- douceur. Root elle-même n'est jamais touchée (zones de coup, barre de vie). Boss exclus : leurs cinématiques les posent.
+local VITESSE_LISSAGE = 18
+local ECART_RECALAGE = 12 -- studs : téléportation, on recale d'un coup
+local function lisser(e, dt: number)
+	if e.boss then return end
+	local reel = e.root.CFrame
+	local lisse = e.lisse
+	if not lisse or (lisse.Position - reel.Position).Magnitude > ECART_RECALAGE then
+		lisse = reel
+	else
+		lisse = lisse:Lerp(reel, 1 - math.exp(-VITESSE_LISSAGE * dt))
+	end
+	e.lisse = lisse
+	local immobile = (lisse.Position - reel.Position).Magnitude < 0.01 and lisse.LookVector:Dot(reel.LookVector) > 0.9999
+	e.anim:Decaler(if immobile then nil else reel:Inverse() * lisse)
+	if e.barre then
+		e.barre.StudsOffsetWorldSpace = Vector3.new(0, e.hauteur + 1, 0) + (if immobile then Vector3.zero else lisse.Position - reel.Position)
+	end
+end
+
 RunService.Heartbeat:Connect(function(dt)
 	local camera = workspace.CurrentCamera
 	local oeil = camera and camera.CFrame.Position
@@ -386,7 +407,10 @@ RunService.Heartbeat:Connect(function(dt)
 			if e.unique and e.etat ~= "Death" and a:Fini() then
 				jouer(e, boucleDe(e.etat), true, 0.2)
 			end
+			lisser(e, dt)
 			a:Pas(dt)
+		else
+			e.lisse = nil
 		end
 	end
 end)

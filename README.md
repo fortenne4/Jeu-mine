@@ -24,8 +24,8 @@ Le code vit dans `src/` et Rojo le synchronise avec Roblox Studio.
   `VISEE_PORTEE` dans `PiocheBraise.server.lua`, rayon tête → curseur), décalage entre la position du joueur côté client
   et côté serveur, cadre de `ViseurPioche`, et forme du trou 2 × 2 (`dessous`) quand la case visée est à côté du joueur.
 - **Réglages de test du tuto en Studio** (`src/server/ParcoursTuto.lua`, aucun effet dans le vrai jeu) : en ce moment
-  `TEST_STUDIO = true` (le tuto recommence du début à chaque Play, pour tester le rocher d'accueil du 10/12) et
-  `SANS_TUTO_STUDIO = false`. Pour tester le reste du jeu sans tuto : `TEST_STUDIO = false` et `SANS_TUTO_STUDIO = true`.
+  `TEST_STUDIO = false` et `SANS_TUTO_STUDIO = false`. `TEST_STUDIO = true` : le tuto recommence du début à chaque Play ;
+  `SANS_TUTO_STUDIO = true` (avec `TEST_STUDIO = false`) : le reste du jeu sans tuto.
 
 ## Installer les outils (une seule fois)
 
@@ -289,7 +289,9 @@ Chaque pioche reçoit l'aura réglée dans l'Atelier 3D : style, deux couleurs e
 | Fichier | Rôle |
 |---|---|
 | `src/partage/AurasPioches.lua` | Le réglage de chaque pioche. Modifier ici pour changer une aura en jeu. |
-| `src/server/AuraPioche.lua` | Fabrique l'aura : halo, particules, éclairs, volutes, ailes (Divin), vortex (Ombre), runes (Arcane). |
+| `src/server/AuraPioche.lua` | Fabrique l'aura : halo, particules, éclairs, volutes, ailes (Divin), vortex (Ombre), runes (Arcane). Immobile : le serveur ne l'anime pas. |
+| `src/client/AuraPioche.client.lua` | Anime l'aura des pioches tenues en main chez chaque joueur (coques, éclairs, lumière, pièces qui tournent) ; figée au-delà de 80 studs. |
+| `src/partage/CoquesPioches.lua` | Formules des coques lumineuses, communes aux deux fichiers ci-dessus. |
 
 Les réglages faits dans l'Atelier sont enregistrés dans sa base. Pour les reporter dans le jeu, demande à Claude
 de relire l'Atelier : il met à jour `AurasPioches.lua`. Comme dans l'Atelier, chaque pièce est doublée de coques lumineuses
@@ -1143,6 +1145,23 @@ de dates qui commence après la publication.
   lentes du retour de mine passaient le joueur en mode léger pour toute la partie (village terne, sans ombres).
   `LumiereSouterraine.client` ne relève plus la lumière d'origine sur un effet posé par un autre script (flash de pioche).
 - Scripts des grottes, boss et vitrines démarrés 6 s après le chargement ; minerais animés à 30 images/s.
+
+### Fluidité entre joueurs (14/12)
+
+Les mouvements d'un joueur passent par le serveur avant d'arriver chez les autres : une pause du serveur, ou un personnage
+que Roblox doit recalculer sans arrêt, se voit comme une saccade chez tout le monde.
+- **Règle** : le serveur n'anime rien en boucle. Il pose l'objet et un tag, chaque joueur l'anime chez lui. Ne jamais
+  désactiver / réactiver une soudure en boucle sur un personnage ou son outil.
+- **Auras de pioches** : animées par `AuraPioche.client` (avant : jusqu'à 150 soudures refaites par seconde et par pioche).
+- **Seau de la forge** : ondulation côté joueur (tag `Ondulation`, `Animations.client`).
+- **Mobs** : positions envoyées ≈ 20 fois par seconde (boss exclus) et lissées par `MobsGrotte.client` (`Anim.Decaler`).
+- **Constructions étalées** : mine privée (`MinePrivee.obtenir` peut donc attendre quelques images) et grottes (entre les
+  étapes, jamais pendant le décor d'un thème, qui creuse le terrain).
+- **Mine** : le retour automatique d'un joueur pris dans la roche attend 3 contrôles de suite (0,3 s), sinon il ramenait en
+  arrière un joueur dont le serveur n'avait pas encore retiré le bloc. `RetourDuVide` contrôle 10 fois par seconde.
+- **Nains** : pièces déplacées en un seul appel (`BulkMoveTo`).
+- **Mobs des grottes** : créés un groupe par image (`MobsGrotte.peupler` attend donc quelques images).
+- Corrigé au passage : le décor du Lac des Lueurs (grotte 1) s'arrêtait en plein milieu sur une erreur (`GrotteLueurs`, cachettes).
 
 ## Forge de Brom : épées et casques
 

@@ -10,6 +10,8 @@ local limitesMine = require(monde:WaitForChild("MinePrivee")).LIMITES
 
 local dernierePosition = {}
 local PERIODE_MEMOIRE = 0.15
+local PERIODE_CONTROLE = 0.1 -- 10 contrôles par seconde suffisent (avant : à chaque image, pour chaque joueur)
+local prochainControle = 0
 
 local function dansBoite(p: Vector3, bas: Vector3, haut: Vector3): boolean
 	return p.X >= bas.X and p.X <= haut.X and p.Y >= bas.Y and p.Y <= haut.Y and p.Z >= bas.Z and p.Z <= haut.Z
@@ -93,6 +95,10 @@ Players.PlayerRemoving:Connect(function(joueur)
 end)
 
 RunService.Heartbeat:Connect(function()
+	if os.clock() < prochainControle then
+		return
+	end
+	prochainControle = os.clock() + PERIODE_CONTROLE
 	local carte = workspace:FindFirstChild("Carte")
 	if not carte or not workspace:GetAttribute("MondeConstruit") then
 		return

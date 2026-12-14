@@ -4,7 +4,14 @@
 -- halo, énergie, étincelles, poussière lumineuse, et selon le style fumée, neige, éclairs, volutes,
 -- ailes et auréole (Divin), vortex (Ombre), cercles de runes (Arcane). Réglages : Partage › AurasPioches.
 
-local TweenService = game:GetService("TweenService")
+-- 14/12 : le serveur construit l'aura mais ne l'anime plus. Ondulation, éclairs, lumière et pièces qui tournent sont
+-- jouées chez chaque joueur (AuraPioche.client) : avant, les soudures refaites ici 150 fois par seconde et par pioche
+-- faisaient saccader les personnages chez tout le monde.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Coques = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CoquesPioches"))
 
 local TEX_FUMEE = "rbxasset://textures/particles/smoke_main.dds"
 local TEX_ETINCELLE = "rbxasset://textures/particles/sparkles_main.dds"
@@ -103,6 +110,8 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 	volume.CanTouch = false
 	volume.CastShadow = false
 	volume.Massless = true
+	volume:SetAttribute("Flammes", reglage.style == "Flammes")
+	CollectionService:AddTag(volume, Coques.TAG)
 	volume.Parent = tool
 	local soudure = Instance.new("WeldConstraint")
 	soudure.Part0 = handle
@@ -166,9 +175,8 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15),
 		})
 	end
-	-- Éclairs : rayons qui sautent d'un point à l'autre quand l'arme est équipée
+	-- Éclairs : rayons qui sautent d'un point à l'autre quand l'arme est équipée (AuraPioche.client les allume)
 	if st.eclairs > 0 then
-		local arcs = {}
 		for i = 1, st.eclairs do
 			local a0 = Instance.new("Attachment")
 			a0.Parent = volume
@@ -187,26 +195,7 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 			arc.Segments = 6
 			arc.Enabled = false
 			arc.Parent = volume
-			table.insert(arcs, {arc = arc, a0 = a0, a1 = a1})
 		end
-		local function auHasard(): Vector3
-			return Vector3.new((math.random() - 0.5) * taille.X, (math.random() - 0.5) * taille.Y, (math.random() - 0.5) * taille.Z)
-		end
-		task.defer(function() -- après que l'outil a été rangé dans le sac
-			while tool.Parent do
-				local equipe = (tool.Parent :: Instance):IsA("Model")
-				for _, e in arcs do
-					e.arc.Enabled = equipe and math.random() < 0.6
-					if e.arc.Enabled then
-						e.a0.Position = auHasard()
-						e.a1.Position = e.a0.Position + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 1.5
-						e.arc.CurveSize0 = (math.random() - 0.5) * 1.2
-						e.arc.CurveSize1 = (math.random() - 0.5) * 1.2
-					end
-				end
-				task.wait(equipe and 0.12 or 0.5)
-			end
-		end)
 	end
 	-- 5. Volutes : trois rubans courbes qui filent du manche à la tête
 	for i = 1, (st.volutes and 3 or 0) do
@@ -239,8 +228,9 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 	end
 
 	-- ===== Signature du style : Divin (ailes, auréole, colonne), Ombre (vortex), Arcane (cercles de runes) =====
-	-- Les pièces qui tournent sont reliées par des charnières motorisées : la physique les anime
-	-- sur l'écran du joueur, sans à-coups, et elles ne pèsent presque rien.
+	-- Les pièces qui tournent sont reliées par un Motor6D, que chaque joueur fait tourner chez lui (attribut
+	-- « Tourne » en rad/s, ou « Bat » = côté de l'aile). Avant : des charnières motorisées, donc des corps physiques
+	-- en plus accrochés au personnage.
 	local yTete = taille.Y * 0.34 -- hauteur du centre de la tête de la pioche
 	local function piece(nom: string, dims: Vector3, couleur: Color3, transparence: number, parent: Instance): Part
 		local p = Instance.new("Part")
@@ -264,26 +254,20 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 		w.Part1 = b
 		w.Parent = b
 	end
-	-- Pivot invisible relié à l'aura par une charnière. Elle tourne autour de l'axe X de cadreLocal.
-	local function pivot(nom: string, cadreLocal: CFrame): (Part, HingeConstraint)
+	-- Pivot invisible relié à l'aura par un Motor6D. Il tourne autour de l'axe X de cadreLocal.
+	local function pivot(nom: string, cadreLocal: CFrame): (Part, Motor6D)
 		local c = piece(nom, Vector3.new(0.1, 0.1, 0.1), COULEUR, 1, volume)
 		c.CFrame = volume.CFrame * cadreLocal
-		local a0 = Instance.new("Attachment")
-		a0.CFrame = cadreLocal
-		a0.Parent = volume
-		local a1 = Instance.new("Attachment")
-		a1.Parent = c
-		local h = Instance.new("HingeConstraint")
-		h.Attachment0 = a0
-		h.Attachment1 = a1
+		local h = Instance.new("Motor6D")
+		h.Name = "MoteurAura"
+		h.Part0 = volume
+		h.Part1 = c
+		h.C0 = cadreLocal
 		h.Parent = c
 		return c, h
 	end
-	local function moteur(h: HingeConstraint, vitesse: number)
-		h.ActuatorType = Enum.ActuatorType.Motor
-		h.AngularVelocity = vitesse
-		h.MotorMaxTorque = 1e4
-		h.MotorMaxAcceleration = 1e3
+	local function moteur(h: Motor6D, vitesse: number)
+		h:SetAttribute("Tourne", vitesse)
 	end
 	-- Anneau de n segments autour de l'axe X du pivot (glyphes = segments de tailles variées, comme des runes)
 	local function anneau(centre: BasePart, rayon: number, n: number, couleur: Color3, transparence: number, glyphes: boolean)
@@ -301,14 +285,10 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 
 	if reglage.style == "Divin" then
 		-- Ailes : deux éventails de plumes lumineuses qui battent doucement
-		local servos = {}
 		for _, s in {-1, 1} do
 			local epaule = Vector3.new(s * 0.25, yTete, -0.3)
 			local aile, h = pivot("Aile", CFrame.new(epaule) * VERS_AVANT)
-			h.ActuatorType = Enum.ActuatorType.Servo
-			h.AngularSpeed = 1.6
-			h.ServoMaxTorque = 1e4
-			table.insert(servos, {h = h, s = s})
+			h:SetAttribute("Bat", s)
 			for i = 1, 7 do
 				local a = math.rad(-12 + i * 13)
 				local d = Vector3.new(s * math.cos(a), math.sin(a), 0)
@@ -319,16 +299,6 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 				souder(aile, plume)
 			end
 		end
-		task.defer(function()
-			local haut = false
-			while tool.Parent do
-				haut = not haut
-				for _, e in servos do
-					e.h.TargetAngle = e.s * (haut and 18 or -10)
-				end
-				task.wait(0.7)
-			end
-		end)
 		-- Auréole : double anneau doré qui tourne au-dessus de la tête
 		local aureole, h = pivot("Aureole", CFrame.new(0, taille.Y / 2 + 0.5, 0) * VERS_HAUT)
 		moteur(h, 1.2)
@@ -408,55 +378,37 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 	-- se creuse ailleurs, et les langues d'énergie ne sortent qu'à quelques endroits.
 	local coque = COQUES[reglage.style] or {0.5, 0.2, 0}
 	local couches = {
-		-- base, ampleur du bruit, seuil (en dessous : pas de coque à cet endroit)
-		{pousse = 0.025, alpha = coque[1], couleur = COULEUR2:Lerp(COULEUR, 0.35), base = 0.6, ampleur = 0.9, seuil = 0},
-		{pousse = 0.07, alpha = coque[2], couleur = COULEUR, base = 0.4, ampleur = 1.1, seuil = 0.22},
-		{pousse = 0.12, alpha = coque[3], couleur = COULEUR, base = 0.45, ampleur = 1.3, seuil = 0.5},
+		-- épaisseur, bruit et seuil de chaque couche : Partage › CoquesPioches
+		{alpha = coque[1], couleur = COULEUR2:Lerp(COULEUR, 0.35)},
+		{alpha = coque[2], couleur = COULEUR},
+		{alpha = coque[3], couleur = COULEUR},
 	}
 	local flammes = reglage.style == "Flammes"
 	local graine = Vector3.new(math.random() * 500, math.random() * 500, math.random() * 500)
-	-- Bruit doux entre 0 et 1 (deux octaves) : des pièces voisines gonflent ensemble
-	local function bruit(pos: Vector3, couche: number, t: number): number
-		local q = pos * 0.85 + graine + Vector3.new(couche * 37, -t, t * 0.3)
-		local n = math.noise(q.X, q.Y, q.Z) + 0.5 * math.noise(q.X * 2.3 + 11, q.Y * 2.3, q.Z * 2.3 - 7)
-		return math.clamp(0.5 + n * 1.1, 0, 1)
-	end
-	-- Taille et position d'une coque pour une valeur de bruit n
-	local function forme(p: BasePart, c: typeof(couches[1]), n: number, pos: Vector3): (Vector3, CFrame)
-		local pousse = c.pousse * (c.base + c.ampleur * n) * (0.85 + math.random() * 0.3)
-		local taille_ = p.Size + Vector3.one * (2 * pousse)
-		local cadre_ = p.CFrame
-		if flammes and c.seuil >= 0.5 then
-			-- langues de feu : étirées vers le haut, plus ou moins selon l'endroit
-			local monte = pousse * 0.8 * n
-			taille_ += Vector3.new(0, monte, 0)
-			cadre_ = cadre_ + Vector3.new(0, monte / 2, 0)
-		end
-		return taille_, cadre_
-	end
 	local pieces = {}
 	for _, p in tool:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 1 and p.Name ~= "Aura" and not p:IsDescendantOf(volume) then
 			table.insert(pieces, p)
 		end
 	end
-	local vivantes = {} -- coques du halo et des langues, qui ondulent tant que la pioche est en main
 	for ic, c in couches do
 		local transparence = math.clamp(1 - c.alpha * k * 0.9, 0, 0.95)
 		if c.alpha <= 0 or transparence >= 0.95 then continue end
 		for _, p in pieces do
 			local pos = handle.CFrame:PointToObjectSpace(p.Position)
-			local n = bruit(pos, ic, 0)
-			if n < c.seuil then continue end
+			local seuil = Coques.COUCHES[ic].seuil
+			local n = Coques.bruit(pos, ic, 0, graine)
+			if n < seuil then continue end
 			local enveloppe = p:Clone()
 			enveloppe:ClearAllChildren()
 			enveloppe.Name = "Coque"
 			enveloppe.Material = Enum.Material.ForceField
-			enveloppe.Color = c.couleur:Lerp(COULEUR2, (n - c.seuil) * 0.5)
+			enveloppe.Color = c.couleur:Lerp(COULEUR2, (n - seuil) * 0.5)
 			-- plus le bruit est fort, plus la coque est lumineuse ; les bords des plaques s'estompent
-			local fondu = if c.seuil > 0 then math.clamp((n - c.seuil) / 0.2, 0.3, 1) else 1
+			local fondu = if seuil > 0 then math.clamp((n - seuil) / 0.2, 0.3, 1) else 1
 			enveloppe.Transparency = 1 - (1 - transparence) * fondu
-			enveloppe.Size, enveloppe.CFrame = forme(p, c, n, pos)
+			local taille_, monte = Coques.taille(p.Size, ic, n, flammes)
+			enveloppe.Size, enveloppe.CFrame = taille_, p.CFrame + Vector3.new(0, monte / 2, 0)
 			enveloppe.Anchored = false
 			enveloppe.CanCollide = false
 			enveloppe.CanQuery = false
@@ -469,38 +421,15 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 				end)
 			end
 			enveloppe:SetAttribute("Coque", true)
+			enveloppe:SetAttribute("Opaque", enveloppe.Transparency) -- AuraPioche.client la cache de loin puis la rend
+			if ic > 1 then -- halo et langues : ondulent chez chaque joueur
+				enveloppe:SetAttribute("CoucheCoque", ic)
+				enveloppe:SetAttribute("Repere", pos)
+				enveloppe:SetAttribute("TaillePiece", p.Size)
+			end
 			enveloppe.Parent = volume
 			souder(handle, enveloppe)
-			if ic > 1 then
-				table.insert(vivantes, {coque = enveloppe, piece = p, couche = c, ic = ic, pos = pos, opaque = enveloppe.Transparency})
-			end
 		end
-	end
-	-- Ondulation : quelques coques au hasard changent de forme à chaque instant (le bruit « monte » avec le temps)
-	if #vivantes > 0 then
-		task.defer(function()
-			local t = 0
-			while tool.Parent do
-				local equipe = (tool.Parent :: Instance):IsA("Model")
-				if equipe then
-					t += 0.15 * (flammes and 2 or 1)
-					for _ = 1, math.min(18, #vivantes) do
-						local v = vivantes[math.random(#vivantes)]
-						if not v.coque.Parent then continue end
-						local n = bruit(v.pos, v.ic, t)
-						local visible = n >= v.couche.seuil * 0.8
-						local soudure_ = v.coque:FindFirstChildOfClass("WeldConstraint")
-						if soudure_ then soudure_.Enabled = false end
-						local taille_, cadre_ = forme(v.piece, v.couche, math.max(n, v.couche.seuil), v.pos)
-						v.coque.Size = taille_
-						v.coque.CFrame = cadre_
-						if soudure_ then soudure_.Enabled = true end
-						v.coque.Transparency = if visible then v.opaque else 1
-					end
-				end
-				task.wait(equipe and 0.12 or 0.6)
-			end
-		end)
 	end
 	-- Scintillements qui montent autour de la pioche (orbe de l'Atelier)
 	if st.leger then
@@ -513,13 +442,14 @@ function AuraPioche.ajouter(tool: Tool, handle: BasePart, reglage: Reglage?)
 		})
 	end
 
-	-- 6. Lumière qui respire
+	-- 6. Lumière qui respire (entre « Mini » et « Maxi », AuraPioche.client)
 	local lumiere = Instance.new("PointLight")
 	lumiere.Color = COULEUR
 	lumiere.Brightness = (st.leger and 0.4 or 1.5) * k
 	lumiere.Range = st.leger and 4 or 6
+	lumiere:SetAttribute("Mini", lumiere.Brightness)
+	lumiere:SetAttribute("Maxi", (st.leger and 0.8 or 3) * k)
 	lumiere.Parent = volume
-	TweenService:Create(lumiere, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Brightness = (st.leger and 0.8 or 3) * k}):Play()
 	-- 7. Lueur de contour (un simple liseré pour les styles légers)
 	local contour = Instance.new("Highlight")
 	contour.Name = "ContourAura"

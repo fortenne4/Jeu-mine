@@ -544,8 +544,10 @@ local function lancer(teleporteur, niveau)
 	for _, j in g.membres do
 		if j.Parent and vivant(j) and not expeditions[j] then table.insert(partants, j) end
 	end
+	task.wait() -- mobs et mécanismes étalés sur plusieurs images (le serveur se figeait pour tous les joueurs)
 	local okMobs, mobs = pcall(MobsGrotte.peupler, grotte, niveau, partants)
 	if okMobs then exp.mobs = mobs else warn("[Grottes] Mobs : " .. tostring(mobs)) end
+	task.wait()
 	local okSanctuaire, errSanctuaire = pcall(Sanctuaire.preparer, exp)
 	if not okSanctuaire then warn("[Grottes] Sanctuaire : " .. tostring(errSanctuaire)) end
 	local okEvenements, errEvenements = pcall(EvenementsGrotte.lancer, exp)

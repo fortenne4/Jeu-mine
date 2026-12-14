@@ -228,6 +228,10 @@ end
 
 -- ===== Filet : joueur passé au travers du sol (11/12) =====
 -- Dernier endroit sûr (case creusée) ; dès que le corps est dans la roche pleine, retour là-bas, vitesse à zéro.
+-- 14/12 : seulement après CONTROLES_ROCHE mesures de suite dans la roche. Le bloc cassé disparaît chez le joueur avant de
+-- disparaître ici : une seule mesure ramenait en arrière un joueur qui avançait normalement.
+local CONTROLES_ROCHE = 3
+local dansLaRoche: {[Player]: number} = {}
 local dernierSur: {[Player]: CFrame} = {}
 task.spawn(function()
 	while true do
@@ -236,12 +240,19 @@ task.spawn(function()
 			if perso and racine and MinePrivee.trouver(joueur) then
 				if not MinePrivee.dansRoche(joueur, racine.Position) then
 					dernierSur[joueur] = perso:GetPivot()
+					dansLaRoche[joueur] = nil
 				elseif dernierSur[joueur] then
-					perso:PivotTo(dernierSur[joueur])
-					racine.AssemblyLinearVelocity = Vector3.zero
+					local n = (dansLaRoche[joueur] or 0) + 1
+					dansLaRoche[joueur] = n
+					if n >= CONTROLES_ROCHE then
+						dansLaRoche[joueur] = nil
+						perso:PivotTo(dernierSur[joueur])
+						racine.AssemblyLinearVelocity = Vector3.zero
+					end
 				end
 			else
 				dernierSur[joueur] = nil
+				dansLaRoche[joueur] = nil
 			end
 		end
 		task.wait(0.1)
@@ -250,6 +261,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(joueur)
 	dernierSur[joueur] = nil
+	dansLaRoche[joueur] = nil
 	derniere[joueur] = nil
 	verserXp(joueur, true)
 	descente[joueur] = nil

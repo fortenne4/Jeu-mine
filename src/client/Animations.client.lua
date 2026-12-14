@@ -2,6 +2,7 @@
 --  • tag "Flottant" : le modèle monte, descend et tourne doucement (attribut Amplitude)
 --  • tag "Rotatif"  : le modèle tourne autour de l'axe X de son pivot (attribut Vitesse, en rad/s)
 --  • tag "PNJ"      : le PNJ respire et tourne la tête vers le joueur quand il s'approche
+--  • tag "Ondulation" : la pièce monte et descend (attributs Amplitude et Duree : eau du seau de la forge)
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -40,6 +41,16 @@ for _, tag in {"Flottant", "Rotatif"} do
 		ajouter(instance)
 	end
 end
+
+local ondes = {}
+local function ajouterOnde(piece)
+	if piece:IsA("BasePart") then
+		ondes[piece] = piece.CFrame
+	end
+end
+CollectionService:GetInstanceAddedSignal("Ondulation"):Connect(ajouterOnde)
+CollectionService:GetInstanceRemovedSignal("Ondulation"):Connect(function(piece) ondes[piece] = nil end)
+for _, piece in CollectionService:GetTagged("Ondulation") do ajouterOnde(piece) end
 
 local function ajouterPnj(modele)
 	if not modele:IsA("Model") or modele:GetAttribute("Squelette") then
@@ -106,6 +117,11 @@ RunService.RenderStepped:Connect(function(dt)
 	dt = cumulAnim
 	cumulAnim = 0
 
+	for piece, origine in ondes do
+		if loin(origine.Position, DISTANCE_ANIM) then continue end
+		local duree = piece:GetAttribute("Duree") or 2
+		piece.CFrame = origine + Vector3.yAxis * (piece:GetAttribute("Amplitude") or 0.02) * (0.5 - 0.5 * math.cos(t * math.pi / duree))
+	end
 	for modele, info in actifs do
 		if loin(info.origine.Position, DISTANCE_ANIM) then continue end
 		if CollectionService:HasTag(modele, "Rotatif") then

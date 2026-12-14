@@ -15,7 +15,7 @@ local BULLES_ACTIVES = false
 -- qu'une seule pierre décorative générée sur la paroi, dans un rayon limité.
 local CAILLOU_MURAL_MAX_DISTANCE = 4.5
 
-local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
 local debut = os.clock()
 while not workspace:GetAttribute("MondeConstruit") and os.clock() - debut < 90 do task.wait(0.25) end
 local carte = workspace:FindFirstChild("Carte")
@@ -105,10 +105,12 @@ eau.Transparency, eau.Reflectance = TRANSPARENCE_EAU, REFLECTANCE_EAU
 -- ne reflète presque que ses bords dans l'éclairage sombre de la forge.
 local reflet = cylindre("RefletEau", 0.025, 2 * (RAYON_HAUT - 0.23), niveau + 0.045, Color3.fromRGB(95, 165, 200), Enum.Material.SmoothPlastic)
 reflet.Transparency, reflet.Reflectance = 0.5, 0.12
+-- 14/12 : l'ondulation est jouée chez chaque joueur (Animations.client, tag « Ondulation ») ; le serveur déplaçait ces
+-- deux pièces à chaque image, sans fin, et l'envoyait à tout le monde.
 for _, surface in {eau, reflet} do
-	local tween = TweenService:Create(surface, TweenInfo.new(DUREE_ONDULATION, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{CFrame = surface.CFrame + Vector3.yAxis * AMPLITUDE_ONDULATION})
-	tween:Play()
+	surface:SetAttribute("Amplitude", AMPLITUDE_ONDULATION)
+	surface:SetAttribute("Duree", DUREE_ONDULATION)
+	CollectionService:AddTag(surface, "Ondulation")
 end
 -- Réservé à une éventuelle version à bulles ; désactivé par défaut.
 if BULLES_ACTIVES then

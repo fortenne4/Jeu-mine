@@ -788,6 +788,7 @@ function MobsGrotte.peupler(grotte, niveau, joueurs)
 		if horsZone(g.centre) then
 			poses += MobsGrotte.groupe(h, g.centre, rng:NextInteger(2, 3), g.centre)
 			table.insert(gisements, g.centre)
+			task.wait() -- un groupe par image : créer tous les mobs d'un coup figeait le serveur (≈ 130 ms)
 		end
 	end
 	local reste = if grotte.sansGroupes then 0 else math.max(n - poses, 2) -- toujours au moins un groupe errant en plus des gardes
@@ -818,6 +819,7 @@ function MobsGrotte.peupler(grotte, niveau, joueurs)
 		k += 1
 		poses += MobsGrotte.groupe(h, centres[(k - 1) % #centres + 1], taille, nil)
 		reste -= taille
+		task.wait()
 	end
 	h.nombreDepart = poses
 	if poses == 0 and not grotte.sansGroupes then warn("MobsGrotte : aucun point d'apparition de mob dans la grotte") end
@@ -894,13 +896,18 @@ end
 
 -- ---------- Boucle unique ----------
 
+local PAS_ECRITURE = 0.045
 local cumul = 0
 RunService.Heartbeat:Connect(function(dt)
 	for h in grottes do
 		for _, m in h.mobs do
 			if m.t < PAS then
 				m.t = math.min(m.t + dt, PAS)
-				if m.root.Parent then
+				-- 14/12 : les petits mobs ne sont écrits que ~20 fois par seconde (réseau plus léger pour tout le monde) ;
+				-- chaque joueur lisse leur déplacement chez lui (MobsGrotte.client)
+				m.ecrit = (m.ecrit or 0) + dt
+				if m.root.Parent and (m.boss or m.ecrit >= PAS_ECRITURE or m.t >= PAS) then
+					m.ecrit = 0
 					m.root.CFrame = m.cfDe:Lerp(m.cfVers, m.t / PAS)
 				end
 			end

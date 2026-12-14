@@ -559,6 +559,15 @@ CollectionService:GetInstanceRemovedSignal("Minerai"):Connect(function(coeur)
 	end
 end)
 
+-- Laisse tourner le serveur pendant la construction d'une mine : au plus BUDGET s de travail d'affilée. Sans pause, chaque
+-- entrée dans une mine figeait un instant tous les joueurs du serveur.
+local BUDGET = 0.006
+local function respirer(debut: number): number
+	if os.clock() - debut < BUDGET then return debut end
+	task.wait()
+	return os.clock()
+end
+
 local function massif(mine)
 	local f = Instance.new("Folder")
 	f.Name = "MurDeBlocs"
@@ -569,8 +578,10 @@ local function massif(mine)
 	-- Seules les cases autour de la descente ouverte (au bout de la galerie) peuvent être exposées
 	local J_PENTE = math.max(1, math.floor((-PENTE * LONGUEUR_PENTE - 6 - Y_BAS) / T))
 	local exposees = {}
+	local debut = os.clock()
 	for k = 1, K_OUVERT + 1 do
 		for j = J_PENTE, NY do -- en dessous de la descente ouverte, rien ne peut être exposé
+			debut = respirer(debut)
 			for i = 1, NX do
 				if estPleine(mine, i, j, k) and expose(mine, i, j, k) then
 					creerBloc(mine, i, j, k)
@@ -579,7 +590,10 @@ local function massif(mine)
 			end
 		end
 	end
-	for _, c in exposees do avancer(mine, c.X, c.Y, c.Z) end -- couche d'avance (voir avancer)
+	for _, c in exposees do -- couche d'avance (voir avancer)
+		avancer(mine, c.X, c.Y, c.Z)
+		debut = respirer(debut)
+	end
 	-- Lueur douce au milieu de la descente (pas de torche dans la roche creusable)
 	local lueur = O.decor(O.bloc(mine.modele, Vector3.new(0.2, 0.2, 0.2),
 		mine.base * CFrame.new(0, -PENTE * LONGUEUR_PENTE / 2 + 6, Z_MUR - LONGUEUR_PENTE / 2), FLAMME, M.Lisse, "LueurPente"))
@@ -928,21 +942,31 @@ end
 -- Posée par ParcoursTuto (ServerScriptService) ; lue à chaque construction de la mine.
 MinePrivee.mineraisTuto = nil
 
--- Renvoie la mine du joueur (construite au premier appel, réutilisée ensuite)
+-- Renvoie la mine du joueur (construite au premier appel, réutilisée ensuite). Peut attendre quelques images : la
+-- construction est étalée ; un deuxième appel pendant ce temps attend la même mine.
+local enConstruction = {}
 function MinePrivee.obtenir(joueur)
+	while enConstruction[joueur] do task.wait() end
 	local mine = mines[joueur]
 	if mine and mine.modele.Parent then return mine end
 	if mine then occupes[mine.index] = nil end
 	local index = 1
 	while occupes[index] do index += 1 end
 	occupes[index] = true
+	enConstruction[joueur] = true
 	local ok, resultat = pcall(construire, joueur, index)
+	enConstruction[joueur] = nil
+	if ok and not joueur.Parent then -- parti pendant la construction : PlayerRemoving est déjà passé
+		resultat.modele:Destroy()
+		ok, resultat = false, "joueur parti"
+	end
 	if not ok then
 		occupes[index] = nil
 		error(resultat, 0)
 	end
 	mine = resultat
 	mine.index = index
+	appliquerReserve(mine, joueur) -- l'étape du tuto a pu changer pendant la construction
 	mines[joueur] = mine
 	return mine
 end

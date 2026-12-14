@@ -289,12 +289,16 @@ local function poserSegments(info, pose: Pose, souffle: number, lacetRegard: num
 		T["AvBras" .. cote] = Tav
 		T["Main" .. cote] = Tav * autour(info, pv["poignet" .. cote], CFrame.Angles(a[6], 0, 0) * CFrame.Angles(0, 0, a[7]))
 	end
+	-- toutes les pièces du nain déplacées en un seul appel (bien moins cher que pièce par pièce)
+	local parts, cadres = {}, {}
 	for g, pieces in info.groupes do
 		local M = T[g]
 		for _, pc in pieces do
-			pc[1].CFrame = M * pc[2]
+			table.insert(parts, pc[1])
+			table.insert(cadres, M * pc[2])
 		end
 	end
+	workspace:BulkMoveTo(parts, cadres, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- ================= Boucle =================
@@ -365,7 +369,7 @@ RunService.RenderStepped:Connect(function(dt)
 		if distance > 35 and info.compte ~= 0 then
 			continue
 		end
-		dt = info.cumul
+		local dt = info.cumul -- propre à ce nain : ne doit pas s'ajouter au temps des suivants
 		info.cumul = 0
 		avancerAction(info, dt)
 		-- respiration (~15 par minute) et regard vers le joueur proche, atténué pendant les actions

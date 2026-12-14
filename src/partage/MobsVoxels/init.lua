@@ -159,8 +159,14 @@ function MobsVoxels.animateur(modele: Model, id: string?): Animateur
 	local self = setmetatable({}, Anim) :: any
 	self.Fps = d.Fps or 30
 	self.Moteurs = {}
+	self.Poses = {} -- dernière pose de chaque os, sans le décalage de lissage (Anim.Decaler)
+	self.Racines = {} -- os accrochés directement à Root : eux seuls portent le décalage
 	for _, m in (modele:WaitForChild("Joints") :: Folder):GetChildren() do
 		self.Moteurs[m.Name] = m
+		self.Poses[m.Name] = m.Transform
+		if m:GetAttribute("Parent") == "" then
+			self.Racines[m.Name] = m.C0
+		end
 	end
 	local ordre: { string } = d.Anim.Bones
 	local n = #ordre
@@ -189,11 +195,16 @@ function Anim.Jouer(self: any, nom: string, boucle: boolean?, fondu: number?): n
 	assert(clip, "MobsVoxels : clip inconnu " .. nom)
 	local depart = {}
 	for nomOs, m in self.Moteurs do
-		depart[nomOs] = m.Transform
+		depart[nomOs] = if self.Decalage then self.Poses[nomOs] else m.Transform
 	end
 	self.Depart, self.Fondu, self.FonduT = depart, fondu or 0.2, 0
 	self.Nom, self.Clip, self.Boucle, self.Temps = nom, clip, boucle == true, 0
 	return clip.Longueur / self.Fps
+end
+
+-- Décale tout le corps par rapport à Root sans bouger Root (lissage des déplacements, MobsGrotte.client) ; nil = aucun
+function Anim.Decaler(self: any, decalage: CFrame?)
+	self.Decalage = decalage
 end
 
 function Anim.EnCours(self: any): string?
@@ -226,7 +237,10 @@ function Anim.Pas(self: any, dt: number)
 		local pa, pb = a[2][nomOs], b[2][nomOs]
 		if pa then
 			local cf = pa:Lerp(pb, u)
-			m.Transform = if f < 1 then self.Depart[nomOs]:Lerp(cf, f) else cf
+			local pose = if f < 1 then self.Depart[nomOs]:Lerp(cf, f) else cf
+			self.Poses[nomOs] = pose
+			local c0 = if self.Decalage then self.Racines[nomOs] else nil
+			m.Transform = if c0 then c0:Inverse() * self.Decalage * c0 * pose else pose
 		end
 	end
 end

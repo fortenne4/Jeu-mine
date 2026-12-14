@@ -1564,7 +1564,7 @@ function GrotteLueurs.decorer(ctx, infos, outils)
 			end
 		elseif #candidates > 0 then
 			local s = candidates[rng:NextInteger(1, #candidates)]
-			local sol = solEn(coin(s, s.r * 0.75))
+			local sol = solEn((coin(s, s.r * 0.75))) -- parenthèses : coin renvoie deux valeurs, la 2e partait dans « haut » (décor interrompu)
 			if sol and not surChemin(sol.Position, 3) then
 				cachette(sol, "salle")
 			end

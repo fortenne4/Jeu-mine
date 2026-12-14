@@ -280,6 +280,16 @@ local function respirer()
 	if operations % 25 == 0 then task.wait() end
 end
 
+-- Même chose après le creusement, au temps passé : au plus BUDGET s de travail d'affilée. Jamais PENDANT le décor d'un
+-- thème : il creuse lui aussi, et ses rayons doivent tous voir le même terrain.
+local BUDGET = 0.006
+local debutTravail = 0
+local function souffler()
+	if os.clock() - debutTravail < BUDGET then return end
+	task.wait()
+	debutTravail = os.clock()
+end
+
 local function creuserSalle(s, roche, rng)
 	respirer()
 	local r = s.r
@@ -506,6 +516,7 @@ local function gisements(ctx, sites, interdits, total)
 	end
 	local liste, iSite, essai = {}, 1, 0
 	for i, n in tailles do
+		souffler()
 		local dominant = types[(i - 1) % #types + 1]
 		while iSite <= #sites do
 			local s = sites[iSite]
@@ -709,6 +720,7 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 	local sols = {}
 	local libres = {}
 	for _, c in candidats do
+		souffler()
 		local hit = solSous(c)
 		if hit and not lancer(hit.Position + Vector3.new(0, 0.5, 0), Vector3.new(0, 9, 0)) then
 			table.insert(libres, hit.Position)
@@ -758,6 +770,7 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 	-- champignons lumineux, racines, restes d'une ancienne mine, torches de balisage, salle du boss habillée
 	m:SetAttribute("Centre", base + CENTRE_BOITE) -- boîte de la grotte : lue par AmbianceGrotte.client.lua
 	m:SetAttribute("DemiTaille", TAILLE_BOITE / 2)
+	task.wait()
 	if #chemin > 0 then
 		local theme = THEMES[niveau.id] or GrotteDecor
 		local ok, err = pcall(theme.decorer, ctx, {
@@ -805,6 +818,7 @@ function Generateur.construire(niveau, index, graine, proprietaire, invite, essa
 		end
 	end
 
+	task.wait() -- le décor et l'envoi de la grotte aux joueurs : pas dans la même image
 	m.Parent = dossier
 	return {
 		modele = m,
