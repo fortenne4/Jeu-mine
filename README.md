@@ -321,6 +321,21 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   brille (champignons, mica, lichen, braises, glace, cristaux, lave, étoiles du Néant), tiré sur la case du bloc, posé
   sur une face à l'air libre, seulement à 40 studs de la caméra. Seules les 6 lueurs les plus proches éclairent
   (PointLight sans ombre). Tout est local.
+- **Découverte de couche (14/12)** : la 1re fois qu'un joueur atteint une couche, `RemonterMine.server` lui verse une
+  récompense (Grès 200, Roche grise 600, Basalte 2 500, Glacier 7 000, Cristaux 20 000, Magma 50 000, Néant 120 000
+  pièces) et envoie `DecouverteCouche` : `DecouverteCouche.client` joue ≈ 4 s de cinématique à la place de l'annonce
+  « Nouvelle couche ! » (minage figé 0,6 s via l'attribut local `Fige`, caméra resserrée, bandes noires, grondement de
+  plus en plus grave, onde de choc ForceField + lumière qui balaie la roche, titre « COUCHE IV · BASALTE » avec une
+  phrase d'histoire et le gain, aura de particules 10 s). Attribut `CoucheMax` (sauvegardé `faits.coucheMax`, initialisé
+  depuis le record : pas de récompense pour les couches déjà atteintes) → **aura de profondeur** permanente vue par tous
+  (`AuraProfondeur.client`, cachée chez soi dans sa mine, réglage AURA de l'écran Paramètres → `ParamAura`).
+  Couleurs, phrases et particules : `Partage › AurasCouches`.
+- **Roche par couche (14/12, `monde/RocheCouches`, appelé par `MinePrivee.creerBloc`)** : chaque couche a sa propre roche,
+  sans aucune pièce en plus (seulement couleur, matière et reflet du bloc) : strates ondulées (Terre, Grès, Roche grise,
+  Glacier, Magma), orgues en colonnes (Basalte), zones d'une autre matière (boue, gravier, calcaire, neige tassée, glace
+  profonde, lave craquelée qui augmente en descendant, soufre…), quelques veines dans certaines régions (quartz, oxyde de
+  fer, améthyste, verre du Néant), roche plus sombre au fond de chaque couche et mélange de couleurs aux frontières.
+  Ne dépend que de la position (même roche à chaque visite) ; la dureté reste celle de `G.coucheCase`.
 - **Poches cachées (13/12, `monde/DecorsPoches` + `MinePrivee`)** : 4 cavités naturelles par couche, tirées à chaque visite
   (32 par mine, jamais dans la mine du tutoriel), à 9–42 cases devant la descente. Leurs cases sont de l'air dès la
   construction mais aucun bloc n'existe autour : percer dedans (`exposer` sur une case de poche) crée leurs parois d'un
@@ -1395,7 +1410,7 @@ elle scintille (souffle irrégulier, petites baisses brèves toutes les 3 à 8 s
 12/12 (4e essai) : **rond de lumière dans la vision** : une vignette à l'écran (ScreenGui `LampeFrontaleVignette`, sous le
 HUD) assombrit tout ce qui est hors du faisceau en 8 anneaux doux autour d'un disque clair (24 % de la hauteur d'écran),
 qui suit le léger retard du faisceau et s'assombrit quand la lampe faiblit. Créée seulement quand la lampe est allumée. 13/12 : deux essais d'ombre plus forte (anneaux puis
-dégradé + halo, version 465) jugés moins beaux par le joueur → retour au script de la version 464. 14/12 (style B « vieille lampe à pile »,
+dégradé + halo, version 465) jugés moins beaux par le joueur → retour au script de la version 464. 14/12 (style B « vieille lampe à pile », Rond agrandi le 14/12 (COTE_ROND 1,45 → 2,1).
 choisi sur maquettes `maquettes-lampe/` du dossier de réalisation) : les anneaux sont remplacés par deux **images dessinées
 pour le jeu** (dégradés lisses sans bandes) : `lampe_ombre` (rbxassetid 107714699647963 : transparente dans le rond, noire au
 bord, léger anneau sombre de réflecteur) et `lampe_lueur` (114466156074246 : cœur clair, disque doux, halo chaud, qui suit

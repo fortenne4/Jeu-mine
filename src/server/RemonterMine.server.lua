@@ -116,6 +116,43 @@ local function jalons(joueur: Player, avant: number, metres: number)
 	end
 end
 
+-- ===== Découverte de couche (14/12) =====
+-- La PREMIÈRE fois qu'un joueur atteint une couche : récompense en pièces (de plus en plus grosse en descendant) et
+-- grande cinématique chez lui (« DecouverteCouche » → DecouverteCouche.client). « CoucheMax » (attribut, sauvegardé
+-- dans Donnees.faits.coucheMax) = couche la plus profonde jamais atteinte : elle donne aussi l'aura de profondeur que
+-- tout le monde voit (AuraProfondeur.client). Un record déjà plus profond avant cette mise à jour compte comme
+-- découvert : pas de récompense pour les couches d'avant, mais l'aura tout de suite.
+local RECOMPENSES_COUCHE = {[2] = 200, [3] = 600, [4] = 2500, [5] = 7000, [6] = 20000, [7] = 50000, [8] = 120000}
+local decouverteEvent = Instance.new("RemoteEvent")
+decouverteEvent.Name = "DecouverteCouche"
+decouverteEvent.Parent = ReplicatedStorage
+
+local function coucheMax(joueur: Player): number?
+	if not joueur:GetAttribute("DonneesChargees") then return nil end
+	local v = joueur:GetAttribute("CoucheMax")
+	if type(v) == "number" then return v end
+	local record = Donnees.fait(joueur, "recordMine") or 0
+	local n = math.max(Donnees.fait(joueur, "coucheMax") or 1, CouchesMine.index(record))
+	joueur:SetAttribute("CoucheMax", n)
+	Donnees.noterFait(joueur, "coucheMax", n)
+	return n
+end
+
+local function decouvrir(joueur: Player, couche: number)
+	local max = coucheMax(joueur)
+	if not max or couche <= max or not CouchesMine.LISTE[couche] then return end
+	joueur:SetAttribute("CoucheMax", couche)
+	Donnees.noterFait(joueur, "coucheMax", couche)
+	local pieces = 0
+	for c = max + 1, couche do -- une couche sautée d'un coup (chute) compte aussi
+		pieces += RECOMPENSES_COUCHE[c] or 0
+	end
+	local stats = joueur:FindFirstChild("leaderstats")
+	local v = stats and stats:FindFirstChild("Pièces")
+	if v and v:IsA("IntValue") and pieces > 0 then v.Value += pieces end
+	decouverteEvent:FireClient(joueur, couche, pieces)
+end
+
 local function suivreRecord(joueur: Player, metres: number?, couche: number?)
 	if not joueur:GetAttribute("DonneesChargees") then return end
 	local record = joueur:GetAttribute("RecordMine")
@@ -214,6 +251,11 @@ while true do
 			joueur:SetAttribute("CoucheMine", couche)
 		end
 		suivreRecord(joueur, valeur, couche)
+		if couche then
+			decouvrir(joueur, couche)
+		else
+			coucheMax(joueur) -- l'aura de profondeur est connue dès le chargement, même au village
+		end
 	end
 	task.wait(0.3)
 end

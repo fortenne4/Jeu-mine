@@ -22,6 +22,7 @@ local O = require(script.Parent.Outils)
 local B = require(script.Parent.Batiments)
 local Cercle = require(script.Parent.CercleLumineux)
 local DecorsPoches = require(script.Parent.DecorsPoches) -- décors des poches cachées (13/12)
+local RocheCouches = require(script.Parent.RocheCouches) -- apparence de la roche par couche (14/12)
 local M, C = O.M, O.C
 
 local MinePrivee = {}
@@ -400,15 +401,16 @@ local function creerBloc(mine, i, j, k)
 		mine.blocs[n] = creerNoeud(mine, n, def, cf, i, j, k)
 		return
 	end
-	-- Roche teintée selon la couche de minage (Partage › CouchesMine), nuancée par un bruit
-	local couche = CouchesMine.LISTE[coucheCase(i, j, k)]
-	local bruit = math.noise(i * 0.31, j * 0.27, k * 0.33) + 0.5
-	local teinte = couche.couleur:Lerp(couche.couleur2, math.clamp(bruit, 0, 1))
+	-- Roche propre à la couche (14/12, RocheCouches) : strates, colonnes, zones d'autres matières, veines
+	local indexCouche = coucheCase(i, j, k)
+	local couche = CouchesMine.LISTE[indexCouche]
+	local teinte, materiau, reflet = RocheCouches.apparence(indexCouche, i, j, k, G.profondeurCase(i, j, k))
 	-- près d'un filon : roche mouchetée, un peu teintée de la couleur du minerai (indice pour creuser)
 	local filon = if not mine.tuto and champVeine(mine, i, j, k) < SEUIL_MOUCHETE then mineraiRegion(mine, i, j, k) else nil
 	local visuel = filon and MineraisModeles.VISUEL[filon.id]
 	if visuel then teinte = teinte:Lerp(visuel.couleur, 0.18) end
-	local bloc = O.bloc(mine.massif, Vector3.new(T, T, T), cf, teinte, couche.materiau, "BlocMine")
+	local bloc = O.bloc(mine.massif, Vector3.new(T, T, T), cf, teinte, materiau, "BlocMine")
+	if reflet > 0 then bloc.Reflectance = reflet end
 	-- 13/12 (optimisation) : pas d'ombre projetée. La boîte de roche-mère (coque) ferme le massif sur ses 6 faces et
 	-- coupe déjà le soleil ; les lumières de la mine n'ont pas d'ombres. Des milliers de petits blocs dans la carte
 	-- d'ombres du soleil ne servaient qu'à coûter des images par seconde.

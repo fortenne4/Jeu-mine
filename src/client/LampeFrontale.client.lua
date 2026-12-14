@@ -39,7 +39,7 @@ local PORTEE_HALO = 4
 -- Vignette (style B) : images du groupe Jeu Mine Studio (maquettes-lampe/images dans le dossier de réalisation)
 local IMAGE_OMBRE = "rbxassetid://107714699647963" -- lampe_ombre.png
 local IMAGE_LUEUR = "rbxassetid://114466156074246" -- lampe_lueur.png
-local COTE_ROND = 1.45 -- côté des images, en hauteurs d'écran (le rond clair fait ≈ 0,22 hauteur d'écran de rayon)
+local COTE_ROND = 2.1 -- côté des images, en hauteurs d'écran (14/12 : agrandi, le rond clair fait ≈ 0,32 hauteur d'écran de rayon)
 local BAISSE_ROND = 0.04 -- le rond est un peu sous le centre de la vue (hauteur d'écran)
 local COULEUR_OMBRE = Color3.fromRGB(6, 5, 8)
 local COULEUR_LUEUR = Color3.fromRGB(255, 205, 140)

@@ -23,7 +23,7 @@ local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("L
 local T = UI.T
 local creer, coin, trait, texte = UI.creer, UI.coin, UI.trait, UI.texte
 
-local LARGEUR, HAUTEUR = 300, 414 -- panneau, en pixels à l'échelle 1
+local LARGEUR, HAUTEUR = 300, 492 -- panneau (14/12 : + ligne AURA), en pixels à l'échelle 1
 local TAILLE_BOUTON = 52
 local Y_HAUT = 64 -- pixels depuis le haut : coin haut droit, sous la barre Roblox (le panneau des quêtes est plus bas à droite)
 local DOUX = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -238,6 +238,36 @@ local function majSecousses()
 		b.TextColor3 = if actif then Color3.new(1, 1, 1) else T.Parchemin
 	end
 end
+
+-- ----- Aura de profondeur (14/12) : montrer aux autres l'aura de sa couche la plus profonde -----
+local carteAura = ligne("Aura", 388, "AURA", "Ta couche la plus profonde")
+local boutonsAura: {[boolean]: TextButton} = {}
+for i, on in {true, false} do
+	local b = creer("TextButton", {Name = if on then "Oui" else "Non", Text = if on then "OUI" else "NON", Font = Enum.Font.GothamBlack,
+		TextSize = 18, TextColor3 = T.Parchemin, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12 - (2 - i) * 62, 0.5, 0), Size = UDim2.fromOffset(56, 34), BackgroundColor3 = T.Inactif, ZIndex = 12,
+		Parent = carteAura}, {coin(0.3), trait(T.BoisSombre, 2)})
+	UI.reactif(b, 1.06)
+	b.Activated:Connect(function()
+		UI.jouer("clic")
+		joueur:SetAttribute("ParamAura", on) -- tout de suite chez soi ; le serveur le sauvegarde et le montre aux autres
+		local remote = ReplicatedStorage:FindFirstChild("Parametres")
+		if remote and remote:IsA("RemoteEvent") then
+			remote:FireServer("Aura", on)
+		end
+	end)
+	boutonsAura[on] = b
+end
+local function majAura()
+	local on = joueur:GetAttribute("ParamAura") ~= false
+	for v, b in boutonsAura do
+		local actif = v == on
+		b.BackgroundColor3 = if actif then T.Vert else T.Inactif
+		b.TextColor3 = if actif then Color3.new(1, 1, 1) else T.Parchemin
+	end
+end
+joueur:GetAttributeChangedSignal("ParamAura"):Connect(majAura)
+majAura()
 
 Reglages.change.Event:Connect(function(cle: string)
 	if cle == "VFX" then

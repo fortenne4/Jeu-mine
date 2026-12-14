@@ -307,7 +307,12 @@ local function maj()
 		remplirCouche(c)
 	end
 	if plusProfonde > 0 and c > plusProfonde then
-		annoncer(c, LISTE[c].debut >= recordAvant)
+		-- 14/12 : 1re fois dans cette couche → grande cinématique de DecouverteCouche.client à la place de l'annonce
+		local maxAvant = joueur:GetAttribute("CoucheMax")
+		local decouverte = LISTE[c].debut >= recordAvant or (type(maxAvant) == "number" and c > maxAvant)
+		if not decouverte then
+			annoncer(c, false)
+		end
 	end
 	plusProfonde = math.max(plusProfonde, c)
 	local m = joueur:GetAttribute("ProfondeurMine")

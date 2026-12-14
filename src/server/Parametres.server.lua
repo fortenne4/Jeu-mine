@@ -27,6 +27,9 @@ local function charger(joueur: Player)
 	local musique = p.faits.ParamMusique
 	joueur:SetAttribute("ParamVFX", if vfx == nil then true else vfx ~= 0)
 	joueur:SetAttribute("ParamMusique", if musique == nil then 100 else math.clamp(musique, 0, 100))
+	-- 14/12 : aura de profondeur visible par les autres (AuraProfondeur.client) ; absente = montrée
+	local aura = p.faits.ParamAura
+	joueur:SetAttribute("ParamAura", if aura == nil then true else aura ~= 0)
 	local secousses = p.faits.ParamSecousses
 	if secousses == 0 or secousses == 1 or secousses == 2 then
 		joueur:SetAttribute("ParamSecousses", secousses)
@@ -63,6 +66,9 @@ remote.OnServerEvent:Connect(function(joueur: Player, cle: unknown, valeur: unkn
 	elseif cle == "Secousses" and (valeur == 0 or valeur == 1 or valeur == 2) then
 		joueur:SetAttribute("ParamSecousses", valeur)
 		Donnees.noterFait(joueur, "ParamSecousses", valeur)
+	elseif cle == "Aura" and type(valeur) == "boolean" then
+		joueur:SetAttribute("ParamAura", valeur)
+		Donnees.noterFait(joueur, "ParamAura", if valeur then 1 else 0)
 	elseif cle == "Langue" and (valeur == "fr" or valeur == "en") then
 		joueur:SetAttribute("ParamLangue", valeur)
 		Donnees.noterFait(joueur, "ParamLangue", if valeur == "fr" then 1 else 2)
