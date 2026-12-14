@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Donnees = require(script.Parent:WaitForChild("Donnees"))
+local EpeesLegeres = require(script.Parent:WaitForChild("EpeesLegeres")) -- fusion des pièces, même apparence
 
 -- emplacement → Model dans le Character + partie du corps où souder la Racine (contrat ArmuresVoxels)
 -- os = partie de référence (R15) ; osR6 = équivalent R6. Jambières : chaque jambe est découpée au genou
@@ -108,6 +109,87 @@ local function tailleVisuelle(tete: BasePart): Vector3
 	return tete.Size
 end
 
+-- Réglages d'une armure portée : sans collision, intérieur du casque caché
+local function preparer(m: Model)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, false, false, false, true
+			if CACHES[d.Name] then
+				d.Transparency = 1
+			end
+		end
+	end
+end
+
+-- ===== Armures allégées (14/12) =====
+-- Une armure complète compte 200 à 630 petites pièces, déplacées à chaque image avec le corps. La première fois qu'un
+-- modèle est porté, ses pièces de même matière sont fusionnées en arrière-plan (EpeesLegeres.fusionner, couleurs
+-- gardées) ; ce gabarit est ensuite copié pour tous les joueurs. En attendant, ou si la fusion échoue, l'armure est
+-- portée en pièces comme avant. Forge, boutique, icônes et porte-armures gardent le modèle d'origine.
+local allegees: {[string]: Model} = {} -- « modèle|couleur » → gabarit fusionné
+local essayees: {[string]: boolean} = {}
+local file: {() -> ()} = {} -- une fusion à la fois
+local fileActive = false
+
+-- Jambières : cuisse et tibia bougent séparément (porterJambieres), leurs pièces ne sont jamais fusionnées ensemble
+local function zoneDe(p: BasePart): string
+	local g = p.Parent
+	local centre = g and g:IsA("Model") and (g.Name == "JambeG" or g.Name == "JambeD") and g.PrimaryPart
+	if not (g and centre) then
+		return "Corps"
+	end
+	return g.Name .. (if centre.CFrame:ToObjectSpace(p.CFrame).Position.Y >= 0 then "Haut" else "Bas")
+end
+
+local function alleger(cleGabarit: string, modele: string, teinte: Color3?)
+	if essayees[cleGabarit] then
+		return
+	end
+	essayees[cleGabarit] = true
+	table.insert(file, function()
+		local mod = modArmures()
+		local m: Model = mod.construire(modele, teinte, nil)
+		preparer(m)
+		local racine = m.PrimaryPart
+		if not racine or not EpeesLegeres.fusionner(m, racine, zoneDe) then
+			m:Destroy() -- casque importé ou déjà lisse : rien à fusionner
+			return
+		end
+		EpeesLegeres.ombres(m)
+		m:SetAttribute("Allegee", true)
+		allegees[cleGabarit] = m
+		-- les joueurs qui portent déjà ce modèle en pièces reçoivent la version allégée
+		for _, joueur in Players:GetPlayers() do
+			local perso = joueur.Character
+			local change = false
+			for _, c in CIBLES do
+				local porte = perso and perso:FindFirstChild(c.nom)
+				if porte and porte:GetAttribute("Gabarit") == cleGabarit and not porte:GetAttribute("Allegee") then
+					porte:SetAttribute("Cle", nil)
+					change = true
+				end
+			end
+			if change then
+				task.spawn(EquipementVisuel.appliquer, joueur)
+			end
+		end
+	end)
+	if fileActive then
+		return
+	end
+	fileActive = true
+	task.spawn(function()
+		while #file > 0 do
+			local tache = table.remove(file, 1) :: () -> ()
+			local ok, err = pcall(tache)
+			if not ok then
+				warn("[EquipementVisuel] armure non allégée, pièces d'origine gardées :", err)
+			end
+		end
+		fileActive = false
+	end)
+end
+
 local function construire(slot: string, o: Donnees.Objet, tailleTete: Vector3?): Model?
 	local mod = modArmures()
 	if not mod then
@@ -118,20 +200,23 @@ local function construire(slot: string, o: Donnees.Objet, tailleTete: Vector3?):
 		return nil
 	end
 	local ok, teinte = pcall(Color3.fromHex, o.couleur)
+	local cleGabarit = modele .. "|" .. o.couleur
+	local gabarit = allegees[cleGabarit]
+	if gabarit then
+		local copie = gabarit:Clone()
+		mod.echelle(copie, tailleTete)
+		return copie
+	end
 	local ok2, m = pcall(mod.construire, modele, if ok then teinte else nil, tailleTete)
 	if not ok2 or typeof(m) ~= "Instance" then
 		warn("[EquipementVisuel] construction ratée :", modele, m)
 		return nil
 	end
-	for _, d in (m :: Model):GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, false, false, false, true
-			if CACHES[d.Name] then
-				d.Transparency = 1
-			end
-		end
-	end
-	return m :: Model
+	local brut = m :: Model
+	preparer(brut)
+	brut:SetAttribute("Gabarit", cleGabarit)
+	alleger(cleGabarit, modele, if ok then teinte else nil)
+	return brut
 end
 
 local function souder(os: BasePart, piece: BasePart, c0: CFrame)
@@ -246,7 +331,9 @@ local function porterJambieres(perso: Model, m: Model): boolean
 		for _, p in g:GetDescendants() do
 			if p:IsA("BasePart") then
 				local rel = places[centre]:ToObjectSpace(places[p])
-				if p == centre or rel.Position.Y >= 0 then
+				local zone = p:GetAttribute("Zone") -- pièce fusionnée : son centre ne dit pas tout, sa zone est notée
+				local cuisse = if type(zone) == "string" then zone == c[1] .. "Haut" else rel.Position.Y >= 0
+				if p == centre or cuisse then
 					souder(osHaut, p, genouHaut * rel) -- cuisse
 				else
 					souder(osBas, p, genouBas * rel) -- tibia

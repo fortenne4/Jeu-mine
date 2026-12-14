@@ -1,16 +1,17 @@
 --!strict
 -- Découverte d'une couche · SCRIPT CLIENT (14/12, refaite le même jour en « plan de cinéma »).
--- La PREMIÈRE fois que le joueur atteint une couche (RemoteEvent « DecouverteCouche », RemonterMine.server), ≈ 10 s
--- de mise en scène (allongée le 14/12 : elle n'arrive qu'une fois), à la place de l'annonce de CoucheMine.client :
+-- La PREMIÈRE fois que le joueur atteint une couche (RemoteEvent « DecouverteCouche », RemonterMine.server), mise en scène
+-- courte à la place de l'annonce de CoucheMine.client. Raccourcie le 14/12 (≈ 10 s : on ne pouvait plus miner trop
+-- longtemps) : la main est rendue à 2,5 s (T_RETOUR), le titre reste encore un peu pendant qu'on mine :
 --   0,0 s  le minage se fige (attribut local « Fige ») ; vue resserrée, bandes noires, la vue tremble, poussière et
 --          cailloux tombent du plafond, grondement (plus grave à chaque couche) ;
---   0,9 s  IMPACT : flash, flou, sphère d'énergie, anneau au sol, lumière, puis une VAGUE DE LUMIÈRE traverse la roche :
+--   0,3 s  IMPACT : flash, flou, sphère d'énergie, anneau au sol, lumière, puis une VAGUE DE LUMIÈRE traverse la roche :
 --          chaque bloc proche s'allume à la couleur de la couche au passage du front, puis s'éteint ; spirales d'énergie ;
---   1,2 s  la caméra SORT du joueur : travelling arrière en 3e personne qui tourne de 120° autour de lui (sans traverser
+--   0,4 s  la caméra SORT du joueur : travelling arrière en 3e personne qui tourne de 60° autour de lui (sans traverser
 --          la roche) en reculant doucement ; elle revient dans ses yeux à la fin ;
---   2,0 s  titre : halo doux à la couleur de la couche et trait de lumière, « COUCHE VII » dans un anneau qui pulse, le nom
+--   0,5 s  titre : halo doux à la couleur de la couche et trait de lumière, « COUCHE VII » dans un anneau qui pulse, le nom
 --          qui tombe lettre par lettre puis un reflet qui le traverse, la phrase tapée à la machine, compteur de pièces ;
---   9,4 s  tout s'efface, la vue revient.
+--   2,5 s  la vue est revenue, on peut miner ; 3,8 s : le titre s'efface.
 -- Respecte le réglage Secousses (Reglages.facteurSecousse). Tout est local et nettoyé à la fin, même en cas d'erreur.
 -- L'aura qui reste (couche la plus profonde, vue par tous) : AuraProfondeur.client. Données : Partage › AurasCouches.
 
@@ -39,11 +40,12 @@ local SON_GRONDEMENT = "rbxassetid://9118598279"
 local SON_IMPACT = "rbxassetid://9118622391"
 local SON_ACCORD = "rbxassetid://9125635430" -- « Magical Exit Sparkling Pass Bys » (déjà le son de découverte)
 
-local T_IMPACT = 0.9 -- 14/12 : séquence allongée (≈ 10 s), elle n'arrive qu'une fois par couche
-local T_CAMERA = 1.2
-local T_TITRE = 2.0
-local T_FIN = 9.4
-local DUREE_AURA = 14
+local T_IMPACT = 0.3
+local T_CAMERA = 0.4
+local T_TITRE = 0.5
+local T_RETOUR = 2.5 -- caméra rendue au joueur : il peut miner
+local T_FIN = 3.8 -- le titre s'efface
+local DUREE_AURA = 8
 local VITESSE_VAGUE = 30 -- studs / s : front de la vague de lumière dans la roche
 local RAYON_VAGUE = 70
 local BLOCS_MAX = 700
@@ -339,7 +341,7 @@ local function aura(couche: number, couleur: Color3)
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
-		if t > 5 or not volume.Parent then
+		if t > 3 or not volume.Parent then
 			conn:Disconnect()
 			for _, s in spirales do s.a0:Destroy() s.a1:Destroy() end
 			return
@@ -414,7 +416,7 @@ local function cameraCinema(duree: number, couleur: Color3, secousse: number): (
 		local tete = r.Position + Vector3.new(0, 1.5, 0)
 		-- position voulue sur l'orbite (le joueur reste au centre de l'image)
 		local avance = t / duree
-		local angle = angle0 + sens * math.rad(120) * lisse(avance)
+		local angle = angle0 + sens * math.rad(60) * lisse(avance)
 		local distance, hauteur = 9.5 + 2 * lisse(avance), 3.2 + 1.2 * lisse(avance)
 		local voulu = foyer + Vector3.new(math.sin(angle) * distance, hauteur, math.cos(angle) * distance)
 		local dir = voulu - foyer
@@ -423,10 +425,10 @@ local function cameraCinema(duree: number, couleur: Color3, secousse: number): (
 			voulu = foyer + dir.Unit * math.max(1.8, coup.Distance - 0.8)
 		end
 		local orbite = CFrame.lookAt(voulu, foyer)
-		-- entrée (0,8 s) et sortie (0,7 s) en fondu depuis / vers le regard du joueur
+		-- entrée et sortie en fondu depuis / vers le regard du joueur
 		local yeux = CFrame.lookAt(tete, tete + regard)
 		local cf
-		local entree, sortie = 1.3, 1.0
+		local entree, sortie = 0.6, 0.5
 		if t < entree then
 			cf = depart:Lerp(orbite, 1 - (1 - t / entree) ^ 4)
 		elseif t > duree - sortie then
@@ -587,7 +589,7 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 
 	-- lettres qui tombent une à une (avec un petit rebond et une rotation qui se redresse)
 	for i, l in lettres do
-		task.delay(0.3 + (i - 1) * 0.11, function()
+		task.delay(0.05 + (i - 1) * 0.035, function()
 			if not actif() or not l.Parent then return end
 			local x = l:GetAttribute("X") :: number
 			l.Rotation = (if i % 2 == 0 then 1 else -1) * 18
@@ -595,7 +597,7 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 			local t0 = os.clock()
 			local contour = l:FindFirstChildOfClass("UIStroke") :: UIStroke
 			while actif() and l.Parent do
-				local k = math.clamp((os.clock() - t0) / 0.6, 0, 1)
+				local k = math.clamp((os.clock() - t0) / 0.35, 0, 1)
 				local e = easeOutBack(k)
 				l.Position = UDim2.new(0.5, x, 0.5, depart * (1 - e))
 				l.Rotation = (if i % 2 == 0 then 1 else -1) * 18 * (1 - e)
@@ -607,12 +609,12 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 		end)
 	end
 
-	-- reflet qui traverse le nom de gauche à droite, deux fois
+	-- reflet qui traverse le nom de gauche à droite
 	task.spawn(function()
 		local debutReflet = os.clock()
 		while actif() and gui.Enabled do
 			local t = os.clock() - debutReflet
-			local passage = ((t - 1.6) % 3.2) / 1.2 -- 1 s de passage, puis une pause
+			local passage = ((t - 0.9) % 3.2) / 0.8 -- un passage, puis une pause
 			local s = -0.2 + passage * 1.4 -- position du reflet sur le nom (0 = gauche, 1 = droite)
 			for _, l in lettres do
 				local g = l:FindFirstChild("Reflet") :: UIGradient?
@@ -620,7 +622,7 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 					local x = (l:GetAttribute("X") :: number + largeur / 2) / math.max(largeur, 1)
 					local w = (l:GetAttribute("W") :: number) / math.max(largeur, 1)
 					local local_ = (s - x) / math.max(w, 0.01) + 0.5
-					g.Color = degrade(couleur, if t < 1.6 or passage > 1 then -1 else local_)
+					g.Color = degrade(couleur, if t < 0.9 or passage > 1 then -1 else local_)
 				end
 			end
 			RunService.RenderStepped:Wait()
@@ -628,12 +630,12 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 	end)
 
 	-- la phrase tapée à la machine
-	task.delay(0.3 + #lettres * 0.11 + 0.6, function()
+	task.delay(0.05 + #lettres * 0.035 + 0.15, function()
 		if not actif() then return end
 		local n = utf8.len(phrase.Text) or #phrase.Text
 		local t0 = os.clock()
 		while actif() do
-			local k = math.clamp((os.clock() - t0) / 2.0, 0, 1)
+			local k = math.clamp((os.clock() - t0) / 0.6, 0, 1)
 			phrase.MaxVisibleGraphemes = math.floor(n * k)
 			if k >= 1 then break end
 			RunService.RenderStepped:Wait()
@@ -643,11 +645,11 @@ local function animerTitre(couche: number, def: any, a: any, pieces: number, act
 
 	-- compteur de pièces qui défile
 	if pieces > 0 then
-		task.delay(0.3 + #lettres * 0.11 + 2.9, function()
+		task.delay(0.05 + #lettres * 0.035 + 0.5, function()
 			if not actif() then return end
 			local t0 = os.clock()
 			while actif() do
-				local k = math.clamp((os.clock() - t0) / 1.6, 0, 1)
+				local k = math.clamp((os.clock() - t0) / 0.7, 0, 1)
 				local v = pieces * (1 - (1 - k) ^ 3)
 				gain.Text = "+" .. milliers(v) .. " " .. Langue.t("pièces")
 				if k >= 1 then break end
@@ -726,7 +728,7 @@ local function jouer(couche: number, pieces: number)
 
 	-- 1. le temps se fige
 	joueur:SetAttribute("Fige", "Couche")
-	task.delay(1.4, function()
+	task.delay(T_RETOUR, function()
 		if joueur:GetAttribute("Fige") == "Couche" then joueur:SetAttribute("Fige", nil) end
 	end)
 	son(SON_GRONDEMENT, 1, 1.05 - a.grave * 0.45)
@@ -764,7 +766,7 @@ local function jouer(couche: number, pieces: number)
 	-- 3. la caméra sort du joueur
 	task.delay(T_CAMERA, function()
 		if not actif() then return end
-		table.insert(nettoyages, cameraCinema(T_FIN - T_CAMERA + 0.5, couleur, secousse))
+		table.insert(nettoyages, cameraCinema(T_RETOUR - T_CAMERA, couleur, secousse))
 	end)
 
 	-- 4. le titre
@@ -775,14 +777,23 @@ local function jouer(couche: number, pieces: number)
 		animerTitre(couche, def, a, pieces, actif)
 	end)
 
-	-- 5. tout repart
+	-- 5. la main revient au joueur : bandes, couleurs et angle de vue normaux, le titre reste encore un peu
+	task.delay(T_RETOUR - 0.45, function()
+		if not actif() then return end
+		tween(cc, 0.6, {Contrast = 0, Saturation = 0, TintColor = BLANC})
+		tween(camera, 0.45, {FieldOfView = fov})
+		tween(bandeHaut, 0.45, {Position = UDim2.fromScale(0, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(bandeBas, 0.45, {Position = UDim2.fromScale(0, 1)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(voile, 0.45, {BackgroundTransparency = 1})
+	end)
+	task.delay(T_RETOUR, function()
+		if actif() then joueur:SetAttribute("Cinematique", nil) end
+	end)
+
+	-- 6. le titre s'efface
 	task.delay(T_FIN, function()
 		if not actif() then return end
 		sortieTitre()
-		tween(cc, 1.2, {Contrast = 0, Saturation = 0, TintColor = BLANC})
-		tween(camera, 0.8, {FieldOfView = fov})
-		tween(bandeHaut, 0.55, {Position = UDim2.fromScale(0, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		tween(bandeBas, 0.55, {Position = UDim2.fromScale(0, 1)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.delay(1.2, function()
 			if not actif() then return end
 			gui.Enabled = false

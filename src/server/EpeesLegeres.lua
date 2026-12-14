@@ -83,14 +83,17 @@ end
 
 -- Fusionne les pièces d'un gabarit (hors du monde), matière par matière. ATTEND (calcul de la géométrie).
 -- Renvoie true si quelque chose a été fusionné. Une matière qui échoue garde ses pièces d'origine.
-function EpeesLegeres.fusionner(racine: Instance, poignee: BasePart): boolean
+-- zone (armures portées, EquipementVisuel) : sépare en plus les pièces par zone (cuisse / tibia…). La pièce fusionnée
+-- reste alors dans le même sous-modèle que ses pièces d'origine et porte l'attribut « Zone » ; les pièces invisibles
+-- (repères « Racine », « Centre ») sont gardées, et un modèle déjà en CSG n'est pas touché.
+function EpeesLegeres.fusionner(racine: Instance, poignee: BasePart, zone: ((BasePart) -> string)?): boolean
 	local groupes: {[string]: {BasePart}} = {}
 	for _, p in pieces(racine) do
-		if p:IsA("MeshPart") then
+		if p:IsA("MeshPart") or (zone and p:IsA("PartOperation")) then
 			return false
 		end
-		if not aPart(p, poignee) then
-			local cle = string.format("%s|%.3f|%.3f", p.Material.Name, p.Reflectance, p.Transparency)
+		if not aPart(p, poignee) and not (zone and p.Transparency >= 1) then
+			local cle = string.format("%s|%.3f|%.3f|%s", p.Material.Name, p.Reflectance, p.Transparency, if zone then zone(p) else "")
 			local groupe = groupes[cle] or {}
 			groupes[cle] = groupe
 			table.insert(groupe, p)
@@ -121,7 +124,12 @@ function EpeesLegeres.fusionner(racine: Instance, poignee: BasePart): boolean
 			u.CastShadow = ombre
 			u.Anchored, u.CanCollide, u.CanQuery, u.CanTouch, u.Massless = false, false, false, false, true
 			souder(poignee, u)
-			u.Parent = racine
+			if zone then
+				u:SetAttribute("Zone", zone(premiere))
+				u.Parent = premiere.Parent
+			else
+				u.Parent = racine
+			end
 		end
 		for _, p in groupe do
 			p:Destroy()

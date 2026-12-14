@@ -321,14 +321,25 @@ local function mineraiRegion(mine, i, j, k)
 	local c = coucheCase(i, j, k)
 	local liste, total = MINERAIS_COUCHE[c], CHANCE_COUCHE[c]
 	if not liste or total <= 0 then return nil end
+	-- minerai gardé pour l'objectif débutant « nouveau minerai » : un autre de la couche prend sa place (autant de nœuds)
+	local reserve = mine.reserve
+	if reserve then
+		for _, def in liste do
+			if def.id == reserve then total -= def.chance end
+		end
+		if total <= 1e-6 then return nil end
+	end
 	local R = REGION_VEINE
 	local cle = (i - 1) // R + ((j - 1) // R) * 64 + ((k - 1) // R) * 64 * 512
 	local tirage = Random.new(mine.germe + 7919 * cle + 17):NextNumber() * total
+	local dernier = nil
 	for _, def in liste do
+		if def.id == reserve then continue end
 		if tirage < def.chance then return def end
 		tirage -= def.chance
+		dernier = def
 	end
-	return liste[#liste]
+	return dernier
 end
 
 local function noeudDuPaquet(mine, I, J, K)
@@ -353,6 +364,8 @@ local function noeudDuPaquet(mine, I, J, K)
 end
 
 local function minerai(mine, i, j, k)
+	local force = mine.forces[indice(i, j, k)] -- minerai de l'objectif débutant (surprise)
+	if force then return force end
 	-- Mine du tutoriel : seulement ses minerais fixes (Partage › TutoParcours), aucun nœud tiré au hasard
 	if mine.tuto then return mine.tuto[indice(i, j, k)] end
 	local n = noeudDuPaquet(mine, (i - 1) // PAQUET, (j - 1) // PAQUET, (k - 1) // PAQUET)
@@ -551,7 +564,7 @@ local function massif(mine)
 	f.Name = "MurDeBlocs"
 	f.Parent = mine.modele
 	mine.massif = f
-	mine.creuses, mine.blocs, mine.paquets = {}, {}, {}
+	mine.creuses, mine.blocs, mine.paquets, mine.forces = {}, {}, {}, {}
 	mine.degats = {} -- [case] = coups déjà reçus par une roche fendue (CouchesMine.coupsRoche)
 	-- Seules les cases autour de la descente ouverte (au bout de la galerie) peuvent être exposées
 	local J_PENTE = math.max(1, math.floor((-PENTE * LONGUEUR_PENTE - 6 - Y_BAS) / T))
@@ -654,7 +667,43 @@ local function retirer(mine, boite: CFrame, taille: Vector3, palier: number, dur
 			exposer(mine, c.X + v.X, c.Y + v.Y, c.Z + v.Z)
 		end
 	end
+	mine.dernieres = retirees
 	return premier, #retirees, fendu
+end
+
+-- ===== Minerai de l'objectif débutant « Trouve un nouveau minerai ! » (14/12) =====
+-- Pendant cet objectif (mine.surprise = id), chaque trou creusé compte ; au bout de TROUS_SURPRISE, un bloc que le joueur
+-- vient de découvrir, droit devant son trou, devient ce minerai : il le trouve où qu'il creuse. S'il ne le voit pas, un
+-- autre arrive TROUS_RAPPEL trous plus tard. tutoIndex 0 : facile à casser et possible sac plein (PiocheBraise).
+local TROUS_RAPPEL = 20
+local function surprise(mine, joueurLocal: Vector3)
+	local id, retirees = mine.surprise, mine.dernieres
+	if not id or not retirees or #retirees == 0 then return end
+	mine.trousSurprise = (mine.trousSurprise or TutoParcours.TROUS_SURPRISE) - 1
+	if mine.trousSurprise > 0 then return end
+	local milieu = Vector3.zero
+	for _, c in retirees do milieu += centreCase(c.X, c.Y, c.Z) end
+	milieu /= #retirees
+	local sens = milieu - joueurLocal
+	local cible = milieu + (if sens.Magnitude > 1e-3 then sens.Unit else Vector3.new(0, 0, -1)) * T * 1.5
+	local choix: Vector3?, meilleur = nil, math.huge
+	for _, c in retirees do
+		for _, v in VOISINS do
+			local i, j, k = c.X + v.X, c.Y + v.Y, c.Z + v.Z
+			if dansGrille(i, j, k) and estPleine(mine, i, j, k) and not minerai(mine, i, j, k) and mine.blocs[indice(i, j, k)] then
+				local d = (centreCase(i, j, k) - cible).Magnitude
+				if d < meilleur then choix, meilleur = Vector3.new(i, j, k), d end
+			end
+		end
+	end
+	if not choix then return end -- que du vide ou des minerais autour : au prochain trou
+	mine.trousSurprise = TROUS_RAPPEL
+	local n = indice(choix.X, choix.Y, choix.Z)
+	mine.forces[n] = {id = id, chance = 0, pv = math.min(CouchesMine.PV[id] or 3, 4), tutoIndex = 0}
+	mine.degats[n] = nil
+	mine.blocs[n]:Destroy()
+	mine.blocs[n] = nil
+	creerBloc(mine, choix.X, choix.Y, choix.Z)
 end
 
 -- « Pioche trop faible » : le client (CoucheMine.client) affiche la pioche requise pour cette couche
@@ -733,6 +782,7 @@ function MinePrivee.creuser(joueur, racine: BasePart, vise: Vector3?, origine: V
 		if bloc then
 			if (mine.effort or 0) > 0 then MinePrivee.avertir(joueur, "dur", 1) end
 			mine.effort = 0
+			surprise(mine, l)
 		end
 		return bloc, nil, nil, nombre, fendu
 	end
@@ -811,6 +861,21 @@ function MinePrivee.fracas(joueur, i0: number, j0: number, k0: number, rayon: nu
 	return visibles
 end
 
+-- Objectif débutant « nouveau minerai » : fonction (joueur) → (id gardé ou nil, objectif en cours ?), posée par
+-- ParcoursTuto. mine.reserve : ce minerai n'est plus tiré au hasard ; mine.surprise : il faut le faire apparaître.
+MinePrivee.mineraiReserve = nil
+local function appliquerReserve(mine, joueur)
+	local id, enCours = nil, false
+	if MinePrivee.mineraiReserve then id, enCours = MinePrivee.mineraiReserve(joueur) end
+	mine.reserve = id
+	mine.surprise = if enCours then id else nil
+end
+-- L'étape du tuto ou l'objectif a changé (ParcoursTuto.publier) : la mine déjà construite suit
+function MinePrivee.majReserve(joueur)
+	local mine = mines[joueur]
+	if mine then appliquerReserve(mine, joueur) end
+end
+
 local function construire(joueur, index)
 	if not dossier or not dossier.Parent then
 		dossier = Instance.new("Folder")
@@ -838,6 +903,7 @@ local function construire(joueur, index)
 	mine.decalageVeine = Vector3.new(rv:NextNumber(0, 400), rv:NextNumber(0, 400), rv:NextNumber(0, 400)) -- filons de cette visite
 	-- Tutoriel (08/12) : tant que le joueur n'a pas cassé ses premiers minerais, sa mine ne contient QUE ceux qui
 	-- restent (ParcoursTuto fournit la liste) : posés autour de la descente, minés de droite à gauche, jamais régénérés une fois cassés
+	appliquerReserve(mine, joueur)
 	local restants = MinePrivee.mineraisTuto and MinePrivee.mineraisTuto(joueur)
 	if restants then
 		mine.tuto = {}

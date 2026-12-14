@@ -22,6 +22,8 @@ local MineraisModeles = require(ReplicatedStorage:WaitForChild("Partage"):WaitFo
 local PiochesVoxels = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("PiochesVoxels"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
+local Focus = require(script.Parent:WaitForChild("Focus"))
+local TutoParcours = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("TutoParcours"))
 local Manette = require(script.Parent:WaitForChild("Manette"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local T, creer, coin, trait, texte, jouer = UI.T, UI.creer, UI.coin, UI.trait, UI.texte, UI.jouer
@@ -1664,6 +1666,38 @@ fermerParManette = function()
 	jouer("clic", 0.9)
 	fermerFenetre(true)
 end
+
+-- ================= Objectif « Explore une grotte ! » : focus sur la grotte de niveau 1 (14/12) =================
+-- Chef seulement (les autres attendent son choix). Groupe pas à la bonne taille : focus sur la bonne taille d'abord.
+-- « Quitter » ferme la fenêtre, et le focus ne revient plus de la partie (joueur qui veut s'organiser autrement).
+task.spawn(function()
+	local PROPRIO = "grotteNiveau"
+	local refuse = false
+	local depuis = 0
+	local function quitter()
+		refuse = true
+		Focus.retirer(PROPRIO)
+		fermerFenetre(true)
+	end
+	while true do
+		task.wait(0.15)
+		depuis = if ouverte then depuis + 0.15 else 0
+		local voulu = ouverte and estChef and not attente and not refuse and TutoParcours.NUMERO_GROTTE > 0
+			and joueur:GetAttribute("ObjectifDebutant") == TutoParcours.NUMERO_GROTTE
+		local l = lignes[1]
+		if voulu and l and depuis >= 0.9 then -- les cartes ont fini d'arriver
+			local taille = pastillesTaille[#membres]
+			if #membres ~= tailleExp and taille then
+				Focus.montrer(PROPRIO, taille.bouton, "Choisis la taille de ton groupe.", {quitter = quitter})
+			else
+				Focus.montrer(PROPRIO, l.carte, if TACTILE and selectionTactile == l.niveau.id then "Touche encore pour partir !"
+					else "Choisis la grotte de niveau 1 !", {quitter = quitter})
+			end
+		elseif not voulu and Focus.proprietaire() == PROPRIO then
+			Focus.retirer(PROPRIO)
+		end
+	end
+end)
 
 -- ================= Invitations + notifications =================
 local notifs = creer("ScreenGui", {Name = "GrottesNotifs", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 12,

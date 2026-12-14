@@ -182,19 +182,19 @@ creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(
 local halosRang = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.4, 1.4),
 	BackgroundTransparency = 1, ZIndex = 4, Parent = embleme}, {coin(0.2), trait(T.Or, 2, 0.5)})
 UI.boucle(halosRang, TweenInfo.new(8, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360}, boucles)
-local chiffreRang = texte({Text = "I", Font = Enum.Font.Fantasy, TextColor3 = ENCRE, Rotation = -45, AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 7, Parent = embleme}, 40)
-texte({Text = "RANG DE GUILDE", Font = Enum.Font.GothamBlack, TextColor3 = T.Gris, TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromScale(0.31, 0.1), Size = UDim2.fromScale(0.64, 0.14), ZIndex = 4, Parent = plaqueRang}, 14)
-local nomRang = texte({Text = "Apprenti", Font = Enum.Font.Fantasy, TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromScale(0.31, 0.23), Size = UDim2.fromScale(0.64, 0.32), ZIndex = 4, Parent = plaqueRang}, 32)
+local chiffreRang = texte({Text = "I", Font = Enum.Font.LuckiestGuy, TextColor3 = ENCRE, Rotation = -45, AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 7, Parent = embleme}, 52)
+texte({Text = "RANG DE GUILDE", Font = Enum.Font.FredokaOne, TextColor3 = T.Gris, TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromScale(0.31, 0.07), Size = UDim2.fromScale(0.64, 0.17), ZIndex = 4, Parent = plaqueRang}, 18)
+local nomRang = texte({Text = "Apprenti", Font = Enum.Font.LuckiestGuy, TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromScale(0.31, 0.24), Size = UDim2.fromScale(0.64, 0.35), ZIndex = 4, Parent = plaqueRang}, 42)
 UI.dore(nomRang, 2)
 local majBarreRang = barre(plaqueRang, {Position = UDim2.fromScale(0.35, 0.61), Size = UDim2.fromScale(0.6, 0.11), ZIndex = 4, Parent = plaqueRang}, VIOLET)
 local etoileRang = boite({AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.34, 0.665), Size = UDim2.fromScale(0.3, 0.3), ZIndex = 6,
 	Parent = plaqueRang})
 Logos.creer("etoile", etoileRang, VIOLET)
-local texteRenommee = texte({Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromScale(0.31, 0.76), Size = UDim2.fromScale(0.65, 0.15), ZIndex = 4, Parent = plaqueRang}, 15)
+local texteRenommee = texte({Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromScale(0.31, 0.75), Size = UDim2.fromScale(0.65, 0.19), ZIndex = 4, Parent = plaqueRang}, 20)
 
 -- Onglets (logo dessiné + libellé, soulignement doré sur l'onglet actif)
 local barreOnglets = creer("Frame", {Position = UDim2.fromScale(0, 0.27), Size = UDim2.fromScale(1, 0.09), BackgroundTransparency = 1, ZIndex = 3,
@@ -208,8 +208,8 @@ for k, def in {{"histoire", "HISTOIRE", "livre"}, {"contrats", "CONTRATS", "parc
 		{coin(0.25), trait(T.FerSombre, 2), UI.degrade(BLANC, Color3.fromRGB(150, 140, 135))})
 	local ic = boite({AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.fromScale(0.68, 0.68), ZIndex = 4, Parent = b})
 	Logos.creer(def[3], ic, if def[1] == "margot" then OR_PIC else nil)
-	texte({Text = def[2], Font = Enum.Font.GothamBlack, Position = UDim2.fromScale(0.27, 0.22), Size = UDim2.fromScale(0.69, 0.56), ZIndex = 4,
-		Parent = b}, 16)
+	texte({Text = def[2], Font = Enum.Font.FredokaOne, Position = UDim2.fromScale(0.25, 0.14), Size = UDim2.fromScale(0.72, 0.7), ZIndex = 4,
+		Parent = b}, 21)
 	soulignes[def[1]] = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.96), Size = UDim2.fromScale(0, 0.09),
 		BackgroundColor3 = T.Or, BorderSizePixel = 0, ZIndex = 5, Parent = b}, {coin(0.5)})
 	local pastille = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.97, 0.12), Size = UDim2.fromScale(0.58, 0.58),
@@ -263,12 +263,12 @@ local medaillon = creer("Frame", {Position = UDim2.fromScale(0.04, 0.06), Size =
 	BackgroundColor3 = Color3.fromRGB(60, 40, 28), ZIndex = 4, Parent = parchemin}, {coin(0.5), trait(T.Or, 2.5),
 	UI.degrade(Color3.fromRGB(255, 200, 150), Color3.fromRGB(90, 60, 50))})
 local vpDonneurs: {[string]: ViewportFrame} = {}
-local initialeDonneur = texte({Font = Enum.Font.Fantasy, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = medaillon}, 40)
+local initialeDonneur = texte({Font = Enum.Font.LuckiestGuy, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = medaillon}, 52)
 UI.dore(initialeDonneur)
-local nomDonneur = texte({Font = Enum.Font.Fantasy, TextColor3 = ENCRE, TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromScale(0.2, 0.075), Size = UDim2.fromScale(0.55, 0.075), ZIndex = 4, Parent = parchemin}, 24)
-local roleDonneur = texte({Font = Enum.Font.GothamBold, TextColor3 = ENCRE_CLAIRE, TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromScale(0.2, 0.15), Size = UDim2.fromScale(0.5, 0.05), ZIndex = 4, Parent = parchemin}, 15)
+local nomDonneur = texte({Font = Enum.Font.LuckiestGuy, TextColor3 = ENCRE, TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromScale(0.2, 0.06), Size = UDim2.fromScale(0.55, 0.09), ZIndex = 4, Parent = parchemin}, 31)
+local roleDonneur = texte({Font = Enum.Font.FredokaOne, TextColor3 = ENCRE_CLAIRE, TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromScale(0.2, 0.152), Size = UDim2.fromScale(0.54, 0.06), ZIndex = 4, Parent = parchemin}, 20)
 -- Sceau de cire du donneur (dessiné, refait seulement quand le donneur change)
 local sceau = boite({AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.96, 0.035), Size = UDim2.fromScale(0.19, 0.19), ZIndex = 4,
 	Parent = parchemin})
@@ -284,10 +284,10 @@ local function poserSceau(couleur: Color3, interieur: string)
 	UI.pop(sceau, 1.5)
 end
 
-local chapitre = texte({Font = Enum.Font.GothamBlack, TextColor3 = ENCRE_CLAIRE, TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromScale(0.05, 0.25), Size = UDim2.fromScale(0.75, 0.045), ZIndex = 4, Parent = parchemin}, 14)
-local titre = texte({Font = Enum.Font.Fantasy, TextColor3 = ENCRE, TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromScale(0.05, 0.295), Size = UDim2.fromScale(0.9, 0.085), ZIndex = 4, Parent = parchemin}, 34)
+local chapitre = texte({Font = Enum.Font.FredokaOne, TextColor3 = ENCRE_CLAIRE, TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromScale(0.05, 0.232), Size = UDim2.fromScale(0.7, 0.055), ZIndex = 4, Parent = parchemin}, 18)
+local titre = texte({Font = Enum.Font.LuckiestGuy, TextColor3 = ENCRE, TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromScale(0.05, 0.288), Size = UDim2.fromScale(0.9, 0.097), ZIndex = 4, Parent = parchemin}, 44)
 -- Filet décoratif : deux traits d'encre et un losange
 for _, x in {0.05, 0.53} do
 	creer("Frame", {Position = UDim2.fromScale(x, 0.389), Size = UDim2.fromScale(0.42, 0.005), BackgroundColor3 = ENCRE_CLAIRE,
@@ -297,9 +297,9 @@ end
 creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.391), Size = UDim2.fromScale(0.025, 0.025),
 	SizeConstraint = Enum.SizeConstraint.RelativeYY, Rotation = 45, BackgroundColor3 = CIRE, BorderSizePixel = 0, ZIndex = 5, Parent = parchemin},
 	{trait(ENCRE, 1.2)})
-local recit = texte({Font = Enum.Font.Merriweather, TextColor3 = ENCRE, TextXAlignment = Enum.TextXAlignment.Left,
+local recit = texte({Font = Enum.Font.FredokaOne, TextColor3 = ENCRE, TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Position = UDim2.fromScale(0.05, 0.41), Size = UDim2.fromScale(0.9, 0.2),
-	ZIndex = 4, Parent = parchemin}, 18)
+	ZIndex = 4, Parent = parchemin}, 23)
 
 local zoneObjectifs = creer("Frame", {Name = "Objectifs", Position = UDim2.fromScale(0.05, 0.63), Size = UDim2.fromScale(0.9, 0.22),
 	BackgroundTransparency = 1, ZIndex = 4, Parent = parchemin}, {creer("UIListLayout", {Padding = UDim.new(0.04, 0), SortOrder = Enum.SortOrder.LayoutOrder})})
@@ -307,15 +307,15 @@ local zoneObjectifs = creer("Frame", {Name = "Objectifs", Position = UDim2.fromS
 -- Récompenses : cartouches pièce dorée + étoile de renommée
 local zoneRecompense = creer("Frame", {Position = UDim2.fromScale(0.05, 0.87), Size = UDim2.fromScale(0.9, 0.09), BackgroundTransparency = 1,
 	ZIndex = 4, Parent = parchemin})
-texte({Text = "RÉCOMPENSE", Font = Enum.Font.GothamBlack, TextColor3 = ENCRE_CLAIRE, TextXAlignment = Enum.TextXAlignment.Left,
-	Size = UDim2.fromScale(0.19, 1), ZIndex = 4, Parent = zoneRecompense}, 14)
+texte({Text = "RÉCOMPENSE", Font = Enum.Font.FredokaOne, TextColor3 = ENCRE_CLAIRE, TextXAlignment = Enum.TextXAlignment.Left,
+	Size = UDim2.fromScale(0.19, 1), ZIndex = 4, Parent = zoneRecompense}, 18)
 local function cartouche(x: number, couleur: Color3, logo: string): (Frame, TextLabel)
 	local p = creer("Frame", {Position = UDim2.fromScale(x, 0.02), Size = UDim2.fromScale(0.27, 0.96), BackgroundColor3 = Color3.fromRGB(66, 42, 26),
 		ZIndex = 4, Parent = zoneRecompense}, {coin(0.5), trait(couleur, 2), UI.degrade(Color3.fromRGB(255, 230, 200), Color3.fromRGB(140, 110, 90))})
 	local ic = boite({AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.02, 0.5), Size = UDim2.fromScale(1.05, 1.05), ZIndex = 5, Parent = p})
 	Logos.creer(logo, ic, couleur)
-	local l = texte({Font = Enum.Font.GothamBlack, TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromScale(0.3, 0.14), Size = UDim2.fromScale(0.66, 0.72), ZIndex = 5, Parent = p}, 22)
+	local l = texte({Font = Enum.Font.FredokaOne, TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromScale(0.3, 0.14), Size = UDim2.fromScale(0.66, 0.72), ZIndex = 5, Parent = p}, 29)
 	creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(30, 16, 8), Transparency = 0.2, Parent = l})
 	return p, l
 end
@@ -326,8 +326,8 @@ local cartoucheRenommee, texteGainRenommee = cartouche(0.49, VIOLET, "etoile")
 local tamponEtat = creer("Frame", {Name = "TamponEtat", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.885, 0.48),
 	Size = UDim2.fromScale(0.23, 1.15), Rotation = -9, BackgroundColor3 = BLANC, BackgroundTransparency = 0.82, ZIndex = 6, Parent = zoneRecompense},
 	{coin(0.2), trait(T.Vert, 2.5)})
-local texteTampon = texte({Font = Enum.Font.GothamBlack, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.88, 0.62), ZIndex = 7, Parent = tamponEtat}, 20)
+local texteTampon = texte({Font = Enum.Font.FredokaOne, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.88, 0.62), ZIndex = 7, Parent = tamponEtat}, 26)
 local etatTampon = ""
 local function majTampon(txt: string, couleur: Color3)
 	(tamponEtat:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = couleur
@@ -347,7 +347,8 @@ end
 -- Boutons du bas
 local principal = UI.boutonPrincipal({Name = "Principal", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
 	Size = UDim2.fromScale(0.72, 0.13), ZIndex = 3, Parent = scene}, boucles)
-local boutonAbandon = creer("TextButton", {Name = "Abandonner", Text = "ABANDONNER", Font = Enum.Font.GothamBlack, TextScaled = true,
+principal.texte.Font = Enum.Font.FredokaOne -- même police que le reste de la fenêtre
+local boutonAbandon = creer("TextButton", {Name = "Abandonner", Text = "ABANDONNER", Font = Enum.Font.FredokaOne, TextScaled = true,
 	TextColor3 = T.Parchemin, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1),
 	Size = UDim2.fromScale(0.26, 0.13), BackgroundColor3 = Color3.fromRGB(120, 44, 34), ZIndex = 3, Parent = scene},
 	{coin(0.22), trait(Color3.fromRGB(24, 14, 8), 2.5), UI.degrade(BLANC, Color3.fromRGB(150, 140, 135)),
@@ -542,8 +543,8 @@ local function remplirParchemin()
 		local zoneIcone = creer("Frame", {Position = UDim2.fromScale(0.065, -0.05), Size = UDim2.fromScale(1.1, 1.1), SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundColor3 = ENCRE, BackgroundTransparency = 0.86, ZIndex = 5, Parent = ligne}, {coin(0.5), trait(ENCRE_CLAIRE, 1.2, 0.5)})
 		iconeObjectif(o, zoneIcone)
-		local lib = texte({Text = Q.texteObjectif(o), Font = Enum.Font.GothamBold, TextColor3 = if ok then VERT_ENCRE else ENCRE,
-			TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromScale(0.15, 0), Size = UDim2.fromScale(0.5, 1), ZIndex = 4, Parent = ligne}, 18)
+		local lib = texte({Text = Q.texteObjectif(o), Font = Enum.Font.FredokaOne, TextColor3 = if ok then VERT_ENCRE else ENCRE,
+			TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromScale(0.15, -0.05), Size = UDim2.fromScale(0.51, 1.1), ZIndex = 4, Parent = ligne}, 23)
 		if ok then
 			creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(math.min(1, lib.TextBounds.X / math.max(lib.AbsoluteSize.X, 1)), 0, 0, 2),
 				BackgroundColor3 = VERT_ENCRE, BorderSizePixel = 0, ZIndex = 5, Parent = lib})
@@ -552,8 +553,8 @@ local function remplirParchemin()
 			local maj = barre(ligne, {Position = UDim2.fromScale(0.67, 0.3), Size = UDim2.fromScale(0.2, 0.4), ZIndex = 4, Parent = ligne},
 				if ok then T.Vert else T.Or)
 			maj(v / o.n)
-			texte({Text = string.format("%d/%d", v, o.n), Font = Enum.Font.GothamBlack, TextColor3 = if ok then VERT_ENCRE else ENCRE,
-				TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromScale(0.88, 0.15), Size = UDim2.fromScale(0.12, 0.7), ZIndex = 4, Parent = ligne}, 16)
+			texte({Text = string.format("%d/%d", v, o.n), Font = Enum.Font.FredokaOne, TextColor3 = if ok then VERT_ENCRE else ENCRE,
+				TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromScale(0.88, 0.15), Size = UDim2.fromScale(0.12, 0.7), ZIndex = 4, Parent = ligne}, 21)
 		end
 	end
 	texteGainPieces.Text = UI.milliers(def.recompense.pieces)
@@ -607,14 +608,14 @@ local function carte(ordre: number, def: Q.Quete?, statut: string, choisie: bool
 	else
 		logoQuete(def, zoneLogo)
 	end
-	texte({Text = if not def then "Quête verrouillée" else def.titre, Font = Enum.Font.Fantasy,
+	texte({Text = if not def then "Quête verrouillée" else def.titre, Font = Enum.Font.LuckiestGuy,
 		TextColor3 = if verrouillee then T.Gris else T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromScale(0.21, 0.1), Size = UDim2.fromScale(0.54, 0.46), ZIndex = 5, Parent = b}, 20)
+		Position = UDim2.fromScale(0.21, 0.06), Size = UDim2.fromScale(0.54, 0.5), ZIndex = 5, Parent = b}, 26)
 	-- étiquette de statut
-	local etiquette = creer("Frame", {Position = UDim2.fromScale(0.21, 0.6), Size = UDim2.fromScale(0.24, 0.28), BackgroundColor3 = couleur:Lerp(NOIR, 0.5),
+	local etiquette = creer("Frame", {Position = UDim2.fromScale(0.21, 0.59), Size = UDim2.fromScale(0.25, 0.33), BackgroundColor3 = couleur:Lerp(NOIR, 0.5),
 		ZIndex = 5, Parent = b}, {coin(0.5), trait(couleur, 1.2)})
-	texte({Text = ETIQUETTES[statut] or "", Font = Enum.Font.GothamBlack, TextColor3 = couleur:Lerp(BLANC, 0.35), AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.72), ZIndex = 6, Parent = etiquette}, 12)
+	texte({Text = ETIQUETTES[statut] or "", Font = Enum.Font.FredokaOne, TextColor3 = couleur:Lerp(BLANC, 0.35), AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.72), ZIndex = 6, Parent = etiquette}, 16)
 	-- progression (quête en cours / à rendre)
 	if def and (statut == "active" or statut == "fini") then
 		local maj = barre(b, {Position = UDim2.fromScale(0.47, 0.67), Size = UDim2.fromScale(0.27, 0.14), ZIndex = 5, Parent = b},
@@ -625,12 +626,12 @@ local function carte(ordre: number, def: Q.Quete?, statut: string, choisie: bool
 	if def then
 		local zp = boite({AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.975, 0.32), Size = UDim2.fromScale(0.3, 0.3), ZIndex = 5, Parent = b})
 		Logos.creer("piece", zp)
-		texte({Text = UI.milliers(def.recompense.pieces), Font = Enum.Font.GothamBlack, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right,
-			Position = UDim2.fromScale(0.75, 0.17), Size = UDim2.fromScale(0.155, 0.32), ZIndex = 5, Parent = b}, 15)
+		texte({Text = UI.milliers(def.recompense.pieces), Font = Enum.Font.FredokaOne, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right,
+			Position = UDim2.fromScale(0.745, 0.13), Size = UDim2.fromScale(0.16, 0.38), ZIndex = 5, Parent = b}, 20)
 		local ze = boite({AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.975, 0.72), Size = UDim2.fromScale(0.28, 0.28), ZIndex = 5, Parent = b})
 		Logos.creer("etoile", ze, VIOLET)
-		texte({Text = "+" .. def.recompense.renommee, Font = Enum.Font.GothamBlack, TextColor3 = VIOLET, TextXAlignment = Enum.TextXAlignment.Right,
-			Position = UDim2.fromScale(0.75, 0.59), Size = UDim2.fromScale(0.155, 0.27), ZIndex = 5, Parent = b}, 13)
+		texte({Text = "+" .. def.recompense.renommee, Font = Enum.Font.FredokaOne, TextColor3 = VIOLET, TextXAlignment = Enum.TextXAlignment.Right,
+			Position = UDim2.fromScale(0.745, 0.55), Size = UDim2.fromScale(0.16, 0.34), ZIndex = 5, Parent = b}, 17)
 	end
 	-- quête à rendre / nouvelle : le médaillon palpite
 	if statut == "fini" or statut == "dispo" then
@@ -672,8 +673,8 @@ local function entete(ordre: number, txt: string)
 		creer("Frame", {AnchorPoint = Vector2.new(x, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.new(0.1, 0, 0, 2), BackgroundColor3 = T.OrFonce,
 			BorderSizePixel = 0, ZIndex = 4, Parent = f}, {creer("UIGradient", {Transparency = NumberSequence.new(if x == 0 then 1 else 0, if x == 0 then 0 else 1)})})
 	end
-	texte({Text = txt, Font = Enum.Font.GothamBlack, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.78, 0.8), ZIndex = 4, Parent = f}, 14)
+	texte({Text = txt, Font = Enum.Font.FredokaOne, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.8, 1), ZIndex = 4, Parent = f}, 18)
 	return f
 end
 
@@ -692,11 +693,11 @@ local function carteCoffre(e: {[string]: any}, rendus: number)
 	end
 	local zc = boite({AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.03, 0.5), Size = UDim2.fromScale(0.74, 0.74), ZIndex = 5, Parent = coffre})
 	Logos.creer("coffre", zc)
-	texte({Text = "COFFRE DE LA GUILDE", Font = Enum.Font.Fantasy, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromScale(0.24, 0.1), Size = UDim2.fromScale(0.72, 0.32), ZIndex = 5, Parent = coffre}, 20)
+	texte({Text = "COFFRE DE LA GUILDE", Font = Enum.Font.LuckiestGuy, TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromScale(0.24, 0.07), Size = UDim2.fromScale(0.72, 0.36), ZIndex = 5, Parent = coffre}, 26)
 	texte({Text = if e.coffre then "Ouvert ! Reviens demain." else string.format("Rends les 3 contrats : %d / 3", rendus),
-		Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromScale(0.24, 0.44), Size = UDim2.fromScale(0.46, 0.22), ZIndex = 5, Parent = coffre}, 14)
+		Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromScale(0.24, 0.44), Size = UDim2.fromScale(0.45, 0.26), ZIndex = 5, Parent = coffre}, 18)
 	-- trois jetons : un par contrat rendu
 	for k = 1, Q.NB_CONTRATS do
 		local fait = k <= rendus or e.coffre
@@ -707,7 +708,7 @@ local function carteCoffre(e: {[string]: any}, rendus: number)
 	if e.coffre then
 		return
 	end
-	local b = creer("TextButton", {Text = if pret then "OUVRIR" else "+50 %", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = BLANC,
+	local b = creer("TextButton", {Text = if pret then "OUVRIR" else "+50 %", Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = BLANC,
 		AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.64), Size = UDim2.fromScale(0.26, 0.44),
 		BackgroundColor3 = if pret then T.Vert else T.Inactif, Selectable = pret, ZIndex = 6, Parent = coffre}, {coin(0.25), trait(ENCRE, 2),
 		UI.degrade(BLANC, Color3.fromRGB(150, 150, 150)), creer("UIPadding", {PaddingTop = UDim.new(0.22, 0), PaddingBottom = UDim.new(0.22, 0)})})
@@ -887,7 +888,7 @@ local function annonceRang(rangIndex: number)
 	local losange = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72),
 		Rotation = 45, BackgroundColor3 = r.couleur, ZIndex = 32, Parent = socle},
 		{coin(0.18), trait(Color3.fromRGB(24, 14, 8), 3), UI.degrade(Color3.fromRGB(255, 250, 220), Color3.fromRGB(150, 100, 40), 45)})
-	texte({Text = chiffreRomain(rangIndex), Font = Enum.Font.Fantasy, TextColor3 = ENCRE, Rotation = -45, AnchorPoint = Vector2.new(0.5, 0.5),
+	texte({Text = chiffreRomain(rangIndex), Font = Enum.Font.LuckiestGuy, TextColor3 = ENCRE, Rotation = -45, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 33, Parent = losange}, 80)
 	local e = UI.echelle(socle)
 	e.Scale = 3
@@ -897,13 +898,13 @@ local function annonceRang(rangIndex: number)
 		UI.secouer(F.racine, 6)
 		onde(voile, UDim2.fromScale(0.5, 0.33), r.couleur:Lerp(BLANC, 0.4), 0.5, 31)
 	end)
-	local l1 = texte({Text = "NOUVEAU RANG DE GUILDE", Font = Enum.Font.GothamBlack, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.6, 0.06), ZIndex = 31, Parent = voile}, 26)
-	local l2 = texte({Text = string.upper(r.nom), Font = Enum.Font.Fantasy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.67),
+	local l1 = texte({Text = "NOUVEAU RANG DE GUILDE", Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.6, 0.06), ZIndex = 31, Parent = voile}, 34)
+	local l2 = texte({Text = string.upper(r.nom), Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.67),
 		Size = UDim2.fromScale(0.9, 0.15), ZIndex = 31, Parent = voile}, 80)
 	UI.dore(l2, 3)
-	local l3 = texte({Text = string.format("Bonus de vente chez Gaspard : +%d %%", r.bonus), Font = Enum.Font.GothamBlack, TextColor3 = r.couleur,
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.fromScale(0.6, 0.06), ZIndex = 31, Parent = voile}, 26)
+	local l3 = texte({Text = string.format("Bonus de vente chez Gaspard : +%d %%", r.bonus), Font = Enum.Font.FredokaOne, TextColor3 = r.couleur,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.fromScale(0.6, 0.06), ZIndex = 31, Parent = voile}, 34)
 	UI.pop(l2, 2)
 	UI.celebrer(F.racine, r.couleur)
 	UI.jouer("succes", 0.8)
@@ -954,16 +955,16 @@ local traceB = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = U
 	BackgroundColor3 = BLANC, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 5, Parent = brillanceB},
 	{creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0),
 		NumberSequenceKeypoint.new(1, 1)})})})
-local titreB = texte({Font = Enum.Font.Fantasy, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromScale(0.17, 0.08),
-	Size = UDim2.fromScale(0.8, 0.45), ZIndex = 6, Parent = plaqueB}, 38)
+local titreB = texte({Font = Enum.Font.LuckiestGuy, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromScale(0.17, 0.05),
+	Size = UDim2.fromScale(0.8, 0.49), ZIndex = 6, Parent = plaqueB}, 49)
 UI.dore(titreB, 2)
-local sousB = texte({Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromScale(0.17, 0.53),
-	Size = UDim2.fromScale(0.8, 0.24), ZIndex = 6, Parent = plaqueB}, 18)
+local sousB = texte({Font = Enum.Font.FredokaOne, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromScale(0.17, 0.52),
+	Size = UDim2.fromScale(0.8, 0.27), ZIndex = 6, Parent = plaqueB}, 23)
 local cadreBarreB = creer("Frame", {Position = UDim2.fromScale(0.17, 0.78), Size = UDim2.fromScale(0.8, 0.14), BackgroundTransparency = 1, ZIndex = 6,
 	Parent = plaqueB})
 local majBarreB = barre(cadreBarreB, {Size = UDim2.fromScale(0.8, 0.7), Position = UDim2.fromScale(0, 0.15), ZIndex = 6, Parent = cadreBarreB}, T.Or)
-local compteB = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromScale(0.82, -0.2),
-	Size = UDim2.fromScale(0.18, 1.4), ZIndex = 6, Parent = cadreBarreB}, 16)
+local compteB = texte({Font = Enum.Font.FredokaOne, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromScale(0.82, -0.2),
+	Size = UDim2.fromScale(0.18, 1.4), ZIndex = 6, Parent = cadreBarreB}, 21)
 local sceauB = boite({AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.085, 0.5), Size = UDim2.fromScale(1.14, 1.14), ZIndex = 8,
 	Parent = banniere})
 local echSceauB = UI.echelle(sceauB)
@@ -1216,7 +1217,7 @@ end)
 -- Blocs gardés d'une mise à jour à l'autre : seule la progression bouge (pas de reconstruction complète).
 local suivi = creer("ScreenGui", {Name = "SuiviQuetes", ResetOnSpawn = false, DisplayOrder = 4, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = joueur:WaitForChild("PlayerGui")})
-local panneauSuivi = creer("Frame", {Name = "Panneau", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0.28, 0), Size = UDim2.fromOffset(280, 0),
+local panneauSuivi = creer("Frame", {Name = "Panneau", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0.28, 0), Size = UDim2.fromOffset(336, 0),
 	AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(30, 20, 14), BackgroundTransparency = 0.06, Visible = false, Parent = suivi},
 	{creer("UICorner", {CornerRadius = UDim.new(0, 10)}), UI.degrade(Color3.fromRGB(255, 240, 225), Color3.fromRGB(160, 140, 125)),
 		creer("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}),
@@ -1224,21 +1225,21 @@ local panneauSuivi = creer("Frame", {Name = "Panneau", AnchorPoint = Vector2.new
 		creer("UIScale", {})})
 -- style « Gloire des mineurs » : cadre doré biseauté et cristaux aux coins du haut (StyleGloire)
 Gloire.cadreOr(panneauSuivi, 3)
-local enteteSuivi = creer("TextButton", {Name = "Entete", LayoutOrder = 0, Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 28),
+local enteteSuivi = creer("TextButton", {Name = "Entete", LayoutOrder = 0, Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 34),
 	BackgroundTransparency = 1, Parent = panneauSuivi})
 -- (enfants de l'en-tête : hors de la mise en page en liste du panneau)
 Gloire.cristal(enteteSuivi, UDim2.new(0, -9, 0, -7), 11)
 Gloire.cristal(enteteSuivi, UDim2.new(1, 9, 0, -7), 11, Gloire.CRISTAL_VIOLET)
-local sceauSuivi = creer("Frame", {Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, Parent = enteteSuivi})
+local sceauSuivi = creer("Frame", {Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, Parent = enteteSuivi})
 Logos.sceau(sceauSuivi, CIRE, "G")
-local titreSuivi = texte({Text = "GUILDE DES MINEURS", Font = Enum.Font.Fantasy, TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.new(0, 34, 0, 2), Size = UDim2.new(1, -86, 1, -4), Parent = enteteSuivi}, 20)
+local titreSuivi = texte({Text = "GUILDE DES MINEURS", Font = Enum.Font.LuckiestGuy, TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.new(0, 40, 0, 1), Size = UDim2.new(1, -92, 1, -2), Parent = enteteSuivi}, 26)
 UI.dore(titreSuivi, 1.5)
-local compteSuivi = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -24, 0.5, 0), Size = UDim2.fromOffset(22, 18),
+local compteSuivi = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -24, 0.5, 0), Size = UDim2.fromOffset(24, 22),
 	BackgroundColor3 = Color3.fromRGB(70, 46, 26), Visible = false, Parent = enteteSuivi}, {coin(0.5)})
 Gloire.cadreOr(compteSuivi, 1.5)
-local texteCompteSuivi = texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = T.Or, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0, 0.1),
-	Parent = compteSuivi}, 13)
+local texteCompteSuivi = texte({Text = "", Font = Enum.Font.FredokaOne, TextColor3 = T.Or, Size = UDim2.fromScale(1, 0.8), Position = UDim2.fromScale(0, 0.1),
+	Parent = compteSuivi}, 17)
 local flecheSuivi = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(18, 18),
 	BackgroundTransparency = 1, Parent = enteteSuivi})
 Logos.creer("chevron", flecheSuivi, T.Or)
@@ -1250,12 +1251,12 @@ Gloire.cristal(filetSuivi, UDim2.fromScale(0.5, 0.5), 8, Gloire.OR_MOYEN) -- los
 local corpsSuivi = creer("Frame", {Name = "Corps", LayoutOrder = 2, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y,
 	BackgroundTransparency = 1, Parent = panneauSuivi}, {creer("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder})})
 -- Invitation quand rien n'est en cours
-local invite = creer("Frame", {Name = "Invite", LayoutOrder = 999, Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Visible = false,
+local invite = creer("Frame", {Name = "Invite", LayoutOrder = 999, Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Visible = false,
 	Parent = corpsSuivi})
-local logoInvite = creer("Frame", {Position = UDim2.fromOffset(0, 5), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, Parent = invite})
+local logoInvite = creer("Frame", {Position = UDim2.fromOffset(0, 9), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, Parent = invite})
 Logos.creer("exclamation", logoInvite, T.Or)
-texte({Text = "Une nouvelle quête t'attend chez Margot, à la taverne !", Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin,
-	TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -30, 1, 0), Parent = invite}, 14)
+texte({Text = "Une nouvelle quête t'attend chez Margot, à la taverne !", Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin,
+	TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -30, 1, 0), Parent = invite}, 18)
 TweenService:Create(UI.echelle(logoInvite), TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Scale = 1.2}):Play()
 
 local replie = false
@@ -1303,19 +1304,19 @@ local function creerBlocSuivi(def: Q.Quete, genre: string, fini: boolean): BlocS
 		creer("UIPadding", {PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 6)})})
 	-- titre + logo de la catégorie (livre = histoire, pioche dorée = Pic Doré, parchemin = contrat)
 	-- (10/12, lisibilité 8-14 ans : titre court, gros compteur « 3 / 10 », barre épaisse, « Va voir Margot ! » bien visible)
-	local ligneTitre = creer("Frame", {LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Parent = interieur})
-	local lt = creer("Frame", {Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1, Parent = ligneTitre})
+	local ligneTitre = creer("Frame", {LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 25), BackgroundTransparency = 1, Parent = interieur})
+	local lt = creer("Frame", {Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(21, 21), BackgroundTransparency = 1, Parent = ligneTitre})
 	Logos.creer(if genre == "histoire" then "livre" elseif genre == "margot" then "pioche" else "parchemin", lt, if genre == "margot" then OR_PIC else nil)
-	texte({Text = def.court or def.titre, Font = Enum.Font.GothamBlack, TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromOffset(23, 0), Size = UDim2.new(1, -23, 1, 0), Parent = ligneTitre}, 17)
+	texte({Text = def.court or def.titre, Font = Enum.Font.FredokaOne, TextColor3 = couleur, TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(27, 0), Size = UDim2.new(1, -27, 1, 0), Parent = ligneTitre}, 22)
 	if fini then
 		-- pastille verte qui respire : la quête est prête, il faut aller la rendre
-		local l = creer("Frame", {LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = VERT_ENCRE, BackgroundTransparency = 0.15,
+		local l = creer("Frame", {LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = VERT_ENCRE, BackgroundTransparency = 0.15,
 			Parent = interieur}, {coin(0.35), trait(T.Vert, 1.5, 0.1)})
-		local c = creer("Frame", {Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1, Parent = l})
+		local c = creer("Frame", {Position = UDim2.fromOffset(6, 7), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, Parent = l})
 		Logos.creer("coche", c, BLANC)
-		local t = texte({Text = "Va voir Margot !", Font = Enum.Font.GothamBlack, TextColor3 = BLANC,
-			TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(32, 3), Size = UDim2.new(1, -36, 1, -6), Parent = l}, 20)
+		local t = texte({Text = "Va voir Margot !", Font = Enum.Font.FredokaOne, TextColor3 = BLANC,
+			TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(32, 3), Size = UDim2.new(1, -36, 1, -6), Parent = l}, 26)
 		creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(14, 40, 16), Parent = t})
 		TweenService:Create(l, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.5}):Play()
 		TweenService:Create(UI.echelle(c), TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Scale = 1.2}):Play()
@@ -1326,23 +1327,23 @@ local function creerBlocSuivi(def: Q.Quete, genre: string, fini: boolean): BlocS
 		maj: (number, boolean?, Color3?) -> (), prec: number}
 	local lignes: {Ligne} = {}
 	for i, o in def.objectifs do
-		local ligne = creer("Frame", {LayoutOrder = i, Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Parent = interieur})
+		local ligne = creer("Frame", {LayoutOrder = i, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Parent = interieur})
 		local flash = creer("Frame", {Position = UDim2.fromOffset(-4, -1), Size = UDim2.new(1, 8, 1, 2), BackgroundColor3 = T.Or, BackgroundTransparency = 1,
 			BorderSizePixel = 0, Parent = ligne}, {coin(0.3)})
-		local case = creer("Frame", {Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(44, 30, 20),
+		local case = creer("Frame", {Position = UDim2.fromOffset(0, 4), Size = UDim2.fromOffset(15, 15), BackgroundColor3 = Color3.fromRGB(44, 30, 20),
 			Parent = ligne}, {coin(0.25), trait(Color3.fromRGB(14, 8, 4), 1.2)})
 		local coche = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = case})
 		Logos.creer("coche", coche, Color3.fromRGB(150, 240, 140))
-		local ic = creer("Frame", {Position = UDim2.fromOffset(18, 0), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, Parent = ligne})
+		local ic = creer("Frame", {Position = UDim2.fromOffset(19, 2), Size = UDim2.fromOffset(19, 19), BackgroundTransparency = 1, Parent = ligne})
 		local nomL, couleurL = Logos.objectif(o.type, o.cible)
 		Logos.creer(nomL, ic, couleurL)
-		local lib = texte({Text = Q.texteObjectif(o), Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -106, 0, 18), Parent = ligne}, 15)
+		local lib = texte({Text = Q.texteObjectif(o), Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin, TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.fromOffset(43, 0), Size = UDim2.new(1, -121, 0, 24), Parent = ligne}, 20)
 		-- gros compteur « 3 / 10 » à droite, lisible d'un coup d'œil
-		local cpt = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right,
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, -2), Size = UDim2.fromOffset(66, 22), Parent = ligne}, 21)
+		local cpt = texte({Font = Enum.Font.FredokaOne, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right,
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, -2), Size = UDim2.fromOffset(74, 27), Parent = ligne}, 27)
 		creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(20, 10, 4), Parent = cpt})
-		local maj = barre(ligne, {Position = UDim2.fromOffset(38, 23), Size = UDim2.new(1, -38, 0, 9), Parent = ligne}, T.Or)
+		local maj = barre(ligne, {Position = UDim2.fromOffset(43, 28), Size = UDim2.new(1, -43, 0, 10), Parent = ligne}, T.Or)
 		table.insert(lignes, {o = o, ligne = ligne, case = case, coche = coche, lib = lib, cpt = cpt, flash = flash, maj = maj, prec = -1})
 	end
 	local function majBloc(prog: {any})
@@ -1357,12 +1358,12 @@ local function creerBlocSuivi(def: Q.Quete, genre: string, fini: boolean): BlocS
 				-- la ligne s'illumine et un « +N » s'envole
 				L.flash.BackgroundTransparency = 0.6
 				TweenService:Create(L.flash, TweenInfo.new(0.7, Enum.EasingStyle.Quad), {BackgroundTransparency = 1}):Play()
-				local plus = texte({Text = "+" .. (v - L.prec), Font = Enum.Font.GothamBlack, TextColor3 = if ok then T.Vert else T.Or,
-					TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -68, 0, 0),
-					Size = UDim2.fromOffset(40, 16), Parent = L.ligne}, 15)
+				local plus = texte({Text = "+" .. (v - L.prec), Font = Enum.Font.FredokaOne, TextColor3 = if ok then T.Vert else T.Or,
+					TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -76, 0, 0),
+					Size = UDim2.fromOffset(44, 21), Parent = L.ligne}, 20)
 				creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(20, 10, 4), Parent = plus})
 				TweenService:Create(plus, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{Position = UDim2.new(1, -68, 0, -14), TextTransparency = 1}):Play()
+					{Position = UDim2.new(1, -76, 0, -16), TextTransparency = 1}):Play()
 				Debris:AddItem(plus, 1)
 				UI.pop(L.cpt, 1.4)
 				if ok then
@@ -1474,7 +1475,7 @@ task.spawn(function()
 		creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2),
 			NumberSequenceKeypoint.new(1, 1)})})})
 	TweenService:Create(halo, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.85}):Play()
-	local l = texte({Text = "!", Font = Enum.Font.Fantasy, TextColor3 = T.Or, Size = UDim2.fromScale(1, 1), Parent = bb}, 200)
+	local l = texte({Text = "!", Font = Enum.Font.LuckiestGuy, TextColor3 = T.Or, Size = UDim2.fromScale(1, 1), Parent = bb}, 200)
 	creer("UIStroke", {Thickness = 4, Color = Color3.fromRGB(40, 20, 6), Parent = l})
 	marqueur, texteMarqueur, halosMarqueur = bb, l, halo
 	TweenService:Create(bb, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),

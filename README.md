@@ -323,12 +323,12 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   (PointLight sans ombre). Tout est local.
 - **Découverte de couche (14/12)** : la 1re fois qu'un joueur atteint une couche, `RemonterMine.server` lui verse une
   récompense (Grès 200, Roche grise 600, Basalte 2 500, Glacier 7 000, Cristaux 20 000, Magma 50 000, Néant 120 000
-  pièces) et envoie `DecouverteCouche` : `DecouverteCouche.client` joue ≈ 10 s de « plan de cinéma » à la place de
+  pièces) et envoie `DecouverteCouche` : `DecouverteCouche.client` joue un court « plan de cinéma » (14/12 : raccourci de 10 à 3,8 s, la main est rendue à 2,5 s, `T_RETOUR`) à la place de
   l'annonce « Nouvelle couche ! » : minage figé (attribut local `Fige`), vue resserrée, bandes noires à liseré, la vue
   tremble, poussière et cailloux tombent du plafond, grondement plus grave à chaque couche ; impact (flash, flou,
   sphère d'énergie, anneau au sol, lumière) puis **vague de lumière** qui allume un à un les blocs `BlocMine` autour du
   joueur (couleurs locales, remises après) ; la caméra **sort du joueur** (Scriptable, travelling en 3e personne qui
-  tourne de 120°, sans traverser la roche, retour dans ses yeux) ; spirales d'énergie (Trails) et aura 10 s ; titre :
+  tourne de 60°, sans traverser la roche, retour dans ses yeux) ; spirales d'énergie (Trails) et aura 8 s ; titre :
   halo doux et trait de lumière (14/12 : remplacent les rayons), « COUCHE VIII » dans un anneau qui pulse, nom qui tombe lettre par lettre avec un reflet qui le
   traverse, phrase tapée à la machine, compteur de pièces qui défile. Attribut joueur `Cinematique` pendant le plan
   (LampeFrontale cache sa vignette). Respecte le réglage Secousses ; tout est nettoyé à la fin ou à la mort. Attribut `CoucheMax` (sauvegardé `faits.coucheMax`, initialisé
@@ -337,6 +337,10 @@ Pour en rajouter pendant le Play : `game.ServerStorage.BoutiqueAPI:Invoke("piece
   Couleurs, phrases et particules : `Partage › AurasCouches`. 15/12 : les couches atteintes avant la cinématique la
   rejouent une fois, sans récompense (`faits.cineCouche` ; attribut `DecouverteEnCours` posé avant `CoucheMine` pour
   que l'annonce ordinaire ne se superpose pas).
+- **Minerai gardé pour « Trouve un nouveau minerai ! » (14/12, à vérifier en jeu)** : pendant le tuto et jusqu'à cet objectif, le
+  Quartz n'apparaît pas dans la mine du joueur (un autre minerai de la couche prend sa place). Pendant l'objectif, il
+  surgit dans la roche que le joueur vient d'ouvrir au bout de 5 trous, où qu'il creuse (`MinePrivee` : `mine.reserve`,
+  `mine.surprise`). Quartz déjà trouvé : Soufre, sinon Obsidienne, sinon Givrite (`TutoParcours.RESERVES`).
 - **Roche par couche (14/12, `monde/RocheCouches`, appelé par `MinePrivee.creerBloc`)** : chaque couche a sa propre roche,
   sans aucune pièce en plus (seulement couleur, matière et reflet du bloc) : strates ondulées (Terre, Grès, Roche grise,
   Glacier, Magma), orgues en colonnes (Basalte), zones d'une autre matière (boue, gravier, calcaire, neige tassée, glace
@@ -1051,6 +1055,8 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
   est effacé et compté à part (« sans notifications acceptées »). Secrets GitHub : `ROBLOX_CLE_API` (droits `memory-store.sorted-map:read/write` et
   `user.user-notification:write`) et `ROBLOX_MESSAGE_ID` (texte de notification du Creator Hub, paramètre `{jour}`).
   Mesure : entonnoir « Rappels » (1 Demande proposée · 2 Retour par notification, donnée de lancement `rappelCadeau`).
+- **Focus de l'objectif « Explore une grotte ! »** (14/12) : bouton GROTTES du rail (MENU d'abord s'il est replié), puis dans la
+  fenêtre la bonne taille de groupe si besoin, puis la grotte de niveau 1 (sur tactile : deux touches). « Quitter » le cache.
 - **Bouton « GROTTES » du rail** (`BoutonGrottes.client`, en tête, pastille pendant l'objectif grotte, caché pendant le
   tuto et en grotte) : remote `Grottes.Aller` → fondu au noir et arrivée devant le cercle le plus libre, tourné vers lui
   (`VoyageTuto.versGrottes` : accès caverne autorisé, mine privée libérée). Brom le cite dans sa scène.
@@ -1094,7 +1100,7 @@ et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
    remonter au village en plein minage) ; anciennes sauvegardes : un `5` sans `objDebV ≥ 3` redevient `4` (Cuivre).
    Entonnoir Roblox **« Objectifs »** (`Mesures.server`) : une étape par objectif commencé, puis « Objectifs finis ».
    Flèches dorées, contour orange + « ! », coche + « BIEN JOUÉ ! » + « +N » pièces (20, 25, 25, 30, 40, créditées par le
-   serveur). Fin : « TU ES UN VRAI MINEUR ! ». Un but déjà rempli est sauté sans récompense
+   serveur). Fin : « BIEN JOUÉ ! » une fois la grotte chargée (la bannière « TU ES UN VRAI MINEUR ! » a été retirée le 14/12 : elle passait sur le chargement). Un but déjà rempli est sauté sans récompense
    (depuis le 11/12, la Silex s'achète pendant le tuto : la fenêtre n'affiche alors que 4 étapes, +120). Seuls ceux qui ont fini le
    nouveau tuto la voient. Sauvegarde : `faits.objDeb` (1 à 6, 6 = fini), `faits.objDebMin`. Studio :
    `game.ServerStorage.TutoAPI:Invoke("objectif", game.Players.TonNom, n)`.
@@ -1105,7 +1111,7 @@ et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
    le joueur a ≈ 600 pièces (vente ≈ 56 + cadeau du jour 330 + bonus des 3 min 200 + objectif Silex 20) : il peut
    acheter la Silex, puis doit miner ≈ 1 min 30 (≈ 75 pièces/min) pour la Cuivre. La Cuivre
    casse le Charbon en 1 coup dès le départ et l'Argent en 1 coup dès 1 000 de Force. Acheter une pioche lance une
-   célébration plein écran (`CelebrationPioche.lua` : pioche 3D, « NOUVELLE PIOCHE ! », 💪 avant → après, confettis), puis
+   célébration plein écran (`CelebrationPioche.lua` : depuis le 14/12 « Évolution » : l'ancienne pioche tourne et se change bloc par bloc en la nouvelle, puis « NOUVELLE PIOCHE ! » et Force par coup avant → après), puis
    la boutique met en avant la pioche suivante. Pioche conseillée des grottes 2 et 3 recalée (2 et 2,6).
 3. **Quêtes de Margot automatiques** (`Quetes.lua`, `Quetes.server`, `Quetes.client`) : à la fin du tuto (ou pour un
    joueur sans tuto), la première quête d'histoire disponible et la quête du Pic Doré sont acceptées toutes seules, une
@@ -2275,6 +2281,14 @@ Réglages qui allègent le rendu chez tous les joueurs, sans perte visible :
   entre les captures (même vue, tous les arbres détaillés / niveaux de détail). Quand l'arbre détaillé est
   déchargé par le streaming, sa copie légère reste affichée et l'arbre rechargé la reprend (repère nom + position) au lieu
   d'en recréer 3 300 d'un coup au retour.
+- **Moins d'arbres au fond de la carte** (`src/server/AllegementArbres.server.lua`, 14/12, à vérifier en jeu) : tous les arbres à moins de
+  `RAYON_VILLAGE` (170 studs) de la fontaine sont gardés ; au-delà, `PART_RETIREE` (30 %) sont retirés au démarrage du
+  serveur, en commençant par ceux qui sont collés à un autre (pas de trou dans la forêt). Le compte exact est écrit dans
+  l'Output (« [AllegementArbres] … »).
+- **Armures portées allégées** (`src/server/EquipementVisuel.lua`, 14/12, à vérifier en jeu) : la première fois qu'un modèle est porté sur
+  le serveur, ses pièces de même matière sont fusionnées en arrière-plan (`EpeesLegeres.fusionner`, couleurs gardées),
+  cuisses et tibias séparés ; la version en pièces reste portée en attendant ou si la fusion échoue. Forge, boutique,
+  icônes et porte-armures gardent le modèle d'origine.
 - **Halos des cercles des grottes** (`src/client/HalosGrottes.client.lua`) : les 12 orbes qui tournent sont déplacées en un
   seul appel par image (`workspace:BulkMoveTo`) ; au-delà de 140 studs de la caméra, la couronne, les ondes et la lumière
   qui pulse sont mises en pause (elles reprennent où elles en étaient en revenant).

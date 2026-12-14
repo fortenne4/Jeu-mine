@@ -39,6 +39,12 @@ local carte = workspace:WaitForChild("Carte", 120)
 if not carte or next(modeles[1]) == nil then
 	return
 end
+-- 14/12 : le serveur retire d'abord une partie des arbres du fond (AllegementArbres.server). Sans cette attente, un
+-- arbre retiré passerait pour un arbre déchargé et sa copie légère resterait affichée.
+local debutAttente = os.clock()
+while not workspace:GetAttribute("ArbresEclaircis") and os.clock() - debutAttente < 90 do
+	task.wait(0.25)
+end
 
 local dossier = Instance.new("Folder")
 dossier.Name = "ArbresLointains"

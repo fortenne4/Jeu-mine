@@ -200,6 +200,24 @@ local function crediter(joueur: Player, n: number)
 	end
 end
 
+-- Minerai gardé pour l'objectif « minerai » (TutoParcours.RESERVES) : id (nil = rien de réservé), et vrai quand c'est
+-- l'objectif en cours (la mine le fait alors apparaître en creusant un peu)
+local NUMERO_MINERAI = 0
+for i, o in OBJ do
+	if o.id == "minerai" then NUMERO_MINERAI = i end
+end
+local function mineraiReserve(joueur: Player): (string?, boolean)
+	local p = Donnees.profil(joueur)
+	local etape = p and numero(p)
+	if sansTuto or not p or not etape then return nil, false end
+	local n = if etape == TutoParcours.FINI then numeroObjectif(p) else 0
+	if not n or n > NUMERO_MINERAI then return nil, false end
+	for _, id in TutoParcours.RESERVES do
+		if not p.mineraisDecouverts[id] then return id, n == NUMERO_MINERAI end
+	end
+	return nil, false
+end
+
 local function publier(joueur: Player)
 	local p = Donnees.profil(joueur)
 	if not p or not joueur.Parent then return end
@@ -213,6 +231,7 @@ local function publier(joueur: Player)
 	joueur:SetAttribute("TutoReminer", tonumber(p.faits.tutoReminer) or 0)
 	local epee = p.faits.tutoEpee
 	joueur:SetAttribute("TutoEpee", if type(epee) == "number" then tostring(epee) else nil)
+	MinePrivee.majReserve(joueur)
 end
 
 local function avancer(joueur: Player, p: Donnees.Profil, id: string)
@@ -538,6 +557,8 @@ function ParcoursTuto.demarrer()
 		end
 		return restants
 	end
+
+	MinePrivee.mineraiReserve = mineraiReserve
 
 	task.spawn(function()
 		local ev = ServerStorage:WaitForChild("MineraiCasse", 60)

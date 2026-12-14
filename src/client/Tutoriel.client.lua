@@ -17,7 +17,7 @@
 -- (banniereFin), puis la même carte enchaîne les
 -- OBJECTIFS DÉBUTANT (10/12, Partage › TutoParcours.OBJECTIFS, attribut serveur « ObjectifDebutant ») : Silex, Cuivre
 -- (barre pièces / prix ; sinon « vends ton sac » ou « mine encore »), -20 m, nouveau minerai, Margot ; chaque réussite :
--- coche, « BIEN JOUÉ ! » et « +N » pièces (données par le serveur). Fin : bannière « TU ES UN VRAI MINEUR ! », plus rien.
+-- coche, « BIEN JOUÉ ! » et « +N » pièces (données par le serveur). Fin : plus rien.
 -- Attributs locaux : « TutoActif » (vrai pendant le tuto ; Guide.client remplace alors « bienvenue » par « tutoIntro »
 -- et tait la scène du 1er minerai), « TutoDecide » (posé dès que le choix est fait), « GuideDemande » (scène à jouer).
 
@@ -537,6 +537,8 @@ local function vueObjectif(id: string): Vue
 		label = if trajet == "cercle" then "Entre dans le cercle" else "Va à la mine"
 	elseif action == "profondeur" then
 		label = if trajet == "ici" then "Creuse vers le bas" else "Va à la mine"
+	elseif oid == "minerai" and trajet == "ici" then
+		label = "Creuse pour le trouver" -- 14/12 : il apparaît au bout de quelques trous (MinePrivee, surprise)
 	else
 		label = if trajet == "ici" then "Mine des minerais" else "Va à la mine"
 	end
@@ -959,7 +961,7 @@ local function creerPuce(p: Puce, ordre: number)
 		iconeFleches(puce)
 	end
 	if p.label then
-		local l = creer("TextLabel", {Text = p.label, Font = Enum.Font.GothamBlack, TextSize = 20, TextColor3 = K.CREME,
+		local l = creer("TextLabel", {Text = p.label, Font = Enum.Font.FredokaOne, TextSize = 20, TextColor3 = K.CREME,
 			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 5,
 			Parent = puce})
 		creer("UIStroke", {Thickness = 1.5, Color = K.ENCRE, Parent = l})
@@ -1085,7 +1087,7 @@ local flecheBord = creer("Frame", {Name = "FlecheBord", AnchorPoint = Vector2.ne
 	BackgroundColor3 = Color3.fromRGB(40, 24, 14), BackgroundTransparency = 0.25, Visible = false, Parent = gui}, {coin(0.5), trait(K.OR, 3)})
 local flecheChevron = chevron(flecheBord, 40, K.OR, 2)
 flecheChevron.Position = UDim2.new(0.5, 4, 0.5, 0)
-local flecheDist = UI.texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0),
+local flecheDist = UI.texte({Text = "", Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 1, 2), Size = UDim2.fromOffset(90, 18), Parent = flecheBord}, 15)
 creer("UIStroke", {Thickness = 2, Color = K.ENCRE, Parent = flecheDist})
 
@@ -1139,9 +1141,9 @@ local colonne = piece({Name = "Colonne", Classe = "Part", Shape = Enum.PartType.
 local ancre = piece({Name = "Ancre", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1})
 V.panneauCible = creer("BillboardGui", {Name = "TutoCible", Size = UDim2.fromOffset(170, 110), StudsOffset = Vector3.new(0, 7, 0),
 	AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 2000, Enabled = false, Adornee = ancre, Parent = gui})
-V.nomCible = UI.texte({Text = "", Font = Enum.Font.Fantasy, TextColor3 = K.OR, Size = UDim2.new(1, 0, 0, 28), Parent = V.panneauCible}, 26)
+V.nomCible = UI.texte({Text = "", Font = Enum.Font.LuckiestGuy, TextColor3 = K.OR, Size = UDim2.new(1, 0, 0, 28), Parent = V.panneauCible}, 26)
 UI.dore(V.nomCible, 2)
-V.distCible = UI.texte({Text = "", Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(0, 28),
+V.distCible = UI.texte({Text = "", Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(0, 28),
 	Size = UDim2.new(1, 0, 0, 18), Parent = V.panneauCible}, 16)
 creer("UIStroke", {Thickness = 2, Color = K.ENCRE, Parent = V.distCible})
 V.chevronCible = chevron(V.panneauCible, 54, K.OR, 2)
@@ -1699,7 +1701,7 @@ local function afficherEtape(id: string, celebrer: boolean, numeroForce: number?
 		end
 		UI.jouer("recompense")
 		UI.gerbe(carte, K.OR, 22, Vector2.new(0.08, 0.5))
-		UI.tampon(scene, "BIEN JOUÉ !", 0.3, 0.12)
+		UI.tampon(scene, "BIEN JOUÉ !", 0.35, 0.16, 110)
 	else
 		UI.jouer("message")
 	end
@@ -1749,7 +1751,7 @@ local function banniereFin(texteTitre: string, texteSous: string, apres: (() -> 
 	creer("UIStroke", {Thickness = 3.5, Color = Color3.fromRGB(50, 22, 4), Parent = titreFin})
 	local refletTitre = creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 248, 190)),
 		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 205, 60)), ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 130, 20))}), Parent = titreFin})
-	local sousTitre = UI.texte({Text = texteSous, Font = Enum.Font.GothamBold, TextColor3 = K.CREME,
+	local sousTitre = UI.texte({Text = texteSous, Font = Enum.Font.FredokaOne, TextColor3 = K.CREME,
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.9), Size = UDim2.fromScale(0.86, 0.2), TextTransparency = 1,
 		Parent = ruban}, 24)
 	-- reflet blanc qui balaie le ruban
@@ -1795,7 +1797,7 @@ end
 -- le « BIEN JOUÉ ! », monte et s'efface (CanvasGroup : un seul fondu pour tout)
 local function gainPieces(n: number)
 	if n <= 0 or not gui.Parent then return end
-	local boite = creer("CanvasGroup", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
+	local boite = creer("CanvasGroup", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.49),
 		Size = UDim2.fromOffset(190, 64), BackgroundTransparency = 1, ZIndex = 22, Parent = gui})
 	local zone = creer("Frame", {Position = UDim2.fromOffset(4, 6), Size = UDim2.fromOffset(52, 52), BackgroundTransparency = 1,
 		ZIndex = 22, Parent = boite})
@@ -1810,7 +1812,7 @@ local function gainPieces(n: number)
 	task.delay(1.4, function()
 		if not boite.Parent then return end
 		local sortie = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		TweenService:Create(boite, sortie, {GroupTransparency = 1, Position = UDim2.fromScale(0.5, 0.32)}):Play()
+		TweenService:Create(boite, sortie, {GroupTransparency = 1, Position = UDim2.fromScale(0.5, 0.4)}):Play()
 		task.delay(0.65, function() boite:Destroy() end)
 	end)
 end
@@ -1959,14 +1961,22 @@ local function passerAuxObjectifs()
 	gainsVus = gainsServeur()
 end
 
--- Dernier objectif (Margot) rempli : coche, « BIEN JOUÉ ! », « +N », puis bannière « TU ES UN VRAI MINEUR ! »
+-- Dernier objectif (arrivée dans une grotte) rempli : coche, « BIEN JOUÉ ! », « +N », une fois l'écran de chargement parti.
+-- 14/12 : bannière « TU ES UN VRAI MINEUR ! » retirée (elle passait par-dessus le chargement de la grotte).
 local function feteFinale()
 	guidageVisible = false
 	cibleActuelle, objetActuel = nil, nil
 	local t0 = os.clock()
-	while Curseur.estLibre() and os.clock() - t0 < 6 do -- la fenêtre des quêtes de Margot se referme d'abord
+	while Curseur.estLibre() and os.clock() - t0 < 6 do -- une fenêtre encore ouverte se referme d'abord
 		task.wait(0.2)
 	end
+	local pg = joueur:FindFirstChildOfClass("PlayerGui")
+	local chargement = pg and pg:FindFirstChild("ChargementGrotte")
+	task.wait(0.5)
+	while chargement and chargement:IsA("ScreenGui") and chargement.Enabled and os.clock() - t0 < 65 do
+		task.wait(0.2)
+	end
+	task.wait(0.8)
 	montre = true
 	cibleY = placeLibre()
 	for _, pt in points do
@@ -1981,13 +1991,11 @@ local function feteFinale()
 	TweenService:Create(echelleIllus, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1.15}):Play()
 	UI.jouer("recompense")
 	UI.gerbe(carte, K.OR, 22, Vector2.new(0.08, 0.5))
-	UI.tampon(scene, "BIEN JOUÉ !", 0.3, 0.12)
+	UI.tampon(scene, "BIEN JOUÉ !", 0.35, 0.16, 110)
 	montrerGains()
 	task.wait(2.2)
 	montre, cibleY = false, -260
-	UI.jouer("trophee")
-	banniereFin("TU ES UN VRAI MINEUR !", "Margot a plein de quêtes pour toi !")
-	task.wait(2.5)
+	task.wait(0.5)
 end
 
 -- ================= Démarrage =================

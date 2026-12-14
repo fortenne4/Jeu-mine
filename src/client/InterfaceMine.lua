@@ -435,11 +435,12 @@ function UI.celebrer(scene: GuiObject, couleur: Color3, texteTampon: string?)
 end
 
 -- Tampon doré qui s'écrase puis s'envole (« ACHETÉE ! », « VENDU ! ») ; peut être posé sur un cadre plus grand que la scène
-function UI.tampon(parent: GuiObject, txt: string, y: number?, hauteur: number?)
+-- tailleMax : plus gros que la normale (« BIEN JOUÉ ! » du tuto)
+function UI.tampon(parent: GuiObject, txt: string, y: number?, hauteur: number?, tailleMax: number?)
 	local y0 = y or 0.22
-	local t = texte({Text = txt, Font = Enum.Font.Fantasy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y0),
-		Size = UDim2.fromScale(0.9, hauteur or 0.2), Rotation = -6, ZIndex = 21, Parent = parent}, 60)
-	UI.dore(t, 3)
+	local t = texte({Text = txt, Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y0),
+		Size = UDim2.fromScale(0.9, hauteur or 0.2), Rotation = -6, ZIndex = 21, Parent = parent}, tailleMax or 66)
+	UI.dore(t, if tailleMax then 5 else 3.5)
 	local e = echelleDe(t)
 	e.Scale = 2.4
 	t.TextTransparency = 1

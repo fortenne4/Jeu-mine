@@ -131,6 +131,11 @@ local OBJECTIFS: {Objectif} = {
 	{id = "grotte", pieces = 60},
 }
 TutoParcours.OBJECTIFS = OBJECTIFS
+-- 14/12 : minerai gardé pour « Trouve un nouveau minerai ! ». Le 1er de cette liste que le joueur n'a jamais miné n'apparaît
+-- pas dans sa mine avant cet objectif (avant : le Quartz était souvent déjà trouvé, il fallait descendre très bas), puis
+-- MinePrivee en fait apparaître un dans la roche qu'il vient d'ouvrir, au bout de TROUS_SURPRISE trous creusés.
+TutoParcours.RESERVES = {"Quartz", "Soufre", "Obsidienne", "Givrite"}
+TutoParcours.TROUS_SURPRISE = 5
 TutoParcours.PRIME_CUIVRE = 20 -- 15/12 : « +20, continue ! » à mi-chemin de la Cuivre (ParcoursTuto, faits.primeCuivre)
 TutoParcours.OBJ_FIN = #TutoParcours.OBJECTIFS + 1
 local NUMERO_GROTTE = 0

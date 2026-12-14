@@ -372,6 +372,7 @@ local function echelle(modele: Model, tailleTete: Vector3?)
 		modele:ScaleTo(f)
 	end
 end
+ArmuresVoxels.echelle = echelle -- copies allégées d'EquipementVisuel : même mise à l'échelle que construire()
 
 -------------------------------------------------------------------- casques mesh (fidèles à la référence)
 -- Si ReplicatedStorage.CasquesMesh.<id> (Model de MeshParts importé depuis assets/casques/<id>.fbx) existe,
