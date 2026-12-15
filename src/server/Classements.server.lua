@@ -310,11 +310,29 @@ local function construire(tableau: BasePart, stat: string): {LigneUI}
 	return lignes
 end
 
+-- Invite « E » devant chaque panneau : ouvre la fenêtre du podium sur ce classement (Classements.client)
+local function inviter(tableau: BasePart)
+	if tableau:FindFirstChild("PromptClassement") then
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "PromptClassement"
+	prompt.ActionText = "Voir le podium"
+	prompt.ObjectText = "Classement"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = tableau
+end
+
 local function afficher(tableau: Instance, lignes: {Ligne})
 	local stat = statDe(tableau)
 	if not stat or not tableau:IsA("BasePart") then
 		return
 	end
+	inviter(tableau)
 	local ui = panneaux[tableau]
 	if not ui or not tableau:FindFirstChild("PanneauClassement") then
 		ui = construire(tableau, stat)
@@ -349,6 +367,37 @@ end)
 CollectionService:GetInstanceAddedSignal("Classement"):Connect(function()
 	task.defer(majPanneaux)
 end)
+
+-- ================= Fenêtre « Classements » (podium, client Classements.client) =================
+-- RemoteFunction ClassementsDonnees : renvoie les mêmes 10 premiers que les panneaux (tous les serveurs + joueurs d'ici
+-- en direct) et la valeur du joueur qui demande. Rien n'est lu dans les DataStores ici : demandes limitées à 1 / 2 s.
+local donneesRemote = Instance.new("RemoteFunction")
+donneesRemote.Name = "ClassementsDonnees"
+donneesRemote.Parent = game:GetService("ReplicatedStorage")
+local derniereDemande: {[Player]: number} = {}
+local dernierEnvoi: {[Player]: any} = {}
+Players.PlayerRemoving:Connect(function(j)
+	derniereDemande[j] = nil
+	dernierEnvoi[j] = nil
+end)
+donneesRemote.OnServerInvoke = function(joueur: Player)
+	local maintenant = os.clock()
+	if maintenant - (derniereDemande[joueur] or -math.huge) < 2 and dernierEnvoi[joueur] then
+		return dernierEnvoi[joueur]
+	end
+	derniereDemande[joueur] = maintenant
+	local reponse: any = {stats = {}, moi = {}}
+	for stat in STORES do
+		local lignes: {any} = {}
+		for _, l in classement(stat) do
+			table.insert(lignes, {id = l.id, nom = l.nom, valeur = l.valeur})
+		end
+		reponse.stats[stat] = lignes
+		reponse.moi[stat] = valeur(joueur, stat) or 0
+	end
+	dernierEnvoi[joueur] = reponse
+	return reponse
+end
 
 -- ================= Boucle (toutes les 30 s) =================
 -- 1. écrit les valeurs des joueurs d'ici (en parallèle, seulement celles qui ont changé) ;

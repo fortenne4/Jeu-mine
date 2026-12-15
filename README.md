@@ -1409,6 +1409,18 @@ Deux tableaux sur la place du village, remplis par `server/Classements.server.lu
   rouge (mineurs) ou bleu (profondeur) au titre dégradé or, « TOUS LES SERVEURS », podium des 3 premiers (médaille or /
   argent / bronze, cadre assorti, plus grand), lignes 4 à 10 rayées, **avatar** de chaque joueur (`rbxthumb` AvatarHeadShot),
   valeur alignée à droite.
+- **Fenêtre « Classements » avec podium (15/12)** (`client/Classements.client.lua`) : ouverte avec **E devant un des deux
+  panneaux** de la place (invite « Voir le podium », `PromptClassement` posée par `Classements.server`), directement sur
+  l'onglet de ce panneau ; E de nouveau la referme. Pas de bouton dans le HUD. Mêmes données que les
+  panneaux (RemoteFunction `ClassementsDonnees` dans `Classements.server` : 10 premiers + valeur du joueur, 1 demande / 2 s,
+  aucune lecture DataStore en plus), relues toutes les 10 s fenêtre ouverte. Deux onglets (ruban rouge MEILLEURS MINEURS,
+  bleu PLUS PROFONDS). À gauche, le **podium de la mine en bois** : une image (`assets/classement/podium_bois_hd.png`,
+  pseudos, scores et couronne effacés) qui remplit le cadre ; dessus, l'**avatar en buste** de chaque joueur (`rbxthumb`
+  AvatarBust) posé sur son socle, son pseudo sur la plaque et son score dans la case (or, argent, bronze). La **couronne**
+  détourée (`couronne_bois2.png`) est posée sur la tête du 1er. Place libre = « ? » et « À PRENDRE ! » ; pastille TOI.
+  Les images sont importées par le compte du propriétaire du jeu. Le thème se choisit en haut du fichier (`THEME`) :
+  `"Bois"` (actuel), `"Or"` et `"Amethyste"` (anciens essais en image, `PODIUMS_IMAGE`). À droite, liste sobre des places
+  4 à 10, puis **TA PLACE** : rang du joueur et ce qu'il lui manque pour gagner une place (ou entrer dans le top 10).
 
 ## Appareils : ordinateur, téléphone, console (08/12)
 
