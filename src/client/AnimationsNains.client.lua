@@ -131,7 +131,7 @@ end
 -- ================= Nains suivis =================
 local nains = {}
 
--- Nom du nain dont on reprend les pièces et les poses (Ambroise reprend celles de Gaspard : attribut « ModeleNain »)
+-- Nom du nain dont on reprend les pièces et les poses (Balthazar reprend celles de Gaspard : attribut « ModeleNain »)
 local function nomDe(modele: Model): string
 	return modele:GetAttribute("ModeleNain") or modele.Name
 end

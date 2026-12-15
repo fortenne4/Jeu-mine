@@ -1,4 +1,4 @@
--- Cabinet d'Ambroise · MODULE CLIENT (14/12/2026 ; appelé par Runes.client.lua)
+-- Cabinet de Balthazar · MODULE CLIENT (14/12/2026 ; appelé par Runes.client.lua)
 -- Mise en scène locale du tirage des runes, loin de la carte : caméra, éclairage et animations. Le décor, le sorcier et les
 -- gobelets viennent de CabinetAmbroise.lua. Rien n'est envoyé au serveur ni aux autres joueurs.
 --   local s = CinematiqueRunes.ouvrir()     caméra et éclairage pris ; à appeler sous un écran noir
@@ -61,11 +61,31 @@ local function emetteur(parent: Instance, props: {[string]: any}): ParticleEmitt
 end
 
 -- ================= Scène =================
-local ECLAIRAGE = {ClockTime = 0, Brightness = 0, Ambient = RGB(54, 48, 56), OutdoorAmbient = RGB(54, 48, 56), FogColor = RGB(20, 12, 30),
-	FogStart = 400, FogEnd = 2000, ExposureCompensation = -0.35,
+local ECLAIRAGE = {ClockTime = 0, Brightness = 0, Ambient = RGB(118, 100, 92), OutdoorAmbient = RGB(118, 100, 92), FogColor = RGB(20, 12, 30),
+	FogStart = 400, FogEnd = 2000, ExposureCompensation = 0,
 	EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0.15, -- sans la lumière du ciel du village, qui brûlait les couleurs
 	ColorShift_Top = Color3.new(), ColorShift_Bottom = Color3.new()}
 local PAIRES = {{1, 2}, {2, 3}, {1, 3}}
+
+-- Place du cabinet : dans le ciel juste au-dessus du joueur, là où l'éclairage du moteur est déjà prêt
+-- (téléportée à 6 000 studs, la caméra attendait 2 s que les lampes soient calculées). On prend la première
+-- hauteur où aucune pièce de la carte ne traverse la pièce ; sinon l'ancienne place, loin de tout.
+local function placeCabinet(): CFrame
+	local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+	if not (racine and racine:IsA("BasePart")) then return Cabinet.ORIGINE end
+	local base = racine.Position
+	local filtre = OverlapParams.new()
+	filtre.FilterType = Enum.RaycastFilterType.Exclude
+	filtre.FilterDescendantsInstances = {joueur.Character}
+	for hauteur = 60, 220, 20 do
+		local cf = CFrame.new(math.round(base.X), math.round(base.Y + hauteur), math.round(base.Z))
+		local ok, gene = pcall(function()
+			return workspace:GetPartBoundsInBox(cf * CFrame.new(0, 2.2 * U, 0.5 * U), V(20, 11, 16) * U, filtre)
+		end)
+		if ok and #gene == 0 then return cf end
+	end
+	return Cabinet.ORIGINE
+end
 
 function CinematiqueRunes.ouvrir()
 	local camera = workspace.CurrentCamera
@@ -100,6 +120,8 @@ function CinematiqueRunes.ouvrir()
 	couperEffets(Lighting)
 	couperEffets(camera)
 
+	Cabinet.placer(placeCabinet())
+	ORIGINE = Cabinet.ORIGINE
 	local dossier = Instance.new("Folder")
 	dossier.Name = "CinematiqueRunes"
 	dossier.Parent = workspace
@@ -130,6 +152,14 @@ function CinematiqueRunes.ouvrir()
 	local cases = {1, 2, 3}
 	local positions: {CFrame} = {}
 	local souleve = {0, 0, 0}
+	-- lueur orange sur le gobelet que vise le curseur : un contour doux
+	local ORANGE = RGB(255, 150, 40)
+	local contourSurvol = Instance.new("Highlight")
+	contourSurvol.FillColor, contourSurvol.FillTransparency = ORANGE, 0.72
+	contourSurvol.OutlineColor, contourSurvol.OutlineTransparency = RGB(255, 178, 70), 0.2
+	contourSurvol.DepthMode = Enum.HighlightDepthMode.Occluded
+	contourSurvol.Enabled = false
+	contourSurvol.Parent = dossier
 	local function poserGobelet(i: number, cf: CFrame)
 		positions[i] = cf
 		gobelets[i]:PivotTo(ORIGINE * cf)
@@ -207,11 +237,15 @@ function CinematiqueRunes.ouvrir()
 		poserSorcier(mains, regard, t)
 		animerDecor(t)
 		couperEffets(Lighting)
+		contourSurvol.Enabled = false
 		if choisissable then
 			for i = 1, 3 do
 				local c = cases[i]
 				souleve[i] += ((if s.survol == c then 0.5 else 0) - souleve[i]) * math.min(1, dt * 12)
 				gobelets[i]:PivotTo(ORIGINE * CFrame.new(place(c) + V(0, souleve[i], 0)))
+				if s.survol == c then
+					contourSurvol.Adornee, contourSurvol.Enabled = gobelets[i], true
+				end
 			end
 			cibleRegard = if s.survol then s.survol - 2 else 0
 		end

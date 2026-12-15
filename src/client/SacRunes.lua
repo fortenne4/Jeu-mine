@@ -126,7 +126,7 @@ function SacRunes.majDetail(rune: string?, equipee: boolean): (string, string, n
 	local valeur, valeurs = Runes.valeur(p, r), Runes.pouvoir(p).valeurs
 	effet.Text = string.format(Runes.EFFETS[p], valeur)
 	local fusion = not equipee and r <= Runes.FUSION_MAX and SacRunes.nombre(rune) >= Runes.FUSION
-	return Runes.NOMS[p], "+" .. valeur .. " %", valeur / valeurs[#valeurs], if fusion then "3 identiques : fusionne-les chez Ambroise" else ""
+	return Runes.NOMS[p], "+" .. valeur .. " %", valeur / valeurs[#valeurs], if fusion then "3 identiques : fusionne-les chez Balthazar" else ""
 end
 
 -- Équipe ou retire ; renvoie nil si tout va bien, sinon le message à montrer

@@ -1,4 +1,4 @@
--- Runes d'Ambroise · SCRIPT CLIENT (14/12/2026 ; serveur : Runes.server.lua ; règles : Partage › Runes)
+-- Runes de Balthazar · SCRIPT CLIENT (14/12/2026 ; serveur : Runes.server.lua ; règles : Partage › Runes)
 -- Au stand du maître des runes (E) : petit dialogue (DialoguePNJ), puis fondu vers son cabinet (CinematiqueRunes).
 -- Écran du cabinet : un grand bouton « Tirer une rune » qui ouvre « Choisis ton tirage » (quatre prix, chances affichées) ;
 -- en bas à gauche, le trèfle (mes chances) et la rune (mes runes) ; en haut à droite, les pièces et la rune équipée ; en
@@ -154,7 +154,7 @@ badge.BackgroundTransparency, badge.BackgroundColor3 = 0, T.Rouge
 coin(0.5).Parent = badge
 trait(T.BoisSombre, 2).Parent = badge
 
--- bas : parole d'Ambroise et grand bouton
+-- bas : parole de Balthazar et grand bouton
 local sPrincipal = support("Principal", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(540, 92))
 local boucles: {Tween} = {}
 local principal = UI.boutonPrincipal({Name = "Tirer", Size = UDim2.fromScale(1, 1), Parent = sPrincipal}, boucles)
@@ -172,7 +172,7 @@ local sPasser = support("Passer", Vector2.new(1, 1), UDim2.new(1, -18, 1, -22), 
 local bPasser = StyleNain.bouton({Name = "BoutonPasser", Text = "Passer l'animation", Size = UDim2.fromScale(1, 1), Visible = false, Parent = sPasser}, T.Bois, 27)
 
 -- fiche de la rune gagnée
-local sFiche = support("Fiche", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(640, 158))
+local sFiche = support("Fiche", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(640, 130))
 local fiche = creer("Frame", {Name = "Carte", Size = UDim2.fromScale(1, 1), BackgroundColor3 = NUIT, BackgroundTransparency = 0.06, Visible = false, Parent = sFiche},
 	{coin(0.16)})
 local ficheTrait = trait(T.Or, 3)
@@ -180,10 +180,10 @@ ficheTrait.Parent = fiche
 local function ligneFiche(y: number, h: number, police: Enum.Font, couleur: Color3, taille: number): TextLabel
 	return texte({Position = UDim2.fromScale(0.04, y), Size = UDim2.fromScale(0.92, h), Font = police, TextColor3 = couleur, Parent = fiche}, taille)
 end
-local ficheNom = ligneFiche(0.05, 0.28, Enum.Font.Fantasy, T.Parchemin, 46)
-local ficheRarete = ligneFiche(0.32, 0.2, Enum.Font.GothamBlack, T.Or, 32)
-local ficheEffet = ligneFiche(0.54, 0.19, Enum.Font.GothamBlack, Color3.new(1, 1, 1), 29)
-local fichePlace = ligneFiche(0.76, 0.17, Enum.Font.GothamBold, T.Parchemin, 25)
+local ficheNom = ligneFiche(0.06, 0.38, Enum.Font.LuckiestGuy, Color3.new(1, 1, 1), 50)
+creer("UIStroke", {Color = Color3.fromRGB(24, 12, 30), Thickness = 2.5, Parent = ficheNom})
+local ficheRarete = ligneFiche(0.45, 0.23, Enum.Font.GothamBlack, T.Or, 32)
+local ficheEffet = ligneFiche(0.7, 0.23, Enum.Font.GothamBlack, Color3.new(1, 1, 1), 29)
 
 -- la fiche reste juste au-dessus du grand bouton et les places sous les pièces, quelle que soit l'échelle
 local function placerBas()
@@ -205,7 +205,7 @@ for i = 1, 3 do
 		rarete = texte({Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.fromScale(0.9, 0.42), Font = Enum.Font.GothamBlack, Parent = c}, 36)}
 	local z = creer("TextButton", {Name = "Gobelet" .. i, Text = "", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Parent = hud})
 	local n = texte({Name = "Numero", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.3, 0.2), Text = tostring(i),
-		Font = Enum.Font.Fantasy, TextColor3 = T.Or, Parent = z}, 40)
+		Font = Enum.Font.LuckiestGuy, TextColor3 = T.Or, Parent = z}, 44)
 	creer("UIStroke", {Color = Color3.fromRGB(12, 6, 18), Thickness = 3, Parent = n})
 	zones[i] = z
 	local function survoler(actif: boolean)
@@ -276,7 +276,7 @@ local vide = texte({Text = "Pas encore de rune. La première est offerte !", Pos
 local detail = carteLisse({Name = "Detail", Position = UDim2.fromScale(0.62, 0.04), Size = UDim2.fromScale(0.36, 0.92), ZIndex = 4, Parent = F.contenu})
 local dVue = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.015), Size = UDim2.fromScale(0.41, 0.41), SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	BackgroundTransparency = 1, ZIndex = 5, Parent = detail})
-local dNom = texte({Position = UDim2.fromScale(0.04, 0.43), Size = UDim2.fromScale(0.92, 0.1), Font = Enum.Font.Fantasy, ZIndex = 5, Parent = detail}, 46)
+local dNom = texte({Position = UDim2.fromScale(0.04, 0.43), Size = UDim2.fromScale(0.92, 0.1), Font = Enum.Font.LuckiestGuy, ZIndex = 5, Parent = detail}, 46)
 local dRarete = texte({Position = UDim2.fromScale(0.04, 0.53), Size = UDim2.fromScale(0.92, 0.07), Font = Enum.Font.GothamBlack, ZIndex = 5, Parent = detail}, 34)
 local dEffet = texte({Position = UDim2.fromScale(0.04, 0.605), Size = UDim2.fromScale(0.92, 0.125), Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), TextWrapped = true, ZIndex = 5, Parent = detail}, 29)
 local dPorter = StyleNain.bouton({Position = UDim2.fromScale(0.06, 0.745), Size = UDim2.fromScale(0.88, 0.11), ZIndex = 5, Text = "", Parent = detail}, Color3.fromRGB(64, 150, 72), 36)
@@ -381,69 +381,18 @@ function majFenetre()
 	end
 end
 
--- ================= Fenêtre « Mes chances » =================
-local C = StyleNain.fenetre(gui, {nom = "ChancesRunes", titre = "Mes chances", couleur = Color3.fromRGB(120, 226, 140), taille = Vector2.new(0.92, 0.88), max = Vector2.new(1300, 740)})
-local function cellule(parent: Instance, x: number, y: number, l: number, h: number, contenu: string, couleur: Color3, police: Enum.Font?, taille: number?): TextLabel
-	return texte({Text = contenu, Position = UDim2.fromScale(x + 0.005, y + h * 0.14), Size = UDim2.fromScale(l - 0.01, h * 0.72), TextColor3 = couleur,
-		Font = police or Enum.Font.GothamBlack, ZIndex = 6, Parent = parent}, taille or 31)
-end
-do
-	local g = carteLisse({Position = UDim2.fromScale(0.015, 0.04), Size = UDim2.fromScale(0.5, 0.75), ZIndex = 4, Parent = C.contenu})
-	local H = 1 / 7.4
-	local L, x0 = 0.185, 0.25
-	for i, t in Runes.TIRAGES do
-		local x = x0 + (i - 1) * L
-		creer("Frame", {Position = UDim2.fromScale(x + 0.006, 0.02), Size = UDim2.fromScale(L - 0.012, 0.96), BackgroundColor3 = t.couleur,
-			BackgroundTransparency = 0.86, ZIndex = 5, Parent = g}, {coin(0.08), trait(t.couleur, 1.5, 0.5)})
-		cellule(g, x, H * 0.2, L, H, t.nom, t.couleur, Enum.Font.GothamBlack)
-		cellule(g, x, H * 1.1, L, H, UI.milliers(t.prix), T.Or, Enum.Font.GothamBlack)
-		for r, info in Runes.RARETES do
-			local c = t.chances[r]
-			cellule(g, x, H * (1.2 + r), L, H, if c > 0 then c .. " %" else "–", if c > 0 then info.couleur else T.Gris, Enum.Font.GothamBlack)
-		end
-	end
-	cellule(g, 0.01, H * 0.2, 0.23, H, "Tirage", T.Parchemin)
-	cellule(g, 0.01, H * 1.1, 0.23, H, "Prix", T.Parchemin)
-	for r, info in Runes.RARETES do
-		cellule(g, 0.01, H * (1.2 + r), 0.23, H, info.nom, info.couleur)
-	end
-
-	local v = carteLisse({Position = UDim2.fromScale(0.525, 0.04), Size = UDim2.fromScale(0.46, 0.75), ZIndex = 4, Parent = C.contenu})
-	local h = 1 / 7
-	for i, p in Runes.POUVOIRS do
-		local x = 0.28 + (i - 1) * 0.175
-		cellule(v, x, h * 0.4, 0.175, h, p.nom, T.Or)
-		for r, info in Runes.RARETES do
-			cellule(v, x, h * (0.6 + r), 0.175, h, "+" .. p.valeurs[r] .. " %", info.couleur)
-		end
-	end
-	for r, info in Runes.RARETES do
-		cellule(v, 0.02, h * (0.6 + r), 0.25, h, info.nom, info.couleur)
-	end
-	for i, phrase in {"Chaque pouvoir a la même chance : 1 sur 4. Chaque gobelet aussi : 1 sur 3.", "3 runes identiques se fusionnent en une rune plus rare, jusqu'à Légendaire."} do
-		texte({Text = phrase, Position = UDim2.fromScale(0.02, 0.81 + (i - 1) * 0.09), Size = UDim2.fromScale(0.96, 0.075), ZIndex = 5, Parent = C.contenu}, 29)
-	end
-end
--- ================= Fenêtre « Choisis ton tirage » =================
-local P = StyleNain.fenetre(gui, {nom = "TiragesRunes", titre = "Choisis ton tirage", couleur = T.Or, taille = Vector2.new(0.92, 0.88), max = Vector2.new(1300, 740)})
-local lancer: (number) -> ()
-local dernier = 1 -- dernier tirage choisi : c'est lui qui est mis en avant
-local offres: {{bouton: TextButton, contour: UIStroke, prix: TextLabel, piece: Frame}} = {}
-local pMessage = texte({Position = UDim2.fromScale(0.03, 0.915), Size = UDim2.fromScale(0.94, 0.06), TextColor3 = T.Parchemin, ZIndex = 5, Parent = P.contenu}, 30)
-local VERT_PRIX = Color3.fromRGB(64, 150, 72)
-
--- Habillage de la fenêtre comme la maquette : cadre doré, ruban violet, gemmes aux coins, sceau rouge
-do
-	local cadre = P.cadre
+-- Habillage commun des fenêtres de Balthazar (maquette) : cadre doré, ruban violet, gemmes aux coins, sceau rouge
+local function habillerMaquette(F: any, titreTexte: string)
+	local cadre = F.cadre
 	for _, o in cadre:GetChildren() do
-		if o:IsA("GuiObject") and o ~= P.contenu and o ~= P.fermer then o.Visible = false end
+		if o:IsA("GuiObject") and o ~= F.contenu and o ~= F.fermer then o.Visible = false end
 	end
 	cadre.BackgroundColor3 = Color3.fromRGB(46, 28, 18)
 	creer("Frame", {Name = "Dorure", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 3, Parent = cadre},
 		{coin(0.022), trait(T.Or, 5), creer("UIStroke", {Color = Color3.fromRGB(255, 226, 140), Thickness = 1, Transparency = 0.4})})
-	P.contenu.BackgroundColor3 = Color3.fromRGB(36, 22, 15)
-	P.contenu.Position, P.contenu.Size = UDim2.new(0, 18, 0.062, 0), UDim2.new(1, -36, 0.938, -16)
-	for _, o in P.contenu:GetChildren() do
+	F.contenu.BackgroundColor3 = Color3.fromRGB(36, 22, 15)
+	F.contenu.Position, F.contenu.Size = UDim2.new(0, 18, 0.062, 0), UDim2.new(1, -36, 0.938, -16)
+	for _, o in F.contenu:GetChildren() do
 		if o:IsA("UIGradient") then o.Enabled = false elseif o:IsA("UIStroke") then o.Color, o.Transparency = T.OrFonce, 0.3 end
 	end
 	-- ruban du titre
@@ -457,7 +406,7 @@ do
 		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(cote, if cote == 0 then 26 else -26, 0.5, 0), Size = UDim2.fromScale(0.2, 0.2), SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundColor3 = T.Or, ZIndex = 14, Parent = ruban}, {coin(0.5), trait(T.OrFonce, 1.5)})
 	end
-	local titre = texte({Text = "Choisis ton tirage", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.8),
+	local titre = texte({Text = titreTexte, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.8),
 		Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1), ZIndex = 13, Parent = ruban}, 56)
 	UI.dore(titre, 3)
 	-- gemmes violettes aux quatre coins
@@ -469,12 +418,117 @@ do
 			BackgroundTransparency = 0.25, ZIndex = 13, Parent = g}, {coin(0.2)})
 	end
 	-- sceau de fermeture rouge cerclé d'or
-	P.fermer.BackgroundColor3, P.fermer.TextColor3, P.fermer.Font = Color3.fromRGB(196, 34, 30), Color3.new(1, 1, 1), Enum.Font.LuckiestGuy
-	P.fermer.Size, P.fermer.Position = UDim2.fromScale(0.078, 0.078), UDim2.new(1, -30, 0, 22)
-	P.fermer.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	creer("UISizeConstraint", {MinSize = Vector2.new(34, 34), Parent = P.fermer})
-	local bord = P.fermer:FindFirstChildOfClass("UIStroke")
+	F.fermer.BackgroundColor3, F.fermer.TextColor3, F.fermer.Font = Color3.fromRGB(196, 34, 30), Color3.new(1, 1, 1), Enum.Font.LuckiestGuy
+	F.fermer.Size, F.fermer.Position = UDim2.fromScale(0.078, 0.078), UDim2.new(1, -30, 0, 22)
+	F.fermer.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	creer("UISizeConstraint", {MinSize = Vector2.new(34, 34), Parent = F.fermer})
+	local bord = F.fermer:FindFirstChildOfClass("UIStroke")
 	if bord then bord.Color = T.Or end
+end
+
+-- couleurs de chaque tirage (maquette) : « Mes chances » et « Choisis ton tirage »
+local HABITS = {
+	{rune = "Force_1", fond = Color3.fromRGB(58, 40, 30), bord = Color3.fromRGB(196, 140, 70), nom = {Color3.fromRGB(255, 226, 180), Color3.fromRGB(226, 128, 60)}},
+	{rune = "Vente_4", fond = Color3.fromRGB(74, 34, 18), bord = Color3.fromRGB(226, 110, 40), nom = {Color3.fromRGB(255, 196, 110), Color3.fromRGB(226, 92, 24)}},
+	{rune = "Chance_2", fond = Color3.fromRGB(26, 32, 52), bord = Color3.fromRGB(170, 190, 220), nom = {Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 166, 196)}},
+	{rune = "Bourse_5", fond = Color3.fromRGB(56, 38, 22), bord = Color3.fromRGB(240, 186, 50), nom = {Color3.fromRGB(255, 246, 170), Color3.fromRGB(240, 170, 24)}},
+}
+
+-- ================= Fenêtre « Mes chances » =================
+local C = StyleNain.fenetre(gui, {nom = "ChancesRunes", titre = "Mes chances", couleur = T.Or, taille = Vector2.new(0.92, 0.88), max = Vector2.new(1300, 740)})
+do
+	habillerMaquette(C, "Mes chances")
+	local GRIS = Color3.fromRGB(150, 136, 130)
+	local function panneau(x: number, l: number, titre: string): Frame
+		local p = creer("Frame", {Position = UDim2.fromScale(x, 0.025), Size = UDim2.fromScale(l, 0.85), BackgroundColor3 = Color3.fromRGB(56, 34, 22), ZIndex = 4, Parent = C.contenu},
+			{coin(0.035), trait(Color3.fromRGB(150, 100, 52), 3), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(170, 160, 160))})
+		local t = texte({Text = titre, Position = UDim2.fromScale(0.04, 0.015), Size = UDim2.fromScale(0.92, 0.075), Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1),
+			ZIndex = 6, Parent = p}, 40)
+		UI.dore(t, 2)
+		return p
+	end
+	-- lignes des raretés : losange, nom, et une pastille par colonne
+	local Y0, HL = 0.36, 0.126
+	local function lignes(p: Frame, valeur: (colonne: number, rarete: number) -> (string, boolean))
+		for r, info in Runes.RARETES do
+			local y = Y0 + (r - 1) * HL
+			if r % 2 == 1 then
+				creer("Frame", {Position = UDim2.fromScale(0.02, y), Size = UDim2.fromScale(0.96, HL), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.78,
+					ZIndex = 5, Parent = p}, {coin(0.25)})
+			end
+			creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.05, y + HL / 2), Size = UDim2.fromScale(0.026, 0.026), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+				Rotation = 45, BackgroundColor3 = info.couleur, BorderSizePixel = 0, ZIndex = 6, Parent = p})
+			texte({Text = info.nom, Position = UDim2.fromScale(0.08, y + HL * 0.2), Size = UDim2.fromScale(0.2, HL * 0.6), Font = Enum.Font.FredokaOne, TextColor3 = info.couleur,
+				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = p}, 30)
+			for k = 1, 4 do
+				local texteCase, actif = valeur(k, r)
+				local pastille = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.37 + (k - 1) * 0.18, y + HL / 2), Size = UDim2.fromScale(0.15, HL * 0.72),
+					BackgroundColor3 = if actif then info.couleur else Color3.new(0, 0, 0), BackgroundTransparency = if actif then 0.8 else 0.85, ZIndex = 6, Parent = p},
+					{coin(0.5), trait(if actif then info.couleur else GRIS, 1.5, if actif then 0.35 else 0.7)})
+				texte({Text = texteCase, Position = UDim2.fromScale(0.06, 0.1), Size = UDim2.fromScale(0.88, 0.8), Font = Enum.Font.FredokaOne,
+					TextColor3 = if actif then info.couleur else GRIS, ZIndex = 7, Parent = pastille}, 30)
+			end
+		end
+	end
+
+	-- à gauche : chances de chaque rareté selon le tirage
+	local g = panneau(0.012, 0.485, "Chances par tirage")
+	for i, t in Runes.TIRAGES do
+		local h = HABITS[i]
+		local x = 0.37 + (i - 1) * 0.18
+		local tete = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.11), Size = UDim2.fromScale(0.165, 0.23), BackgroundColor3 = h.fond,
+			ZIndex = 5, Parent = g}, {coin(0.14), trait(h.bord, 2.5)})
+		local nom = texte({Text = t.nom, Position = UDim2.fromScale(0.04, 0.08), Size = UDim2.fromScale(0.92, 0.42), Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1),
+			ZIndex = 7, Parent = tete}, 34)
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(h.nom[1], h.nom[2]), Parent = nom})
+		creer("UIStroke", {Color = Color3.fromRGB(30, 14, 8), Thickness = 2, Parent = nom})
+		creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.07, 0.74), Size = UDim2.fromScale(0.3, 0.3), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = T.Or, ZIndex = 7, Parent = tete}, {coin(0.5), trait(T.OrFonce, 1.5), UI.degrade(Color3.fromRGB(255, 240, 160), Color3.fromRGB(220, 150, 30))})
+		texte({Text = UI.milliers(t.prix), Position = UDim2.fromScale(0.3, 0.58), Size = UDim2.fromScale(0.66, 0.32), Font = Enum.Font.LuckiestGuy, TextColor3 = T.Or,
+			ZIndex = 7, Parent = tete}, 26)
+	end
+	lignes(g, function(k: number, r: number): (string, boolean)
+		local c = Runes.TIRAGES[k].chances[r]
+		return if c > 0 then c .. " %" else "—", c > 0
+	end)
+
+	-- à droite : bonus de chaque rune selon sa rareté
+	local v = panneau(0.503, 0.485, "Bonus des runes")
+	for i, p in Runes.POUVOIRS do
+		local x = 0.37 + (i - 1) * 0.18
+		local icone = RunesModeles.icone(v, p.id .. "_4", {Detail = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.1), Size = UDim2.fromScale(0.16, 0.16),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 6})
+		local dessin = icone:FindFirstChild("Dessin")
+		if dessin and dessin:IsA("ImageLabel") then
+			dessin.ImageRectSize = Vector2.new(204, 168)
+			dessin.ZIndex = 6
+		end
+		local nom = texte({Text = p.nom, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.265), Size = UDim2.fromScale(0.17, 0.07), Font = Enum.Font.LuckiestGuy,
+			TextColor3 = Color3.new(1, 1, 1), ZIndex = 6, Parent = v}, 30)
+		UI.dore(nom, 2)
+	end
+	lignes(v, function(k: number, r: number): (string, boolean)
+		return "+" .. Runes.POUVOIRS[k].valeurs[r] .. " %", true
+	end)
+
+	-- bandeau du bas : les deux règles à retenir
+	local bandeau = creer("Frame", {Name = "Bandeau", Position = UDim2.fromScale(0.06, 0.89), Size = UDim2.fromScale(0.88, 0.095), BackgroundColor3 = Color3.fromRGB(26, 15, 10),
+		ZIndex = 4, Parent = C.contenu}, {coin(0.3), trait(Color3.fromRGB(120, 80, 44), 2)})
+	for i, phrase in {"Chaque pouvoir a la même chance : 1 sur 4. Chaque gobelet aussi : 1 sur 3.", "3 runes identiques se fusionnent en une rune plus rare, jusqu'à Légendaire."} do
+		texte({Text = phrase, Position = UDim2.fromScale(0.02, 0.08 + (i - 1) * 0.44), Size = UDim2.fromScale(0.96, 0.4), Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin,
+			ZIndex = 5, Parent = bandeau}, 26)
+	end
+end
+-- ================= Fenêtre « Choisis ton tirage » =================
+local P = StyleNain.fenetre(gui, {nom = "TiragesRunes", titre = "Choisis ton tirage", couleur = T.Or, taille = Vector2.new(0.92, 0.88), max = Vector2.new(1300, 740)})
+local lancer: (number) -> ()
+local dernier = 1 -- dernier tirage choisi : c'est lui qui est mis en avant
+local offres: {{bouton: TextButton, contour: UIStroke, prix: TextLabel, piece: Frame}} = {}
+local pMessage = texte({Position = UDim2.fromScale(0.03, 0.915), Size = UDim2.fromScale(0.94, 0.06), TextColor3 = T.Parchemin, ZIndex = 5, Parent = P.contenu}, 30)
+local VERT_PRIX = Color3.fromRGB(64, 150, 72)
+
+do
+	habillerMaquette(P, "Choisis ton tirage")
 	-- bandeau du bas
 	pMessage.Parent = creer("Frame", {Name = "Bandeau", Position = UDim2.fromScale(0.09, 0.905), Size = UDim2.fromScale(0.82, 0.075), BackgroundColor3 = Color3.fromRGB(26, 15, 10),
 		ZIndex = 4, Parent = P.contenu}, {coin(0.3), trait(Color3.fromRGB(120, 80, 44), 2)})
@@ -482,12 +536,6 @@ do
 end
 
 -- Les quatre tirages : rune en vitrine, nom, chances, prix (couleurs de la maquette)
-local HABITS = {
-	{rune = "Force_1", fond = Color3.fromRGB(58, 40, 30), bord = Color3.fromRGB(196, 140, 70), nom = {Color3.fromRGB(255, 226, 180), Color3.fromRGB(226, 128, 60)}},
-	{rune = "Vente_4", fond = Color3.fromRGB(74, 34, 18), bord = Color3.fromRGB(226, 110, 40), nom = {Color3.fromRGB(255, 196, 110), Color3.fromRGB(226, 92, 24)}},
-	{rune = "Chance_2", fond = Color3.fromRGB(26, 32, 52), bord = Color3.fromRGB(170, 190, 220), nom = {Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 166, 196)}},
-	{rune = "Bourse_5", fond = Color3.fromRGB(56, 38, 22), bord = Color3.fromRGB(240, 186, 50), nom = {Color3.fromRGB(255, 246, 170), Color3.fromRGB(240, 170, 24)}},
-}
 for i, t in Runes.TIRAGES do
 	local h = HABITS[i]
 	local c = creer("Frame", {Name = "Tirage" .. i, Position = UDim2.fromScale(0.015 + (i - 1) * 0.2455, 0.025), Size = UDim2.fromScale(0.2335, 0.86), BackgroundColor3 = h.fond,
@@ -672,7 +720,6 @@ local function montrerFiche(cle: string)
 	ficheNom.Text = NOMS[pouvoir]
 	ficheRarete.Text, ficheRarete.TextColor3 = Runes.RARETES[rarete].nom, couleur
 	ficheEffet.Text = effet
-	fichePlace.Text = "Elle est dans ton sac : équipe-la !"
 	ficheTrait.Color = couleur
 	dire("")
 	fiche.Visible = true
@@ -738,14 +785,11 @@ local function tirer(numero: number)
 		etiquettes[i].cadre.Visible = true
 	end
 	suivreTable()
-	if not melange then
-		dire(if double then "Deux pareilles ! Dis-moi quand tu es prêt." else "Tes trois runes ! Dis-moi quand tu es prêt.")
-		etape = "melange"
-		majEcran()
-		if Manette.active() then GuiService.SelectedObject = principal.bouton end
-		while not melange and scene == S do
-			task.wait()
-		end
+	-- le joueur regarde ses trois runes un instant, puis le mélange part tout seul (« Passer l'animation » écourte)
+	dire(if double then "Deux pareilles ! Regarde bien…" else "Tes trois runes ! Regarde bien…")
+	local fin = os.clock() + 2.4
+	while os.clock() < fin and scene == S and S.vitesse <= 1 do
+		task.wait()
 	end
 	if scene ~= S then return end
 	GuiService.SelectedObject = nil
@@ -915,7 +959,12 @@ local function entrer()
 		sortir()
 		return
 	end
-	task.wait(0.15) -- les lumières du cabinet s'installent sous le voile
+	-- quelques images sous le voile : la caméra et l'éclairage d'appoint du cabinet sont en place (CinematiqueRunes)
+	local debut, images = os.clock(), 0
+	repeat
+		RunService.RenderStepped:Wait()
+		images += 1
+	until (images >= 6 and os.clock() - debut >= 0.15) or os.clock() - debut >= 0.5 or scene ~= s
 	fondu(false)
 end
 
@@ -1041,7 +1090,7 @@ evOuvrir.OnClientEvent:Connect(function(nouvel: any, position: any)
 	etat = nouvel
 	local pointRunes = workspace:FindFirstChild("InteractionRunes")
 	local invite = pointRunes and pointRunes:FindFirstChildOfClass("ProximityPrompt")
-	DialoguePNJ.ouvrir({service = "Runes", nom = "Ambroise", role = "Maître des runes", repliques = REPLIQUES, position = position, invite = invite,
+	DialoguePNJ.ouvrir({service = "Runes", nom = "Balthazar", role = "Maître des runes", repliques = REPLIQUES, position = position, invite = invite,
 		choix = function()
 			local e = etat :: Etat
 			local voir = {texte = "Montre-moi tes runes", detail = if e.offerte then "La première est offerte" else nil, ferme = true, agir = function()

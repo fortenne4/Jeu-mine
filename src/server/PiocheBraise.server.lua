@@ -32,7 +32,7 @@ local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChi
 local SonsMinage = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SonsMinage"))
 local Grottes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Grottes"))
 local Force = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Force")) -- 💪 gagnée à chaque coup
-local Runes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Runes")) -- runes d'Ambroise (Force et Chance)
+local Runes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Runes")) -- runes de Balthazar (Force et Chance)
 local AuraPioche = require(script.Parent:WaitForChild("AuraPioche"))
 -- Modèles 3D Blender des pioches
 local PiochesModeles = require(script.Parent:WaitForChild("PiochesModeles"))

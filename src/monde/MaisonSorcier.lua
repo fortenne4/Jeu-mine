@@ -1,7 +1,7 @@
---[[ Maison d'Ambroise, maître des runes (14/12/2026)
+--[[ Maison de Balthazar, maître des runes (14/12/2026)
 	La maison existait déjà : c'est l'entrepôt ouest, près de la gare (Village.lua, modèle « Entrepot »). On la garde telle
 	quelle et on l'habille : tuiles et volets violets, vitres bleutées, pierres de runes, cristaux et bannières, plus un stand
-	à enseigne devant la porte, comme chez Gaspard et Liesel. Ambroise se tient derrière son comptoir.
+	à enseigne devant la porte, comme chez Gaspard et Liesel. Balthazar se tient derrière son comptoir.
 	Appelé par Runes.server.lua au lancement, une fois la carte prête : marche aussi sur la carte figée. ]]
 local O = require(script.Parent.Outils)
 local B = require(script.Parent.Batiments)
@@ -216,9 +216,9 @@ function MaisonSorcier.construire(village): (Model?, CFrame?)
 	O.lucioles(coeur, C.CristalViolet, 3)
 	O.tag(O.atomique(flottant), "Flottant")
 
-	-- ===== Ambroise =====
+	-- ===== Balthazar =====
 	local place = e * CFrame.new(0, 0, 2.6)
-	local pnj = B.pnj(m, place, "Ambroise", "Maître des runes", {
+	local pnj = B.pnj(m, place, "Balthazar", "Maître des runes", {
 		modele = "Gaspard", haut = ROBE, bas = Color3.fromRGB(30, 40, 78), bottes = Color3.fromRGB(48, 36, 52),
 		barbe = Color3.fromRGB(232, 230, 236), cheveux = Color3.fromRGB(222, 220, 228), peau = Color3.fromRGB(232, 188, 162),
 		fourrure = Color3.fromRGB(206, 200, 222), lueur = BLEU_LUEUR, ceinture = Color3.fromRGB(60, 40, 84),

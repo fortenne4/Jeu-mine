@@ -26,6 +26,28 @@ Le code vit dans `src/` et Rojo le synchronise avec Roblox Studio.
 - **Réglages de test du tuto en Studio** (`src/server/ParcoursTuto.lua`, aucun effet dans le vrai jeu) : en ce moment
   `TEST_STUDIO = false` et `SANS_TUTO_STUDIO = false`. `TEST_STUDIO = true` : le tuto recommence du début à chaque Play ;
   `SANS_TUTO_STUDIO = true` (avec `TEST_STUDIO = false`) : le reste du jeu sans tuto.
+- **Cabinet de Balthazar (runes, 15/12) : la lumière arrive encore avec un petit retard.** Quand on entre dans le
+  cabinet, la scène s'affiche d'abord peu éclairée, puis les lampes s'allument. Cause : en `Technology = ShadowMap`,
+  Roblox calcule les lampes (PointLight) autour de la caméra, petit à petit. Déjà essayé : écran noir plus long (refusé :
+  pas d'écran de chargement plus long), lampes coupées et ambiance unie seule (trop plat), cabinet construit juste
+  au-dessus du joueur (`placeCabinet` dans `CinematiqueRunes.lua`) : délai plus court mais toujours visible.
+  Pistes : construire le cabinet en avance (quand le joueur approche de Balthazar), ou une lumière « peinte » sans lampe.
+- **Cabinet de Balthazar : on voit les oiseaux passer à travers l'écran.** Depuis le 15/12, le cabinet est construit
+  dans le ciel au-dessus du joueur (voir le point du dessus), et les oiseaux du décor le traversent. À corriger : cacher
+  les oiseaux pendant la scène, ou les tenir loin de cette zone.
+
+## 📋 À faire (liste pour les collaborateurs)
+
+À lire après chaque « pull » : l'agent IA présente cette liste au collaborateur pour qu'il choisisse sur quoi travailler.
+Retirer une ligne une fois faite et vérifiée en jeu.
+
+- **Refonte de la boutique** : chaque objet (vente boostée, etc.) avec sa propre image 2D. De préférence générée en
+  images avec ChatGPT (avec ou sans abonnement), puis importée dans Roblox. Garder le style des fenêtres de Balthazar
+  (cadre doré, ruban, polices LuckiestGuy / FredokaOne).
+- **Acheter des pièces d'or dans la boutique** : trois packs, « un peu », « moyennement » et « beaucoup » (achats Robux,
+  validés côté serveur et sauvegardés par `Donnees.lua`).
+- **Relecture générale** : chercher les corrections à faire (bugs, textes non traduits, fenêtres qui débordent sur
+  téléphone) et les proposer au collaborateur avant de les faire.
 
 ## Installer les outils (une seule fois)
 
@@ -1272,10 +1294,10 @@ la fenêtre de Brom se cache pendant et affiche le résultat après.
 | `src/client/Forge.client.lua` | Interface de la forge (objet et minerais requis, sac avec cadenas de rareté, enclume, aperçu 3D, FORGER centré, célébration après la cinématique). |
 | `src/client/ForgeCinematique.client.lua` | Cinématique locale (~5,7 s) : Brom (clone, sur une estrade) martèle 6 fois un lingot de lave sur la grosse enclume, qui s'étire vers l'épée ou le casque, refroidit et révèle l'objet. Attribut joueur `ForgeCinematique` pendant ; repli en fondu si la forge n'est pas chargée. |
 
-## Runes d'Ambroise, le Maître des runes (14/12)
+## Runes de Balthazar, le Maître des runes (14/12)
 
 La maison « Entrepôt », à l'ouest du village, est devenue celle d'un sorcier : mêmes murs, toiles violettes, bannières, cristaux,
-stand avec gobelets et enseigne. On parle à Ambroise (E), puis l'écran passe dans son cabinet (décor local, loin de la carte).
+stand avec gobelets et enseigne. On parle à Balthazar (E), puis l'écran passe dans son cabinet (décor local, construit dans le ciel au-dessus du joueur).
 
 - **Prix au choix** : « Tirer une rune » ouvre « Choisis ton tirage » : Argile 500, Cuivre 2 500, Argent 7 500 ou Or 20 000 pièces, avec les
   chances de chaque rareté sous les yeux (plus c'est cher, meilleures elles sont). Aucune Force demandée.
@@ -1286,7 +1308,7 @@ stand avec gobelets et enseigne. On parle à Ambroise (E), puis l'écran passe d
 - **Pouvoirs** : Force (gain par coup), Vente (pièces), Chance (2 minerais), Bourse (place dans le sac). Cinq raretés, de Commune à Divine.
 - **Une seule rune équipée** : les runes gagnées vont dans le sac (99 exemplaires au plus par rune). La première débloque
   l'emplacement « Rune » du sac (l'ancien « Bientôt »), où l'on en équipe une seule ; l'onglet « Runes » montre les autres.
-  On peut en changer à tout moment, dans le sac ou chez Ambroise. 3 runes identiques se fusionnent en une rune plus rare, jusqu'à Légendaire.
+  On peut en changer à tout moment, dans le sac ou chez Balthazar. 3 runes identiques se fusionnent en une rune plus rare, jusqu'à Légendaire.
 - **Chances affichées** : bouton trèfle 🍀. Dans les pays où Roblox interdit les tirages payants (`PolicyService`), et tant que la
   réponse n'est pas connue, le joueur choisit directement sa rune à prix fixe.
 - Les runes sont gardées à la renaissance. Les runes Légendaires et Divines sont annoncées à tout le serveur.

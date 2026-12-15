@@ -1,5 +1,5 @@
 --!strict
--- Runes d'Ambroise, maître des runes · catalogue partagé (14/12/2026)
+-- Runes de Balthazar, maître des runes · catalogue partagé (14/12/2026)
 -- 4 pouvoirs × 5 raretés. Le serveur tire (Runes.server.lua), l'écran affiche (Runes.client.lua) : les chances montrées
 -- au joueur sont exactement celles de TIRAGES, il n'y a pas d'autre réglage ailleurs.
 -- Une rune = une clé « Pouvoir_rareté » (« Force_3 » = Force épique). Le joueur en garde autant qu'il veut dans son sac, mais n'en équipe qu'une seule.

@@ -1,9 +1,9 @@
 --!strict
--- Runes d'Ambroise · SCRIPT SERVEUR (14/12/2026 ; règles et chances : Partage › Runes ; écran : Runes.client.lua)
+-- Runes de Balthazar · SCRIPT SERVEUR (14/12/2026 ; règles et chances : Partage › Runes ; écran : Runes.client.lua)
 -- Habille la maison du sorcier (Monde › MaisonSorcier), pose l'invite « Voir les runes » et décide de tout :
 --   tirer     : prend le prix du tirage choisi (1 à 4), tire 3 runes aux chances affichées et les garde dans le profil (« attente ») ;
 --   choisir   : mélange les 3 runes sous les gobelets (chaque gobelet a 1 chance sur 3) et met celle du gobelet choisi dans le sac ;
---   equiper, retirer (une seule rune équipée, depuis le sac ou chez Ambroise), fusionner, acheter (rune choisie à prix fixe, là où les tirages payants sont interdits).
+--   equiper, retirer (une seule rune équipée, depuis le sac ou chez Balthazar), fusionner, acheter (rune choisie à prix fixe, là où les tirages payants sont interdits).
 -- Joueur parti avant d'avoir choisi : un gobelet est ouvert au hasard à son retour, la rune payée n'est jamais perdue.
 -- Remotes : « RunesOuvrir » (serveur → client : état, position), « RunesAction » (RemoteFunction), « RuneAnnonce » (tous).
 -- Publie les attributs BonusRuneForce / Vente / Chance / Bourse (en %), lus par PiocheBraise, Marchand et Donnees.
@@ -237,7 +237,7 @@ action.OnServerInvoke = function(joueur: Player, nom: any, valeur: any)
 	local faire = if type(nom) == "string" then ACTIONS[nom] else nil
 	if not faire then return {ok = false, message = "Requête invalide"} end
 	-- le tirage déjà payé se termine même si le joueur a été bousculé loin du stand ; on s'équipe depuis son sac, n'importe où
-	if nom ~= "choisir" and nom ~= "equiper" and nom ~= "retirer" and not proche(joueur) then return {ok = false, message = "Approche-toi d'Ambroise"} end
+	if nom ~= "choisir" and nom ~= "equiper" and nom ~= "retirer" and not proche(joueur) then return {ok = false, message = "Approche-toi de Balthazar"} end
 	if ParcoursTuto.etape(joueur) ~= nil then return {ok = false, message = "Termine d'abord ton apprentissage."} end
 	local reponse = faire(joueur, p, valeur)
 	reponse.etat = etat(joueur, p)
@@ -330,7 +330,7 @@ pointAmbroise = point
 local prompt = Instance.new("ProximityPrompt")
 prompt.Name = "PromptRunes"
 prompt.ActionText = "Voir les runes"
-prompt.ObjectText = "Ambroise · Maître des runes"
+prompt.ObjectText = "Balthazar · Maître des runes"
 prompt.KeyboardKeyCode = Enum.KeyCode.E
 prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 prompt.HoldDuration = 0
@@ -345,4 +345,4 @@ prompt.Triggered:Connect(function(joueur)
 		ouvrir:FireClient(joueur, etat(joueur, p), point.Position)
 	end
 end)
-print(string.format("[Runes] Ambroise est installé (interaction en %s)", tostring(point.Position)))
+print(string.format("[Runes] Balthazar est installé (interaction en %s)", tostring(point.Position)))

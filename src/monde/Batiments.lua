@@ -3088,7 +3088,7 @@ local function pnjAvatar(parent, cf, nom, role, tenue)
 end
 
 -- PNJ modélisé dans Blender (pièces « Nom_Groupe_Teinte »), recoloré selon la tenue
--- tenue.modele (facultatif) : reprend les pièces d'un autre nain (Ambroise = « Gaspard » recoloré, MaisonSorcier.lua)
+-- tenue.modele (facultatif) : reprend les pièces d'un autre nain (Balthazar = « Gaspard » recoloré, MaisonSorcier.lua)
 local function pnj3D(parent, cf, nom, role, tenue)
 	local prefixe = tenue.modele or nom
 	local pieces = M3.pieces(prefixe)

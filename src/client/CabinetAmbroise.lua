@@ -1,4 +1,4 @@
--- Cabinet d'Ambroise : décor, sorcier et gobelets · MODULE CLIENT (14/12/2026 ; utilisé par CinematiqueRunes.lua)
+-- Cabinet de Balthazar : décor, sorcier et gobelets · MODULE CLIENT (14/12/2026 ; utilisé par CinematiqueRunes.lua)
 -- Reprend les cotes de la maquette validée. Les positions sont en unités de la maquette (1 unité = U studs), dans le
 -- repère ORIGINE : dessus de la table à y = 0, +Z vers la caméra. Les motifs (tapis, cercle magique, frise) sont dessinés
 -- avec des SurfaceGui : traits nets, aucune image à importer.
@@ -11,6 +11,12 @@ local Cabinet = {}
 local U = 3
 local ORIGINE = CFrame.new(-6400, 800, -6400)
 Cabinet.U, Cabinet.ORIGINE = U, ORIGINE
+-- Le cabinet se construit juste au-dessus du joueur (CinematiqueRunes) : l'éclairage du moteur y est déjà
+-- calculé, donc les lampes s'allument dès la première image. Loin de la carte, elles mettaient 2 s.
+function Cabinet.placer(cf: CFrame)
+	ORIGINE = cf
+	Cabinet.ORIGINE = cf
+end
 -- Réglage unique de la luminosité des lampes du cabinet (1 = normal, 0,7 = plus sombre)
 local CLARTE = 0.85
 
@@ -75,6 +81,7 @@ local function lumiere(parent: Instance, position: Vector3, couleur: Color3, for
 	p.Transparency, p.CastShadow = 1, false
 	local l = Instance.new("PointLight")
 	l.Color, l.Brightness, l.Range, l.Shadows = couleur, force * CLARTE, portee, ombres == true
+	l.Shadows = false -- ombres des lampes inutiles en ShadowMap, et plus lentes à calculer
 	l.Parent = p
 	return l
 end
@@ -411,7 +418,7 @@ end
 
 function Cabinet.sorcier(dossier: Instance): ({Vector3}, number, number) -> ()
 	local racine = Instance.new("Model")
-	racine.Name = "Ambroise"
+	racine.Name = "Balthazar"
 	racine.Parent = dossier
 	local N = CFrame.new
 
@@ -512,7 +519,7 @@ function Cabinet.sorcier(dossier: Instance): ({Vector3}, number, number) -> ()
 			local poignet = h + V(0, 0.06, -0.17)
 			local d = (poignet - ep).Magnitude
 			local long = math.max(1.22, d / 1.92)
-			local coude = (ep + poignet) / 2 + V(b.s * 0.7, 0.2, -0.3).Unit * math.sqrt(math.max(long * long - d * d / 4, 0)) * 0.8
+			local coude = (ep + poignet) / 2 + V(b.s * 0.3, -0.85, -0.2).Unit -- coudes vers le bas, le long du corps * math.sqrt(math.max(long * long - d * d / 4, 0)) * 0.8
 			os(b.haut, ep, coude, 0.52)
 			os(b.avant, coude, poignet, 0.46)
 			b.coude.CFrame = ORIGINE * N(coude * U)

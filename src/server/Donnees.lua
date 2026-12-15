@@ -87,7 +87,7 @@ export type Profil = {
 	outils: {[string]: {u: number, n: number}}, -- usure (u : 1 = neuf … 0 = cassé) et niveau d'amélioration (n : 0 à 5)
 	-- de chaque pioche (« Pioche:<id> ») et épée forgée (« Epee:<id objet> ») ; UsureOutils.lua
 	runes: {reserve: {[string]: number}, portees: {[string]: number}, attente: {string}?, offerte: boolean, tirages: number},
-	-- runes d'Ambroise (Runes.server.lua) : réserve (clé « Force_3 » → exemplaires), runes portées (pouvoir → rareté),
+	-- runes de Balthazar (Runes.server.lua) : réserve (clé « Force_3 » → exemplaires), runes portées (pouvoir → rareté),
 	-- tirage payé mais pas encore choisi (3 clés), premier tirage offert déjà pris, nombre de tirages faits
 	sacNiveau: number, -- capacité du sac (Partage.SacMineur) ; champ absent d'un ancien profil = niveau 1
 	archive: any?, -- progression d'avant la refonte de l'économie (migration v4 → v5), jamais lue par le jeu

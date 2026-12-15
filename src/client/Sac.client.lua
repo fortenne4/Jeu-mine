@@ -3,7 +3,7 @@
 -- Touche B (ou le bouton bourse) : ouvre / ferme. Manette : croix droite ouvre, B ferme, L1 / R1 changent d'onglet,
 -- Y change le tri.
 -- Gauche : ton personnage en 3D (glisse pour le tourner) entouré de ses emplacements d'équipement + Vie / Défense / Dégâts / Puissance.
--- Case « Rune » (14/12) : une seule rune d'Ambroise équipée ; cadenas tant qu'on n'en a aucune (action « RunesAction »).
+-- Case « Rune » (14/12) : une seule rune de Balthazar équipée ; cadenas tant qu'on n'en a aucune (action « RunesAction »).
 -- Centre : onglets (Tout / Minerais / Armes / Armures / Runes), tri (type, rareté, quantité), grille du sac (objets NON équipés).
 -- Droite : détail de la case choisie (grand aperçu 3D, rareté, stats en barres, composition, bouton Équiper / Retirer).
 -- L'état vient du serveur (SacEtat) ; équiper / retirer passe par SacAction : le client ne décide rien.
@@ -26,7 +26,7 @@ local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
 local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
 local ArmesVoxels = require(Partage:WaitForChild("ArmesVoxels"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
-local SacRunes = require(script.Parent:WaitForChild("SacRunes")) -- case « Rune » et runes rangées (Ambroise)
+local SacRunes = require(script.Parent:WaitForChild("SacRunes")) -- case « Rune » et runes rangées (Balthazar)
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire")) -- style « Gloire des mineurs » (bouton du sac)
@@ -1384,7 +1384,7 @@ for id, s in slotsUI do
 			else
 				jouer("clic", 0.6)
 				UI.secouer(s.fond, 4)
-				message("Gagne ta première rune chez Ambroise pour débloquer cette case", false)
+				message("Gagne ta première rune chez Balthazar pour débloquer cette case", false)
 			end
 		elseif id == "Pioche" then
 			choisir("p")
