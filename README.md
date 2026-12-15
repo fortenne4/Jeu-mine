@@ -1461,6 +1461,9 @@ son profil, clé `ParamLangue`).
 
 - On continue d'**écrire tous les textes en français** dans le code : `client/TraductionInterface.client.lua`
   traduit tout seul l'interface (PlayerGui), les panneaux 3D, les invites « E » et les messages système du chat.
+- La **traduction automatique de Roblox** est coupée sur toute l'interface (`AutoLocalize = false`, posé par ce même
+  script, 16/12) : elle traduisait une partie des textes selon la langue du compte, même chez un joueur réglé en
+  français. Joueur en français → tout en français ; sinon tout en anglais par notre dictionnaire.
 - Module `Partage › Langue` : `Langue.actuelle()`, `Langue.t(texte)`, `Langue.changer("en")`. Le dictionnaire
   `Partage › Langue › Anglais` est **généré** : ne pas le modifier à la main.
 - Il traduit les phrases exactes et les phrases à trous (« Vendu {1} minerais » traduit « Vendu 12 minerais »,

@@ -53,7 +53,21 @@ end
 
 local suivis: {[Instance]: boolean} = setmetatable({}, {__mode = "k"}) :: any
 
+-- 16/12 : la traduction automatique de Roblox est coupée partout : sinon elle traduisait au hasard une partie des textes
+-- (selon la langue du compte), même chez un joueur qui a choisi le français → fenêtres moitié français, moitié anglais.
+-- Ce script reste le seul à traduire.
+local function couperAutoRoblox(obj: Instance)
+	if obj:IsA("GuiBase2d") then
+		(obj :: GuiBase2d).AutoLocalize = false
+	elseif obj:IsA("ProximityPrompt") then
+		pcall(function()
+			(obj :: any).AutoLocalize = false
+		end)
+	end
+end
+
 local function suivre(obj: Instance)
+	couperAutoRoblox(obj)
 	local liste = PROPRIETES[obj.ClassName]
 	if not liste or suivis[obj] then
 		return
@@ -76,6 +90,9 @@ end
 
 -- ===== Monde : panneaux 3D et invites =====
 local function dansLeMonde(d: Instance)
+	if d:IsA("LayerCollector") then
+		couperAutoRoblox(d)
+	end
 	if PROPRIETES[d.ClassName] and (d:IsA("ProximityPrompt") or d:FindFirstAncestorWhichIsA("LayerCollector")) then
 		suivre(d)
 	end
