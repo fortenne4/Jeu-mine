@@ -227,6 +227,8 @@ mesure.Event:Connect(function(genre: string, joueur: Player, valeur: any)
 	elseif (genre == "piecesRobux" or genre == "piecesJeu") and type(valeur) == "table" then
 		economie(joueur, true, tonumber(valeur.n) or 0, tostring(valeur.objet),
 			if genre == "piecesRobux" then Enum.AnalyticsEconomyTransactionType.IAP else nil)
+	elseif genre == "depense" and type(valeur) == "table" then -- runes d'Ambroise (Runes.server)
+		economie(joueur, false, tonumber(valeur.n) or 0, tostring(valeur.objet))
 	elseif genre == "venteTuto" and type(valeur) == "number" then
 		venteTuto(joueur, valeur)
 	elseif genre == "offre" and type(valeur) == "table" and type(valeur.cle) == "string" and type(valeur.etape) == "string" then

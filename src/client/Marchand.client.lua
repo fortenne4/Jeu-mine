@@ -18,6 +18,7 @@ local Forge = require(Partage:WaitForChild("Forge"))
 local Offres = require(Partage:WaitForChild("OffresRobux")) -- bonus VIP, boost de vente + bénédiction
 local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
 local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
+local Runes = require(Partage:WaitForChild("Runes")) -- rune de Vente
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local DecorMarchand = require(script.Parent:WaitForChild("DecorMarchand"))
@@ -239,7 +240,7 @@ local function boostVente(): number
 	return Offres.multVenteJoueur(joueur)
 end
 local function avecBonus(base: number): number
-	return math.floor(base * (1 + (bonusGuilde() + bonusRenaissance() + bonusVIP() + bonusAmis()) / 100) * boostVente())
+	return math.floor(base * (1 + (bonusGuilde() + bonusRenaissance() + bonusVIP() + bonusAmis() + Runes.bonus(joueur, "Vente")) / 100) * boostVente())
 end
 local function stock(id: string): number
 	local q = etat.minerais[id]
@@ -848,7 +849,7 @@ task.spawn(function()
 end)
 
 -- Le rang de la Guilde change (quête rendue) : prix et totaux affichés suivent le nouveau bonus
-for _, nom in {"BonusGuilde", "BonusRenaissance", "BoostVente", "PassVIP", "BonusAmis"} do
+for _, nom in {"BonusGuilde", "BonusRenaissance", "BoostVente", "PassVIP", "BonusAmis", Runes.attribut("Vente")} do
 	joueur:GetAttributeChangedSignal(nom):Connect(function()
 		if F.estOuverte() then
 			rafraichir()

@@ -3,7 +3,8 @@
 -- Touche B (ou le bouton bourse) : ouvre / ferme. Manette : croix droite ouvre, B ferme, L1 / R1 changent d'onglet,
 -- Y change le tri.
 -- Gauche : ton personnage en 3D (glisse pour le tourner) entouré de ses emplacements d'équipement + Vie / Défense / Dégâts / Puissance.
--- Centre : onglets (Tout / Minerais / Armes / Armures), tri (type, rareté, quantité), grille du sac (objets NON équipés).
+-- Case « Rune » (14/12) : une seule rune d'Ambroise équipée ; cadenas tant qu'on n'en a aucune (action « RunesAction »).
+-- Centre : onglets (Tout / Minerais / Armes / Armures / Runes), tri (type, rareté, quantité), grille du sac (objets NON équipés).
 -- Droite : détail de la case choisie (grand aperçu 3D, rareté, stats en barres, composition, bouton Équiper / Retirer).
 -- L'état vient du serveur (SacEtat) ; équiper / retirer passe par SacAction : le client ne décide rien.
 -- Icônes = vrais modèles 3D (IconesObjets). Perf : grille mise à jour par différence (jamais reconstruite),
@@ -16,7 +17,6 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local GuiService = game:GetService("GuiService")
-local Lighting = game:GetService("Lighting")
 local Debris = game:GetService("Debris")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
@@ -26,6 +26,7 @@ local MineraisModeles = require(Partage:WaitForChild("MineraisModeles"))
 local PrixMinerais = require(Partage:WaitForChild("PrixMinerais"))
 local ArmesVoxels = require(Partage:WaitForChild("ArmesVoxels"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
+local SacRunes = require(script.Parent:WaitForChild("SacRunes")) -- case « Rune » et runes rangées (Ambroise)
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local Gloire = require(script.Parent:WaitForChild("StyleGloire")) -- style « Gloire des mineurs » (bouton du sac)
@@ -37,7 +38,7 @@ local fnAction = ReplicatedStorage:WaitForChild("SacAction") :: RemoteFunction
 local joueur = Players.LocalPlayer
 
 type Objet = {id: string, type: string, modele: string?, rang: number?, nom: string, couleur: string, stat: string, valeur: number, composition: {{any}}}
-type Etat = {minerais: {[string]: number}, objets: {Objet}, equipement: {[string]: string}}
+type Etat = {minerais: {[string]: number}, objets: {Objet}, equipement: {[string]: string}, runes: SacRunes.Etat?}
 
 local T = UI.T
 local creer, coin, trait, texte, jouer, pop = UI.creer, UI.coin, UI.trait, UI.texte, UI.jouer, UI.pop
@@ -74,13 +75,14 @@ local EMPLACEMENTS = {
 	{id = "Jambieres", nom = "Jambières", cote = 0, rang = 2},
 	{id = "Epee", nom = "Épée", cote = 1, rang = 0},
 	{id = "Pioche", nom = "Pioche", cote = 1, rang = 1},
-	{id = "Libre", nom = "Bientôt", cote = 1, rang = 2},
+	{id = "Rune", nom = "Rune", cote = 1, rang = 2},
 }
 local CATEGORIES = {
 	{id = "tout", nom = "Tout"},
 	{id = "minerai", nom = "Minerais"},
 	{id = "arme", nom = "Armes"},
 	{id = "armure", nom = "Armures"},
+	{id = "rune", nom = "Runes"},
 }
 local TRIS = {"Type", "Rareté", "Quantité"}
 
@@ -256,12 +258,14 @@ end
 joueur:GetAttributeChangedSignal("SacTotal"):Connect(majCapaciteSac)
 joueur:GetAttributeChangedSignal("SacCapacite"):Connect(majCapaciteSac)
 majCapaciteSac()
+do -- touche du clavier, dans le coin du bouton
 local toucheSac = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.1, 0.12), Size = UDim2.fromScale(0.3, 0.3),
 	BackgroundColor3 = CREUX, BackgroundTransparency = 0.1, ZIndex = 8, Parent = socle}, {coin(0.3)})
 Gloire.cadreOr(toucheSac, 1.5)
 texte({Text = TOUCHE.Name, Font = Enum.Font.GothamBlack, TextColor3 = T.Or, Position = UDim2.fromScale(0.18, 0.18),
 	Size = UDim2.fromScale(0.64, 0.64), ZIndex = 9, Parent = toucheSac}, 16)
 toucheSac.Visible = not UserInputService.TouchEnabled
+end
 -- Pastille « nouveaux minerais » (apparaît quand le sac est fermé)
 local badge = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.9, 0.12), Size = UDim2.fromScale(0.42, 0.26),
 	BackgroundColor3 = T.Braise, Visible = false, ZIndex = 9, Parent = socle}, {coin(0.5), filet(0.3, BLANC, 1.2),
@@ -297,7 +301,7 @@ end)
 local gui = creer("ScreenGui", {Name = "Sac", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 9, Enabled = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui})
 local boucles: {Tween} = {}
-local flou = creer("BlurEffect", {Name = "FlouSac", Size = 0, Enabled = false, Parent = Lighting}) :: BlurEffect
+local flou = creer("BlurEffect", {Name = "FlouSac", Size = 0, Enabled = false, Parent = game:GetService("Lighting")}) :: BlurEffect
 local voile = creer("TextButton", {Name = "Voile", Text = "", AutoButtonColor = false, Selectable = false, Size = UDim2.fromScale(1, 1),
 	BackgroundColor3 = Color3.fromRGB(5, 4, 3), BackgroundTransparency = 1, Parent = gui},
 	{creer("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1),
@@ -419,17 +423,13 @@ for i, e in EMPLACEMENTS do
 	local halo = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.82, 0.82),
 		BackgroundColor3 = T.Gris, BackgroundTransparency = 1, Parent = fond}, {coin(0.5)})
 	local vp = Icones.creer(fond)
+	if e.id == "Rune" then
+		vp.Visible = false
+		SacRunes.emplacement(fond)
+	end
 	local sel = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = fond},
 		{coin(0.24), trait(T.Or, 2.5)})
 	local flash = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, BackgroundTransparency = 1, Parent = fond}, {coin(0.24)})
-	if e.id == "Libre" then -- cadenas
-		vp.Visible = false
-		fond.BackgroundTransparency = 0.45
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.28, 0.28),
-			BackgroundTransparency = 1, Parent = fond}, {coin(0.5), trait(DISCRET, 2.5, 0.5)})
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromScale(0.4, 0.3),
-			BackgroundColor3 = DISCRET, BackgroundTransparency = 0.45, Parent = fond}, {coin(0.25)})
-	end
 	local nom = texte({Text = e.nom, Font = Enum.Font.GothamBold, TextColor3 = DISCRET, Position = UDim2.fromScale(-0.1, 1.04),
 		Size = UDim2.fromScale(1.2, 0.2), Parent = b}, 12)
 	UI.reactif(b, 1.08, fond)
@@ -468,14 +468,14 @@ end)
 -- ================= Centre : onglets, tri, grille =================
 local centre = creer("Frame", {Name = "SacGrille", Position = UDim2.fromScale(0.305, 0.162), Size = UDim2.fromScale(0.415, 0.814),
 	BackgroundTransparency = 1, Parent = fenetre})
-local rangeeOnglets = creer("Frame", {Size = UDim2.fromScale(0.76, 0.068), BackgroundTransparency = 1, Parent = centre},
+local rangeeOnglets = creer("Frame", {Size = UDim2.fromScale(1, 0.068), BackgroundTransparency = 1, Parent = centre},
 	{creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.016, 0), SortOrder = Enum.SortOrder.LayoutOrder})})
 type Onglet = {bouton: TextButton, texte: TextLabel, trait: Frame, bord: UIStroke}
 local onglets: {[string]: Onglet} = {}
 local categorie = "tout"
 local tri = "Type"
 for i, c in CATEGORIES do
-	local b = creer("TextButton", {Name = c.id, LayoutOrder = i, Text = "", AutoButtonColor = false, Size = UDim2.fromScale(0.238, 1),
+	local b = creer("TextButton", {Name = c.id, LayoutOrder = i, Text = "", AutoButtonColor = false, Size = UDim2.fromScale(0.187, 1),
 		BackgroundColor3 = CARTE, BackgroundTransparency = 0.3, Parent = rangeeOnglets}, {coin(0.3)})
 	local bord = filet(0.88)
 	bord.Parent = b
@@ -486,9 +486,9 @@ for i, c in CATEGORIES do
 	UI.reactif(b, 1.05)
 	onglets[c.id] = {bouton = b, texte = l, trait = souligne, bord = bord}
 end
-local boutonTri = creer("TextButton", {Name = "Tri", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.22, 0.068), BackgroundColor3 = CARTE, BackgroundTransparency = 0.3,
-	Parent = centre}, {coin(0.3), filet(0.88)})
+local boutonTri = creer("TextButton", {Name = "Tri", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.fromScale(0.72, 0.075), Size = UDim2.fromScale(0.12, 0.058), BackgroundColor3 = CARTE, BackgroundTransparency = 0.3,
+	Parent = fenetre}, {coin(0.3), filet(0.88)})
 local texteTri = texte({RichText = true, Font = Enum.Font.GothamBold, TextColor3 = T.Parchemin, AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.46), Parent = boutonTri}, 13)
 UI.reactif(boutonTri, 1.05)
@@ -593,6 +593,8 @@ local function regler(i: number, nom: string?, valeur: string?, fraction: number
 	b.tween = t
 	t:Play()
 end
+
+SacRunes.detail(scene, contenuDetail)
 
 local compo = creer("Frame", {Name = "Composition", Position = UDim2.fromScale(0.06, 0.83), Size = UDim2.fromScale(0.88, 0.052),
 	BackgroundTransparency = 1, Parent = contenuDetail}, {creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal,
@@ -771,7 +773,7 @@ local function surligner()
 	end
 	for id, s in slotsUI do
 		local equipe = etat.equipement[id]
-		s.sel.Visible = (id == "Pioche" and selection == "p") or (equipe ~= nil and selection == "o:" .. equipe)
+		s.sel.Visible = (id == "Pioche" and selection == "p") or (id == "Rune" and selection == "R") or (equipe ~= nil and selection == "o:" .. equipe)
 	end
 end
 
@@ -786,7 +788,7 @@ local function ordreTri(c: Case): number
 end
 
 local function appliquerFiltre()
-	local comptes = {tout = 0, minerai = 0, arme = 0, armure = 0}
+	local comptes = {tout = 0, minerai = 0, arme = 0, armure = 0, rune = 0}
 	local visibles = 0
 	for _, c in cases do
 		comptes.tout += 1
@@ -877,6 +879,22 @@ local function rafraichirGrille()
 			c.ordre, c.q = 1000 + (nbObjets - i), 1
 		end
 	end
+	for _, r in SacRunes.liste() do
+		local cle = "r:" .. r.rune
+		vus[cle] = true
+		local c = cases[cle]
+		if not c then
+			local nomR, couleurR, niveau = SacRunes.rarete(r.rune)
+			c = nouvelleCase(cle, r.nom, nomR, couleurR, niveau, "rune", function(vp)
+				SacRunes.dessin(vp, r.rune)
+			end, true)
+			table.insert(nouvelles, c)
+		end
+		c.ordre, c.q = r.ordre, r.n
+		if c.quantite then
+			c.quantite.Text = "×" .. r.n
+		end
+	end
 	for cle, c in cases do
 		if not vus[cle] then
 			c.bouton:Destroy()
@@ -903,6 +921,8 @@ local function rafraichirGrille()
 		selection = nil
 	elseif sel and sel:sub(1, 2) == "o:" and not objetParId(sel:sub(3)) then
 		selection = nil
+	elseif sel and (sel:sub(1, 2) == "r:" and not cases[sel] or sel == "R" and not SacRunes.portee()) then
+		selection = nil
 	end
 end
 
@@ -917,11 +937,14 @@ local function rafraichirEquipement(instantane: boolean?)
 	local nb, defense, degats = 0, 0, 0
 	for _, e in EMPLACEMENTS do
 		local s = slotsUI[e.id]
-		if e.id == "Libre" then
-			continue
-		end
 		local couleurR, niveau, plein, _nomR = T.Gris, 1, false, ""
-		if e.id == "Pioche" then
+		if e.id == "Rune" then
+			local rune = SacRunes.majEmplacement(s.fond)
+			if rune then
+				_nomR, couleurR, niveau = SacRunes.rarete(rune)
+				plein = true
+			end
+		elseif e.id == "Pioche" then
 			Icones.definir(s.vp, "pioche", if pioche then pioche.id else Pioches.DEPART, {vitesse = 0, silhouette = pioche == nil, hauteur = 0.15, marge = 0.85})
 			if pioche then
 				_nomR, couleurR, niveau = rarete(pioche.rarete)
@@ -954,7 +977,7 @@ local function rafraichirEquipement(instantane: boolean?)
 		s.fond.BackgroundColor3 = if plein then couleurR:Lerp(CREUX, 0.82) else CREUX
 		s.nom.TextColor3 = if plein then couleurR:Lerp(BLANC, 0.35) else DISCRET
 	end
-	compteEquip.Text = string.format("%d / 5", nb)
+	compteEquip.Text = string.format("%d / %d", nb, #EMPLACEMENTS)
 	statVie.regler(vieMax(), instantane)
 	statDefense.regler(defense, instantane)
 	statDegats.regler(degats, instantane)
@@ -1018,7 +1041,20 @@ local function rafraichirDetail()
 	local couleurR, niveau, nomRarete = T.Gris, 1, "Commun"
 	local action: string? = nil
 	local coinTexte: string? = nil
-	if cle == "p" then
+	local rune = SacRunes.selectionnee(cle)
+	vpDetail.Visible = rune == nil
+	local nomRune, bonusRune, partRune, conseilRune = SacRunes.majDetail(rune, cle == "R")
+	if rune then
+		nomRarete, couleurR, niveau = SacRunes.rarete(rune)
+		nomDetail.Text = nomRune
+		infoDetail.Text = "Une seule rune équipée à la fois"
+		coinTexte = if cle == "R" then "ÉQUIPÉE" else "×" .. SacRunes.nombre(rune)
+		regler(1, "Bonus", bonusRune, partRune, couleurR, nouveau)
+		regler(2)
+		regler(3)
+		definirCompo(nil, conseilRune)
+		action = if cle == "R" then "retirer" else "equiper"
+	elseif cle == "p" then
 		local def = Pioches.get(joueur:GetAttribute("Pioche"))
 		Icones.definir(vpDetail, "pioche", if def then def.id else Pioches.DEPART, {vitesse = 0.8, hauteur = 0.15, marge = 0.85})
 		if def then
@@ -1120,6 +1156,7 @@ end
 
 local function rafraichir()
 	sale = false
+	SacRunes.etat = etat.runes
 	rafraichirGrille()
 	rafraichirEquipement()
 	rafraichirDetail()
@@ -1188,7 +1225,7 @@ local function eclair(s: SlotUI, couleurR: Color3)
 	end)
 end
 
-local function voler(p0: Vector2, s0: Vector2, cible: GuiObject, dessiner: (ViewportFrame) -> (), couleurR: Color3, cacher: ViewportFrame?,
+local function voler(p0: Vector2, s0: Vector2, cible: GuiObject, dessiner: (ViewportFrame) -> (), couleurR: Color3, cacher: GuiObject?,
 	slot: SlotUI?)
 	local p1, s1 = cible.AbsolutePosition, cible.AbsoluteSize
 	local c0, c1 = p0 + s0 / 2, p1 + s1 / 2
@@ -1231,6 +1268,45 @@ end
 
 local function equiperOuRetirer()
 	local cle = selection
+	local rune = SacRunes.selectionnee(cle)
+	if rune and cle and not enAttente and boutonEquiper.Active then
+		-- rune : même vol entre la case et l'emplacement ; le serveur range lui-même l'ancienne
+		local equiper, s = cle ~= "R", slotsUI.Rune
+		local depart: GuiObject = if equiper and cases[cle] then cases[cle].carte else s.fond
+		local p0, s0 = depart.AbsolutePosition, depart.AbsoluteSize
+		enAttente = true
+		rafraichirDetail()
+		local refus = SacRunes.demander(equiper, rune)
+		enAttente = false
+		if refus then
+			message(refus, false)
+			jouer("clic", 0.6)
+			UI.secouer(boutonEquiper, 6)
+			rafraichirDetail()
+			return
+		end
+		etat.runes = SacRunes.etat
+		selection = if equiper then "R" else "r:" .. rune
+		sansSurgir = true
+		rafraichir()
+		sansSurgir = false
+		local _, couleurR = SacRunes.rarete(rune)
+		local function dessiner(vp: ViewportFrame)
+			SacRunes.dessin(vp, rune)
+		end
+		if equiper then
+			voler(p0, s0, s.fond, dessiner, couleurR, SacRunes.image, s)
+			return
+		end
+		task.wait() -- la grille place la case
+		local c = cases["r:" .. rune]
+		if c and c.bouton.Visible then
+			voler(p0, s0, c.carte, dessiner, couleurR, c.carte:FindFirstChild("ImageRune") :: GuiObject?)
+		else
+			jouer("metal", 1)
+		end
+		return
+	end
 	if enAttente or not cle or cle:sub(1, 2) ~= "o:" or not boutonEquiper.Active then
 		return
 	end
@@ -1296,11 +1372,20 @@ boutonEquiper.Activated:Connect(function()
 	task.spawn(equiperOuRetirer)
 end)
 
+local choisirCategorie: (string) -> ()
 for id, s in slotsUI do
 	s.bouton.Activated:Connect(function()
-		if id == "Libre" then
-			jouer("clic", 0.6)
-			UI.secouer(s.fond, 4)
+		if id == "Rune" then
+			if SacRunes.portee() then
+				choisir("R")
+			elseif SacRunes.debloquee() then
+				choisirCategorie("rune")
+				message("Choisis la rune à équiper", true)
+			else
+				jouer("clic", 0.6)
+				UI.secouer(s.fond, 4)
+				message("Gagne ta première rune chez Ambroise pour débloquer cette case", false)
+			end
 		elseif id == "Pioche" then
 			choisir("p")
 		elseif etat.equipement[id] and objetParId(etat.equipement[id]) then
@@ -1314,7 +1399,7 @@ for id, s in slotsUI do
 end
 
 -- Onglets et tri
-local function choisirCategorie(id: string)
+function choisirCategorie(id: string)
 	if id == categorie then
 		return
 	end

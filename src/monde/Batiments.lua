@@ -3088,8 +3088,10 @@ local function pnjAvatar(parent, cf, nom, role, tenue)
 end
 
 -- PNJ modélisé dans Blender (pièces « Nom_Groupe_Teinte »), recoloré selon la tenue
+-- tenue.modele (facultatif) : reprend les pièces d'un autre nain (Ambroise = « Gaspard » recoloré, MaisonSorcier.lua)
 local function pnj3D(parent, cf, nom, role, tenue)
-	local pieces = M3.pieces(nom)
+	local prefixe = tenue.modele or nom
+	local pieces = M3.pieces(prefixe)
 	if not pieces then
 		return nil
 	end
@@ -3189,10 +3191,11 @@ local function pnj3D(parent, cf, nom, role, tenue)
 		M3.poser({p}, S, cf, k, groupes[g], regler)
 	end
 	-- Squelette complet (repères d'articulation présents) : animé par AnimationsNains.client.lua
-	local articule = groupes.BrasD ~= nil and groupes.Tete:FindFirstChild(nom .. "_Tete_Pivot") ~= nil
+	local articule = groupes.BrasD ~= nil and groupes.Tete:FindFirstChild(prefixe .. "_Tete_Pivot") ~= nil
+	if prefixe ~= nom then m:SetAttribute("ModeleNain", prefixe) end -- poses et pivots de ce nain (AnimationsNains.client)
 	m:SetAttribute("Squelette", articule)
-	local teteClone = groupes.Tete:FindFirstChild(nom .. "_Tete_Peau") :: BasePart
-	local busteClone = groupes.Buste:FindFirstChild(nom .. "_Buste_Haut") :: BasePart
+	local teteClone = groupes.Tete:FindFirstChild(prefixe .. "_Tete_Peau") :: BasePart
+	local busteClone = groupes.Buste:FindFirstChild(prefixe .. "_Buste_Haut") :: BasePart
 	groupes.Tete.PrimaryPart = teteClone
 	groupes.Buste.PrimaryPart = busteClone
 	-- Pivots droits (axe Y vertical, tournés comme le PNJ) : après l'import, le repère propre des maillages

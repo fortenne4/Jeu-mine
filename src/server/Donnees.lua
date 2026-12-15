@@ -31,6 +31,7 @@ local SacMineur = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild
 local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CouchesMine"))
 local PrixMinerais = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("PrixMinerais"))
 local OffresRobux = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
+local Runes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Runes"))
 
 local CONFIG = {
 	STORE = "JeuMine",
@@ -85,6 +86,9 @@ export type Profil = {
 	recus: {string}, -- derniers achats Robux traités (PurchaseId, Robux.server.lua) : jamais deux fois le même
 	outils: {[string]: {u: number, n: number}}, -- usure (u : 1 = neuf … 0 = cassé) et niveau d'amélioration (n : 0 à 5)
 	-- de chaque pioche (« Pioche:<id> ») et épée forgée (« Epee:<id objet> ») ; UsureOutils.lua
+	runes: {reserve: {[string]: number}, portees: {[string]: number}, attente: {string}?, offerte: boolean, tirages: number},
+	-- runes d'Ambroise (Runes.server.lua) : réserve (clé « Force_3 » → exemplaires), runes portées (pouvoir → rareté),
+	-- tirage payé mais pas encore choisi (3 clés), premier tirage offert déjà pris, nombre de tirages faits
 	sacNiveau: number, -- capacité du sac (Partage.SacMineur) ; champ absent d'un ancien profil = niveau 1
 	archive: any?, -- progression d'avant la refonte de l'économie (migration v4 → v5), jamais lue par le jeu
 }
@@ -104,7 +108,7 @@ local enAttente: {[Player]: {thread}} = {}
 
 local function profilVide(): Profil
 	return {version = VERSION, pieces = 0, pioches = {[Pioches.DEPART] = true}, equipee = Pioches.DEPART,
-		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, carnet = {saison = 0, xp = 0, libre = 0, dore = 0, premium = false}, force = 0, renaissances = 0, recus = {}, guide = {}, faits = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
+		minerais = {}, objets = {}, prochainId = 1, equipement = {}, quetes = {}, mineraisDecouverts = {}, fragments = {}, poissons = {}, arene = 0, runes = {reserve = {}, portees = {}, attente = nil, offerte = false, tirages = 0}, sacNiveau = 1, outils = {}, boosts = {}, quotidien = {dernier = 0, serie = 0}, carnet = {saison = 0, xp = 0, libre = 0, dore = 0, premium = false}, force = 0, renaissances = 0, recus = {}, guide = {}, faits = {}, inconnus = {minerais = {}, objets = {}, equipement = {}}}
 end
 
 -- MIGRATIONS[v] transforme une sauvegarde de la version v en v + 1
@@ -238,6 +242,29 @@ local function lire(brut: any): Profil
 		p.carnet = {saison = math.max(0, math.floor(tonumber(c.saison) or 0)), xp = math.clamp(math.floor(tonumber(c.xp) or 0), 0, 1e6),
 			libre = math.clamp(math.floor(tonumber(c.libre) or 0), 0, 100), dore = math.clamp(math.floor(tonumber(c.dore) or 0), 0, 100), premium = c.premium == true}
 	end
+	if type(brut.runes) == "table" then
+		local b = brut.runes
+		if type(b.reserve) == "table" then
+			for cle, n in b.reserve do
+				local q = entier(n, Runes.MAX)
+				if Runes.lire(cle) and q and q > 0 then
+					p.runes.reserve[cle] = q
+				end
+			end
+		end
+		if type(b.portees) == "table" then
+			for pouvoir, rarete in b.portees do
+				if type(pouvoir) == "string" and type(rarete) == "number" and Runes.lire(pouvoir .. "_" .. rarete) then
+					p.runes.portees[pouvoir] = rarete
+				end
+			end
+		end
+		if type(b.attente) == "table" and #b.attente == 3 and Runes.lire(b.attente[1]) and Runes.lire(b.attente[2]) and Runes.lire(b.attente[3]) then
+			p.runes.attente = {b.attente[1], b.attente[2], b.attente[3]}
+		end
+		p.runes.offerte = b.offerte == true
+		p.runes.tirages = entier(b.tirages, 1e9) or 0
+	end
 	if type(brut.outils) == "table" then
 		local n = 0
 		for cle, e in brut.outils do
@@ -367,7 +394,9 @@ local function serialiser(p: Profil, verrou: any): any
 	end
 	return {version = VERSION, pieces = p.pieces, pioches = pioches, equipee = p.equipee,
 		minerais = table.clone(p.minerais), objets = table.clone(p.objets), prochainId = p.prochainId,
-		equipement = table.clone(p.equipement), quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien), carnet = table.clone(p.carnet), force = math.floor(p.force * 10) / 10, renaissances = p.renaissances, recus = table.clone(p.recus), guide = table.clone(p.guide), faits = table.clone(p.faits),
+		equipement = table.clone(p.equipement),
+		runes = {reserve = table.clone(p.runes.reserve), portees = table.clone(p.runes.portees), attente = p.runes.attente, offerte = p.runes.offerte, tirages = p.runes.tirages},
+		quetes = table.clone(p.quetes), mineraisDecouverts = table.clone(p.mineraisDecouverts), fragments = table.clone(p.fragments), poissons = table.clone(p.poissons), arene = p.arene, verrou = verrou, archive = p.archive, sacNiveau = p.sacNiveau, outils = table.clone(p.outils), boosts = table.clone(p.boosts), quotidien = table.clone(p.quotidien), carnet = table.clone(p.carnet), force = math.floor(p.force * 10) / 10, renaissances = p.renaissances, recus = table.clone(p.recus), guide = table.clone(p.guide), faits = table.clone(p.faits),
 		inconnus = if next(p.inconnus.minerais) or #p.inconnus.objets > 0 or next(p.inconnus.equipement) then p.inconnus else nil}
 end
 
@@ -574,9 +603,9 @@ end
 
 -- Ajoute (ou retire si n < 0) des minerais au sac du joueur ; renvoie false si le profil n'est pas prêt
 -- Capacité du sac (Partage.SacMineur) → attributs joueur « SacTotal », « SacCapacite », « SacNiveau »
--- Capacité réelle du sac : niveau acheté, ×1,5 avec le passe « Grand sac » (attribut « PassGrandSac », Robux.server.lua)
+-- Capacité réelle du sac : niveau acheté, + rune de Bourse (Runes.server.lua), ×1,5 avec le passe « Grand sac » (attribut « PassGrandSac », Robux.server.lua)
 function Donnees.capaciteSac(joueur: Player, p: Profil): number
-	local c = SacMineur.capacite(p.sacNiveau)
+	local c = math.floor(SacMineur.capacite(p.sacNiveau) * (1 + Runes.bonus(joueur, "Bourse") / 100))
 	return if joueur:GetAttribute("PassGrandSac") == true then math.floor(c * OffresRobux.MULT_SAC) else c
 end
 

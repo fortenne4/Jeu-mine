@@ -32,6 +32,7 @@ local CouchesMine = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChi
 local SonsMinage = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("SonsMinage"))
 local Grottes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Grottes"))
 local Force = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Force")) -- 💪 gagnée à chaque coup
+local Runes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Runes")) -- runes d'Ambroise (Force et Chance)
 local AuraPioche = require(script.Parent:WaitForChild("AuraPioche"))
 -- Modèles 3D Blender des pioches
 local PiochesModeles = require(script.Parent:WaitForChild("PiochesModeles"))
@@ -586,7 +587,7 @@ local function creerPioche(def: Pioches.Pioche): Tool
 		-- Force : ce coup frappe avec la Force d'avant (celle que le client a prédite), puis elle monte
 		local forceAvant = appelant:GetAttribute("Force") -- ouvre les couches et les minerais (CouchesMine.ecartForce)
 		local multForce = Force.multiplicateur(forceAvant)
-		Donnees.ajouterForce(appelant, Force.gain(def.id))
+		Donnees.ajouterForce(appelant, Force.gain(def.id) * (1 + Runes.bonus(appelant, "Force") / 100)) -- + rune de Force
 		-- (le geste a déjà été relayé aux autres joueurs au début du mouvement : GestePioche)
 
 		local params = OverlapParams.new()
@@ -740,8 +741,10 @@ local function creerPioche(def: Pioches.Pioche): Tool
 			local eclatParfait = serieMiniere and serieIntacte and pvAvant - degats <= 0 and pvMax > degats * (CONFIG.COUPS_MIN_ECLAT - 1)
 			-- bonus lu par Minerais.server (récompense) : éclat parfait, et +1 pour un filon doré (FilonsDores.server)
 			local dore = minerai:GetAttribute("Dore") == true
-			if eclatParfait or dore then
-				minerai:SetAttribute("BonusSerie", (if eclatParfait then CONFIG.BONUS_ECLAT else 0) + (if dore then 1 else 0))
+			-- rune de Chance : parfois un minerai de plus, tiré au coup qui casse
+			local chance = joueur ~= nil and pvAvant - degats <= 0 and math.random() * 100 < Runes.bonus(joueur, "Chance")
+			if eclatParfait or dore or chance then
+				minerai:SetAttribute("BonusSerie", (if eclatParfait then CONFIG.BONUS_ECLAT else 0) + (if dore then 1 else 0) + (if chance then 1 else 0))
 			end
 			local position = minerai.Position
 			melangeIci(position, SonsMinage.recette(if MINERAIS_METAL[minerai:GetAttribute("Type")] then SonsMinage.COUP_METAL

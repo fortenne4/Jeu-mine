@@ -16,7 +16,8 @@ local EquipementVisuel = require(script.Parent:WaitForChild("EquipementVisuel"))
 
 local CADENCE = 0.15
 
-type Etat = {minerais: {[string]: number}, objets: {Donnees.Objet}, equipement: {[string]: string}}
+type Etat = {minerais: {[string]: number}, objets: {Donnees.Objet}, equipement: {[string]: string},
+	runes: {portees: {[string]: number}, reserve: {[string]: number}}} -- runes : équipées par « RunesAction » (Runes.server.lua)
 type Reponse = {ok: boolean, message: string, etat: Etat?}
 
 local evEtat = Instance.new("RemoteEvent")
@@ -30,7 +31,8 @@ action.Parent = ReplicatedStorage
 local derniere: {[Player]: number} = {}
 
 local function etat(p: Donnees.Profil): Etat
-	return {minerais = p.minerais, objets = p.objets, equipement = p.equipement}
+	return {minerais = p.minerais, objets = p.objets, equipement = p.equipement,
+		runes = {portees = p.runes.portees, reserve = p.runes.reserve}}
 end
 
 Donnees.surChangement(function(joueur: Player)

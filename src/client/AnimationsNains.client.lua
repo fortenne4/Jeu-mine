@@ -131,9 +131,14 @@ end
 -- ================= Nains suivis =================
 local nains = {}
 
+-- Nom du nain dont on reprend les pièces et les poses (Ambroise reprend celles de Gaspard : attribut « ModeleNain »)
+local function nomDe(modele: Model): string
+	return modele:GetAttribute("ModeleNain") or modele.Name
+end
+
 local function pivotDe(modele: Model, groupe: string): Vector3?
 	local g = modele:FindFirstChild(groupe)
-	local p = g and g:FindFirstChild(modele.Name .. "_" .. groupe .. "_Pivot")
+	local p = g and g:FindFirstChild(nomDe(modele) .. "_" .. groupe .. "_Pivot")
 	return p and (p :: BasePart).Position
 end
 
@@ -203,8 +208,8 @@ local function suivre(modele: Model)
 	if nains[modele] or not modele:IsA("Model") or not modele:GetAttribute("Squelette") then
 		return
 	end
-	local action = ACTIONS[modele.Name]
-	if not action or not POSES[modele.Name] then
+	local action = ACTIONS[nomDe(modele)]
+	if not action or not POSES[nomDe(modele)] then
 		return
 	end
 	task.spawn(function()
@@ -220,7 +225,7 @@ local function suivre(modele: Model)
 			groupes = {},
 			pivots = {},
 			rng = Random.new(),
-			pose = lirePose(modele.Name, "repos"),
+			pose = lirePose(nomDe(modele), "repos"),
 			suite = nil,
 			indice = 0,
 			depart = nil,
@@ -303,7 +308,7 @@ end
 
 -- ================= Boucle =================
 local function avancerAction(info, dt: number)
-	local action = ACTIONS[info.modele.Name]
+	local action = ACTIONS[nomDe(info.modele)]
 	if not info.suite then
 		info.attente -= dt
 		if info.attente <= 0 then
@@ -318,7 +323,7 @@ local function avancerAction(info, dt: number)
 	if info.t < e.duree then
 		info.t = math.min(info.t + dt, e.duree)
 		local a = COURBES[e.courbe](info.t / e.duree)
-		info.pose = melanger(info.depart, lirePose(info.modele.Name, e.pose), a)
+		info.pose = melanger(info.depart, lirePose(nomDe(info.modele), e.pose), a)
 		if info.t >= e.duree and e.evenement == "impact" then
 			jouerImpact(info)
 		end

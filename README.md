@@ -1272,6 +1272,43 @@ la fenêtre de Brom se cache pendant et affiche le résultat après.
 | `src/client/Forge.client.lua` | Interface de la forge (objet et minerais requis, sac avec cadenas de rareté, enclume, aperçu 3D, FORGER centré, célébration après la cinématique). |
 | `src/client/ForgeCinematique.client.lua` | Cinématique locale (~5,7 s) : Brom (clone, sur une estrade) martèle 6 fois un lingot de lave sur la grosse enclume, qui s'étire vers l'épée ou le casque, refroidit et révèle l'objet. Attribut joueur `ForgeCinematique` pendant ; repli en fondu si la forge n'est pas chargée. |
 
+## Runes d'Ambroise, le Maître des runes (14/12)
+
+La maison « Entrepôt », à l'ouest du village, est devenue celle d'un sorcier : mêmes murs, toiles violettes, bannières, cristaux,
+stand avec gobelets et enseigne. On parle à Ambroise (E), puis l'écran passe dans son cabinet (décor local, loin de la carte).
+
+- **Prix au choix** : « Tirer une rune » ouvre « Choisis ton tirage » : Argile 500, Cuivre 2 500, Argent 7 500 ou Or 20 000 pièces, avec les
+  chances de chaque rareté sous les yeux (plus c'est cher, meilleures elles sont). Aucune Force demandée.
+- **Tirage** : trois runes sont montrées, couvertes par trois gobelets et mélangées ; le joueur en choisit un (clic, touches 1 à 3,
+  manette, toucher). Le serveur tire les runes, encaisse, puis mélange au moment du choix : chaque gobelet a 1 chance sur 3.
+  Le premier tirage (Argile) est offert. « Passer l'animation » apparaît dès le deuxième. Un tirage payé et non terminé est soldé au hasard.
+- **Pouvoirs** : Force (gain par coup), Vente (pièces), Chance (2 minerais), Bourse (place dans le sac). Cinq raretés, de Commune à Divine.
+- **Une seule rune équipée** : les runes gagnées vont dans le sac (99 exemplaires au plus par rune). La première débloque
+  l'emplacement « Rune » du sac (l'ancien « Bientôt »), où l'on en équipe une seule ; l'onglet « Runes » montre les autres.
+  On peut en changer à tout moment, dans le sac ou chez Ambroise. 3 runes identiques se fusionnent en une rune plus rare, jusqu'à Légendaire.
+- **Chances affichées** : bouton trèfle 🍀. Dans les pays où Roblox interdit les tirages payants (`PolicyService`), et tant que la
+  réponse n'est pas connue, le joueur choisit directement sa rune à prix fixe.
+- Les runes sont gardées à la renaissance. Les runes Légendaires et Divines sont annoncées à tout le serveur.
+
+| Fichier | Rôle |
+|---|---|
+| `src/partage/Runes.lua` | Les quatre tirages (prix, chances), bonus, places, prix fixes. Modifier ici pour équilibrer. |
+| `src/server/Runes.server.lua` | Tirages, choix, port, fusion, achats : tout est validé ici. |
+| `src/client/Runes.client.lua` | Dialogue, écran du cabinet, « Choisis ton tirage », « Mes runes », « Mes chances ». |
+| `src/client/CinematiqueRunes.lua` | Caméra, éclairage et animations des gobelets. |
+| `src/client/CabinetAmbroise.lua` | Décor du cabinet, sorcier et gobelets. `CLARTE` règle la force de toutes les lampes. |
+| `src/client/SacRunes.lua` | Runes dans le sac : emplacement « Rune », onglet, détail, équiper / retirer. |
+| `src/client/RunesModeles.lua` | Runes en 3D et icônes. |
+| `src/monde/MaisonSorcier.lua` | Maison, stand et PNJ. |
+| `src/partage/RunesImages/` | **Généré** par `outils/runes/genere_runes.py` depuis `assets/runes/sources/` : dessin de secours des 20 runes. Ne pas modifier à la main. |
+
+Les runes affichées viennent de `assets/runes/planche_runes.png`, importée au nom du groupe du jeu (identifiant dans `Runes.IMAGE`).
+Si les images changent : relancer le générateur, réimporter la planche et changer l'identifiant. Si `Runes.IMAGE` est vide, le jeu dessine les runes en petits rectangles (jamais de `UIGradient` en masse : Roblox
+cesse de les afficher au-delà d'un certain nombre).
+
+Tests Studio : `game.ServerStorage.RunesAPI:Invoke("rune", game.Players.TonNom, "Force_5")` (pouvoir et rareté de 1 à 5),
+`"reset", joueur` (remet tout à zéro).
+
 ## Guilde des Mineurs (quêtes de Margot)
 
 Approche-toi de Margot (taverne) et appuie sur **E** : le tableau de la Guilde s'ouvre. Un « ! » au-dessus d'elle signale
