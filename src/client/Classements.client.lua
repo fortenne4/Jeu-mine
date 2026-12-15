@@ -654,17 +654,25 @@ if PODIUM_IMAGE and PODIUM_IMAGE.image ~= "" then
 			enfant:Destroy()
 		end
 	end
-	-- fond : la même image, agrandie et assombrie, pour remplir les côtés
-	creer("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = P.image, ScaleType = Enum.ScaleType.Crop,
-		ImageColor3 = Color3.fromRGB(120, 110, 110), ZIndex = 5, Parent = scene})
 	local vueH = P.vue[2] - P.vue[1]
+	if P.remplir then
+		-- l'image a son propre cadre : la scène prend exactement sa forme (centrée dans la place prévue), sans cadre doré
+		-- ni fond en plus (sinon, sur un écran plus haut, deux rectangles l'un dans l'autre)
+		for _, enfant in scene:GetChildren() do
+			if not enfant:IsA("UICorner") then enfant:Destroy() end
+		end
+		scene.BackgroundTransparency = 1
+		scene.AnchorPoint = Vector2.new(0.5, 0.5)
+		scene.Position = UDim2.fromScale(scene.Position.X.Scale + scene.Size.X.Scale / 2, scene.Position.Y.Scale + scene.Size.Y.Scale / 2)
+		creer("UIAspectRatioConstraint", {AspectRatio = P.l / vueH, Parent = scene})
+	else
+		-- fond : la même image, agrandie et assombrie, pour remplir les côtés
+		creer("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = P.image, ScaleType = Enum.ScaleType.Crop,
+			ImageColor3 = Color3.fromRGB(120, 110, 110), ZIndex = 5, Parent = scene})
+	end
 	local image = creer("ImageLabel", {Name = "PodiumImage", AnchorPoint = Vector2.new(0.5, (P.vue[1] + vueH / 2) / P.h), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, P.h / vueH), BackgroundTransparency = 1, Image = P.image, ScaleType = Enum.ScaleType.Stretch, ZIndex = 6, Parent = scene})
-	if P.remplir then
-		-- toute la largeur du cadre : hauteur calculée sur la largeur (l'image peut dépasser en haut et en bas)
-		image.Size = UDim2.fromScale(1, P.h / P.l)
-		image.SizeConstraint = Enum.SizeConstraint.RelativeXX
-	else
+	if not P.remplir then
 		creer("UIAspectRatioConstraint", {AspectRatio = P.l / P.h, DominantAxis = Enum.DominantAxis.Height, Parent = image})
 	end
 	local function zone(r: {number}): (UDim2, UDim2)
