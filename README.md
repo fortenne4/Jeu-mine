@@ -1279,7 +1279,7 @@ stand avec gobelets et enseigne. On parle à Ambroise (E), puis l'écran passe d
 
 - **Prix au choix** : « Tirer une rune » ouvre « Choisis ton tirage » : Argile 500, Cuivre 2 500, Argent 7 500 ou Or 20 000 pièces, avec les
   chances de chaque rareté sous les yeux (plus c'est cher, meilleures elles sont). Aucune Force demandée.
-  La vitrine reprend le ruban et les ornements des boutiques, avec quatre gobelets 3D et une grille défilante sur deux colonnes en écran étroit.
+  La fenêtre « Choisis ton tirage » suit une maquette : cadre doré, ruban violet, gemmes aux coins, une rune sur socle par tirage (Force, Vente, Chance, Bourse).
 - **Tirage** : trois runes sont montrées, couvertes par trois gobelets et mélangées ; le joueur en choisit un (clic, touches 1 à 3,
   manette, toucher). Le serveur tire les runes, encaisse, puis mélange au moment du choix : chaque gobelet a 1 chance sur 3.
   Le premier tirage (Argile) est offert. « Passer l'animation » apparaît dès le deuxième. Un tirage payé et non terminé est soldé au hasard.

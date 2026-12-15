@@ -19,8 +19,6 @@ local UserInputService = game:GetService("UserInputService")
 local Runes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Runes"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
-local StyleBoutique = require(script.Parent:WaitForChild("StyleBoutique"))
-local Cabinet = require(script.Parent:WaitForChild("CabinetAmbroise"))
 local DialoguePNJ = require(script.Parent:WaitForChild("DialoguePNJ"))
 local Curseur = require(script.Parent:WaitForChild("Curseur"))
 local Manette = require(script.Parent:WaitForChild("Manette"))
@@ -427,157 +425,128 @@ do
 	end
 end
 -- ================= Fenêtre « Choisis ton tirage » =================
-local P = StyleNain.fenetre(gui, {nom = "TiragesRunes", titre = "Choisis ton tirage", couleur = T.Or, taille = Vector2.new(0.91, 0.84), max = Vector2.new(1160, 670)})
-local ENCRE_TIRAGE = Color3.fromHex("140f19")
-local OR_TIRAGE = Color3.fromHex("ffd681")
-local VERT_PRIX = Color3.fromHex("4ba267")
-local PRIX_BLOQUE = Color3.fromHex("4a3c48")
-local CENTRE = Vector2.new(0.5, 0.5)
-local BLANC_TIRAGE = Color3.new(1, 1, 1)
-local SURVOL_TIRAGE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-
-P.titre.Parent.Visible = false
-P.contenu.BackgroundColor3 = Color3.fromHex("32223f")
-StyleBoutique.liseret(P.cadre, {Size = UDim2.fromScale(1, 1), ZIndex = 6}, 4)
-StyleBoutique.coins(P.cadre, 31, 8, VIOLET)
-local _, bandeTirages = StyleBoutique.ruban(P.cadre, {AnchorPoint = CENTRE, Position = UDim2.new(0.5, 0, 0, 5),
-	Size = UDim2.new(0.6, 12, 0, 54), ZIndex = 10}, StyleNain.majuscules("Choisis ton tirage"), Color3.fromHex("652969"), 32)
-for _, x in {0.055, 0.945} do
-	creer("Frame", {AnchorPoint = CENTRE, Position = UDim2.fromScale(x, 0.5), Size = UDim2.fromOffset(10, 10),
-		Rotation = 45, BackgroundColor3 = BLANC_TIRAGE, BorderSizePixel = 0, ZIndex = 12, Parent = bandeTirages},
-		{coin(0.12), trait(OR_TIRAGE, 1.5), UI.degrade(Color3.fromHex("ead4ff"), Color3.fromHex("733bb2"), 45)})
-end
-P.fermer.Position = UDim2.new(1, -24, 0, 10)
-P.fermer.ZIndex = 15
-P.fermer.BackgroundColor3 = Color3.fromHex("8c3b44")
-
-local pied = creer("Frame", {Position = UDim2.new(0, 8, 1, -38), Size = UDim2.new(1, -16, 0, 34),
-	BackgroundColor3 = ENCRE_TIRAGE, BorderSizePixel = 0, ZIndex = 4, Parent = P.contenu},
-	{coin(0.24), trait(OR_TIRAGE, 1, 0.58)})
-local pMessage = texte({Position = UDim2.fromScale(0.035, 0.08), Size = UDim2.fromScale(0.93, 0.84),
-	Font = StyleBoutique.CORPS, TextWrapped = true, TextColor3 = T.Parchemin, ZIndex = 5, Parent = pied}, 17)
-local grille = creer("ScrollingFrame", {Name = "Offres", Position = UDim2.fromOffset(6, 5), Size = UDim2.new(1, -12, 1, -48),
-	BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarImageColor3 = OR_TIRAGE, ScrollBarThickness = 4, ZIndex = 4, Parent = P.contenu},
-	{creer("UIPadding", {PaddingTop = UDim.new(0, 7), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7)})})
-local disposition = creer("UIGridLayout", {SortOrder = Enum.SortOrder.LayoutOrder, CellPadding = UDim2.fromOffset(9, 10), Parent = grille})
-local function ajusterTirages()
-	local taille = grille.AbsoluteSize
-	local etroit = taille.X < 570
-	local colonnes = if etroit then 2 else 4
-	disposition.FillDirectionMaxCells = colonnes
-	disposition.CellSize = UDim2.fromOffset(
-		math.max(1, math.floor((taille.X - 11 - (colonnes - 1) * 9) / colonnes)),
-		if etroit then math.clamp(math.floor(taille.Y / 2) - 13, 272, 380) else math.max(300, taille.Y - 15))
-end
-grille:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajusterTirages)
-ajusterTirages()
-
+local P = StyleNain.fenetre(gui, {nom = "TiragesRunes", titre = "Choisis ton tirage", couleur = T.Or, taille = Vector2.new(0.92, 0.88), max = Vector2.new(1300, 740)})
 local lancer: (number) -> ()
 local dernier = 1 -- dernier tirage choisi : c'est lui qui est mis en avant
-local offres: {{bouton: TextButton, contour: UIStroke, prix: TextLabel, piece: Frame, vue: ViewportFrame, gobelet: Model?}} = {}
+local offres: {{bouton: TextButton, contour: UIStroke, prix: TextLabel, piece: Frame}} = {}
+local pMessage = texte({Position = UDim2.fromScale(0.03, 0.915), Size = UDim2.fromScale(0.94, 0.06), TextColor3 = T.Parchemin, ZIndex = 5, Parent = P.contenu}, 30)
+local VERT_PRIX = Color3.fromRGB(64, 150, 72)
 
--- Le véritable gobelet du cabinet, teinté pour chaque tirage. Le rendu est créé à la première ouverture.
-local function dessinerGobelet(vue: ViewportFrame, couleur: Color3, argile: boolean): Model
-	local gobelet = Cabinet.gobelet(vue)
-	gobelet:PivotTo(CFrame.identity)
-	for _, morceau in gobelet:GetChildren() do
-		if not morceau:IsA("BasePart") then continue end
-		if morceau.Color == Color3.fromRGB(138, 78, 50) then
-			morceau.Color = couleur:Lerp(ENCRE_TIRAGE, 0.15)
-			if argile then morceau.Material = Enum.Material.SmoothPlastic end
-		elseif morceau.Color == Color3.fromRGB(42, 25, 18) then
-			morceau.Color = couleur:Lerp(ENCRE_TIRAGE, 0.8)
-		end
+-- Habillage de la fenêtre comme la maquette : cadre doré, ruban violet, gemmes aux coins, sceau rouge
+do
+	local cadre = P.cadre
+	for _, o in cadre:GetChildren() do
+		if o:IsA("GuiObject") and o ~= P.contenu and o ~= P.fermer then o.Visible = false end
 	end
-	local cible = gobelet:GetBoundingBox().Position
-	local camera = creer("Camera", {FieldOfView = 33,
-		CFrame = CFrame.lookAt(cible + Vector3.new(2.5, 1.05, 6.05), cible), Parent = vue})
-	vue.CurrentCamera = camera
-	return gobelet
+	cadre.BackgroundColor3 = Color3.fromRGB(46, 28, 18)
+	creer("Frame", {Name = "Dorure", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 3, Parent = cadre},
+		{coin(0.022), trait(T.Or, 5), creer("UIStroke", {Color = Color3.fromRGB(255, 226, 140), Thickness = 1, Transparency = 0.4})})
+	P.contenu.BackgroundColor3 = Color3.fromRGB(36, 22, 15)
+	P.contenu.Position, P.contenu.Size = UDim2.new(0, 18, 0.062, 0), UDim2.new(1, -36, 0.938, -16)
+	for _, o in P.contenu:GetChildren() do
+		if o:IsA("UIGradient") then o.Enabled = false elseif o:IsA("UIStroke") then o.Color, o.Transparency = T.OrFonce, 0.3 end
+	end
+	-- ruban du titre
+	local ruban = creer("Frame", {Name = "Ruban", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromScale(0.52, 0.1),
+		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 12, Parent = cadre}, {coin(0.16), trait(T.Or, 4),
+		creer("UISizeConstraint", {MinSize = Vector2.new(220, 36), MaxSize = Vector2.new(640, 80)}),
+		UI.degrade(Color3.fromRGB(176, 76, 222), Color3.fromRGB(92, 30, 140))})
+	for _, cote in {0, 1} do
+		creer("Frame", {Name = "Queue", AnchorPoint = Vector2.new(1 - cote, 0.5), Position = UDim2.new(cote, if cote == 0 then 14 else -14, 0.62, 0), Size = UDim2.fromScale(0.12, 0.72),
+			Rotation = if cote == 0 then -8 else 8, BackgroundColor3 = Color3.fromRGB(110, 40, 160), ZIndex = 11, Parent = ruban}, {coin(0.14), trait(T.OrFonce, 3)})
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(cote, if cote == 0 then 26 else -26, 0.5, 0), Size = UDim2.fromScale(0.2, 0.2), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = T.Or, ZIndex = 14, Parent = ruban}, {coin(0.5), trait(T.OrFonce, 1.5)})
+	end
+	local titre = texte({Text = "Choisis ton tirage", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.8),
+		Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1), ZIndex = 13, Parent = ruban}, 56)
+	UI.dore(titre, 3)
+	-- gemmes violettes aux quatre coins
+	for _, c in {{0, 0}, {0, 1}, {1, 1}} do -- en haut à droite : le sceau de fermeture
+		local g = creer("Frame", {Name = "Gemme", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(c[1], if c[1] == 0 then 10 else -10, c[2], if c[2] == 0 then 10 else -10),
+			Size = UDim2.fromScale(0.062, 0.062), SizeConstraint = Enum.SizeConstraint.RelativeYY, Rotation = 45, BackgroundColor3 = Color3.fromRGB(150, 60, 220), ZIndex = 12, Parent = cadre},
+			{coin(0.12), trait(T.Or, 3), UI.degrade(Color3.fromRGB(226, 160, 255), Color3.fromRGB(96, 30, 150), 0)})
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.36), Size = UDim2.fromScale(0.3, 0.3), BackgroundColor3 = Color3.fromRGB(246, 220, 255),
+			BackgroundTransparency = 0.25, ZIndex = 13, Parent = g}, {coin(0.2)})
+	end
+	-- sceau de fermeture rouge cerclé d'or
+	P.fermer.BackgroundColor3, P.fermer.TextColor3, P.fermer.Font = Color3.fromRGB(196, 34, 30), Color3.new(1, 1, 1), Enum.Font.LuckiestGuy
+	P.fermer.Size, P.fermer.Position = UDim2.fromScale(0.078, 0.078), UDim2.new(1, -30, 0, 22)
+	P.fermer.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	creer("UISizeConstraint", {MinSize = Vector2.new(34, 34), Parent = P.fermer})
+	local bord = P.fermer:FindFirstChildOfClass("UIStroke")
+	if bord then bord.Color = T.Or end
+	-- bandeau du bas
+	pMessage.Parent = creer("Frame", {Name = "Bandeau", Position = UDim2.fromScale(0.09, 0.905), Size = UDim2.fromScale(0.82, 0.075), BackgroundColor3 = Color3.fromRGB(26, 15, 10),
+		ZIndex = 4, Parent = P.contenu}, {coin(0.3), trait(Color3.fromRGB(120, 80, 44), 2)})
+	pMessage.Position, pMessage.Size, pMessage.Font = UDim2.fromScale(0.02, 0.12), UDim2.fromScale(0.96, 0.76), Enum.Font.FredokaOne
 end
 
+-- Les quatre tirages : rune en vitrine, nom, chances, prix (couleurs de la maquette)
+local HABITS = {
+	{rune = "Force_1", fond = Color3.fromRGB(58, 40, 30), bord = Color3.fromRGB(196, 140, 70), nom = {Color3.fromRGB(255, 226, 180), Color3.fromRGB(226, 128, 60)}},
+	{rune = "Vente_4", fond = Color3.fromRGB(74, 34, 18), bord = Color3.fromRGB(226, 110, 40), nom = {Color3.fromRGB(255, 196, 110), Color3.fromRGB(226, 92, 24)}},
+	{rune = "Chance_2", fond = Color3.fromRGB(26, 32, 52), bord = Color3.fromRGB(170, 190, 220), nom = {Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 166, 196)}},
+	{rune = "Bourse_5", fond = Color3.fromRGB(56, 38, 22), bord = Color3.fromRGB(240, 186, 50), nom = {Color3.fromRGB(255, 246, 170), Color3.fromRGB(240, 170, 24)}},
+}
 for i, t in Runes.TIRAGES do
-	local c = creer("Frame", {Name = "Tirage" .. i, LayoutOrder = i, BackgroundColor3 = BLANC_TIRAGE,
-		BorderSizePixel = 0, ZIndex = 4, Parent = grille}, {coin(0.055), trait(t.couleur, 1.5, 0.36),
-		UI.degrade(t.couleur:Lerp(ENCRE_TIRAGE, 0.74), ENCRE_TIRAGE, 90)})
-	local contour = trait(OR_TIRAGE, 3)
-	contour.Enabled, contour.Parent = false, creer("Frame", {Name = "Choix", Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1, ZIndex = 8, Parent = c}, {coin(0.055)})
-	local vitrine = creer("Frame", {Position = UDim2.fromScale(0.035, 0.022), Size = UDim2.fromScale(0.93, 0.34),
-		BackgroundColor3 = BLANC_TIRAGE, ClipsDescendants = true, BorderSizePixel = 0, ZIndex = 5, Parent = c},
-		{coin(0.1), UI.degrade(t.couleur:Lerp(ENCRE_TIRAGE, 0.47), ENCRE_TIRAGE, 105)})
-	local eclat = creer("Frame", {AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(0.77, 0.77),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = t.couleur, BackgroundTransparency = 0.74,
-		BorderSizePixel = 0, ZIndex = 5, Parent = vitrine},
-		{coin(0.5), creer("UIGradient", {Rotation = 90, Transparency = NumberSequence.new(0.1, 1)})})
-	local cercle = creer("Frame", {AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(0.62, 0.62),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 5, Parent = vitrine},
-		{coin(0.5), trait(t.couleur, 1, 0.38)})
-	creer("Frame", {AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.16, 1.16),
-		BackgroundTransparency = 1, ZIndex = 5, Parent = cercle}, {coin(0.5), trait(t.couleur, 1, 0.7)})
-	for cran = 0, 7 do
-		local angle = cran * math.pi / 4
-		local taille = if cran % 2 == 0 then 4 else 3
-		creer("Frame", {AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5 + math.cos(angle) * 0.58, 0.5 + math.sin(angle) * 0.58),
-			Size = UDim2.fromOffset(taille, taille), Rotation = 45, BackgroundColor3 = t.couleur,
-			BorderSizePixel = 0, ZIndex = 6, Parent = cercle})
+	local h = HABITS[i]
+	local c = creer("Frame", {Name = "Tirage" .. i, Position = UDim2.fromScale(0.015 + (i - 1) * 0.2455, 0.025), Size = UDim2.fromScale(0.2335, 0.86), BackgroundColor3 = h.fond,
+		ZIndex = 4, Parent = P.contenu}, {coin(0.05), trait(h.bord, 3), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))})
+	local contour = trait(T.Or, 5)
+	contour.Enabled, contour.Parent = false, creer("Frame", {Name = "Choix", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4, Parent = c}, {coin(0.05)})
+	creer("Frame", {Size = UDim2.fromScale(1, 0.42), BackgroundColor3 = h.bord, BorderSizePixel = 0, ZIndex = 5, Parent = c},
+		{coin(0.1), creer("UIGradient", {Rotation = 90, Transparency = NumberSequence.new(0.7, 1)})})
+	-- socle de pierre et rune
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.29), Size = UDim2.fromScale(0.74, 0.06), BackgroundColor3 = Color3.fromRGB(96, 88, 90),
+		ZIndex = 5, Parent = c}, {coin(0.5), trait(Color3.fromRGB(40, 32, 34), 2), UI.degrade(Color3.fromRGB(180, 170, 170), Color3.fromRGB(70, 62, 64))})
+	local icone = RunesModeles.icone(c, h.rune, {Detail = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.02), Size = UDim2.fromScale(0.29, 0.29),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 6})
+	local dessin = icone:FindFirstChild("Dessin")
+	if dessin and dessin:IsA("ImageLabel") then
+		dessin.ImageRectSize = Vector2.new(204, 168) -- sans l'étiquette de bonus du bas
+		dessin.ZIndex = 6
 	end
-	for _, s in {-1, 1} do
-		creer("Frame", {AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5 + s * 0.34, 0.35),
-			Size = UDim2.fromOffset(7, 7), Rotation = 45, BackgroundColor3 = t.couleur,
-			BorderSizePixel = 0, ZIndex = 6, Parent = vitrine}, {trait(ENCRE_TIRAGE, 1)})
-	end
-	StyleBoutique.socle(vitrine, 5, nil, {Position = UDim2.fromScale(0.5, 0.77), Size = UDim2.fromScale(0.58, 0.16)}).teinter(t.couleur)
-	local vue = creer("ViewportFrame", {AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.398), Size = UDim2.fromScale(0.82, 0.82),
-		BackgroundTransparency = 1, Ambient = Color3.fromHex("a99bab"), LightColor = Color3.fromHex("fff0d6"),
-		LightDirection = Vector3.new(-0.65, -1, -0.75), ZIndex = 7, Parent = vitrine})
-	local nom = texte({Text = t.nom, Position = UDim2.fromScale(0.05, 0.74), Size = UDim2.fromScale(0.9, 0.245),
-		Font = StyleBoutique.TITRE, TextColor3 = t.couleur, ZIndex = 8, Parent = vitrine}, 33)
-	creer("UIStroke", {Color = ENCRE_TIRAGE, Thickness = 2.4, Parent = nom})
-	creer("Frame", {Position = UDim2.fromScale(0.07, 0.364), Size = UDim2.new(0.86, 0, 0, 1),
-		BackgroundColor3 = t.couleur, BackgroundTransparency = 0.18, BorderSizePixel = 0, ZIndex = 5, Parent = c},
-		{creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})})})
-	for r, info in Runes.RARETES do
-		local y, chance = 0.384 + (r - 1) * 0.084, t.chances[r]
-		local teinte = if chance > 0 then info.couleur else Color3.fromHex("a89bab")
-		creer("Frame", {AnchorPoint = CENTRE, Position = UDim2.fromScale(0.082, y + 0.031),
-			Size = UDim2.fromOffset(6, 6), Rotation = 45, BorderSizePixel = 0, BackgroundColor3 = teinte, ZIndex = 6, Parent = c})
-		texte({Text = info.nom, Position = UDim2.fromScale(0.125, y), Size = UDim2.fromScale(0.58, 0.061),
-			Font = StyleBoutique.CORPS, TextColor3 = teinte, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = c}, 21)
-		texte({Text = if chance > 0 then chance .. " %" else "–", Position = UDim2.fromScale(0.71, y), Size = UDim2.fromScale(0.22, 0.061),
-			Font = StyleBoutique.CORPS, TextColor3 = teinte, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6, Parent = c}, 21)
-		local rail = creer("Frame", {Position = UDim2.fromScale(0.065, y + 0.064), Size = UDim2.fromScale(0.87, 0.011),
-			BackgroundColor3 = Color3.fromHex("110d16"), BorderSizePixel = 0, ZIndex = 6, Parent = c}, {coin(0.5)})
-		if chance > 0 then
-			creer("Frame", {Size = UDim2.fromScale(chance / 100, 1), BackgroundColor3 = BLANC_TIRAGE, BorderSizePixel = 0,
-				ZIndex = 7, Parent = rail}, {coin(0.5), UI.degrade(info.couleur:Lerp(BLANC_TIRAGE, 0.28), info.couleur, 0)})
+	for k, e in {{0.14, 0.06, 30}, {0.86, 0.08, 26}, {0.1, 0.2, 20}, {0.9, 0.22, 22}, {0.27, 0.02, 18}} do
+		-- petite étoile à quatre branches
+		local etoile = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(e[1], e[2]), Size = UDim2.fromScale(e[3] / 300, e[3] / 300),
+			SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundTransparency = 1, ZIndex = 6, Parent = c})
+		for _, l in {Vector2.new(0.24, 1), Vector2.new(1, 0.24)} do
+			creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(l.X, l.Y), BackgroundColor3 = h.nom[1]:Lerp(h.bord, 0.3),
+				BackgroundTransparency = if k % 2 == 0 then 0.3 else 0, BorderSizePixel = 0, ZIndex = 6, Parent = etoile}, {coin(0.5)})
 		end
 	end
-	local b = StyleNain.bouton({Name = "Payer", Text = "", Position = UDim2.fromScale(0.065, 0.825),
-		Size = UDim2.fromScale(0.87, 0.135), ZIndex = 7, Parent = c}, VERT_PRIX, 24)
-	StyleBoutique.liseret(b, {Size = UDim2.fromScale(1, 1), ZIndex = 7}, 2, 0.22)
-	local icone = StyleBoutique.icone(b, {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.065, 0.5),
-		Size = UDim2.fromScale(0.55, 0.8), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 8})
-	icone.montrer("piece")
-	local montant = texte({Name = "Prix", Position = UDim2.fromScale(0.3, 0.06), Size = UDim2.fromScale(0.64, 0.88),
-		Font = StyleBoutique.TITRE, TextColor3 = OR_TIRAGE, ZIndex = 8, Parent = b}, 32)
-	creer("UIStroke", {Color = ENCRE_TIRAGE, Thickness = 2, Parent = montant})
-	offres[i] = {bouton = b, contour = contour, prix = montant, piece = icone.cadre, vue = vue, gobelet = nil}
+	local nom = texte({Text = t.nom, Position = UDim2.fromScale(0.04, 0.315), Size = UDim2.fromScale(0.92, 0.1), Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1),
+		ZIndex = 6, Parent = c}, 60)
+	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(h.nom[1], h.nom[2]), Parent = nom})
+	creer("UIStroke", {Color = Color3.fromRGB(30, 14, 8), Thickness = 3, Parent = nom})
+	for r, info in Runes.RARETES do
+		local y, chance = 0.42 + (r - 1) * 0.083, t.chances[r]
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.075, y + 0.028), Size = UDim2.fromScale(0.042, 0.042), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+			Rotation = 45, BackgroundColor3 = info.couleur, BorderSizePixel = 0, ZIndex = 6, Parent = c})
+		texte({Text = info.nom, Position = UDim2.fromScale(0.12, y), Size = UDim2.fromScale(0.56, 0.056), Font = Enum.Font.FredokaOne, TextColor3 = info.couleur,
+			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = c}, 32)
+		texte({Text = if chance > 0 then chance .. " %" else "—", Position = UDim2.fromScale(0.64, y), Size = UDim2.fromScale(0.3, 0.056), Font = Enum.Font.FredokaOne,
+			TextColor3 = if chance > 0 then info.couleur else Color3.fromRGB(170, 160, 160), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6, Parent = c}, 32)
+		local rail = creer("Frame", {Position = UDim2.fromScale(0.07, y + 0.062), Size = UDim2.fromScale(0.86, 0.013), BackgroundColor3 = Color3.fromRGB(14, 8, 8), BorderSizePixel = 0,
+			ZIndex = 6, Parent = c}, {coin(0.5)})
+		if chance > 0 then
+			creer("Frame", {Size = UDim2.fromScale(math.max(chance / 100, 0.03), 1), BackgroundColor3 = info.couleur, BorderSizePixel = 0, ZIndex = 7, Parent = rail}, {coin(0.5)})
+		end
+	end
+	local b = StyleNain.bouton({Name = "Payer", Text = "", Position = UDim2.fromScale(0.05, 0.84), Size = UDim2.fromScale(0.9, 0.135), ZIndex = 6, Parent = c}, VERT_PRIX, 24)
+	local piece = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.07, 0.5), Size = UDim2.fromScale(0.72, 0.72), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = T.Or, ZIndex = 8, Parent = b}, {coin(0.5), trait(T.OrFonce, 2), UI.degrade(Color3.fromRGB(255, 240, 160), Color3.fromRGB(220, 150, 30)),
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.42, 0.5), Size = UDim2.fromScale(0.12, 0.5), Rotation = 30,
+			BackgroundColor3 = T.OrFonce, BorderSizePixel = 0, ZIndex = 9}, {coin(0.5)}),
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.6, 0.5), Size = UDim2.fromScale(0.12, 0.5), Rotation = 30,
+			BackgroundColor3 = T.OrFonce, BorderSizePixel = 0, ZIndex = 9}, {coin(0.5)})})
+	local montant = texte({Name = "Prix", Position = UDim2.fromScale(0.3, 0.14), Size = UDim2.fromScale(0.64, 0.72), Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.fromRGB(255, 246, 220),
+		ZIndex = 8, Parent = b}, 50)
+	creer("UIStroke", {Color = Color3.fromRGB(24, 14, 8), Thickness = 2.5, Parent = montant})
+	offres[i] = {bouton = b, contour = contour, prix = montant, piece = piece}
 	b.Activated:Connect(function()
 		lancer(i)
 	end)
-	local survole, selectionne = false, false
-	local function majEclat()
-		local actif = survole or selectionne
-		TweenService:Create(eclat, SURVOL_TIRAGE, {BackgroundTransparency = if actif then 0.46 else 0.74}):Play()
-		TweenService:Create(vue, SURVOL_TIRAGE, {Position = UDim2.fromScale(0.5, if actif then 0.37 else 0.398)}):Play()
-	end
-	b.MouseEnter:Connect(function() survole = true; majEclat() end)
-	b.MouseLeave:Connect(function() survole = false; majEclat() end)
-	b.SelectionGained:Connect(function() selectionne = true; majEclat() end)
-	b.SelectionLost:Connect(function() selectionne = false; majEclat() end)
 end
 
 local function prixTirage(i: number): number
@@ -590,10 +559,10 @@ local function majTirages()
 		o.contour.Enabled = i == dernier
 		o.piece.Visible = p > 0
 		o.prix.Text = if p > 0 then UI.milliers(p) else "OFFERTE"
-		o.prix.Position = UDim2.fromScale(if p > 0 then 0.3 else 0.06, 0.06)
-		o.prix.Size = UDim2.fromScale(if p > 0 then 0.64 else 0.88, 0.88)
-		o.bouton.BackgroundColor3 = if pieces >= p then VERT_PRIX else PRIX_BLOQUE
-		o.prix.TextColor3 = if pieces >= p then OR_TIRAGE else Color3.fromHex("dbc3bb")
+		o.prix.Position = UDim2.fromScale(if p > 0 then 0.3 else 0.06, 0.14)
+		o.prix.Size = UDim2.fromScale(if p > 0 then 0.64 else 0.88, 0.72)
+		o.bouton.BackgroundColor3 = if pieces >= p then VERT_PRIX else T.Inactif
+		o.prix.TextTransparency = if pieces >= p then 0 else 0.3
 	end
 end
 
@@ -603,9 +572,6 @@ local function ouvrirTirages()
 	pMessage.TextColor3 = T.Parchemin
 	pMessage.Text = "Plus le tirage est cher, plus tu as de chances d'avoir une rune rare."
 	P.ouvrir()
-	for i, o in offres do
-		if not o.gobelet then o.gobelet = dessinerGobelet(o.vue, Runes.TIRAGES[i].couleur, i == 1) end
-	end
 	if Manette.active() then GuiService.SelectedObject = offres[dernier].bouton end
 end
 
