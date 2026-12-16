@@ -40,16 +40,16 @@ local INTERFACES = {Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack, Enum
 	Enum.CoreGuiType.Health}
 local EFFETS, NOMS = Runes.EFFETS, Runes.NOMS
 
-type Etat = {offerte: boolean, restreint: boolean, portees: {[string]: number}, reserve: {[string]: number}, tirages: number}
+type Etat = {offerte: boolean, restreint: boolean, portees: {[string]: number}, reserve: {[string]: number}, tirages: number, tours: {number}?}
 local etat: Etat? = nil
 local scene: any = nil
 local occupe = false -- tirage en cours : on ne quitte pas, les boutons de coin sont cachés
 local pieces = 0
 
 local function infos(cle: string): (string, number, Color3, string)
-	local pouvoir, rarete = Runes.lire(cle)
+	local pouvoir, rarete, niveau = Runes.lire(cle)
 	local p, r = pouvoir or "Force", rarete or 1
-	return p, r, Runes.RARETES[r].couleur, string.format(EFFETS[p], Runes.valeur(p, r))
+	return p, r, Runes.RARETES[r].couleur, string.format(EFFETS[p], Runes.valeur(p, r, niveau))
 end
 
 local function appel(nom: string, valeur: any?): any
@@ -144,10 +144,17 @@ local function boutonCoin(nom: string, x: number): TextButton
 	return b
 end
 local bChances = boutonCoin("MesChances", 0)
-creer("TextLabel", {Text = "🍀", TextScaled = true, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromScale(0.62, 0.62), Parent = bChances})
 local bRunes = boutonCoin("MesRunes", 82)
-RunesModeles.symbole(bRunes, VIOLET, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.76, 0.76)})
+if Runes.IMAGE_BOUTONS ~= "" then -- icônes dessinées (assets/runes/boutons_runes.png) : elles débordent un peu du rond
+	for k, b in {bChances, bRunes} do
+		creer("ImageLabel", {Name = "Icone", Image = Runes.IMAGE_BOUTONS, ImageRectOffset = Vector2.new((k - 1) * 512, 0), ImageRectSize = Vector2.new(512, 512),
+			BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.08, 1.08), ZIndex = 2, Parent = b})
+	end
+else
+	creer("TextLabel", {Text = "🍀", TextScaled = true, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62), Parent = bChances})
+	RunesModeles.symbole(bRunes, VIOLET, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.76, 0.76)})
+end
 local badge = texte({Name = "Nombre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.95, 0.06), Size = UDim2.fromOffset(36, 36), Font = Enum.Font.GothamBlack,
 	TextColor3 = Color3.new(1, 1, 1), ZIndex = 5, Parent = bRunes}, 24)
 badge.BackgroundTransparency, badge.BackgroundColor3 = 0, T.Rouge
@@ -264,121 +271,463 @@ local function carteLisse(props: {[string]: any}): Frame
 	return c
 end
 
--- ================= Fenêtre « Mes runes » =================
+-- ================= Fenêtre « Mes runes » : grimoire bleu nuit (maquette du 16/12, retouchée le 16/12 au soir) =================
+-- Page de gauche : les 20 runes (4 pouvoirs × 5 raretés), grisées avec un cadenas tant qu'on ne les a pas.
+-- Page de droite : la rune choisie, son niveau, son bonus, Équiper / Retirer. « Tout fusionner » pend sous le livre, en bas à gauche.
+-- Les deux pages font la même largeur ; sous elles, l'épaisseur des feuilles (livre plein).
 local F = StyleNain.fenetre(gui, {nom = "MesRunes", titre = "Mes runes", couleur = VIOLET, taille = Vector2.new(0.9, 0.86), max = Vector2.new(1240, 720)})
-local liste = creer("ScrollingFrame", {Name = "Liste", Position = UDim2.fromScale(0.02, 0.04), Size = UDim2.fromScale(0.58, 0.92), BackgroundTransparency = 1, BorderSizePixel = 0,
-	ScrollBarThickness = 8, ScrollBarImageColor3 = T.OrFonce, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
-	ZIndex = 4, Parent = F.contenu}, {creer("UIPadding", {PaddingTop = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 14), PaddingBottom = UDim.new(0, 8)})})
-creer("UIGridLayout", {CellSize = UDim2.new(1 / 3, -10, 0, 200), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = liste},
-	{creer("UIAspectRatioConstraint", {AspectRatio = 0.94})})
-local vide = texte({Text = "Pas encore de rune. La première est offerte !", Position = UDim2.fromScale(0.06, 0.3), Size = UDim2.fromScale(0.5, 0.2), TextWrapped = true,
-	Visible = false, ZIndex = 4, Parent = F.contenu}, 36)
-local detail = carteLisse({Name = "Detail", Position = UDim2.fromScale(0.62, 0.04), Size = UDim2.fromScale(0.36, 0.92), ZIndex = 4, Parent = F.contenu})
-local dVue = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.015), Size = UDim2.fromScale(0.41, 0.41), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-	BackgroundTransparency = 1, ZIndex = 5, Parent = detail})
-local dNom = texte({Position = UDim2.fromScale(0.04, 0.43), Size = UDim2.fromScale(0.92, 0.1), Font = Enum.Font.LuckiestGuy, ZIndex = 5, Parent = detail}, 46)
-local dRarete = texte({Position = UDim2.fromScale(0.04, 0.53), Size = UDim2.fromScale(0.92, 0.07), Font = Enum.Font.GothamBlack, ZIndex = 5, Parent = detail}, 34)
-local dEffet = texte({Position = UDim2.fromScale(0.04, 0.605), Size = UDim2.fromScale(0.92, 0.125), Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), TextWrapped = true, ZIndex = 5, Parent = detail}, 29)
-local dPorter = StyleNain.bouton({Position = UDim2.fromScale(0.06, 0.745), Size = UDim2.fromScale(0.88, 0.11), ZIndex = 5, Text = "", Parent = detail}, Color3.fromRGB(64, 150, 72), 36)
-local dFusion = StyleNain.bouton({Position = UDim2.fromScale(0.06, 0.872), Size = UDim2.fromScale(0.88, 0.11), ZIndex = 5, Text = "", Parent = detail}, Color3.fromRGB(122, 70, 190), 30)
+local ENCRE_NUIT = Color3.fromRGB(26, 36, 92)
 
-local cartes: {[string]: {bouton: TextButton, nombre: TextLabel}} = {}
-local choisie: string? = nil -- « P|Force_3 » (équipée) ou « R|Force_3 » (réserve)
-local vueDetail = ""
-local majFenetre: () -> ()
-
-local function majDetail()
-	local e = etat
-	if not (e and choisie) then
-		detail.Visible = false
-		return
-	end
-	detail.Visible = true
-	local portee, cle = string.sub(choisie, 1, 1) == "P", string.sub(choisie, 3)
-	local pouvoir, rarete, couleur, effet = infos(cle)
-	if vueDetail ~= cle then
-		vueDetail = cle
-		dVue:ClearAllChildren()
-		RunesModeles.icone(dVue, cle, {Size = UDim2.fromScale(1, 1), ZIndex = 5, Detail = true})
-	end
-	dNom.Text, dNom.TextColor3 = NOMS[pouvoir], T.Parchemin
-	dRarete.Text, dRarete.TextColor3 = Runes.RARETES[rarete].nom, couleur
-	dEffet.Text = effet
-	dPorter.Text = if portee then "Retirer" else "Équiper"
-	dPorter.BackgroundColor3 = if portee then T.Bois else Color3.fromRGB(64, 150, 72)
-	local n = e.reserve[cle] or 0
-	dFusion.Visible = not portee and rarete <= Runes.FUSION_MAX
-	dFusion.Active = n >= Runes.FUSION
-	dFusion.BackgroundColor3 = if n >= Runes.FUSION then Color3.fromRGB(122, 70, 190) else T.Inactif
-	dFusion.Text = if n >= Runes.FUSION then "Fusionner 3 runes" else string.format("Fusion : %d sur 3", n)
+-- même croix que le bouton pour sortir du cabinet (rond nuit cerclé d'or)
+local function croixSortie(W: any)
+	W.fermer.Visible = false
+	local b = UI.boutonFermer({Name = "FermerRond", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 10), Size = UDim2.fromScale(0.085, 0.085),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 20, Parent = W.cadre})
+	b.BackgroundColor3 = NUIT
+	local t = b:FindFirstChildOfClass("UIStroke")
+	if t then t.Color = T.Or end
+	creer("UISizeConstraint", {MinSize = Vector2.new(36, 36), MaxSize = Vector2.new(64, 64), Parent = b})
+	b.Activated:Connect(W.fermerFenetre)
 end
 
-local version = 0
-function majFenetre()
-	local e = etat
-	if not e then return end
-	version += 1
-	local maVersion = version
-	local voulues: {{id: string, cle: string, n: number, ordre: number}} = {}
-	for i, p in Runes.POUVOIRS do
-		local r = e.portees[p.id]
-		if r then
-			table.insert(voulues, {id = "P|" .. Runes.cle(p.id, r), cle = Runes.cle(p.id, r), n = 0, ordre = i})
+-- petite étoile à quatre branches
+local function etoileDessin(parent: Instance, position: UDim2, taille: number, couleur: Color3, transparence: number, z: number)
+	local e = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromScale(taille, taille), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundTransparency = 1, ZIndex = z, Parent = parent})
+	for _, l in {Vector2.new(0.22, 1), Vector2.new(1, 0.22)} do
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(l.X, l.Y), BackgroundColor3 = couleur,
+			BackgroundTransparency = transparence, BorderSizePixel = 0, ZIndex = z, Parent = e}, {coin(0.5)})
+	end
+	return e
+end
+
+-- bouton brillant de la maquette (vert Équiper, violet Tout fusionner) ; le texte reste dans le bouton, accents compris
+local function boutonBrillant(parent: Instance, position: UDim2, taille: UDim2, couleur: Color3): TextButton
+	local b = creer("TextButton", {Text = "", AutoButtonColor = false, Position = position, Size = taille, BackgroundColor3 = couleur, ZIndex = 6, Parent = parent},
+		{coin(0.32), trait(Color3.fromRGB(16, 22, 50), 3), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(165, 165, 165))})
+	creer("Frame", {Name = "Reflet", Position = UDim2.fromScale(0.05, 0.1), Size = UDim2.fromScale(0.9, 0.3), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.72,
+		ZIndex = 7, Parent = b}, {coin(0.5)})
+	local l = texte({Name = "Texte", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromScale(0.84, 0.52), Font = Enum.Font.LuckiestGuy,
+		TextColor3 = Color3.new(1, 1, 1), ZIndex = 8, Parent = b}, 40)
+	creer("UIStroke", {Color = Color3.fromRGB(16, 22, 50), Thickness = 2.5, Parent = l})
+	UI.reactif(b, 1.04)
+	return b
+end
+
+-- rune entière (planche du grimoire) ; sans elle, l'ancienne planche coupée sous l'étiquette « +x % »
+local function runeSeule(parent: Instance, cle: string, props: {[string]: any}): ImageLabel?
+	props.Entiere = true
+	local icone = RunesModeles.icone(parent, cle, props)
+	local dessin = icone:FindFirstChild("Dessin")
+	if dessin and dessin:IsA("ImageLabel") then
+		if Runes.IMAGE_GRIMOIRE == "" then dessin.ImageRectSize = Vector2.new(204, 168) end
+		dessin.ZIndex = props.ZIndex or 6
+		return dessin
+	end
+	return nil
+end
+
+-- morceau de la planche du grimoire (signes des pouvoirs, cadenas) ; nil sans la planche
+local function morceau(parent: Instance, x: number, y: number, props: {[string]: any}): ImageLabel?
+	if Runes.IMAGE_GRIMOIRE == "" then return nil end
+	props.BackgroundTransparency = 1
+	props.Image = Runes.IMAGE_GRIMOIRE
+	props.ImageRectOffset, props.ImageRectSize = Vector2.new(x, y), Vector2.new(160, 160)
+	props.ScaleType = Enum.ScaleType.Fit
+	props.Parent = parent
+	return creer("ImageLabel", props)
+end
+
+local pageDroite: Frame
+do
+	local cadre = F.cadre
+	for _, o in cadre:GetChildren() do
+		if o:IsA("GuiObject") and o ~= F.contenu then o.Visible = false end
+	end
+	cadre.BackgroundTransparency = 1
+	creer("UIAspectRatioConstraint", {AspectRatio = 1.72, Parent = cadre})
+	-- ciel étoilé derrière le livre
+	F.voile.BackgroundColor3 = Color3.fromRGB(6, 12, 44)
+	for _, e in {{0.07, 0.12, 0.022}, {0.16, 0.3, 0.012}, {0.9, 0.1, 0.02}, {0.95, 0.42, 0.012}, {0.05, 0.62, 0.016}, {0.93, 0.78, 0.022},
+		{0.12, 0.9, 0.012}, {0.3, 0.05, 0.014}, {0.72, 0.04, 0.016}, {0.84, 0.93, 0.014}} do
+		etoileDessin(F.voile, UDim2.fromScale(e[1], e[2]), e[3], Color3.fromRGB(220, 230, 255), 0.15, 1)
+	end
+	-- couverture de cuir bleu nuit, liseré doré et clous aux coins
+	creer("Frame", {Name = "Couverture", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(34, 50, 128), ZIndex = 2, Parent = cadre},
+		{coin(0.04), trait(Color3.fromRGB(10, 16, 46), 4), UI.degrade(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 190))})
+	creer("Frame", {Name = "Lisere", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -14, 1, -14), BackgroundTransparency = 1,
+		ZIndex = 2, Parent = cadre}, {coin(0.035), trait(Color3.fromRGB(240, 196, 90), 1.5, 0.35)})
+	-- épaisseur des feuilles : tranches empilées sous chaque page, décalées vers le bas et vers l'extérieur
+	for k = 6, 1, -1 do
+		for _, cote in {-1, 1} do
+			creer("Frame", {Name = "Feuilles", Position = UDim2.new(if cote < 0 then 0.03 else 0.5, cote * k * 4, 0.07, k * 4.5),
+				Size = UDim2.fromScale(0.47, 0.875), BackgroundColor3 = Color3.fromRGB(240, 242, 252):Lerp(Color3.fromRGB(176, 186, 226), k / 6), ZIndex = 3, Parent = cadre},
+				{coin(0.03), trait(Color3.fromRGB(110, 124, 186), 1)})
 		end
-		for rarete = 1, #Runes.RARETES do
-			local cle = Runes.cle(p.id, rarete)
-			local n = e.reserve[cle]
-			if n and n > 0 then
-				table.insert(voulues, {id = "R|" .. cle, cle = cle, n = n, ordre = 100 - rarete * 10 + i})
+	end
+	-- les pages : F.contenu porte les deux pages, de même largeur
+	local c = F.contenu
+	c.Position, c.Size, c.BackgroundTransparency, c.ZIndex = UDim2.fromScale(0.03, 0.07), UDim2.fromScale(0.94, 0.875), 1, 5
+	for _, o in c:GetChildren() do
+		if o:IsA("UIGradient") then o.Enabled = false elseif o:IsA("UIStroke") then o.Enabled = false end
+	end
+	local function page(gauche: boolean): Frame
+		return creer("Frame", {Name = if gauche then "PageGauche" else "PageDroite", Position = UDim2.fromScale(if gauche then 0 else 0.5, 0), Size = UDim2.fromScale(0.5, 1),
+			BackgroundColor3 = Color3.fromRGB(230, 236, 253), ZIndex = 3, Parent = c}, {coin(0.035), trait(Color3.fromRGB(140, 156, 210), 1.5),
+			UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(190, 200, 236), if gauche then 0 else 180)})
+	end
+	local pageGauche = page(true)
+	pageDroite = page(false)
+	pageGauche.Name = "Collection"
+	-- pli du livre au milieu
+	creer("Frame", {Name = "Pli", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.04, 1), BackgroundColor3 = Color3.fromRGB(60, 74, 140),
+		BorderSizePixel = 0, ZIndex = 4, Parent = c}, {creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 1)})})})
+	-- étoiles pâles imprimées sur la page de gauche
+	for _, e in {{0.06, 0.05}, {0.5, 0.04}, {0.95, 0.06}, {0.04, 0.5}, {0.97, 0.55}, {0.05, 0.96}, {0.6, 0.975}} do
+		etoileDessin(pageGauche, UDim2.fromScale(e[1], e[2]), 0.03, Color3.fromRGB(150, 170, 230), 0.5, 4)
+	end
+	-- coins dorés du livre, une gemme sur chacun
+	for _, k in {{0, 0}, {1, 0}, {0, 1}, {1, 1}} do
+		local coinOr = creer("Frame", {Name = "CoinOr", AnchorPoint = Vector2.new(k[1], k[2]), Position = UDim2.new(k[1], if k[1] == 0 then -6 else 6, k[2], if k[2] == 0 then -6 else 6),
+			Size = UDim2.fromScale(0.13, 0.13), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 9, Parent = cadre})
+		for _, debout in {false, true} do
+			creer("Frame", {AnchorPoint = Vector2.new(k[1], k[2]), Position = UDim2.fromScale(k[1], k[2]), Size = if debout then UDim2.fromScale(0.3, 1) else UDim2.fromScale(1, 0.3),
+				BackgroundColor3 = Color3.fromRGB(246, 196, 70), ZIndex = if debout then 9 else 10, Parent = coinOr}, {coin(0.35), trait(Color3.fromRGB(128, 72, 18), 2.5),
+				UI.degrade(Color3.fromRGB(255, 236, 150), Color3.fromRGB(214, 140, 30), if debout then 0 else 90)})
+		end
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if k[1] == 0 then 0.15 else 0.85, if k[2] == 0 then 0.15 else 0.85),
+			Size = UDim2.fromScale(0.2, 0.2), Rotation = 45, BackgroundColor3 = Color3.fromRGB(150, 80, 240), ZIndex = 11, Parent = coinOr},
+			{coin(0.2), trait(Color3.fromRGB(70, 30, 120), 1.5), UI.degrade(Color3.fromRGB(255, 220, 255), Color3.fromRGB(120, 60, 220))})
+	end
+	-- bandeau du titre : plaque arrondie nuit, double liseré doré, rubans derrière, gemmes aux bouts
+	for _, cote in {-1, 1} do
+		local queue = creer("Frame", {Name = "Queue", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + cote * 0.185, 0.05), Size = UDim2.fromScale(0.07, 0.075),
+			BackgroundColor3 = Color3.fromRGB(22, 30, 82), ZIndex = 11, Parent = cadre}, {coin(0.2), trait(T.Or, 2.5)})
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1, ZIndex = 11,
+			Parent = queue}, {coin(0.2), trait(Color3.fromRGB(255, 226, 140), 1, 0.5)})
+		etoileDessin(cadre, UDim2.fromScale(0.5 + cote * 0.245, 0.04), 0.05, T.Or, 0, 12)
+	end
+	local bandeau = creer("Frame", {Name = "Bandeau", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.035), Size = UDim2.fromScale(0.34, 0.105),
+		BackgroundColor3 = ENCRE_NUIT, ZIndex = 12, Parent = cadre}, {coin(0.5), trait(T.Or, 3.5), UI.degrade(Color3.fromRGB(90, 116, 226), Color3.fromRGB(22, 30, 84))})
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 12,
+		Parent = bandeau}, {coin(0.5), trait(Color3.fromRGB(255, 226, 140), 1.2, 0.4)})
+	for _, cote in {0, 1} do
+		local gemme = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if cote == 0 then 0.075 else 0.925, 0.5), Size = UDim2.fromScale(0.42, 0.42),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = T.Or, ZIndex = 13, Parent = bandeau}, {coin(0.5), trait(Color3.fromRGB(110, 60, 12), 2)})
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.58, 0.58), BackgroundColor3 = Color3.fromRGB(160, 90, 250),
+			ZIndex = 14, Parent = gemme}, {coin(0.5), UI.degrade(Color3.fromRGB(255, 220, 255), Color3.fromRGB(110, 50, 210))})
+	end
+	local titre = texte({Text = "Mes runes", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.7, 0.6),
+		Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1), ZIndex = 14, Parent = bandeau}, 56)
+	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 250, 220), Color3.fromRGB(255, 196, 70)), Parent = titre})
+	creer("UIStroke", {Color = Color3.fromRGB(60, 28, 6), Thickness = 3, Parent = titre})
+	croixSortie(F)
+end
+
+-- page de gauche : raretés en haut, pouvoirs à gauche, les 20 cases (une case = un pouvoir et une rareté, tous niveaux confondus)
+local cases: {[string]: {bouton: TextButton, socle: Frame, vue: Frame, cadenas: GuiObject, nombre: TextLabel, equipee: {GuiObject}}} = {}
+local choisie: string? = nil -- case choisie (« Force_3 ») ; la page de droite montre sa meilleure version
+local majDetail: () -> ()
+do
+	local p = F.contenu:FindFirstChild("Collection") :: Frame
+	local X0, LX, Y0, LY, TAILLE = 0.31, 0.148, 0.31, 0.185, 0.132
+	local EMOJIS = {Force = "✊", Vente = "⚒️", Chance = "🍀", Bourse = "💰"}
+	-- pastilles des raretés : pierre colorée, reflet, même taille de texte pour toutes
+	local noms: {TextLabel} = {}
+	for r, info in Runes.RARETES do
+		local fonce = info.couleur:Lerp(Color3.new(0, 0, 0), 0.55)
+		local pastille = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(X0 + (r - 1) * LX, 0.14), Size = UDim2.fromScale(0.142, 0.062),
+			BackgroundColor3 = info.couleur, ZIndex = 5, Parent = p}, {coin(0.5), trait(fonce, 2.5), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))})
+		creer("Frame", {Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.36), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6,
+			BorderSizePixel = 0, ZIndex = 6, Parent = pastille}, {coin(0.5)})
+		local nom = texte({Text = info.nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.88, 0.7), Font = Enum.Font.FredokaOne,
+			TextColor3 = Color3.new(1, 1, 1), ZIndex = 7, Parent = pastille}, 24)
+		creer("UIStroke", {Color = fonce, Thickness = 1.8, Parent = nom})
+		table.insert(noms, nom)
+		if r == #Runes.RARETES then
+			texte({Text = "👑", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromScale(0.4, 0.75), ZIndex = 7, Parent = pastille}, 30)
+		end
+	end
+	local function egaliser()
+		local TextService = game:GetService("TextService")
+		local ok = pcall(function()
+			local taille = 24
+			for _, l in noms do
+				local largeur = TextService:GetTextSize(l.Text, 100, l.Font, Vector2.new(1e4, 1e4)).X
+				if largeur > 0 and l.AbsoluteSize.X > 0 then
+					taille = math.min(taille, math.floor(100 * l.AbsoluteSize.X / largeur), math.floor(l.AbsoluteSize.Y))
+				end
 			end
+			for _, l in noms do
+				local c = l:FindFirstChildOfClass("UITextSizeConstraint")
+				if c then c.MaxTextSize = math.max(taille, 7) end
+			end
+		end)
+		return ok
+	end
+	p:GetPropertyChangedSignal("AbsoluteSize"):Connect(egaliser)
+	task.defer(egaliser)
+	-- filet doré sous les raretés
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.6, 0.205), Size = UDim2.new(0.74, 0, 0, 2), BackgroundColor3 = Color3.fromRGB(214, 160, 60),
+		BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 4, Parent = p})
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.6, 0.205), Size = UDim2.fromScale(0.022, 0.022), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		Rotation = 45, BackgroundColor3 = T.Or, ZIndex = 5, Parent = p}, {trait(Color3.fromRGB(128, 72, 18), 1)})
+	for i, pouvoir in Runes.POUVOIRS do
+		local y = Y0 + (i - 1) * LY
+		-- signe du pouvoir, pris sur la rune Divine, dans un médaillon doré
+		local medaillon = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.115, y - 0.022), Size = UDim2.fromScale(0.105, 0.105),
+			SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundColor3 = Color3.fromRGB(120, 62, 14), ZIndex = 5, Parent = p}, {coin(0.5), trait(Color3.fromRGB(250, 200, 80), 3)})
+		local signe = morceau(medaillon, (i - 1) * 160, 800, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 6})
+		if not signe then
+			texte({Text = EMOJIS[pouvoir.id] or "", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 6, Parent = medaillon}, 60)
 		end
-	end
-	table.sort(voulues, function(a, b) return a.ordre < b.ordre end)
-	local presentes: {[string]: boolean} = {}
-	for _, v in voulues do
-		presentes[v.id] = true
-	end
-	for id, c in cartes do
-		if not presentes[id] then
-			c.bouton:Destroy()
-			cartes[id] = nil
-		end
-	end
-	vide.Visible = #voulues == 0
-	if not (choisie and presentes[choisie]) then
-		choisie = if voulues[1] then voulues[1].id else nil
-	end
-	majDetail()
-	for _, v in voulues do
-		local c = cartes[v.id]
-		local _, rarete, couleur = infos(v.cle)
-		if not c then
-			local b = creer("TextButton", {Name = v.id, Text = "", AutoButtonColor = false, BackgroundColor3 = T.Carte, ZIndex = 5, Parent = liste},
-				{coin(0.1), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 120))})
-			UI.rarete(b, couleur, rarete + 1)
-			UI.reactif(b, 1.04)
-			RunesModeles.icone(b, v.cle, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.49), Size = UDim2.fromScale(0.94, 0.94),
-				SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 5})
-			local n = texte({AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.96, 0.03), Size = UDim2.fromScale(if v.n > 0 then 0.4 else 0.7, 0.17),
-				Font = Enum.Font.GothamBlack, TextColor3 = if v.n > 0 then Color3.new(1, 1, 1) else T.Vert, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 8, Parent = b}, 34)
-			creer("UIStroke", {Color = Color3.fromRGB(12, 6, 18), Thickness = 2.5, Parent = n})
-			c = {bouton = b, nombre = n}
-			cartes[v.id] = c
-			local id = v.id
+		creer("UIStroke", {Color = Color3.fromRGB(90, 46, 8), Thickness = 1, Parent = medaillon})
+		local nomPouvoir = texte({Text = pouvoir.nom, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.115, y + 0.06), Size = UDim2.fromScale(0.2, 0.048),
+			Font = Enum.Font.LuckiestGuy, TextColor3 = ENCRE_NUIT, ZIndex = 5, Parent = p}, 28)
+		creer("UIStroke", {Color = Color3.new(1, 1, 1), Thickness = 1.5, Transparency = 0.3, Parent = nomPouvoir})
+		for r = 1, #Runes.RARETES do
+			local cle = Runes.cle(pouvoir.id, r)
+			local b = creer("TextButton", {Name = cle, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(X0 + (r - 1) * LX, y),
+				Size = UDim2.fromScale(TAILLE, TAILLE), SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundTransparency = 1, ZIndex = 5, Parent = p})
+			UI.reactif(b, 1.08)
+			-- socle rond : doré quand la case est choisie
+			local socle = creer("Frame", {Name = "Socle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.04, 1.04),
+				BackgroundColor3 = Color3.fromRGB(70, 86, 160), BackgroundTransparency = 0.82, ZIndex = 5, Parent = b}, {coin(0.5), trait(Color3.fromRGB(120, 136, 200), 1.5, 0.4)})
+			local vue = creer("Frame", {Name = "Vue", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Parent = b})
+			local cadenas: GuiObject = morceau(b, 640, 800, {Name = "Cadenas", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
+				Size = UDim2.fromScale(0.46, 0.46), ZIndex = 9}) or texte({Text = "🔒", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.42, 0.42), ZIndex = 9, Parent = b}, 40)
+			local nombre = texte({AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(-0.06, -0.04), Size = UDim2.fromScale(0.4, 0.24), Font = Enum.Font.LuckiestGuy,
+				TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = ENCRE_NUIT, BackgroundTransparency = 0, ZIndex = 12, Parent = b}, 22)
+			nombre.BackgroundTransparency = 0 -- texte() rend le fond transparent
+			coin(0.5).Parent = nombre
+			trait(T.Or, 1.5).Parent = nombre
+			-- ruban rouge en travers : rune équipée (plis plus sombres aux deux bouts, derrière)
+			local equipee: {GuiObject} = {}
+			for _, cote in {-1, 1} do
+				table.insert(equipee, creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + cote * 0.5, 0.78 - cote * 0.12 + 0.05),
+					Size = UDim2.fromScale(0.2, 0.2), Rotation = -14, BackgroundColor3 = Color3.fromRGB(130, 14, 22), ZIndex = 10, Parent = b},
+					{coin(0.15), trait(Color3.fromRGB(70, 6, 10), 1.5)}))
+			end
+			local ruban = creer("Frame", {Name = "Equipee", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.78), Size = UDim2.fromScale(1.1, 0.26),
+				Rotation = -14, BackgroundColor3 = Color3.fromRGB(222, 40, 46), ZIndex = 11, Parent = b},
+				{coin(0.15), trait(Color3.fromRGB(90, 8, 14), 2), UI.degrade(Color3.fromRGB(255, 255, 255), Color3.fromRGB(176, 150, 150))})
+			creer("Frame", {Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.94, 0.12), BackgroundColor3 = Color3.fromRGB(255, 160, 160), BackgroundTransparency = 0.4,
+				BorderSizePixel = 0, ZIndex = 11, Parent = ruban})
+			local mot = texte({Text = "Équipée", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.86, 0.72),
+				Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1), ZIndex = 12, Parent = ruban}, 22)
+			creer("UIStroke", {Color = Color3.fromRGB(90, 8, 14), Thickness = 1.6, Parent = mot})
+			table.insert(equipee, ruban)
+			cases[cle] = {bouton = b, socle = socle, vue = vue, cadenas = cadenas, nombre = nombre, equipee = equipee}
 			b.Activated:Connect(function()
-				choisie = id
+				choisie = cle
 				UI.jouer("clic")
 				majDetail()
 			end)
-			c.nombre.Text = if v.n > 0 then "×" .. v.n else "Équipée"
-			c.bouton.LayoutOrder = v.ordre
-			task.wait() -- une rune par image : l'ouverture reste fluide
-			if version ~= maVersion then return end
-		else
-			c.nombre.Text = if v.n > 0 then "×" .. v.n else "Équipée"
-			c.bouton.LayoutOrder = v.ordre
 		end
 	end
+end
+
+-- page de droite : la rune choisie
+local detail = creer("Frame", {Name = "Detail", Position = UDim2.fromScale(0.07, 0.05), Size = UDim2.fromScale(0.86, 0.9), BackgroundColor3 = Color3.fromRGB(24, 36, 92),
+	ZIndex = 4, Parent = pageDroite}, {coin(0.06), trait(T.Or, 2.5, 0.25), UI.degrade(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 120, 160))})
+local dVue = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.235), Size = UDim2.fromScale(0.44, 0.44), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+	BackgroundTransparency = 1, ZIndex = 7, Parent = detail})
+local dNom = texte({AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.54), Size = UDim2.fromScale(0.74, 0.62), Font = Enum.Font.LuckiestGuy,
+	TextColor3 = Color3.new(1, 1, 1), ZIndex = 9}, 44)
+local dRarete = texte({Position = UDim2.fromScale(0.04, 0.555), Size = UDim2.fromScale(0.92, 0.055), Font = Enum.Font.LuckiestGuy, ZIndex = 6, Parent = detail}, 32)
+local dNiveau = creer("Frame", {Name = "Niveau", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.615), Size = UDim2.fromScale(0.5, 0.045),
+	BackgroundTransparency = 1, ZIndex = 6, Parent = detail})
+local dEffet = texte({Position = UDim2.fromScale(0.08, 0.668), Size = UDim2.fromScale(0.84, 0.1), Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1), TextWrapped = true,
+	ZIndex = 6, Parent = detail}, 28)
+local dPorter = boutonBrillant(detail, UDim2.fromScale(0.1, 0.785), UDim2.fromScale(0.8, 0.105), Color3.fromRGB(56, 200, 60))
+local vide = texte({Text = "Pas encore de rune. La première est offerte !", Position = UDim2.fromScale(0.08, 0.3), Size = UDim2.fromScale(0.84, 0.3), TextWrapped = true,
+	Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 8, Parent = detail}, 34)
+-- « Tout fusionner » : pend sous le livre, en bas à gauche, avec le nombre de fusions possibles
+local bFusion = boutonBrillant(F.cadre, UDim2.fromScale(0.1, 0.93), UDim2.fromScale(0.25, 0.09), Color3.fromRGB(150, 70, 230))
+do
+	bFusion.Name, bFusion.ZIndex = "ToutFusionner", 15
+	for _, o in bFusion:GetChildren() do
+		if o:IsA("GuiObject") then o.ZIndex = 16 end
+	end
+	local tFusion = bFusion:FindFirstChild("Texte") :: TextLabel
+	tFusion.Text, tFusion.ZIndex = "Tout fusionner", 17
+	local pastille = texte({Name = "Nombre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.96, 0.1), Size = UDim2.fromScale(0.66, 0.66),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.fromRGB(222, 40, 46),
+		BackgroundTransparency = 0, ZIndex = 18, Parent = bFusion}, 24)
+	pastille.BackgroundTransparency = 0
+	coin(0.5).Parent = pastille
+	trait(Color3.new(1, 1, 1), 2).Parent = pastille
+	-- règle rappelée en bas de la page de droite
+	texte({Text = "2 runes identiques = 1 rune du niveau suivant (+1 %)", Position = UDim2.fromScale(0.06, 0.91), Size = UDim2.fromScale(0.88, 0.055),
+		Font = Enum.Font.FredokaOne, TextColor3 = Color3.fromRGB(190, 200, 240), ZIndex = 6, Parent = detail}, 20)
+	-- trois losanges : niveau de la rune (doré = atteint)
+	for k = 1, Runes.NIVEAU_MAX do
+		creer("Frame", {Name = "Pip" .. k, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.07 + (k - 1) * 0.12, 0.5), Size = UDim2.fromScale(0.62, 0.62),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, Rotation = 45, BackgroundColor3 = T.Or, ZIndex = 7, Parent = dNiveau}, {coin(0.2), trait(T.Or, 1.5)})
+	end
+	texte({Name = "Texte", Position = UDim2.fromScale(0.36, 0), Size = UDim2.fromScale(0.64, 1), Font = Enum.Font.FredokaOne, TextColor3 = Color3.fromRGB(255, 226, 140),
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7, Parent = dNiveau}, 26)
+	-- lumière dorée et cercle magique sous la grande rune
+	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.24), Size = UDim2.fromScale(0.86, 0.86), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		BackgroundColor3 = Color3.fromRGB(255, 200, 80), ZIndex = 5, Parent = detail}, {coin(0.5), creer("UIGradient", {Rotation = 90,
+		Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.7), NumberSequenceKeypoint.new(1, 1)})})})
+	for k, l in {0.66, 0.46} do
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.41), Size = UDim2.fromScale(l, l * 0.16), BackgroundColor3 = Color3.fromRGB(255, 210, 90),
+			BackgroundTransparency = if k == 1 then 0.75 else 0.55, ZIndex = 6, Parent = detail}, {coin(0.5), trait(Color3.fromRGB(255, 220, 120), 2, 0.2)})
+	end
+	for _, e in {{0.16, 0.1, 0.05}, {0.84, 0.14, 0.04}, {0.12, 0.34, 0.035}, {0.88, 0.36, 0.05}, {0.3, 0.03, 0.03}, {0.72, 0.05, 0.03}} do
+		etoileDessin(detail, UDim2.fromScale(e[1], e[2]), e[3], Color3.fromRGB(255, 236, 170), 0, 8)
+	end
+	-- bandeau du nom : plaque nuit à liseré doré, clous dorés aux bouts
+	local bande = creer("Frame", {Name = "Nom", Position = UDim2.fromScale(0.05, 0.455), Size = UDim2.fromScale(0.9, 0.092), BackgroundColor3 = ENCRE_NUIT, ZIndex = 7, Parent = detail},
+		{coin(0.5), trait(T.Or, 3), UI.degrade(Color3.fromRGB(80, 104, 210), Color3.fromRGB(22, 30, 84))})
+	for _, cote in {0, 1} do
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if cote == 0 then 0.06 else 0.94, 0.5), Size = UDim2.fromScale(0.36, 0.36),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = T.Or, ZIndex = 8, Parent = bande}, {coin(0.5), trait(Color3.fromRGB(110, 60, 12), 1.5)})
+	end
+	dNom.Parent = bande
+	creer("UIStroke", {Color = Color3.fromRGB(16, 22, 50), Thickness = 3, Parent = dNom})
+end
+
+local majFenetre: () -> ()
+local vueDetail = ""
+local function equipeeDe(e: any): string?
+	for pouvoir, code in e.portees do
+		return Runes.clePortee(pouvoir, code)
+	end
+	return nil
+end
+
+-- Case d'une rune, tous niveaux confondus (« Force_3_2 » → « Force_3 »)
+local function baseDe(cle: string?): string?
+	local p, r = Runes.lire(cle)
+	return if p and r then Runes.cle(p, r) else nil
+end
+
+-- Version montrée par une case : la plus haute possédée (équipée ou dans le sac) ; renvoie clé, exemplaires, équipée ?
+local function versionDe(e: any, base: string): (string, number, boolean)
+	local pouvoir, rarete = Runes.lire(base)
+	local equipee = equipeeDe(e)
+	for niveau = Runes.NIVEAU_MAX, 1, -1 do
+		local cle = Runes.cle(pouvoir or "Force", rarete or 1, niveau)
+		local n = (e.reserve[cle] or 0) + (if equipee == cle then 1 else 0)
+		if n > 0 then return cle, n, equipee == cle end
+	end
+	return base, 0, false
+end
+
+-- Fusions que « Tout fusionner » ferait (même calcul que le serveur)
+local function fusionsPossibles(e: any): number
+	local reserve = table.clone(e.reserve)
+	local eq = equipeeDe(e)
+	local total = 0
+	for niveau = 1, Runes.NIVEAU_MAX - 1 do
+		local p, r, n = Runes.lire(eq)
+		if eq and p and r and n == niveau and (reserve[eq] or 0) >= Runes.FUSION - 1 then
+			reserve[eq] -= Runes.FUSION - 1
+			total += 1
+			eq = Runes.cle(p, r, niveau + 1)
+		end
+		for cle, q in table.clone(reserve) do
+			local pc, rc, nc = Runes.lire(cle)
+			if pc and rc and nc == niveau and q >= Runes.FUSION then
+				local k = math.floor(q / Runes.FUSION)
+				local suivante = Runes.cle(pc, rc, niveau + 1)
+				reserve[cle] = q - k * Runes.FUSION
+				reserve[suivante] = (reserve[suivante] or 0) + k
+				total += k
+			end
+		end
+	end
+	return total
+end
+
+function majDetail()
+	local e = etat
+	if not e then return end
+	for base, c in cases do
+		local contour = c.socle:FindFirstChildOfClass("UIStroke")
+		if contour then
+			contour.Color = if base == choisie then T.Or else Color3.fromRGB(120, 136, 200)
+			contour.Thickness = if base == choisie then 3.5 else 1.5
+			contour.Transparency = if base == choisie then 0 else 0.4
+		end
+		c.socle.BackgroundColor3 = if base == choisie then Color3.fromRGB(255, 200, 70) else Color3.fromRGB(70, 86, 160)
+		c.socle.BackgroundTransparency = if base == choisie then 0.55 else 0.82
+	end
+	vide.Visible = choisie == nil
+	for _, o: any in {dVue, dRarete, dEffet, dNiveau, dNom.Parent} do
+		o.Visible = choisie ~= nil
+	end
+	if not choisie then
+		dPorter.Visible = false
+		return
+	end
+	local cle, n, porte = versionDe(e, choisie)
+	local pouvoir, rarete, couleur, effet = infos(cle)
+	local _, _, niveau = Runes.lire(cle)
+	if vueDetail ~= cle then
+		vueDetail = cle
+		dVue:ClearAllChildren()
+		runeSeule(dVue, cle, {Size = UDim2.fromScale(1, 1), ZIndex = 7, Detail = true})
+	end
+	local apercu = dVue:FindFirstChild("Dessin", true)
+	if apercu and apercu:IsA("ImageLabel") then
+		apercu.ImageColor3 = if n > 0 then Color3.new(1, 1, 1) else Color3.fromRGB(90, 96, 120)
+	end
+	dNom.Text = NOMS[pouvoir]
+	dRarete.Text, dRarete.TextColor3 = Runes.RARETES[rarete].nom, couleur
+	for k = 1, Runes.NIVEAU_MAX do
+		local pip = dNiveau:FindFirstChild("Pip" .. k) :: Frame
+		pip.BackgroundColor3 = if k <= niveau then T.Or else Color3.fromRGB(50, 60, 110)
+	end
+	local tNiveau = dNiveau:FindFirstChild("Texte") :: TextLabel
+	tNiveau.Text = string.format("Niveau %d/%d", niveau, Runes.NIVEAU_MAX)
+	dNiveau.Visible = n > 0
+	dEffet.Text = if n > 0 then effet else "Pas encore obtenue"
+	dPorter.Visible = n > 0
+	dPorter.BackgroundColor3 = if porte then Color3.fromRGB(110, 120, 150) else Color3.fromRGB(56, 200, 60)
+	local tPorter = dPorter:FindFirstChild("Texte") :: TextLabel
+	tPorter.Text = if porte then "Retirer" else "Équiper"
+end
+
+function majFenetre()
+	local e = etat
+	if not e then return end
+	local equipee = equipeeDe(e)
+	local premiere: string? = nil
+	for base, c in cases do
+		local cle, n = versionDe(e, base)
+		if n > 0 and not premiere then premiere = base end
+		if c.vue:GetAttribute("Cle") ~= cle then
+			c.vue:SetAttribute("Cle", cle)
+			c.vue:ClearAllChildren()
+			runeSeule(c.vue, cle, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 6})
+		end
+		local dessin = c.vue:FindFirstChild("Dessin", true)
+		if dessin and dessin:IsA("ImageLabel") then
+			dessin.ImageColor3 = if n > 0 then Color3.new(1, 1, 1) else Color3.fromRGB(52, 58, 92)
+			dessin.ImageTransparency = if n > 0 then 0 else 0.25
+		end
+		c.cadenas.Visible = n == 0
+		c.nombre.Visible = n >= 2
+		c.nombre.Text = "x" .. n
+		local porte = baseDe(equipee) == base
+		for _, o in c.equipee do
+			o.Visible = porte
+		end
+	end
+	if not choisie then
+		choisie = baseDe(equipee) or premiere
+	end
+	local nf = fusionsPossibles(e)
+	bFusion.Active = nf > 0
+	bFusion.BackgroundColor3 = if nf > 0 then Color3.fromRGB(150, 70, 230) else Color3.fromRGB(96, 90, 120)
+	local pastille = bFusion:FindFirstChild("Nombre") :: TextLabel
+	pastille.Visible, pastille.Text = nf > 0, tostring(nf)
+	majDetail()
 end
 
 -- Habillage commun des fenêtres de Balthazar (maquette) : cadre doré, ruban violet, gemmes aux coins, sceau rouge
@@ -417,13 +766,7 @@ local function habillerMaquette(F: any, titreTexte: string)
 		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.36), Size = UDim2.fromScale(0.3, 0.3), BackgroundColor3 = Color3.fromRGB(246, 220, 255),
 			BackgroundTransparency = 0.25, ZIndex = 13, Parent = g}, {coin(0.2)})
 	end
-	-- sceau de fermeture rouge cerclé d'or
-	F.fermer.BackgroundColor3, F.fermer.TextColor3, F.fermer.Font = Color3.fromRGB(196, 34, 30), Color3.new(1, 1, 1), Enum.Font.LuckiestGuy
-	F.fermer.Size, F.fermer.Position = UDim2.fromScale(0.078, 0.078), UDim2.new(1, -30, 0, 22)
-	F.fermer.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	creer("UISizeConstraint", {MinSize = Vector2.new(34, 34), Parent = F.fermer})
-	local bord = F.fermer:FindFirstChildOfClass("UIStroke")
-	if bord then bord.Color = T.Or end
+	croixSortie(F) -- même croix que le bouton pour sortir du cabinet
 end
 
 -- couleurs de chaque tirage (maquette) : « Mes chances » et « Choisis ton tirage »
@@ -434,89 +777,166 @@ local HABITS = {
 	{rune = "Bourse_5", fond = Color3.fromRGB(56, 38, 22), bord = Color3.fromRGB(240, 186, 50), nom = {Color3.fromRGB(255, 246, 170), Color3.fromRGB(240, 170, 24)}},
 }
 
--- ================= Fenêtre « Mes chances » =================
+-- ================= Fenêtre « Mes chances » (maquette d'Owen du 16/12) =================
+-- Cadre doré, ruban « MES CHANCES », deux panneaux : chances par tirage (gobelets du jeu posés sur les plaques Argile, Cuivre,
+-- Argent, Or) et bonus des runes (icônes des runes du jeu), pastilles colorées par rareté, bandeau des deux règles en bas.
 local C = StyleNain.fenetre(gui, {nom = "ChancesRunes", titre = "Mes chances", couleur = T.Or, taille = Vector2.new(0.92, 0.88), max = Vector2.new(1300, 740)})
 do
-	habillerMaquette(C, "Mes chances")
-	local GRIS = Color3.fromRGB(150, 136, 130)
-	local function panneau(x: number, l: number, titre: string): Frame
-		local p = creer("Frame", {Position = UDim2.fromScale(x, 0.025), Size = UDim2.fromScale(l, 0.85), BackgroundColor3 = Color3.fromRGB(56, 34, 22), ZIndex = 4, Parent = C.contenu},
-			{coin(0.035), trait(Color3.fromRGB(150, 100, 52), 3), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(170, 160, 160))})
-		local t = texte({Text = titre, Position = UDim2.fromScale(0.04, 0.015), Size = UDim2.fromScale(0.92, 0.075), Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1),
-			ZIndex = 6, Parent = p}, 40)
-		UI.dore(t, 2)
+	local ImagesBoutique = require(script.Parent:WaitForChild("ImagesBoutique"))
+	local PL: {[string]: {number}} = { -- planche_chances.png : x, y, largeur, hauteur
+		cadre = {0, 0, 502, 353}, ruban = {0, 362, 509, 119},
+		plaque1 = {520, 0, 160, 134}, plaque2 = {688, 0, 158, 134}, plaque3 = {856, 0, 157, 134}, plaque4 = {520, 150, 160, 134},
+		losange1 = {690, 150, 79, 85}, losange2 = {800, 150, 79, 83}, losange3 = {910, 150, 78, 84}, losange4 = {690, 242, 79, 84}, losange5 = {800, 242, 79, 85},
+	}
+	local avecImages = Runes.IMAGE_CHANCES ~= "" and Runes.IMAGE_CHANCES ~= "rbxassetid://0"
+	local ENCRE_C = Color3.fromRGB(40, 18, 8)
+	local function img(nom: string, props: {[string]: any}): ImageLabel
+		local r = PL[nom]
+		props.Image, props.BackgroundTransparency = Runes.IMAGE_CHANCES, 1
+		props.ImageRectOffset, props.ImageRectSize = Vector2.new(r[1], r[2]), Vector2.new(r[3], r[4])
+		return creer("ImageLabel", props)
+	end
+	local function lettres(props: {[string]: any}, taille: number, contour: number?): TextLabel
+		props.Font = props.Font or Enum.Font.FredokaOne
+		props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
+		local l = texte(props, taille)
+		creer("UIStroke", {Thickness = contour or 2, Color = ENCRE_C, Parent = l})
+		return l
+	end
+
+	if avecImages then
+		local cadre = C.cadre
+		for _, o in cadre:GetChildren() do
+			if o:IsA("GuiObject") and o ~= C.contenu and o ~= C.fermer then
+				o.Visible = false
+			elseif o:IsA("UIStroke") or o:IsA("UIGradient") then
+				o.Enabled = false
+			end
+		end
+		cadre.BackgroundTransparency = 1
+		creer("UIAspectRatioConstraint", {AspectRatio = 1672 / 941, Parent = cadre})
+		-- cadre en 9 tranches : les gemmes des coins gardent leur forme, le bois s'étire
+		local fond = img("cadre", {Name = "CadreImage", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(64, 64, 438, 289),
+			ZIndex = 2, Parent = cadre})
+		local function tranche()
+			fond.SliceScale = math.clamp(cadre.AbsoluteSize.Y / 640, 0.45, 1.4)
+		end
+		cadre:GetPropertyChangedSignal("AbsoluteSize"):Connect(tranche)
+		tranche()
+		C.contenu.BackgroundTransparency = 1
+		for _, o in C.contenu:GetChildren() do
+			if o:IsA("UIStroke") or o:IsA("UIGradient") then o.Enabled = false end
+		end
+		C.contenu.Position, C.contenu.Size = UDim2.fromScale(0, 0), UDim2.fromScale(1, 1)
+		local ruban = img("ruban", {Name = "Ruban", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, -0.005), Size = UDim2.fromScale(0.46, 0.46 * 1672 / 941 * 119 / 509),
+			ZIndex = 12, Parent = cadre})
+		lettres({Text = "Mes chances", Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.62, 0.52),
+			ZIndex = 13, Parent = ruban}, 70, 3)
+		croixSortie(C)
+		local croix = cadre:FindFirstChild("FermerRond") :: GuiObject?
+		if croix then
+			croix.Position = UDim2.fromScale(0.918, 0.09)
+			croix.BackgroundColor3 = Color3.fromRGB(214, 38, 32)
+		end
+	else
+		habillerMaquette(C, "Mes chances")
+	end
+
+	-- panneaux (bois plus sombre, liseré doré)
+	local function panneau(x: number, titre: string): Frame
+		local p = creer("Frame", {Position = UDim2.fromScale(x, 0.175), Size = UDim2.fromScale(0.47, 0.64), BackgroundColor3 = Color3.fromRGB(34, 18, 8),
+			BackgroundTransparency = 0.12, ZIndex = 4, Parent = C.contenu}, {coin(0.035), trait(Color3.fromRGB(240, 180, 60), 3)})
+		local t = lettres({Text = titre, Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.075), Size = UDim2.fromScale(0.86, 0.1),
+			ZIndex = 6, Parent = p}, 48, 2.5)
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 248, 214), Color3.fromRGB(255, 196, 70)), Parent = t})
 		return p
 	end
-	-- lignes des raretés : losange, nom, et une pastille par colonne
-	local Y0, HL = 0.36, 0.126
-	local function lignes(p: Frame, valeur: (colonne: number, rarete: number) -> (string, boolean))
+	local COLS = {0.338, 0.52, 0.703, 0.885}
+	local LIGNES = {0.512, 0.613, 0.715, 0.817, 0.918}
+	local GRIS_C = Color3.fromRGB(110, 108, 118)
+	-- pastille arrondie à la couleur de la rareté (grise et éteinte pour « — »)
+	local function pastille(p: Frame, x: number, y: number, valeur: string, couleur: Color3?)
+		local c = couleur or GRIS_C
+		local f = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(0.164, 0.086), BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = 6, Parent = p}, {coin(0.5), trait(ENCRE_C, 2),
+			creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.35), c:Lerp(Color3.new(0, 0, 0), 0.2))})})
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08), Size = UDim2.fromScale(0.84, 0.32), BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.78, BorderSizePixel = 0, ZIndex = 7, Parent = f}, {coin(0.5)})
+		lettres({Text = valeur, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.8, 0.74), ZIndex = 8, Parent = f}, 30, 2)
+	end
+	-- les 5 lignes : losange de la rareté, nom, pastilles
+	local function lignes(p: Frame, valeur: (colonne: number, rarete: number) -> string?)
 		for r, info in Runes.RARETES do
-			local y = Y0 + (r - 1) * HL
-			if r % 2 == 1 then
-				creer("Frame", {Position = UDim2.fromScale(0.02, y), Size = UDim2.fromScale(0.96, HL), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.78,
-					ZIndex = 5, Parent = p}, {coin(0.25)})
+			local y = LIGNES[r]
+			if avecImages then
+				img("losange" .. r, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.045, y), Size = UDim2.fromScale(0.062, 0.062), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+					ScaleType = Enum.ScaleType.Fit, ZIndex = 6, Parent = p})
+			else
+				creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.055, y), Size = UDim2.fromScale(0.03, 0.03), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+					Rotation = 45, BackgroundColor3 = info.couleur, BorderSizePixel = 0, ZIndex = 6, Parent = p})
 			end
-			creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.05, y + HL / 2), Size = UDim2.fromScale(0.026, 0.026), SizeConstraint = Enum.SizeConstraint.RelativeXX,
-				Rotation = 45, BackgroundColor3 = info.couleur, BorderSizePixel = 0, ZIndex = 6, Parent = p})
-			texte({Text = info.nom, Position = UDim2.fromScale(0.08, y + HL * 0.2), Size = UDim2.fromScale(0.2, HL * 0.6), Font = Enum.Font.FredokaOne, TextColor3 = info.couleur,
-				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = p}, 30)
+			lettres({Text = info.nom, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.08, y), Size = UDim2.fromScale(0.172, 0.068), TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 6, Parent = p}, 30, 2)
 			for k = 1, 4 do
-				local texteCase, actif = valeur(k, r)
-				local pastille = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.37 + (k - 1) * 0.18, y + HL / 2), Size = UDim2.fromScale(0.15, HL * 0.72),
-					BackgroundColor3 = if actif then info.couleur else Color3.new(0, 0, 0), BackgroundTransparency = if actif then 0.8 else 0.85, ZIndex = 6, Parent = p},
-					{coin(0.5), trait(if actif then info.couleur else GRIS, 1.5, if actif then 0.35 else 0.7)})
-				texte({Text = texteCase, Position = UDim2.fromScale(0.06, 0.1), Size = UDim2.fromScale(0.88, 0.8), Font = Enum.Font.FredokaOne,
-					TextColor3 = if actif then info.couleur else GRIS, ZIndex = 7, Parent = pastille}, 30)
+				local v = valeur(k, r)
+				pastille(p, COLS[k], y, v or "—", if v then info.couleur else nil)
 			end
 		end
 	end
 
-	-- à gauche : chances de chaque rareté selon le tirage
-	local g = panneau(0.012, 0.485, "Chances par tirage")
+	-- à gauche : chances de chaque rareté selon le tirage, gobelet du jeu posé sur la plaque du tirage
+	local g = panneau(0.027, "Chances par tirage")
 	for i, t in Runes.TIRAGES do
-		local h = HABITS[i]
-		local x = 0.37 + (i - 1) * 0.18
-		local tete = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.11), Size = UDim2.fromScale(0.165, 0.23), BackgroundColor3 = h.fond,
-			ZIndex = 5, Parent = g}, {coin(0.14), trait(h.bord, 2.5)})
-		local nom = texte({Text = t.nom, Position = UDim2.fromScale(0.04, 0.08), Size = UDim2.fromScale(0.92, 0.42), Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1),
-			ZIndex = 7, Parent = tete}, 34)
-		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(h.nom[1], h.nom[2]), Parent = nom})
-		creer("UIStroke", {Color = Color3.fromRGB(30, 14, 8), Thickness = 2, Parent = nom})
-		creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.07, 0.74), Size = UDim2.fromScale(0.3, 0.3), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = T.Or, ZIndex = 7, Parent = tete}, {coin(0.5), trait(T.OrFonce, 1.5), UI.degrade(Color3.fromRGB(255, 240, 160), Color3.fromRGB(220, 150, 30))})
-		texte({Text = UI.milliers(t.prix), Position = UDim2.fromScale(0.3, 0.58), Size = UDim2.fromScale(0.66, 0.32), Font = Enum.Font.LuckiestGuy, TextColor3 = T.Or,
-			ZIndex = 7, Parent = tete}, 26)
+		local x = COLS[i]
+		local plaque: GuiObject
+		if avecImages then
+			plaque = img("plaque" .. i, {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.245), Size = UDim2.fromScale(0.172, 0.19), ScaleType = Enum.ScaleType.Stretch,
+				ZIndex = 5, Parent = g})
+		else
+			local h = HABITS[i]
+			plaque = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.24), Size = UDim2.fromScale(0.178, 0.19), BackgroundColor3 = h.fond,
+				ZIndex = 5, Parent = g}, {coin(0.14), trait(h.bord, 2.5)})
+		end
+		ImagesBoutique.icone(g, "gobelet" .. i, {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(x, 0.262), Size = UDim2.fromScale(0.13, 0.13),
+			SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 7})
+		lettres({Text = t.nom, Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.84, 0.3),
+			ZIndex = 8, Parent = plaque}, 32, 2.5)
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.2, 0.7), Size = UDim2.fromScale(0.2, 0.2), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+			BackgroundColor3 = T.Or, ZIndex = 8, Parent = plaque}, {coin(0.5), trait(ENCRE_C, 1.5), UI.degrade(Color3.fromRGB(255, 240, 160), Color3.fromRGB(220, 150, 30))})
+		lettres({Text = UI.milliers(t.prix), Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.33, 0.7), Size = UDim2.fromScale(0.6, 0.26),
+			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 8, Parent = plaque}, 28, 2)
 	end
-	lignes(g, function(k: number, r: number): (string, boolean)
+	lignes(g, function(k: number, r: number): string?
 		local c = Runes.TIRAGES[k].chances[r]
-		return if c > 0 then c .. " %" else "—", c > 0
+		return if c > 0 then c .. " %" else nil
 	end)
 
-	-- à droite : bonus de chaque rune selon sa rareté
-	local v = panneau(0.503, 0.485, "Bonus des runes")
+	-- à droite : bonus de chaque rune selon sa rareté (icônes des runes du jeu)
+	local DESCRIPTIONS = {Force = "Force gagnée à chaque coup", Vente = "pièces en plus sur tes ventes", Chance = "chance d'avoir 2 minerais",
+		Bourse = "place en plus dans ton sac"}
+	local v = panneau(0.502, "Bonus des runes")
 	for i, p in Runes.POUVOIRS do
-		local x = 0.37 + (i - 1) * 0.18
-		local icone = RunesModeles.icone(v, p.id .. "_4", {Detail = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.1), Size = UDim2.fromScale(0.16, 0.16),
+		local x = COLS[i]
+		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x - 0.0915, 0.13), Size = UDim2.new(0, 2, 0.32, 0), BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 5, Parent = v})
+		RunesModeles.icone(v, p.id .. "_4", {Entiere = true, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.2), Size = UDim2.fromScale(0.15, 0.15),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 6})
-		local dessin = icone:FindFirstChild("Dessin")
-		if dessin and dessin:IsA("ImageLabel") then
-			dessin.ImageRectSize = Vector2.new(204, 168)
-			dessin.ZIndex = 6
-		end
-		local nom = texte({Text = p.nom, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.265), Size = UDim2.fromScale(0.17, 0.07), Font = Enum.Font.LuckiestGuy,
-			TextColor3 = Color3.new(1, 1, 1), ZIndex = 6, Parent = v}, 30)
-		UI.dore(nom, 2)
+		local nom = lettres({Text = p.nom, Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.315), Size = UDim2.fromScale(0.17, 0.06),
+			ZIndex = 6, Parent = v}, 30, 2)
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 248, 214), Color3.fromRGB(255, 196, 70)), Parent = nom})
+		lettres({Text = DESCRIPTIONS[p.id] or p.effet, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, 0.35), Size = UDim2.fromScale(0.17, 0.095), TextWrapped = true,
+			TextColor3 = Color3.fromRGB(255, 238, 206), ZIndex = 6, Parent = v}, 17, 1.5)
 	end
-	lignes(v, function(k: number, r: number): (string, boolean)
-		return "+" .. Runes.POUVOIRS[k].valeurs[r] .. " %", true
+	lignes(v, function(k: number, r: number): string?
+		return "+" .. Runes.POUVOIRS[k].valeurs[r] .. " %"
 	end)
 
 	-- bandeau du bas : les deux règles à retenir
-	local bandeau = creer("Frame", {Name = "Bandeau", Position = UDim2.fromScale(0.06, 0.89), Size = UDim2.fromScale(0.88, 0.095), BackgroundColor3 = Color3.fromRGB(26, 15, 10),
-		ZIndex = 4, Parent = C.contenu}, {coin(0.3), trait(Color3.fromRGB(120, 80, 44), 2)})
-	for i, phrase in {"Chaque pouvoir a la même chance : 1 sur 4. Chaque gobelet aussi : 1 sur 3.", "3 runes identiques se fusionnent en une rune plus rare, jusqu'à Légendaire."} do
-		texte({Text = phrase, Position = UDim2.fromScale(0.02, 0.08 + (i - 1) * 0.44), Size = UDim2.fromScale(0.96, 0.4), Font = Enum.Font.FredokaOne, TextColor3 = T.Parchemin,
-			ZIndex = 5, Parent = bandeau}, 26)
+	local bandeau = creer("Frame", {Name = "Bandeau", Position = UDim2.fromScale(0.033, 0.83), Size = UDim2.fromScale(0.934, 0.115), BackgroundColor3 = Color3.fromRGB(30, 16, 8),
+		BackgroundTransparency = 0.2, ZIndex = 4, Parent = C.contenu}, {coin(0.3), trait(Color3.fromRGB(150, 96, 40), 2)})
+	for i, phrase in {"Chaque pouvoir a la même chance : 1 sur 4. Chaque gobelet aussi : 1 sur 3.", "2 runes identiques fusionnent en une rune du niveau suivant (+1 %), jusqu'au niveau 3."} do
+		lettres({Text = phrase, Position = UDim2.fromScale(0.02, 0.08 + (i - 1) * 0.44), Size = UDim2.fromScale(0.96, 0.4), TextColor3 = Color3.fromRGB(255, 240, 210),
+			ZIndex = 5, Parent = bandeau}, 28, 2)
 	end
 end
 -- ================= Fenêtre « Choisis ton tirage » =================
@@ -597,8 +1017,14 @@ for i, t in Runes.TIRAGES do
 	end)
 end
 
+-- tours gratuits achetés en boutique (16/12) : le tirage ne coûte rien tant qu'il en reste
+local function toursDe(i: number): number
+	local tours = etat and etat.tours
+	return if tours then tonumber(tours[i]) or 0 else 0
+end
+
 local function prixTirage(i: number): number
-	return if i == 1 and etat and etat.offerte then 0 else Runes.TIRAGES[i].prix
+	return if (i == 1 and etat and etat.offerte) or toursDe(i) > 0 then 0 else Runes.TIRAGES[i].prix
 end
 
 local function majTirages()
@@ -606,7 +1032,7 @@ local function majTirages()
 		local p = prixTirage(i)
 		o.contour.Enabled = i == dernier
 		o.piece.Visible = p > 0
-		o.prix.Text = if p > 0 then UI.milliers(p) else "OFFERTE"
+		o.prix.Text = if p > 0 then UI.milliers(p) elseif i == 1 and etat and etat.offerte then "OFFERTE" else string.format("GRATUIT ×%d", toursDe(i))
 		o.prix.Position = UDim2.fromScale(if p > 0 then 0.3 else 0.06, 0.14)
 		o.prix.Size = UDim2.fromScale(if p > 0 then 0.64 else 0.88, 0.72)
 		o.bouton.BackgroundColor3 = if pieces >= p then VERT_PRIX else T.Inactif
@@ -672,8 +1098,8 @@ local function majPlaces()
 	if not e then return end
 	local portees: {string} = {}
 	for _, p in Runes.POUVOIRS do
-		local r = e.portees[p.id]
-		if r then table.insert(portees, Runes.cle(p.id, r)) end
+		local cle = Runes.clePortee(p.id, e.portees[p.id])
+		if cle then table.insert(portees, cle) end
 	end
 	for i, place in places do
 		local signature = portees[i] or "libre"
@@ -771,6 +1197,7 @@ local function tirer(numero: number)
 		return
 	end
 	majEcran()
+	S.habiller(numero)
 	S.montrer(r.runes)
 	if scene ~= S then return end
 	local pouvoirs: {[string]: boolean} = {}
@@ -1048,8 +1475,8 @@ local function agir(nom: string, valeur: any)
 		dEffet.Text = r.message or ""
 		return
 	end
-	if nom == "fusionner" then
-		choisie = "R|" .. r.rune
+	if nom == "toutFusionner" then
+		choisie = baseDe(r.rune) or choisie
 		UI.celebrer(detail, (select(3, infos(r.rune))))
 		UI.jouer("recompense")
 	else
@@ -1059,19 +1486,17 @@ local function agir(nom: string, valeur: any)
 	majFenetre()
 end
 dPorter.Activated:Connect(function()
-	if not choisie then return end
-	local portee, cle = string.sub(choisie, 1, 1) == "P", string.sub(choisie, 3)
-	local pouvoir = infos(cle)
-	if portee then
-		choisie = "R|" .. cle
-		agir("retirer", pouvoir)
+	local cle = choisie
+	if not (cle and etat) then return end
+	local version, _, porte = versionDe(etat, cle)
+	if porte then
+		agir("retirer", (infos(version)))
 	else
-		choisie = "P|" .. cle
-		agir("equiper", cle)
+		agir("equiper", version)
 	end
 end)
-dFusion.Activated:Connect(function()
-	if choisie and dFusion.Active then agir("fusionner", string.sub(choisie, 3)) end
+bFusion.Activated:Connect(function()
+	if bFusion.Active then agir("toutFusionner", nil) end
 end)
 
 -- ================= Dialogue =================

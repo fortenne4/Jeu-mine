@@ -36,6 +36,8 @@ local Carnet = require(script.Parent:WaitForChild("Carnet"))
 local Collectif = require(script.Parent:WaitForChild("Collectif")) -- offres pour tout le serveur ou le groupe (05/12)
 local Mecenes = require(script.Parent:WaitForChild("Mecenes")) -- cumul des Robux dépensés, classements (05/12)
 local Panoplies = require(Partage:WaitForChild("Panoplies")) -- tenues Robux (07/12)
+local Runes = require(Partage:WaitForChild("Runes")) -- rune Divine et tours gratuits chez Balthazar (16/12)
+local choixRune: {[Player]: string} = {} -- pouvoir de la rune Divine choisi avant d'ouvrir l'achat
 
 -- ===== Codes (07/12) =====
 -- Code (en majuscules, espaces ignorés) → panoplie complète offerte, une seule fois par compte (fait « code<CODE> »).
@@ -309,6 +311,14 @@ local function accorder(joueur: Player, def: Offres.Produit): string?
 		local n = donnerPieces(joueur, p, MINUTES_COMPENSATION, def)
 		if not n then return nil end
 		return string.format("Trop tard pour réapparaître : +%d pièces", n)
+	elseif def.genre == "rune" then
+		local pouvoir = choixRune[joueur] or "Force"
+		local cle = Runes.cle(pouvoir, #Runes.RARETES)
+		p.runes.reserve[cle] = math.min((p.runes.reserve[cle] or 0) + 1, Runes.MAX)
+		return string.format("%s Divine ajoutée à ton sac !", Runes.NOMS[pouvoir] or "Rune")
+	elseif def.genre == "tours" and def.palier and Runes.TIRAGES[def.palier] then
+		p.runes.tours[def.palier] = math.min((p.runes.tours[def.palier] or 0) + (def.n or 1), 1e6)
+		return string.format("+%d tour(s) gratuit(s) chez Balthazar (tirage %s) !", def.n or 1, Runes.TIRAGES[def.palier].nom)
 	elseif Collectif.gere(def.genre) then
 		local message = Collectif.accorder(joueur, def)
 		if message then return message end
@@ -386,6 +396,7 @@ local function etat(joueur: Player): {[string]: any}
 		end
 	end
 	return {passes = passes, montants = montants, carnetDore = p ~= nil and p.carnet.premium == true,
+		tours = if p then table.clone(p.runes.tours) else nil, restreint = joueur:GetAttribute("TiragesRestreints") ~= false,
 		mecenes = Mecenes.classements(), mesRobux = p and p.faits.robux or 0, panoplies = possedees(p)}
 end
 
@@ -438,6 +449,14 @@ action.OnServerInvoke = function(joueur: Player, demande: any)
 			elseif Collectif.gere(def.genre) then
 				local possible, message = Collectif.verifier(joueur, def)
 				if not possible then return {ok = false, message = message} end
+			elseif def.genre == "rune" then
+				local pouvoir = demande.pouvoir
+				if type(pouvoir) ~= "string" or not Runes.pouvoir(pouvoir) then return {ok = false, message = "Choisis d'abord le pouvoir de ta rune"} end
+				choixRune[joueur] = pouvoir
+			elseif def.genre == "tours" then
+				if joueur:GetAttribute("TiragesRestreints") ~= false then
+					return {ok = false, message = "Les tirages au hasard ne sont pas disponibles dans ton pays."}
+				end
 			elseif def.genre == "reapparition" then
 				local offre = joueur:GetAttribute("OffreReapparition")
 				if type(offre) ~= "number" or os.time() > offre then return {ok = false, message = "Trop tard pour réapparaître"} end
@@ -468,6 +487,7 @@ end
 Players.PlayerRemoving:Connect(function(j)
 	tentativesCode[j] = nil
 	enAttente[j] = nil
+	choixRune[j] = nil
 	derniere[j] = nil
 	derniereVerif[j] = nil
 end)
@@ -483,6 +503,7 @@ if RunService:IsStudio() then
 			return "passe " .. cle .. " donné"
 		elseif commande == "produit" and type(cle) == "string" and Offres.produit(cle) then
 			local def = Offres.produit(cle) :: Offres.Produit
+			if def.genre == "rune" then choixRune[joueur] = choixRune[joueur] or "Chance" end
 			if Collectif.gere(def.genre) then
 				local possible, refus = Collectif.verifier(joueur, def)
 				if not possible then return "refusé : " .. tostring(refus) end

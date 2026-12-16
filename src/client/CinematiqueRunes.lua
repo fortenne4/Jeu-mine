@@ -2,6 +2,7 @@
 -- Mise en scène locale du tirage des runes, loin de la carte : caméra, éclairage et animations. Le décor, le sorcier et les
 -- gobelets viennent de CabinetAmbroise.lua. Rien n'est envoyé au serveur ni aux autres joueurs.
 --   local s = CinematiqueRunes.ouvrir()     caméra et éclairage pris ; à appeler sous un écran noir
+--   s.habiller(palier)                      gobelets du tirage choisi (1 Argile, 2 Cuivre, 3 Argent, 4 Or)
 --   s.montrer(cles)                         pose les trois runes tirées sur la table, une par une
 --   s.melanger()                            couvre, échange, tourbillon dans la fumée : on ne peut plus suivre une rune
 --   s.reveler(gobelet, contenu)             ouvre le gobelet choisi ; s.devoiler(gobelet, contenu) : les deux autres
@@ -20,6 +21,25 @@ local Reglages = require(script.Parent:WaitForChild("Reglages"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
 
 local Cabinet = require(script.Parent:WaitForChild("CabinetAmbroise"))
+
+-- Sons de Balthazar choisis le 16/12 au banc d'écoute : « Pop doux » quand une cloche est posée sur une rune,
+-- « Ding cristal » quand les deux autres runes sont montrées. {id, volume, hauteur}
+local SONS_BALTHAZAR = {cloche = {9117841338, 0.4, 0.8}, rune = {9126073026, 0.3, 1}}
+local sonsBalthazar: {[string]: Sound} = {}
+local function sonBalthazar(nom: string)
+	local def = SONS_BALTHAZAR[nom]
+	local s = sonsBalthazar[nom]
+	if not s then
+		s = Instance.new("Sound")
+		s.Name = "Balthazar_" .. nom
+		s.SoundId = "rbxassetid://" .. def[1]
+		s.Volume = def[2]
+		s.Parent = game:GetService("SoundService")
+		sonsBalthazar[nom] = s
+	end
+	s.PlaybackSpeed = def[3] * (0.96 + math.random() * 0.08)
+	game:GetService("SoundService"):PlayLocalSound(s)
+end
 
 local joueur = Players.LocalPlayer
 local CinematiqueRunes = {}
@@ -272,6 +292,16 @@ function CinematiqueRunes.ouvrir()
 		end
 	end
 
+	-- gobelets du tirage choisi (1 Argile … 4 Or) : mêmes places, nouveau modèle
+	function s.habiller(palier: number)
+		-- toujours refaits : au premier tirage, les modèles 3D ont pu arriver après la construction du cabinet
+		for i = 1, 3 do
+			gobelets[i]:Destroy()
+			gobelets[i] = Cabinet.gobelet(dossier, palier)
+			gobelets[i]:PivotTo(ORIGINE * (positions[i] or CFrame.new(remise(i))))
+		end
+	end
+
 	function s.montrer(cles: {string})
 		s.ranger()
 		for i, cle in cles do
@@ -312,7 +342,7 @@ function CinematiqueRunes.ouvrir()
 			anim(0.38, function(t)
 				poserGobelet(i, CFrame.new(a:Lerp(b, doux(t)) + V(0, math.sin(t * math.pi) * 2.6, 0)))
 			end)
-			UI.jouer("metal", 0.75)
+			sonBalthazar("cloche")
 			secousse = 0.06 * Reglages.facteurSecousse()
 		end
 		if not s.vivante then return end
@@ -450,7 +480,7 @@ function CinematiqueRunes.ouvrir()
 		end
 		for k = 1, 3 do
 			if k ~= c and s.vivante then
-				UI.jouer("metal", 0.9)
+				sonBalthazar("rune")
 				ouvrirGobelet(k, contenu[k], 0.5, false)
 			end
 		end

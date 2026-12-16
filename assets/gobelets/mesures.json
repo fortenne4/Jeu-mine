@@ -1,0 +1,34 @@
+{
+  "Argile": {
+    "triangles": 3668,
+    "dimensions": [
+      3.083,
+      3.083,
+      3.0
+    ]
+  },
+  "Cuivre": {
+    "triangles": 5608,
+    "dimensions": [
+      3.083,
+      3.083,
+      3.0
+    ]
+  },
+  "Argent": {
+    "triangles": 5152,
+    "dimensions": [
+      3.083,
+      3.083,
+      3.0
+    ]
+  },
+  "Or": {
+    "triangles": 3316,
+    "dimensions": [
+      3.083,
+      3.083,
+      3.0
+    ]
+  }
+}

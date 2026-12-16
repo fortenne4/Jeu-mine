@@ -311,6 +311,23 @@ do
 			{nom = "M8. Terre tapée", couleur = Color3.fromRGB(140, 110, 80),
 				couches = repete({{9118597103, 0.3, 1.3}}, 6, 0.35, VARIE)},
 		}},
+		-- Propositions du 16/12 pour Balthazar (CinematiqueRunes : aujourd'hui le son « metal » de l'interface, qui déplaît)
+		{titre = "BALTHAZAR : LES 3 CLOCHES POSÉES SUR LES RUNES", sous = "cloche posée", dalles = {
+			{nom = "C1. Bois sourd", couleur = Color3.fromRGB(120, 84, 54), couches = repete({{9117273906, 0.5, 0.7}}, 3, 0.45)},
+			{nom = "C2. Souffle + bois", couleur = Color3.fromRGB(150, 110, 70),
+				couches = repete({{9120972444, 0.25, 1.2}, {9117273906, 0.45, 0.75, 0.22}}, 3, 0.45)},
+			{nom = "C3. Pop doux", couleur = Color3.fromRGB(200, 170, 220), couches = repete({{9117841338, 0.4, 0.8}}, 3, 0.45)},
+			{nom = "C4. Céramique", couleur = Color3.fromRGB(210, 190, 160), couches = repete({{9114595903, 0.35, 0.6}}, 3, 0.45)},
+			{nom = "C5. Pierre posée", couleur = Color3.fromRGB(130, 125, 120), couches = repete({{9118598279, 0.4, 1.2}}, 3, 0.45)},
+		}},
+		{titre = "BALTHAZAR : LES 2 AUTRES RUNES MONTRÉES", sous = "runes montrées", dalles = {
+			{nom = "R1. Scintillement magique", couleur = Color3.fromRGB(150, 90, 220), couches = repete({{9125635430, 0.35, 1}}, 2, 0.6)},
+			{nom = "R2. Ding cristal", couleur = Color3.fromRGB(120, 200, 255), couches = repete({{9126073026, 0.3, 1}}, 2, 0.6)},
+			{nom = "R3. Poussière de fée", couleur = Color3.fromRGB(255, 160, 220), couches = repete({{9114369623, 0.35, 1}}, 2, 0.6)},
+			{nom = "R4. Carillon", couleur = Color3.fromRGB(255, 220, 120), couches = repete({{9119447936, 0.3, 1.1}}, 2, 0.6)},
+			{nom = "R5. Pop + étincelle", couleur = Color3.fromRGB(180, 140, 255),
+				couches = repete({{9117841338, 0.35, 1}, {9126073001, 0.2, 1.2, 0.05}}, 2, 0.6)},
+		}},
 	}
 	for g, groupe in GROUPES do
 		local z = -36 - (g - 1) * 14
@@ -319,6 +336,97 @@ do
 			dalle(ORIGINE + Vector3.new((i - 1) * 9.5, 0, z), 8, d.couleur, d.couches, d.nom, groupe.sous)
 		end
 	end
+end
+
+-- ================= Panneau cliquable « Sons de Balthazar » (16/12, Studio uniquement) =================
+-- Un bouton par proposition : un clic joue le son tel qu'il sonnerait dans la scène des runes.
+do
+	local PROPOSITIONS = {
+		{"CLOCHES POSÉES SUR LES RUNES", 3, 0.45, {
+			{"C1. Bois sourd", {{9117273906, 0.5, 0.7}}},
+			{"C2. Souffle + bois", {{9120972444, 0.25, 1.2}, {9117273906, 0.45, 0.75, 0.22}}},
+			{"C3. Pop doux", {{9117841338, 0.4, 0.8}}},
+			{"C4. Céramique", {{9114595903, 0.35, 0.6}}},
+			{"C5. Pierre posée", {{9118598279, 0.4, 1.2}}},
+		}},
+		{"LES 2 AUTRES RUNES MONTRÉES", 2, 0.6, {
+			{"R1. Scintillement magique", {{9125635430, 0.35, 1}}},
+			{"R2. Ding cristal", {{9126073026, 0.3, 1}}},
+			{"R3. Poussière de fée", {{9114369623, 0.35, 1}}},
+			{"R4. Carillon", {{9119447936, 0.3, 1.1}}},
+			{"R5. Pop + étincelle", {{9117841338, 0.35, 1}, {9126073001, 0.2, 1.2, 0.05}}},
+		}},
+	}
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "SonsBalthazar"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 50
+	gui.Parent = joueur:WaitForChild("PlayerGui")
+	local ouvrir = Instance.new("TextButton")
+	ouvrir.Text = "🔊 Sons Balthazar"
+	ouvrir.Font = Enum.Font.GothamBlack
+	ouvrir.TextSize = 16
+	ouvrir.TextColor3 = Color3.new(1, 1, 1)
+	ouvrir.BackgroundColor3 = Color3.fromRGB(110, 50, 160)
+	ouvrir.Size = UDim2.fromOffset(170, 34)
+	ouvrir.Position = UDim2.new(0, 12, 0.5, -17)
+	ouvrir.Parent = gui
+	Instance.new("UICorner").Parent = ouvrir
+	local cadre = Instance.new("Frame")
+	cadre.BackgroundColor3 = Color3.fromRGB(30, 20, 14)
+	cadre.BackgroundTransparency = 0.05
+	cadre.Position = UDim2.new(0, 12, 0.5, 24)
+	cadre.Size = UDim2.fromOffset(250, 0)
+	cadre.AutomaticSize = Enum.AutomaticSize.Y
+	cadre.Visible = false
+	cadre.Parent = gui
+	Instance.new("UICorner").Parent = cadre
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 8)
+	pad.Parent = cadre
+	local liste = Instance.new("UIListLayout")
+	liste.Padding = UDim.new(0, 5)
+	liste.SortOrder = Enum.SortOrder.LayoutOrder
+	liste.Parent = cadre
+	local ordre = 0
+	for _, groupe in PROPOSITIONS do
+		ordre += 1
+		local titre = Instance.new("TextLabel")
+		titre.Text = groupe[1]
+		titre.Font = Enum.Font.GothamBlack
+		titre.TextSize = 13
+		titre.TextColor3 = Color3.fromRGB(255, 204, 92)
+		titre.BackgroundTransparency = 1
+		titre.Size = UDim2.new(1, 0, 0, 20)
+		titre.LayoutOrder = ordre
+		titre.Parent = cadre
+		for _, p in groupe[4] do
+			ordre += 1
+			local b = Instance.new("TextButton")
+			b.Text = "▶  " .. p[1]
+			b.Font = Enum.Font.GothamBold
+			b.TextSize = 15
+			b.TextXAlignment = Enum.TextXAlignment.Left
+			b.TextColor3 = Color3.new(1, 1, 1)
+			b.BackgroundColor3 = Color3.fromRGB(70, 46, 32)
+			b.Size = UDim2.new(1, 0, 0, 30)
+			b.LayoutOrder = ordre
+			b.Parent = cadre
+			Instance.new("UICorner").Parent = b
+			local couches = {}
+			for k = 0, groupe[2] - 1 do
+				for _, c in p[2] do
+					table.insert(couches, {c[1], c[2], c[3], (c[4] or 0) + k * groupe[3]})
+				end
+			end
+			b.Activated:Connect(function()
+				jouer(couches)
+			end)
+		end
+	end
+	ouvrir.Activated:Connect(function()
+		cadre.Visible = not cadre.Visible
+	end)
 end
 
 -- Marcher sur une dalle : on joue son son une fois, puis il faut en sortir pour la rejouer

@@ -21,8 +21,8 @@ SacRunes.etat = nil :: Etat?
 -- Rune équipée (« Force_3 »), nil si la case est vide
 function SacRunes.portee(): string?
 	local e = SacRunes.etat
-	for pouvoir, rarete in (if e then e.portees else {}) :: {[string]: number} do
-		return Runes.cle(pouvoir, rarete)
+	for pouvoir, code in (if e then e.portees else {}) :: {[string]: number} do
+		return Runes.clePortee(pouvoir, code)
 	end
 	return nil
 end
@@ -55,9 +55,11 @@ function SacRunes.liste(): {{rune: string, nom: string, n: number, ordre: number
 	local l = {}
 	for i, p in Runes.POUVOIRS do
 		for rang = 1, #Runes.RARETES do
-			local rune = Runes.cle(p.id, rang)
-			local n = SacRunes.nombre(rune)
-			if n > 0 then table.insert(l, {rune = rune, nom = Runes.NOMS[p.id], n = n, ordre = 4900 - rang * 10 + i}) end
+			for niveau = Runes.NIVEAU_MAX, 1, -1 do
+				local rune = Runes.cle(p.id, rang, niveau)
+				local n = SacRunes.nombre(rune)
+				if n > 0 then table.insert(l, {rune = rune, nom = Runes.NOMS[p.id], n = n, ordre = 4900 - rang * 30 - niveau * 5 + i}) end
+			end
 		end
 	end
 	return l
@@ -66,7 +68,7 @@ end
 -- Image d'une rune posée à la place d'une icône 3D (même cadre)
 function SacRunes.dessin(vp: ViewportFrame, rune: string)
 	vp.Visible = false
-	RunesModeles.icone(vp.Parent :: Instance, rune, {Name = "ImageRune", AnchorPoint = vp.AnchorPoint, Position = vp.Position, Size = vp.Size, ZIndex = vp.ZIndex})
+	RunesModeles.icone(vp.Parent :: Instance, rune, {Name = "ImageRune", Entiere = true, AnchorPoint = vp.AnchorPoint, Position = vp.Position, Size = vp.Size, ZIndex = vp.ZIndex})
 end
 
 -- ===== Emplacement « Rune » =====
@@ -95,7 +97,7 @@ function SacRunes.majEmplacement(fond: Frame): string?
 		affichee = voulue
 		image:ClearAllChildren()
 		if rune then
-			RunesModeles.icone(image, rune, {Size = UDim2.fromScale(1, 1)})
+			RunesModeles.icone(image, rune, {Size = UDim2.fromScale(1, 1), Entiere = true})
 		elseif libre then
 			for k = 0, 1 do
 				creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.34, 0, 0, 4), Rotation = k * 90,
@@ -120,13 +122,14 @@ end
 function SacRunes.majDetail(rune: string?, equipee: boolean): (string, string, number, string)
 	grande.Visible, effet.Visible = rune ~= nil, rune ~= nil
 	grande:ClearAllChildren()
-	local p, r = Runes.lire(rune)
+	local p, r, niveau = Runes.lire(rune)
 	if not (rune and p and r) then return "", "", 0, "" end
-	RunesModeles.icone(grande, rune, {Size = UDim2.fromScale(1, 1), Detail = true})
-	local valeur, valeurs = Runes.valeur(p, r), Runes.pouvoir(p).valeurs
+	RunesModeles.icone(grande, rune, {Size = UDim2.fromScale(1, 1), Detail = true, Entiere = true})
+	local valeur = Runes.valeur(p, r, niveau)
 	effet.Text = string.format(Runes.EFFETS[p], valeur)
-	local fusion = not equipee and r <= Runes.FUSION_MAX and SacRunes.nombre(rune) >= Runes.FUSION
-	return Runes.NOMS[p], "+" .. valeur .. " %", valeur / valeurs[#valeurs], if fusion then "3 identiques : fusionne-les chez Balthazar" else ""
+	local fusion = niveau < Runes.NIVEAU_MAX and SacRunes.nombre(rune) + (if equipee then 1 else 0) >= Runes.FUSION
+	return Runes.NOMS[p], "+" .. valeur .. " %", valeur / Runes.valeur(p, #Runes.RARETES, Runes.NIVEAU_MAX),
+		if fusion then "2 identiques : fusionne-les chez Balthazar" else ""
 end
 
 -- Équipe ou retire ; renvoie nil si tout va bien, sinon le message à montrer

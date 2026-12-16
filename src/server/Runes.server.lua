@@ -3,7 +3,7 @@
 -- Habille la maison du sorcier (Monde › MaisonSorcier), pose l'invite « Voir les runes » et décide de tout :
 --   tirer     : prend le prix du tirage choisi (1 à 4), tire 3 runes aux chances affichées et les garde dans le profil (« attente ») ;
 --   choisir   : mélange les 3 runes sous les gobelets (chaque gobelet a 1 chance sur 3) et met celle du gobelet choisi dans le sac ;
---   equiper, retirer (une seule rune équipée, depuis le sac ou chez Balthazar), fusionner, acheter (rune choisie à prix fixe, là où les tirages payants sont interdits).
+--   equiper, retirer (une seule rune équipée, depuis le sac ou chez Balthazar), toutFusionner (2 identiques → niveau suivant), acheter (rune choisie à prix fixe, là où les tirages payants sont interdits).
 -- Joueur parti avant d'avoir choisi : un gobelet est ouvert au hasard à son retour, la rune payée n'est jamais perdue.
 -- Remotes : « RunesOuvrir » (serveur → client : état, position), « RunesAction » (RemoteFunction), « RuneAnnonce » (tous).
 -- Publie les attributs BonusRuneForce / Vente / Chance / Bourse (en %), lus par PiocheBraise, Marchand et Donnees.
@@ -42,8 +42,9 @@ local derniere: {[Player]: number} = {}
 
 local function publier(joueur: Player, p: Donnees.Profil)
 	for _, pouvoir in Runes.POUVOIRS do
-		local r = p.runes.portees[pouvoir.id]
-		joueur:SetAttribute(Runes.attribut(pouvoir.id), if r then Runes.valeur(pouvoir.id, r) else 0)
+		local cle = Runes.clePortee(pouvoir.id, p.runes.portees[pouvoir.id])
+		local _, rarete, niveau = Runes.lire(cle)
+		joueur:SetAttribute(Runes.attribut(pouvoir.id), if rarete then Runes.valeur(pouvoir.id, rarete, niveau) else 0)
 	end
 	Donnees.publierSac(joueur) -- la rune de Bourse agrandit le sac
 end
@@ -59,8 +60,9 @@ end
 
 -- Range dans le sac toutes les runes équipées
 local function toutRanger(p: Donnees.Profil)
-	for pouvoir, rarete in p.runes.portees do
-		ajouterReserve(p, Runes.cle(pouvoir, rarete))
+	for pouvoir, code in p.runes.portees do
+		local cle = Runes.clePortee(pouvoir, code)
+		if cle then ajouterReserve(p, cle) end
 	end
 	p.runes.portees = {}
 end
@@ -74,14 +76,15 @@ local function uneSeule(p: Donnees.Profil)
 	end
 	if garde and n > Runes.PLACES then
 		toutRanger(p)
-		retirerReserve(p, Runes.cle(garde, mieux), 1)
+		retirerReserve(p, Runes.clePortee(garde, mieux) or "", 1)
 		p.runes.portees[garde] = mieux
 	end
 end
 
 local function etat(joueur: Player, p: Donnees.Profil): {[string]: any}
 	return {offerte = not p.runes.offerte, restreint = restreints[joueur] ~= false,
-		portees = table.clone(p.runes.portees), reserve = table.clone(p.runes.reserve), tirages = p.runes.tirages}
+		portees = table.clone(p.runes.portees), reserve = table.clone(p.runes.reserve), tirages = p.runes.tirages,
+		tours = table.clone(p.runes.tours)}
 end
 
 local function tirerRune(chances: {number}): string
@@ -144,10 +147,13 @@ function ACTIONS.tirer(joueur, p, numero)
 		return {ok = false, message = "Ici, choisis directement ta rune."}
 	end
 	local oubliee = solderAttente(joueur, p)
-	if not payer(joueur, if gratuit then 0 else t.prix) then
+	-- tour gratuit acheté en boutique (Robux.server, 16/12) : utilisé avant les pièces
+	local tour = not gratuit and (p.runes.tours[numero] or 0) > 0
+	if not payer(joueur, if gratuit or tour then 0 else t.prix) then
 		return {ok = false, message = "Pas assez de pièces"}
 	end
 	if gratuit then p.runes.offerte = true end
+	if tour then p.runes.tours[numero] -= 1 end
 	p.runes.tirages += 1
 	local runes = {tirerRune(t.chances), tirerRune(t.chances), tirerRune(t.chances)}
 	p.runes.attente = runes
@@ -173,38 +179,60 @@ function ACTIONS.choisir(joueur, p, gobelet)
 end
 
 function ACTIONS.equiper(joueur, p, cle)
-	local pouvoir, rarete = Runes.lire(cle)
+	local pouvoir, rarete, niveau = Runes.lire(cle)
 	if not (pouvoir and rarete) or (p.runes.reserve[cle] or 0) < 1 then
 		return {ok = false, message = "Tu n'as pas cette rune."}
 	end
 	retirerReserve(p, cle, 1)
 	toutRanger(p) -- une seule rune équipée : la nouvelle prend la place de l'ancienne
-	p.runes.portees[pouvoir] = rarete
+	p.runes.portees[pouvoir] = Runes.code(rarete, niveau)
 	publier(joueur, p)
 	return {ok = true}
 end
 
 function ACTIONS.retirer(joueur, p, pouvoir)
-	local r = if type(pouvoir) == "string" then p.runes.portees[pouvoir] else nil
-	if not r then return {ok = false, message = "Cette rune n'est pas équipée."} end
+	local cle = if type(pouvoir) == "string" then Runes.clePortee(pouvoir, p.runes.portees[pouvoir]) else nil
+	if not cle then return {ok = false, message = "Cette rune n'est pas équipée."} end
 	p.runes.portees[pouvoir] = nil
-	ajouterReserve(p, Runes.cle(pouvoir, r))
+	ajouterReserve(p, cle)
 	publier(joueur, p)
 	return {ok = true}
 end
 
-function ACTIONS.fusionner(joueur, p, cle)
-	local pouvoir, rarete = Runes.lire(cle)
-	if not (pouvoir and rarete) or rarete > Runes.FUSION_MAX then
-		return {ok = false, message = "Cette rune ne se fusionne pas."}
+-- Fusionne tout ce qui peut l'être, niveau par niveau : 2 runes identiques du sac → 1 du niveau suivant.
+-- La rune équipée compte aussi : avec une copie identique dans le sac, elle monte d'un niveau et reste équipée.
+function ACTIONS.toutFusionner(joueur, p)
+	local fusions, meilleure, equipeeChange = 0, nil :: string?, false
+	for niveau = 1, Runes.NIVEAU_MAX - 1 do
+		for pouvoir, code in p.runes.portees do
+			local cle = Runes.clePortee(pouvoir, code)
+			local _, rarete, n = Runes.lire(cle)
+			if cle and rarete and n == niveau and (p.runes.reserve[cle] or 0) >= Runes.FUSION - 1 then
+				retirerReserve(p, cle, Runes.FUSION - 1)
+				p.runes.portees[pouvoir] = Runes.code(rarete, niveau + 1)
+				fusions += 1
+				equipeeChange = true
+				meilleure = Runes.cle(pouvoir, rarete, niveau + 1)
+			end
+		end
+		for _, pouvoir in Runes.POUVOIRS do
+			for rarete = 1, #Runes.RARETES do
+				local cle = Runes.cle(pouvoir.id, rarete, niveau)
+				local paires = math.floor((p.runes.reserve[cle] or 0) / Runes.FUSION)
+				if paires > 0 then
+					retirerReserve(p, cle, paires * Runes.FUSION)
+					local nouvelle = Runes.cle(pouvoir.id, rarete, niveau + 1)
+					for _ = 1, paires do ajouterReserve(p, nouvelle) end
+					fusions += paires
+					meilleure = nouvelle
+				end
+			end
+		end
 	end
-	if (p.runes.reserve[cle] or 0) < Runes.FUSION then
-		return {ok = false, message = "Il faut 3 runes identiques."}
-	end
-	retirerReserve(p, cle, Runes.FUSION)
-	local nouvelle = Runes.cle(pouvoir, rarete + 1)
-	ajouterReserve(p, nouvelle)
-	return {ok = true, rune = nouvelle}
+	if fusions == 0 then return {ok = false, message = "Il faut 2 runes identiques pour fusionner."} end
+	if equipeeChange then publier(joueur, p) end
+	task.spawn(Donnees.sauvegarderMaintenant, joueur)
+	return {ok = true, fusions = fusions, rune = meilleure}
 end
 
 function ACTIONS.acheter(joueur, p, cle)
@@ -251,10 +279,12 @@ local function lirePolitique(joueur: Player)
 		local ok, infos = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, joueur)
 		if ok and type(infos) == "table" then
 			restreints[joueur] = infos.ArePaidRandomItemsRestricted == true
+			joueur:SetAttribute("TiragesRestreints", restreints[joueur]) -- lu par Robux.server (tours de runes en boutique)
 			return
 		end
 		if RunService:IsStudio() then
 			restreints[joueur] = false
+			joueur:SetAttribute("TiragesRestreints", false)
 			return
 		end
 		task.wait(2 * essai)
@@ -291,7 +321,7 @@ if RunService:IsStudio() then
 		if commande == "rune" and Runes.lire(valeur) then
 			ajouterReserve(p, valeur)
 		elseif commande == "reset" then
-			p.runes = {reserve = {}, portees = {}, attente = nil, offerte = false, tirages = 0}
+			p.runes = {reserve = {}, portees = {}, attente = nil, offerte = false, tirages = 0, tours = {0, 0, 0, 0}}
 			publier(joueur, p)
 		else
 			return "commandes : rune, reset"

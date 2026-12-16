@@ -709,14 +709,17 @@ bois et or :
   à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
   bouton « PROCHAIN DANS 5:12:03 »).
 - **Récompenses** (`Recompenses.client.lua`) : le pop-up s'ouvre trois minutes après la connexion,
-  une fois par partie et seulement tant que les 200 pièces n'ont pas été prises (12/12) ; une fenêtre ouverte libère toujours
+  une fois par partie et seulement tant que les pièces n'ont pas été prises (12/12) ; une fenêtre ouverte libère toujours
   la souris, même en 1re personne dans sa mine (filet `CameraViseeCurseur` en fin d'image). « RÉCUPÉRER MES
-  PIÈCES » crédite 200 pièces une fois par profil. Fenêtre refaite le 08/12 : rayons dorés qui tournent, pile de
-  pièces qui flotte (la grosse pièce tourne), étiquette « GRATUIT », étincelles, gros « +200 » doré, bouton vert qui bat,
+  PIÈCES » crédite 400 pièces une fois par profil (200 avant le 17/12). Fenêtre refaite le 08/12 : rayons dorés qui tournent, pile de
+  pièces qui flotte (la grosse pièce tourne), étiquette « GRATUIT », étincelles, gros « +400 » doré, bouton vert qui bat,
   pluie de pièces à la réclamation. Le panneau affiche ensuite la confirmation et les boutons de
   soutien. « Ajouter aux favoris » ouvre la boîte de dialogue Roblox et « Aimer le jeu » indique où voter.
   Si « Cadeau du jour » est ouvert ou attend la fin du guide
   de découverte, le bonus de connexion attend la fermeture de cette fenêtre.
+  Habillage du 17/12 d'après la maquette ChatGPT : cadre en bois doré, ruban « RÉCOMPENSE », croix rouge, pile de
+  pièces et boutons découpés dans une seule image (`assets/recompense/planche_recompense.png`, faite par
+  `outils/recompense/planche_recompense.py`, importée au nom du groupe ; numéro dans `IMAGE`, positions dans `PLANCHE`).
 - **Boosts** (`Boosts.lua`) : boosts temporaires sauvegardés (`profil.boosts`, le temps continue hors ligne) ; « vente » ×2 chez
   Gaspard (`Marchand.server.lua`). Servira aussi aux produits Robux.
   Affichage (04/12, `BonusActifs.client.lua`) : en bas à droite, un médaillon par bonus actif (logo dessiné « vente ×2 »,
@@ -825,6 +828,29 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   de cristal et sablier (boosts), bourse / coffre ouvert / montagne de trésor (pièces S, M, L), livre relié d'or (voie dorée),
   couronne sur halo (bénédiction), pluie de pièces, couronne et feux d'artifice (fête royale). Métal, cuir, bois, verre et néon,
   qui tournent dans la vitrine. Vitrines plus sombres avec un faisceau de lumière ; cartes en pierre sombre.
+
+### Boutique : nouvel habillage (16/12)
+
+D'après la maquette d'Owen (`assets/boutique/maquette_boutique.webp`), sans le fond étoilé et sans le mot « Robux » :
+- **Fenêtre** : cadre doré, gemmes aux coins (bleue en haut à gauche, violettes ailleurs), intérieur brun, croix rouge ronde
+  cerclée d'or, bannière violette « BOUTIQUE ». Onglets violets à liseré doré (l'actif est doré) avec les icônes de la maquette :
+  À la une, Pièces d'or, Runes (pastilles « NOUVEAU »), Skins, Code, Avantages, Offres, Serveur, Mécènes. Titres « ◆ … ◆ ».
+- **Cartes** brunes à liseré doré : icône de la planche qui flotte sur une lueur, nom, lignes, bouton prix vert cerclé d'or,
+  ruban d'accroche (MEILLEURE VALEUR, POPULAIRE…). Le Grand sac a l'icône de la bourse.
+- **À la une** (`BoutiqueALaUne.lua`) : 3 diapos (Trésor de pièces, Rune Divine, Skins exclusifs). Les flèches et les points font
+  glisser la diapo sur le côté, l'icône de la nouvelle rebondit ; défile seul toutes les 6 s (pause au survol).
+- **Pièces d'or** : 5 paquets, de la Poignée de pièces (49) à la Montagne d'or (1 499). Le gain réel à ton niveau
+  s'affiche en gros (« +4 200 »), avec en dessous « pièces · 15 min de gains ». Même chose sur la diapo À la une.
+- **Cartes** : proportion fixe (`UIAspectRatioConstraint` sur chaque grille), les lignes de texte restent au-dessus du bouton
+  prix quelle que soit la taille de l'écran.
+- **Runes** : rune Divine au choix (799) : on choisit le pouvoir (Force, Vente, Chance, Bourse), elle arrive dans le sac.
+  **Tours gratuits chez Balthazar** : 1 ou 5 tours par tirage (Argile 25 / 99, Cuivre 59 / 239, Argent 149 / 599, Or 349 / 1 399).
+  Un tour gratuit est utilisé avant les pièces (« GRATUIT ×n » dans « Choisis ton tirage »), gardé dans le profil (`runes.tours`).
+  Cachés là où Roblox interdit les achats au hasard (attribut joueur `TiragesRestreints`).
+- **Images** : planche `assets/boutique/planche_boutique.png` (faite par `outils/boutique/planche_boutique.py`, importée au nom
+  du groupe, `ImagesBoutique.IMAGE`) : icônes des offres et des onglets, lueur.
+- **Produits Robux** : PiecesXS, PiecesXL, RuneDivine et les 8 « Tours… » créés sur le Creator Hub le 16/12 (prix fixes,
+  tarification gérée désactivée comme les autres), numéros dans `OffresRobux.lua`.
 
 ### Panoplies Robux et code secret (07/12)
 
@@ -1303,13 +1329,14 @@ stand avec gobelets et enseigne. On parle à Balthazar (E), puis l'écran passe 
 - **Prix au choix** : « Tirer une rune » ouvre « Choisis ton tirage » : Argile 500, Cuivre 2 500, Argent 7 500 ou Or 20 000 pièces, avec les
   chances de chaque rareté sous les yeux (plus c'est cher, meilleures elles sont). Aucune Force demandée.
   La fenêtre « Choisis ton tirage » suit une maquette : cadre doré, ruban violet, gemmes aux coins, une rune sur socle par tirage (Force, Vente, Chance, Bourse).
+« Mes runes » est un grimoire bleu nuit (maquette du 16/12) : à gauche les 20 runes (4 pouvoirs × 5 raretés, cadenas tant qu'on ne l'a pas, ruban rouge « Équipée » en travers de la rune portée), à droite la rune choisie avec son niveau, Équiper / Retirer. « Tout fusionner » pend sous le livre, en bas à gauche, avec le nombre de fusions possibles. Toutes les fenêtres de Balthazar ferment avec la même croix que le bouton pour sortir. Images importées au nom du groupe : boutons trèfle et « Mes runes » (`assets/runes/boutons_runes.png`, `Runes.IMAGE_BOUTONS`) ; runes entières sans l'étiquette « +x % », signes des pouvoirs et cadenas (`assets/runes/grimoire_runes.png`, faite par `outils/runes/planche_grimoire.py`, `Runes.IMAGE_GRIMOIRE`, aussi utilisée par le sac).
 - **Tirage** : trois runes sont montrées, couvertes par trois gobelets et mélangées ; le joueur en choisit un (clic, touches 1 à 3,
   manette, toucher). Le serveur tire les runes, encaisse, puis mélange au moment du choix : chaque gobelet a 1 chance sur 3.
   Le premier tirage (Argile) est offert. « Passer l'animation » apparaît dès le deuxième. Un tirage payé et non terminé est soldé au hasard.
 - **Pouvoirs** : Force (gain par coup), Vente (pièces), Chance (2 minerais), Bourse (place dans le sac). Cinq raretés, de Commune à Divine.
 - **Une seule rune équipée** : les runes gagnées vont dans le sac (99 exemplaires au plus par rune). La première débloque
   l'emplacement « Rune » du sac (l'ancien « Bientôt »), où l'on en équipe une seule ; l'onglet « Runes » montre les autres.
-  On peut en changer à tout moment, dans le sac ou chez Balthazar. 3 runes identiques se fusionnent en une rune plus rare, jusqu'à Légendaire.
+  On peut en changer à tout moment, dans le sac ou chez Balthazar. Fusion : 2 runes identiques (même rareté, même niveau) donnent la même rune au niveau suivant, +1 % par niveau, jusqu'au niveau 3 (Épique 9 % → 10 % → 11 %). La rareté ne change jamais. Le bouton « Tout fusionner » fait toutes les fusions possibles, rune équipée comprise (elle monte de niveau et reste équipée). Une rune de niveau 2 ou 3 porte un écusson doré « II » / « III ». Profil : clé « Force_3_2 » pour une rune de niveau 2 ; rune équipée gardée en nombre (rareté + 10 × (niveau − 1)), les anciens profils restent valables.
 - **Chances affichées** : bouton trèfle 🍀. Dans les pays où Roblox interdit les tirages payants (`PolicyService`), et tant que la
   réponse n'est pas connue, le joueur choisit directement sa rune à prix fixe.
 - Les runes sont gardées à la renaissance. Les runes Légendaires et Divines sont annoncées à tout le serveur.
@@ -1318,9 +1345,10 @@ stand avec gobelets et enseigne. On parle à Balthazar (E), puis l'écran passe 
 |---|---|
 | `src/partage/Runes.lua` | Les quatre tirages (prix, chances), bonus, places, prix fixes. Modifier ici pour équilibrer. |
 | `src/server/Runes.server.lua` | Tirages, choix, port, fusion, achats : tout est validé ici. |
-| `src/client/Runes.client.lua` | Dialogue, écran du cabinet, « Choisis ton tirage », « Mes runes », « Mes chances ». |
+| `src/client/Runes.client.lua` | Dialogue, écran du cabinet, « Choisis ton tirage », « Mes runes », « Mes chances ». « Mes chances » suit la maquette ChatGPT : cadre, ruban, plaques et losanges viennent de `assets/runes/planche_chances.png` (`outils/runes/planche_chances.py`, numéro `Runes.IMAGE_CHANCES`) ; les gobelets et les icônes Force / Vente / Chance / Bourse sont ceux du jeu. |
 | `src/client/CinematiqueRunes.lua` | Caméra, éclairage et animations des gobelets. |
 | `src/client/CabinetAmbroise.lua` | Décor du cabinet, sorcier et gobelets. `CLARTE` règle la force de toutes les lampes. |
+| `ReplicatedStorage › GobeletsRunes` | Les 4 gobelets 3D (Argile, Cuivre, Argent, Or ; `assets/gobelets/`, importés au nom du groupe). Chargés au lancement du serveur par `GobeletsRunes.server.lua` (`InsertService`, numéros dans `MODELES`). Balthazar pose les 3 gobelets du tirage payé (Argile → Or) et les mélange ; couleurs posées par `CabinetAmbroise` (`MATIERES`). Sons : « Pop doux » quand une cloche est posée, « Ding cristal » quand les 2 autres runes sont montrées (`SONS_BALTHAZAR` dans `CinematiqueRunes`). |
 | `src/client/SacRunes.lua` | Runes dans le sac : emplacement « Rune », onglet, détail, équiper / retirer. |
 | `src/client/RunesModeles.lua` | Runes en 3D et icônes. |
 | `src/monde/MaisonSorcier.lua` | Maison, stand et PNJ. |

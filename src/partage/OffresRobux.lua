@@ -9,7 +9,7 @@ local OffresRobux = {}
 
 export type Pass = {cle: string, nom: string, id: number, prix: number, icone: string, lignes: {string}}
 export type Produit = {cle: string, nom: string, id: number, prix: number, icone: string, genre: string,
-	s: number?, min: number?, cache: boolean?, mult: number?, fete: boolean?, lignes: {string}}
+	s: number?, min: number?, cache: boolean?, mult: number?, fete: boolean?, palier: number?, n: number?, lignes: {string}}
 
 -- Avantages à vie. Attribut joueur posé quand le passe est possédé : « Pass<cle> » = true.
 OffresRobux.PASSES = {
@@ -30,12 +30,29 @@ OffresRobux.PRODUITS = {
 		lignes = {"Toutes tes ventes doublées", "pendant 30 minutes"}},
 	{cle = "Boost120", nom = "Vente ×2 · 2 h", id = 3740214749, prix = 149, icone = "⚡", genre = "boost", s = 120 * 60,
 		lignes = {"Toutes tes ventes doublées", "pendant 2 heures"}},
+	-- 16/12 · onglet « Pièces d'or » : cinq paquets, du plus petit au plus gros (id = 0 : produit à créer sur le Creator Hub)
+	{cle = "PiecesXS", nom = "Poignée de pièces", id = 3746876879, prix = 49, icone = "◉", genre = "pieces", min = 15,
+		lignes = {"15 min de gains", "à ton niveau"}},
 	{cle = "PiecesS", nom = "Bourse de pièces", id = 3740214934, prix = 79, icone = "◉", genre = "pieces", min = 30,
 		lignes = {"30 min de gains", "à ton niveau"}},
 	{cle = "PiecesM", nom = "Coffre de pièces", id = 3740215139, prix = 249, icone = "◉", genre = "pieces", min = 120,
 		lignes = {"2 h de gains", "à ton niveau"}},
 	{cle = "PiecesL", nom = "Trésor de pièces", id = 3740215258, prix = 699, icone = "◉", genre = "pieces", min = 420,
 		lignes = {"7 h de gains", "à ton niveau"}},
+	{cle = "PiecesXL", nom = "Montagne d'or", id = 3746876994, prix = 1499, icone = "◉", genre = "pieces", min = 900,
+		lignes = {"15 h de gains", "à ton niveau"}},
+	-- 16/12 · onglet « Runes » : une rune Divine au choix (sans hasard), et des tours gratuits chez Balthazar par tirage
+	-- (palier 1 Argile … 4 Or, n tours). Les tours sont un achat au hasard : cachés et refusés là où Roblox l'interdit.
+	{cle = "RuneDivine", nom = "Rune Divine", id = 3746877150, prix = 799, icone = "✦", genre = "rune",
+		lignes = {"Une rune Divine au choix", "Force, Vente, Chance ou Bourse"}},
+	{cle = "ToursArgile1", nom = "1 tour Argile", id = 3746877213, prix = 25, icone = "🎲", genre = "tours", palier = 1, n = 1, lignes = {"1 tour gratuit", "tirage Argile"}},
+	{cle = "ToursArgile5", nom = "5 tours Argile", id = 3746877275, prix = 99, icone = "🎲", genre = "tours", palier = 1, n = 5, lignes = {"5 tours gratuits", "tirage Argile"}},
+	{cle = "ToursCuivre1", nom = "1 tour Cuivre", id = 3746877452, prix = 59, icone = "🎲", genre = "tours", palier = 2, n = 1, lignes = {"1 tour gratuit", "tirage Cuivre"}},
+	{cle = "ToursCuivre5", nom = "5 tours Cuivre", id = 3746877524, prix = 239, icone = "🎲", genre = "tours", palier = 2, n = 5, lignes = {"5 tours gratuits", "tirage Cuivre"}},
+	{cle = "ToursArgent1", nom = "1 tour Argent", id = 3746877594, prix = 149, icone = "🎲", genre = "tours", palier = 3, n = 1, lignes = {"1 tour gratuit", "tirage Argent"}},
+	{cle = "ToursArgent5", nom = "5 tours Argent", id = 3746877626, prix = 599, icone = "🎲", genre = "tours", palier = 3, n = 5, lignes = {"5 tours gratuits", "tirage Argent"}},
+	{cle = "ToursOr1", nom = "1 tour Or", id = 3746877662, prix = 349, icone = "🎲", genre = "tours", palier = 4, n = 1, lignes = {"1 tour gratuit", "tirage Or"}},
+	{cle = "ToursOr5", nom = "5 tours Or", id = 3746877712, prix = 1399, icone = "🎲", genre = "tours", palier = 4, n = 5, lignes = {"5 tours gratuits", "tirage Or"}},
 	{cle = "CarnetDore", nom = "Voie dorée du Passe du Mineur", id = 3740215299, prix = 499, icone = "📖", genre = "carnet",
 		lignes = {"Deux récompenses par niveau", "pour toute la saison"}},
 	{cle = "SecondeChance", nom = "Seconde chance", id = 3740215445, prix = 39, icone = "💎", genre = "butin", cache = true,

@@ -6,6 +6,8 @@
 --   RunesModeles.modele(cle, taille)        Model : médaillon épais, face vers −Z, pivot au centre
 --   RunesModeles.icone(parent, cle, props)  Frame carrée ; props.Detail = true pour une grande icône (dessin fin)
 --   RunesModeles.symbole(parent, couleur, props)  petit médaillon dessiné
+--   props.Entiere = true : rune entière, sans l'étiquette « +x % » (Runes.IMAGE_GRIMOIRE). Une rune fusionnée (niveau 2 ou 3)
+--   porte un écusson doré « II » / « III » en haut à droite (RunesModeles.niveau).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +20,8 @@ local RunesModeles = {}
 local COULEURS = 32
 local TAILLES = {grand = Vector2.new(95, 106), petit = Vector2.new(58, 64), ombre = Vector2.new(58, 64)}
 local CASE = Vector2.new(204, 227) -- une rune sur la planche, en pixels
+local CASE_ENTIERE = Vector2.new(192, 192) -- une rune sur la planche du grimoire
+local CHIFFRES = {"I", "II", "III"}
 local GABARIT = 4 -- studs
 local OMBRE = Color3.fromRGB(34, 27, 42) -- tranche et dos du médaillon
 
@@ -111,14 +115,38 @@ function RunesModeles.modele(cle: string, taille: number): Model
 	return copie
 end
 
+-- Écusson doré « II » / « III » en haut à droite d'une rune fusionnée
+function RunesModeles.niveau(parent: Instance, niveau: number): Frame
+	local e = UI.creer("Frame", {Name = "Niveau", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1.02, -0.02), Size = UDim2.fromScale(0.34, 0.34),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(240, 170, 40), Parent = parent},
+		{UI.coin(0.5), UI.trait(Color3.fromRGB(96, 44, 6), 2)})
+	UI.creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08), Size = UDim2.fromScale(0.78, 0.42), BackgroundColor3 = Color3.fromRGB(255, 232, 140),
+		BorderSizePixel = 0, Parent = e}, {UI.coin(0.5)})
+	local t = UI.texte({Text = CHIFFRES[niveau] or "", Position = UDim2.fromScale(0.08, 0.18), Size = UDim2.fromScale(0.84, 0.66), Font = Enum.Font.LuckiestGuy,
+		TextColor3 = Color3.fromRGB(110, 36, 6), Parent = e}, 40)
+	t.ZIndex = 2
+	return e
+end
+
 function RunesModeles.icone(parent: Instance, cle: string, props: {[string]: any}): Frame
 	local nom = if props.Detail then "grand" else "petit"
-	props.Detail = nil
+	local entiere = props.Entiere == true and Runes.IMAGE_GRIMOIRE ~= ""
+	props.Detail, props.Entiere = nil, nil
 	props.BackgroundTransparency = 1
 	props.Name = props.Name or "Rune"
 	props.Parent = parent
 	local c = UI.creer("Frame", props)
-	dessiner(cle, nom):Clone().Parent = c
+	local pouvoir, rarete, niveau = Runes.lire(cle)
+	if entiere then
+		local image = UI.creer("ImageLabel", {Name = "Dessin", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Runes.IMAGE_GRIMOIRE,
+			ImageRectSize = CASE_ENTIERE, ScaleType = Enum.ScaleType.Fit, Parent = c})
+		for i, p in Runes.POUVOIRS do
+			if p.id == pouvoir then image.ImageRectOffset = CASE_ENTIERE * Vector2.new((rarete or 1) - 1, i - 1) end
+		end
+	else
+		dessiner(cle, nom):Clone().Parent = c
+	end
+	if niveau > 1 then RunesModeles.niveau(c, niveau) end
 	return c
 end
 

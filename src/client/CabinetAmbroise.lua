@@ -4,7 +4,7 @@
 -- avec des SurfaceGui : traits nets, aucune image à importer.
 --   Cabinet.decor(dossier)    → animer(t) : cercle qui tourne, flammes qui tremblent
 --   Cabinet.sorcier(dossier)  → poser(mains, regard, t) : mains = {gauche, droite} en unités
---   Cabinet.gobelet(dossier)  → Model, pivot au centre de sa base
+--   Cabinet.gobelet(dossier, palier) → Model, pivot au centre de sa base (palier 1 à 4 : Argile, Cuivre, Argent, Or)
 
 local Cabinet = {}
 
@@ -529,8 +529,57 @@ function Cabinet.sorcier(dossier: Instance): ({Vector3}, number, number) -> ()
 	end
 end
 
--- ================= Gobelet : calice de cuivre retourné, frise d'or et améthystes =================
-function Cabinet.gobelet(dossier: Instance): Model
+-- ================= Gobelets des tirages (16/12) : modèles 3D importés =================
+-- ReplicatedStorage › GobeletsRunes › Gobelet_Argile / _Cuivre / _Argent / _Or (assets/gobelets, importés sous LaFamé).
+-- L'import Roblox perd les couleurs : chaque morceau (Gobelet_Or, Gobelet_Or2, …) suit l'ordre des matières du GLB.
+-- {couleur, métal} ; hauteur 3 studs, pivot au centre de l'ouverture posé sur la table, motif vers la caméra (+Z).
+local PALIERS = {"Argile", "Cuivre", "Argent", "Or"}
+local MATIERES: {[string]: {{any}}} = {
+	Argile = {{"6C281D", false}, {"FFB20D", true}, {"FFDA52", true}, {"B64E30", false}, {"E67E48", false}, {"AC520B", true}},
+	Cuivre = {{"9F3920", true}, {"FFB20D", true}, {"FFDA52", true}, {"F47038", true}, {"FFA365", true}},
+	Argent = {{"536B9A", true}, {"EDF8FF", true}, {"B2C7EE", true}, {"31BDFF", false}},
+	Or = {{"AC520B", true}, {"FFB20D", true}, {"FFDA52", true}, {"FFB909", true}, {"FFF08B", true}},
+}
+local ROTATION_GOBELET = 0 -- radians autour de la verticale, si le motif ne fait pas face à la caméra
+
+local function gobeletImporte(dossier: Instance, palier: number): Model?
+	local nom = PALIERS[palier] or "Argile"
+	local source = game:GetService("ReplicatedStorage"):FindFirstChild("GobeletsRunes")
+	local modele = source and source:FindFirstChild("Gobelet_" .. nom)
+	if not modele then return nil end
+	local m: Model
+	if modele:IsA("Model") then
+		m = modele:Clone()
+	else
+		m = Instance.new("Model")
+		modele:Clone().Parent = m
+	end
+	m.Name = "Gobelet"
+	local matieres = MATIERES[nom]
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rang = tonumber(d.Name:match("(%d+)$")) or 1
+			local info = matieres[rang]
+			if info then -- le « Metal » de Roblox assombrit trop : plastique lisse un peu brillant, teinte éclaircie (aperçu du zip)
+				d.Color = Color3.fromHex(info[1]):Lerp(Color3.new(1, 1, 1), if info[2] then 0.12 else 0.16)
+				d.Material = MAT.SmoothPlastic
+				d.Reflectance = if info[2] then 0.14 else 0.03
+			end
+			d.Anchored = true
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+		end
+	end
+	local cf, taille = m:GetBoundingBox()
+	m.WorldPivot = CFrame.new(cf.Position - Vector3.new(0, taille.Y / 2, 0)) * CFrame.Angles(0, ROTATION_GOBELET, 0)
+	m:PivotTo(ORIGINE)
+	m.Parent = dossier
+	return m
+end
+
+-- ================= Gobelet : calice de cuivre retourné, frise d'or et améthystes (dessiné, si les modèles manquent) =================
+function Cabinet.gobelet(dossier: Instance, palier: number?): Model
+	local importe = gobeletImporte(dossier, palier or 1)
+	if importe then return importe end
 	local m = Instance.new("Model")
 	m.Name = "Gobelet"
 	local N = CFrame.new

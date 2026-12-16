@@ -2,7 +2,9 @@
 -- Runes de Balthazar, maître des runes · catalogue partagé (14/12/2026)
 -- 4 pouvoirs × 5 raretés. Le serveur tire (Runes.server.lua), l'écran affiche (Runes.client.lua) : les chances montrées
 -- au joueur sont exactement celles de TIRAGES, il n'y a pas d'autre réglage ailleurs.
--- Une rune = une clé « Pouvoir_rareté » (« Force_3 » = Force épique). Le joueur en garde autant qu'il veut dans son sac, mais n'en équipe qu'une seule.
+-- Une rune = une clé « Pouvoir_rareté » (« Force_3 » = Force épique, niveau 1) ou « Pouvoir_rareté_niveau » (« Force_3_2 » : niveau 2).
+-- Le joueur en garde autant qu'il veut dans son sac, mais n'en équipe qu'une seule.
+-- Fusion (16/12) : 2 runes identiques → la même rune au niveau suivant (+1 % par niveau), jusqu'au niveau 3. La rareté ne change pas.
 
 export type Pouvoir = {id: string, nom: string, effet: string, valeurs: {number}}
 export type Rarete = {nom: string, couleur: Color3}
@@ -13,10 +15,21 @@ local Runes = {}
 -- Planche des 20 runes importée sur Roblox ("rbxassetid://…", image assets/runes/planche_runes.png) : rendu exact et léger.
 -- Vide : le jeu dessine les runes lui-même (RunesModeles.lua), un peu moins finement.
 Runes.IMAGE = "rbxassetid://101886980670170"
+-- Boutons du cabinet (trèfle « Mes chances » à gauche, pierres « Mes runes » à droite, 512 × 512 chacun) :
+-- assets/runes/boutons_runes.png, à importer une fois sur Roblox. Vide : les anciens boutons dessinés.
+Runes.IMAGE_BOUTONS = "rbxassetid://82825980681028"
+-- Grimoire « Mes runes » et sac (16/12) : assets/runes/grimoire_runes.png (outils/runes/planche_grimoire.py), à importer une fois.
+-- Les 20 runes entières, sans l'étiquette « +x % » (192 × 192 chacune, 5 raretés × 4 pouvoirs depuis le coin haut gauche),
+-- puis, en y = 800, les signes des 4 pouvoirs (160 × 160) et le cadenas (x = 640). Vide : l'ancienne planche, coupée en bas.
+Runes.IMAGE_GRIMOIRE = "rbxassetid://90454704260313"
+-- Fenêtre « Mes chances » (16/12, maquette d'Owen) : assets/runes/planche_chances.png (outils/runes/planche_chances.py) :
+-- cadre, ruban, plaques des 4 tirages, losanges des 5 raretés. Vide : l'ancien habillage dessiné.
+Runes.IMAGE_CHANCES = "rbxassetid://112071181701807"
 Runes.PLACES = 1 -- runes équipées en même temps (case « Rune » du sac)
 Runes.MAX = 99 -- exemplaires gardés par rune (au-delà, rien n'est ajouté)
-Runes.FUSION = 3 -- runes identiques → 1 de la rareté suivante
-Runes.FUSION_MAX = 3 -- dernière rareté fusionnable (Épique → Légendaire) : les Divines ne viennent que des gobelets
+Runes.FUSION = 2 -- runes identiques (même rareté, même niveau) → 1 du niveau suivant
+Runes.NIVEAU_MAX = 3 -- niveau 1 (tirée), 2 et 3 (fusions)
+Runes.BONUS_NIVEAU = 1 -- points de % ajoutés par niveau (Épique 9 % → 10 % → 11 %)
 
 Runes.RARETES = {
 	{nom = "Commune", couleur = Color3.fromHex("b9b3d6")},
@@ -57,30 +70,48 @@ for _, p in Runes.POUVOIRS do
 	parId[p.id] = p
 end
 
-function Runes.cle(pouvoir: string, rarete: number): string
-	return pouvoir .. "_" .. rarete
+function Runes.cle(pouvoir: string, rarete: number, niveau: number?): string
+	return if niveau and niveau > 1 then pouvoir .. "_" .. rarete .. "_" .. niveau else pouvoir .. "_" .. rarete
 end
 
--- « Force_3 » → "Force", 3 ; nil si la clé n'existe pas (donnée reçue d'un client ou d'une vieille sauvegarde)
-function Runes.lire(cle: any): (string?, number?)
+-- « Force_3 » → "Force", 3, 1 ; « Force_3_2 » → "Force", 3, 2 ; nil si la clé n'existe pas (client, vieille sauvegarde)
+function Runes.lire(cle: any): (string?, number?, number)
 	if type(cle) ~= "string" or #cle > 16 then
-		return nil, nil
+		return nil, nil, 1
 	end
-	local pouvoir, r = cle:match("^(%a+)_(%d)$")
-	local rarete = tonumber(r)
-	if not (pouvoir and rarete and parId[pouvoir] and Runes.RARETES[rarete]) then
-		return nil, nil
+	local pouvoir, r, n = cle:match("^(%a+)_(%d)_(%d)$")
+	local court = pouvoir == nil -- « Force_3 » : niveau 1 ; « Force_3_1 » n'existe pas (une seule clé par rune)
+	if court then
+		pouvoir, r = cle:match("^(%a+)_(%d)$")
 	end
-	return pouvoir, rarete
+	local rarete, niveau = tonumber(r), if court then 1 else tonumber(n) or 0
+	if not (pouvoir and rarete and parId[pouvoir] and Runes.RARETES[rarete]) or niveau < 1 or niveau > Runes.NIVEAU_MAX
+		or (not court and niveau == 1) then
+		return nil, nil, 1
+	end
+	return pouvoir, rarete, niveau
+end
+
+-- Rune équipée, gardée dans le profil sous forme d'un nombre (portees[pouvoir]) : rareté + 10 × (niveau − 1).
+-- Les anciens profils (3 = épique) restent valables : niveau 1.
+function Runes.code(rarete: number, niveau: number): number
+	return rarete + 10 * (niveau - 1)
+end
+
+-- portees[pouvoir] → clé de la rune (« Force_3_2 »), nil si le nombre ne correspond à aucune rune
+function Runes.clePortee(pouvoir: any, code: any): string?
+	if type(pouvoir) ~= "string" or type(code) ~= "number" or code ~= math.floor(code) then return nil end
+	local cle = Runes.cle(pouvoir, code % 10, math.floor(code / 10) + 1)
+	return if Runes.lire(cle) then cle else nil
 end
 
 function Runes.pouvoir(id: string): Pouvoir
 	return parId[id]
 end
 
-function Runes.valeur(pouvoir: string, rarete: number): number
+function Runes.valeur(pouvoir: string, rarete: number, niveau: number?): number
 	local p = parId[pouvoir]
-	return p and p.valeurs[rarete] or 0
+	return if p and p.valeurs[rarete] then p.valeurs[rarete] + ((niveau or 1) - 1) * Runes.BONUS_NIVEAU else 0
 end
 
 -- Attribut du joueur qui porte le bonus (en %), lu par le minage, la vente et le sac
@@ -92,7 +123,7 @@ end
 function Runes.bonus(joueur: Player, pouvoir: string): number
 	local n = joueur:GetAttribute(Runes.attribut(pouvoir))
 	local p = parId[pouvoir]
-	return if type(n) == "number" and p then math.clamp(n, 0, p.valeurs[#p.valeurs]) else 0
+	return if type(n) == "number" and p then math.clamp(n, 0, Runes.valeur(pouvoir, #p.valeurs, Runes.NIVEAU_MAX)) else 0
 end
 
 return Runes

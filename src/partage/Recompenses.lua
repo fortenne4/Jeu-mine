@@ -4,5 +4,5 @@ return {
 	OUVERTURE = "RecompenseOuverture",
 	PLACE_ACCUEIL = 103474431839210,
 	DELAI = 180,
-	PIECES = 200,
+	PIECES = 400, -- 17/12 : 200 → 400 (demande d'Owen)
 }

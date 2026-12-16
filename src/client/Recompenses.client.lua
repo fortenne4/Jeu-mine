@@ -1,8 +1,10 @@
--- Récompense unique « +200 pièces » · SCRIPT CLIENT (fenêtre refaite le 08/12 : plus vivante, plus envie de cliquer)
--- Scène : rayons dorés qui tournent, pile de pièces qui flotte avec une pièce qui tourne sur elle-même, étincelles qui
--- montent, gros montant doré, étiquette « GRATUIT », bouton vert qui bat. Après réclamation : pluie de pièces, puis les
--- boutons « J'aime » / « Favori » (la récompense ne dépend PAS d'un J'aime ou d'un favori : elle est donnée à tous).
--- Serveur : Partage › Recompenses (REMOTE, ATTRIBUT, OUVERTURE, PIECES, PLACE_ACCUEIL).
+-- Récompense unique « +400 pièces » · SCRIPT CLIENT (habillage de la maquette d'Owen le 16/12 : assets/recompense/)
+-- Cadre doré à gemmes violettes et bois, ruban violet « RÉCOMPENSE », croix rouge ronde, étiquette « GRATUIT », pile de
+-- pièces qui flotte devant des rayons dorés qui tournent, étincelles, gros « +400 » doré, bouton vert qui bat. Après
+-- réclamation : pluie de pièces, bouton « ✔ RÉCUPÉRÉ », puis « Aimer le jeu » (bleu) et « Ajouter aux favoris » (violet).
+-- La récompense ne dépend PAS d'un J'aime ou d'un favori : elle est donnée à tous, les boutons ne viennent qu'après.
+-- Images : planche assets/recompense/planche_recompense.png (outils/recompense/planche_recompense.py), importée au nom du
+-- groupe (IMAGE ; rectangles dans PLANCHE). Serveur : Partage › Recompenses (REMOTE, ATTRIBUT, OUVERTURE, PIECES, PLACE_ACCUEIL).
 
 local AvatarEditorService = game:GetService("AvatarEditorService")
 local Players = game:GetService("Players")
@@ -19,14 +21,47 @@ local joueur = Players.LocalPlayer
 local playerGui = joueur:WaitForChild("PlayerGui")
 local creer = UI.creer
 local coin = UI.coin
-local trait = UI.trait
+
+local IMAGE = "rbxassetid://96901813958881"
+local PLANCHE: {[string]: {number}} = { -- x, y, largeur, hauteur dans la planche 1024 x 1024
+	cadre = {0, 0, 470, 587},
+	ruban = {470, 0, 542, 130},
+	pile = {470, 142, 453, 235},
+	piece = {470, 394, 200, 193},
+	pouce = {672, 394, 160, 158},
+	etoile = {832, 394, 169, 156},
+	bouton = {0, 590, 455, 118},
+	etiquette = {460, 590, 214, 118},
+	lueur = {680, 590, 128, 128},
+	etincelle = {820, 590, 96, 96},
+	rayon = {0, 720, 512, 48},
+}
 
 local OR = Color3.fromRGB(255, 200, 60)
 local OR_CLAIR = Color3.fromRGB(255, 244, 170)
 local OR_FONCE = Color3.fromRGB(196, 110, 14)
-local ENCRE = Color3.fromRGB(34, 18, 6)
-local VERT = Color3.fromRGB(56, 170, 82)
-local CREME = Color3.fromRGB(255, 246, 222)
+local ENCRE = Color3.fromRGB(46, 22, 8)
+local CREME = Color3.fromRGB(255, 240, 206)
+local BLANC = Color3.new(1, 1, 1)
+
+-- image découpée dans la planche
+local function image(nom: string, props: {[string]: any}): ImageLabel
+	local r = PLANCHE[nom]
+	props.Image, props.BackgroundTransparency = IMAGE, 1
+	props.ImageRectOffset, props.ImageRectSize = Vector2.new(r[1], r[2]), Vector2.new(r[3], r[4])
+	return creer(props.Classe or "ImageLabel", (function()
+		props.Classe = nil
+		return props
+	end)())
+end
+-- texte en lettres de jeu, contour foncé
+local function texte(props: {[string]: any}, taille: number, contour: number?): TextLabel
+	props.Font = props.Font or Enum.Font.LuckiestGuy
+	props.TextColor3 = props.TextColor3 or BLANC
+	local l = UI.texte(props, taille)
+	creer("UIStroke", {Thickness = contour or 2, Color = ENCRE, Parent = l})
+	return l
+end
 
 local gui = creer("ScreenGui", {
 	Name = "Recompenses",
@@ -38,109 +73,140 @@ local gui = creer("ScreenGui", {
 })
 local fenetre = StyleNain.fenetre(gui, {
 	nom = "Recompenses",
-	titre = "Récompenses",
-	taille = Vector2.new(0.72, 0.72),
-	max = Vector2.new(720, 460),
+	titre = "Récompense",
+	taille = Vector2.new(0.5, 0.86),
+	max = Vector2.new(520, 650),
 })
+
+-- ================= Habillage de la maquette =================
+local cadre = fenetre.cadre
+for _, o in cadre:GetChildren() do
+	if o:IsA("GuiObject") and o ~= fenetre.contenu and o ~= fenetre.fermer then
+		o.Visible = false
+	elseif o:IsA("UIStroke") or o:IsA("UIGradient") then
+		o.Enabled = false
+	end
+end
+cadre.BackgroundTransparency = 1
+creer("UIAspectRatioConstraint", {AspectRatio = PLANCHE.cadre[3] / PLANCHE.cadre[4], Parent = cadre})
+image("cadre", {Name = "Cadre", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = cadre})
+-- l'intérieur (bois) : la scène y est découpée
+local scene = fenetre.contenu
+scene.BackgroundTransparency = 1
+for _, o in scene:GetChildren() do
+	if o:IsA("UIStroke") or o:IsA("UIGradient") then
+		o.Enabled = false
+	end
+end
+scene.Position, scene.Size = UDim2.fromScale(0.075, 0.06), UDim2.fromScale(0.85, 0.88)
+scene.ClipsDescendants = true
+scene.ZIndex = 3
+
+-- ruban violet du titre, à cheval sur le haut du cadre
+local ruban = image("ruban", {Name = "Ruban", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.47, 0.035), Size = UDim2.fromScale(0.86, 0.86 * 0.8 * 130 / 542),
+	ZIndex = 10, Parent = cadre})
+texte({Text = "RÉCOMPENSE", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(0.62, 0.5), ZIndex = 11, Parent = ruban}, 60, 3)
+
+-- croix rouge ronde cerclée d'or, en haut à droite
+local fermer = fenetre.fermer
+fermer.Text = "" -- croix dessinée (le signe ✕ n'existe pas dans les polices de Roblox)
+fermer.AnchorPoint, fermer.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.955, 0.035)
+fermer.Size, fermer.SizeConstraint = UDim2.fromScale(0.12, 0.12), Enum.SizeConstraint.RelativeXX
+for _, angle in {45, -45} do
+	creer("Frame", {Name = "Croix", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.56, 0.14), Rotation = angle,
+		BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = 15, Parent = fermer}, {coin(0.5), creer("UIStroke", {Color = Color3.fromRGB(90, 10, 10), Thickness = 1.5})})
+end
+fermer.BackgroundColor3, fermer.AutoButtonColor, fermer.ZIndex = Color3.fromRGB(214, 38, 32), false, 14
+for _, o in fermer:GetChildren() do
+	if o:IsA("UIStroke") then
+		o.Color, o.Thickness = Color3.fromRGB(255, 200, 70), 3
+	elseif o:IsA("UIPadding") then
+		o:Destroy() -- la croix dessinée occupe tout le bouton
+	end
+end
+creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 130, 110), Color3.fromRGB(170, 20, 20)), Parent = fermer})
+creer("UIStroke", {ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Thickness = 2, Color = Color3.fromRGB(90, 10, 10), Parent = fermer})
 
 local boucles: {Tween} = {}
 
--- ================= Fond de scène : rayons et lueur =================
-local scene = creer("Frame", {Name = "Scene", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(28, 16, 8),
-	ClipsDescendants = true, Parent = fenetre.contenu}, {coin(0.02),
-	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 70, 26)),
-		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(62, 34, 14)), ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 13, 6))})})})
-local CENTRE = UDim2.fromScale(0.5, 0.3)
-local lueur = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = CENTRE, Size = UDim2.fromScale(0.9, 0.9),
-	SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = OR, BackgroundTransparency = 0.55, Parent = scene}, {coin(0.5),
-	creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.55, 0.75),
-		NumberSequenceKeypoint.new(1, 1)})})})
-local rayons: {Frame} = {}
-for i = 1, 10 do
-	rayons[i] = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = CENTRE, Size = UDim2.new(0, 1100, 0, 34),
-		BackgroundColor3 = OR_CLAIR, BackgroundTransparency = 0.82, BorderSizePixel = 0, Parent = scene},
-		{creer("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.6),
-			NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(0.6, 0.6), NumberSequenceKeypoint.new(1, 1)})})})
+-- ================= Fond de scène : lueur et rayons qui tournent =================
+local CENTRE = UDim2.fromScale(0.5, 0.31)
+local lueur = image("lueur", {AnchorPoint = Vector2.new(0.5, 0.5), Position = CENTRE, Size = UDim2.fromScale(1.15, 1.15), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+	ImageColor3 = OR, ImageTransparency = 0.25, ZIndex = 3, Parent = scene})
+local rayons: {ImageLabel} = {}
+for i = 1, 12 do
+	rayons[i] = image("rayon", {AnchorPoint = Vector2.new(0.5, 0.5), Position = CENTRE, Size = UDim2.fromScale(2.1, 0.09), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		ImageColor3 = OR_CLAIR, ImageTransparency = 0.55, ZIndex = 3, Parent = scene})
 end
 
 -- ================= Pile de pièces =================
-local pile = creer("Frame", {Name = "Pile", AnchorPoint = Vector2.new(0.5, 0.5), Position = CENTRE, Size = UDim2.fromScale(0.36, 0.36),
-	SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, Parent = scene})
+local pile = image("pile", {Name = "Pile", AnchorPoint = Vector2.new(0.5, 0.5), Position = CENTRE, Size = UDim2.fromScale(0.82, 0.82 * 235 / 453),
+	SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 5, Parent = scene})
 local echellePile = creer("UIScale", {Parent = pile})
 
-local function piece(parent: Instance, pos: UDim2, taille: number, z: number): Frame
-	local p = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromScale(taille, taille),
-		BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = z, Parent = parent}, {coin(0.5), trait(ENCRE, 3),
-		creer("UIGradient", {Rotation = 60, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, OR_CLAIR),
-			ColorSequenceKeypoint.new(0.5, OR), ColorSequenceKeypoint.new(1, OR_FONCE)})})})
-	-- tranche intérieure et reflet
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72),
-		BackgroundTransparency = 1, ZIndex = z, Parent = p}, {coin(0.5), trait(OR_FONCE, 2.5, 0.15)})
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.3), Size = UDim2.fromScale(0.3, 0.14),
-		Rotation = -35, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, ZIndex = z, Parent = p}, {coin(0.5)})
-	-- gemme gravée au centre
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.3, 0.3),
-		Rotation = 45, BackgroundColor3 = OR_FONCE, ZIndex = z, Parent = p}, {trait(Color3.fromRGB(120, 60, 6), 2),
-		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(OR, OR_FONCE)})})
-	return p
-end
--- pièces couchées derrière, puis la grosse pièce qui tourne devant
-piece(pile, UDim2.fromScale(0.22, 0.72), 0.46, 2)
-piece(pile, UDim2.fromScale(0.8, 0.7), 0.42, 2)
-piece(pile, UDim2.fromScale(0.5, 0.82), 0.44, 3)
-local grosse = piece(pile, UDim2.fromScale(0.5, 0.42), 0.78, 4)
-
 -- étiquette « GRATUIT » qui se dandine
-local etiquette = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.95, 0.08), Size = UDim2.fromScale(0.62, 0.24),
-	BackgroundColor3 = Color3.fromRGB(214, 46, 40), Rotation = 14, ZIndex = 6, Parent = pile}, {coin(0.3), trait(ENCRE, 3),
-	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 120, 100), Color3.fromRGB(170, 20, 20))})})
-local texteEtiquette = UI.texte({Text = "GRATUIT", Font = Enum.Font.LuckiestGuy, TextColor3 = CREME, Size = UDim2.fromScale(1, 1),
-	ZIndex = 7, Parent = etiquette}, 40)
-creer("UIPadding", {PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.12, 0), PaddingLeft = UDim.new(0.08, 0),
-	PaddingRight = UDim.new(0.08, 0), Parent = etiquette})
-creer("UIStroke", {Thickness = 2, Color = ENCRE, Parent = texteEtiquette})
+local etiquette = image("etiquette", {Name = "Gratuit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.2, 0.135), Size = UDim2.fromScale(0.36, 0.36 * 118 / 214),
+	SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 7, Parent = scene})
+texte({Text = "GRATUIT", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(0.78, 0.5), Rotation = -9,
+	ZIndex = 8, Parent = etiquette}, 40, 2)
 
--- étincelles qui montent
-local etincelles: {{f: Frame, x: number, v: number, p: number}} = {}
-for i = 1, 14 do
-	local f = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(7, 7), Rotation = 45, BackgroundColor3 = OR_CLAIR,
-		BorderSizePixel = 0, ZIndex = 2, Parent = scene})
-	table.insert(etincelles, {f = f, x = math.random() * 0.9 + 0.05, v = 0.08 + math.random() * 0.1, p = math.random()})
+-- étincelles qui montent et scintillent
+local etincelles: {{f: ImageLabel, x: number, v: number, p: number, t: number}} = {}
+for i = 1, 16 do
+	local t = 0.035 + math.random() * 0.035
+	local f = image("etincelle", {AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(t, t), SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		ImageColor3 = if i % 3 == 0 then BLANC else OR_CLAIR, ZIndex = 6, Parent = scene})
+	table.insert(etincelles, {f = f, x = math.random() * 0.9 + 0.05, v = 0.06 + math.random() * 0.08, p = math.random(), t = t})
 end
 
 -- ================= Montant =================
-local montant = UI.texte({Name = "Montant", Text = "+" .. UI.milliers(Recompenses.PIECES), Font = Enum.Font.LuckiestGuy,
-	TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromScale(0.6, 0.17),
-	ZIndex = 5, Parent = scene}, 80)
+local montant = texte({Name = "Montant", Text = "+" .. UI.milliers(Recompenses.PIECES), TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromScale(0.72, 0.15), ZIndex = 7, Parent = scene}, 110, 5)
 montant:SetAttribute("PasTraduire", true)
-creer("UIStroke", {Thickness = 4, Color = ENCRE, Parent = montant})
 local refletMontant = creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, OR_CLAIR),
-	ColorSequenceKeypoint.new(0.55, OR), ColorSequenceKeypoint.new(1, OR_FONCE)}), Parent = montant})
-local unite = UI.texte({Text = "PIÈCES D'OR", Font = Enum.Font.GothamBlack, TextColor3 = CREME, AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, 0.69), Size = UDim2.fromScale(0.5, 0.06), ZIndex = 5, Parent = scene}, 22)
-creer("UIStroke", {Thickness = 2, Color = ENCRE, Parent = unite})
+	ColorSequenceKeypoint.new(0.5, OR), ColorSequenceKeypoint.new(1, OR_FONCE)}), Parent = montant})
+local unite = texte({Text = "PIÈCES D'OR", TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.635),
+	Size = UDim2.fromScale(0.66, 0.065), ZIndex = 7, Parent = scene}, 44, 3)
+creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 250, 220), Color3.fromRGB(255, 196, 80)), Parent = unite})
 
-local statut = UI.texte({Name = "Statut", Text = "", Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(240, 220, 180),
-	TextWrapped = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.755), Size = UDim2.fromScale(0.86, 0.055),
-	ZIndex = 5, Parent = scene}, 17)
+local statut = texte({Name = "Statut", Text = "", Font = Enum.Font.FredokaOne, TextColor3 = CREME, AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.715), Size = UDim2.fromScale(0.96, 0.05), ZIndex = 7, Parent = scene}, 26, 1.5)
 
--- ================= Bouton principal =================
-local principal = UI.boutonPrincipal({Name = "Recuperer", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.83),
-	Size = UDim2.fromScale(0.62, 0.13), BackgroundColor3 = VERT, ZIndex = 5, Parent = scene}, boucles)
-local recuperer = principal.bouton
-local echelleBouton = recuperer:FindFirstChildOfClass("UIScale") or creer("UIScale", {Parent = recuperer})
+-- ================= Bouton principal (image du bouton vert de la maquette) =================
+local recuperer = image("bouton", {Classe = "ImageButton", Name = "Recuperer", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.835),
+	Size = UDim2.fromScale(0.96, 0.96 * 118 / 455), SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 7, Parent = scene}) :: any
+recuperer.AutoButtonColor = false
+local echelleBouton = creer("UIScale", {Parent = recuperer})
+local texteBouton = texte({Text = "", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.48),
+	ZIndex = 8, Parent = recuperer}, 46, 3)
+creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(BLANC, Color3.fromRGB(255, 240, 190)), Parent = texteBouton})
+UI.reactif(recuperer, 1.04)
+local principal = {}
+function principal.definir(t: string, _couleur: Color3?, actif: boolean)
+	texteBouton.Text = if t == "RÉCUPÉRÉ" then "✔ RÉCUPÉRÉ" else t
+	recuperer.Active, recuperer.AutoButtonColor = actif, false
+	-- bouton éteint (déjà pris, en cours) : vert olive plus terne, comme sur la maquette
+	recuperer.ImageColor3 = if actif then BLANC else Color3.fromRGB(196, 204, 150)
+end
 
 -- ================= Après réclamation : soutien (J'aime / favori) =================
-local conseil = UI.texte({Name = "Conseil", Text = "Un J’aime ou un favori sur Roblox aide Mine Kingdom à grandir.",
-	Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(240, 220, 180), TextWrapped = true, AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, 0.755), Size = UDim2.fromScale(0.86, 0.055), Visible = false, ZIndex = 5, Parent = scene}, 16)
-local function boutonSoutien(nom: string, texte: string, couleur: Color3, x: number): TextButton
-	local b = StyleNain.bouton({Name = nom, Text = texte, AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(x, 0.83), Size = UDim2.fromScale(0.4, 0.13), Visible = false, ZIndex = 5, Parent = scene}, couleur, 20)
+local conseil = texte({Name = "Conseil", Text = "Un J’aime ou un favori sur Roblox aide Mine Kingdom à grandir.", Font = Enum.Font.FredokaOne,
+	TextColor3 = CREME, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.955), Size = UDim2.fromScale(0.98, 0.034),
+	ZIndex = 7, Parent = scene}, 18, 1)
+local function boutonSoutien(nom: string, libelle: string, icone: string, haut: Color3, bas: Color3, x: number, l: number): TextButton
+	local b = creer("TextButton", {Name = nom, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.88),
+		Size = UDim2.fromScale(l, 0.075), BackgroundColor3 = BLANC, Visible = false, ZIndex = 7, Parent = scene},
+		{coin(0.5), creer("UIStroke", {ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 3, Color = Color3.fromRGB(255, 200, 70)}),
+		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(haut, bas)})})
+	image(icone, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4, 0.45, 0), Size = UDim2.fromScale(1.2, 1.2), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		ZIndex = 9, Parent = b})
+	texte({Text = libelle, Font = Enum.Font.FredokaOne, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.95, 0.5), Size = UDim2.fromScale(0.78, 0.58),
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 9, Parent = b}, 26, 2)
+	UI.reactif(b, 1.05)
 	return b
 end
-local aimer = boutonSoutien("Aimer", "Aimer le jeu", Color3.fromRGB(58, 120, 200), 0.28)
-local favori = boutonSoutien("Favori", "Ajouter aux favoris", Color3.fromRGB(214, 140, 30), 0.72)
+local aimer = boutonSoutien("Aimer", "Aimer le jeu", "pouce", Color3.fromRGB(80, 160, 255), Color3.fromRGB(26, 78, 200), 0.245, 0.43)
+local favori = boutonSoutien("Favori", "Ajouter aux favoris", "etoile", Color3.fromRGB(196, 100, 255), Color3.fromRGB(110, 34, 170), 0.735, 0.5)
 
 -- ================= Animation =================
 local t0 = os.clock()
@@ -148,14 +214,12 @@ local lien: RBXScriptConnection? = nil
 local function animer()
 	local t = os.clock() - t0
 	for i, r in rayons do
-		r.Rotation = t * 14 + i * 18
+		r.Rotation = t * 12 + i * 15
 	end
-	lueur.BackgroundTransparency = 0.5 + 0.12 * math.sin(t * 2)
-	-- la pile flotte, la grosse pièce tourne sur elle-même (largeur qui suit |cos|)
-	pile.Position = CENTRE + UDim2.fromScale(0, 0.015 * math.sin(t * 2.2))
-	local tour = math.cos(t * 2.4)
-	grosse.Size = UDim2.fromScale(0.78 * math.max(0.12, math.abs(tour)), 0.78)
-	etiquette.Rotation = 14 + 5 * math.sin(t * 3.1)
+	lueur.ImageTransparency = 0.25 + 0.12 * math.sin(t * 2)
+	-- la pile flotte doucement, l'étiquette se dandine
+	pile.Position = CENTRE + UDim2.fromScale(0, 0.012 * math.sin(t * 2.2))
+	etiquette.Rotation = 4 * math.sin(t * 3.1)
 	refletMontant.Offset = Vector2.new(0, 0.15 * math.sin(t * 3))
 	montant.Rotation = math.sin(t * 1.7) * 2
 	-- le bouton bat doucement pour appeler le clic
@@ -164,10 +228,11 @@ local function animer()
 		echelleBouton.Scale = 1 + 0.045 * b * b
 	end
 	for _, e in etincelles do
-		local y = 1 - ((t * e.v + e.p) % 1)
+		local y = 0.62 - ((t * e.v + e.p) % 1) * 0.62
 		e.f.Position = UDim2.fromScale(e.x + 0.02 * math.sin(t * 2 + e.p * 6), y)
-		e.f.BackgroundTransparency = 1 - math.sin(y * math.pi) * 0.85
-		e.f.Rotation = 45 + t * 90
+		local s = math.sin(y / 0.62 * math.pi)
+		e.f.ImageTransparency = 1 - s * (0.6 + 0.4 * math.abs(math.sin(t * 5 + e.p * 9)))
+		e.f.Rotation = t * 60
 	end
 end
 local function lancer(oui: boolean)
@@ -204,19 +269,19 @@ local function afficher(erreur: string?)
 		elseif pret then "Un cadeau de bienvenue, rien qu'à toi !"
 		else "Ton profil est en cours de chargement."
 	local actif = pret and not reclamee and not enCours
-	principal.definir(if reclamee then "RÉCUPÉRÉ" elseif enCours then "RÉCUPÉRATION…" else "RÉCUPÉRER MES PIÈCES", VERT, actif)
+	principal.definir(if reclamee then "RÉCUPÉRÉ" elseif enCours then "RÉCUPÉRATION…" else "RÉCUPÉRER MES PIÈCES", nil, actif)
 	recuperer.Selectable = actif
 	if not actif then
 		echelleBouton.Scale = 1
 	end
+	-- état B (déjà pris) : phrase plus haute, « ✔ RÉCUPÉRÉ » plus étroit, puis les deux boutons de soutien
 	local afficherSoutien = reclamee and not enCours
-	recuperer.Visible = not afficherSoutien
 	aimer.Visible = afficherSoutien
 	favori.Visible = afficherSoutien
-	conseil.Visible = afficherSoutien and not creditee
-	statut.Visible = not conseil.Visible
-	montant.TextTransparency = if reclamee and not creditee then 0.35 else 0
-	etiquette.Visible = not reclamee
+	statut.Position = UDim2.fromScale(0.5, if afficherSoutien then 0.69 else 0.715)
+	recuperer.Position = UDim2.fromScale(0.5, if afficherSoutien then 0.775 else 0.835)
+	recuperer.Size = UDim2.fromScale(if afficherSoutien then 0.76 else 0.96, (if afficherSoutien then 0.76 else 0.96) * 118 / 455)
+	montant.TextTransparency = if reclamee and not creditee then 0.3 else 0
 end
 
 local function reclamer()
@@ -231,7 +296,7 @@ local function reclamer()
 	enCours = false
 	if not ok or resultat == "attente" then
 		afficher("Impossible de récupérer le cadeau. Réessaie dans un instant.")
-		UI.secouer(recuperer, 8)
+		UI.secouer(recuperer :: any, 8)
 		return
 	end
 	if resultat == "creditee" or resultat == "reclamee" then
@@ -251,7 +316,6 @@ end
 
 recuperer.Activated:Connect(reclamer)
 aimer.Activated:Connect(function()
-	conseil.Visible, statut.Visible = true, false
 	conseil.Text = "Sur la page Roblox de Mine Kingdom, clique sur le pouce levé."
 end)
 favori.Activated:Connect(function()
@@ -259,13 +323,11 @@ favori.Activated:Connect(function()
 		AvatarEditorService:PromptSetFavorite(Recompenses.PLACE_ACCUEIL, Enum.AvatarItemType.Asset, true)
 	end)
 	if not ok then
-		conseil.Visible, statut.Visible = true, false
 		conseil.Text = "Tu peux ajouter Mine Kingdom aux favoris depuis la page Roblox du jeu."
 	end
 end)
 AvatarEditorService.PromptSetFavoriteCompleted:Connect(function(resultat)
 	if fenetre.estOuverte() and favori.Visible and resultat == Enum.AvatarPromptResult.Failed then
-		conseil.Visible, statut.Visible = true, false
 		conseil.Text = "Tu peux ajouter Mine Kingdom aux favoris depuis la page Roblox du jeu."
 	end
 end)
@@ -285,7 +347,7 @@ while type(ouverture) ~= "number" do
 	ouverture = joueur:GetAttribute(Recompenses.OUVERTURE)
 end
 task.delay(math.max(0, ouverture - workspace:GetServerTimeNow()), function()
-	-- 12/12 : plus jamais d'ouverture automatique une fois les 200 pièces prises (elle revenait à chaque connexion)
+	-- 12/12 : plus jamais d'ouverture automatique une fois les pièces prises (elle revenait à chaque connexion)
 	local attente = os.clock()
 	while joueur:GetAttribute("DonneesChargees") ~= true and os.clock() - attente < 20 do
 		task.wait(0.5)
