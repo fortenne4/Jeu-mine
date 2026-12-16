@@ -447,8 +447,13 @@ local INSCRIPTION_BASE_Y = D.PORTAIL_HAUTEUR + 33 -- au-dessus du couronnement r
 local INSCRIPTION_LARGEUR = 170
 local INSCRIPTION_HAUTEUR = 13
 local INSCRIPTION_TEXTE = "LA GRANDE MINE"
+-- Une version par langue, toutes posées par le serveur ; le client InscriptionLangue n'affiche que celle du joueur.
+-- Même nombre de caractères et dernier E au même endroit : le nain pioche le même E dans toutes les langues.
+local INSCRIPTION_LANGUES = {fr = INSCRIPTION_TEXTE, en = "THE GREAT MINE"}
 -- Traits des lettres en cristal, sur une grille de 4 × 6 (x vers la droite, y vers le haut)
 local POLICE_CRISTAL = {
+	T = {{{0, 6}, {4, 6}}, {{2, 0}, {2, 6}}},
+	H = {{{0, 0}, {0, 6}}, {{4, 0}, {4, 6}}, {{0, 3}, {4, 3}}},
 	L = {{{0, 0}, {0, 6}}, {{0, 0}, {3.6, 0}}},
 	A = {{{0, 0}, {2, 6}}, {{2, 6}, {4, 0}}, {{0.9, 2.4}, {3.1, 2.4}}},
 	G = {{{4, 5}, {3, 6}}, {{3, 6}, {1, 6}}, {{1, 6}, {0, 5}}, {{0, 5}, {0, 1}}, {{0, 1}, {1, 0}}, {{1, 0}, {3, 0}},
@@ -481,12 +486,12 @@ local function preparerEnseigne(mine)
 	local portail = mine:FindFirstChild("Portail")
 	if not portail then return end
 	local existante = portail:FindFirstChild("EnseigneGrandeMine")
-	if existante and existante:GetAttribute("Version") == 13 then return end
+	if existante and existante:GetAttribute("Version") == 14 then return end
 	if existante then existante:Destroy() end
 	local ancienne = portail:FindFirstChild("Enseigne")
 	if ancienne and ancienne:IsA("BasePart") then ancienne:Destroy() end
 	local cadre = O.modele(portail, "EnseigneGrandeMine")
-	cadre:SetAttribute("Version", 13)
+	cadre:SetAttribute("Version", 14)
 
 	-- les lettres sont posées juste devant la roche la plus avancée ; derrière, une assise de roche sombre comble
 	-- les creux de la paroi (incrustées, jamais en l'air), et devant, le terrain est dégagé (rien ne les recouvre)
@@ -548,21 +553,27 @@ local function preparerEnseigne(mine)
 		d.Reflectance = 0.3
 		d.CastShadow = false
 	end
-	for i = 1, #INSCRIPTION_TEXTE do
-		local traits = POLICE_CRISTAL[INSCRIPTION_TEXTE:sub(i, i)]
-		if traits then
-			local groupe = O.modele(cadre, "Lettre" .. i)
-			local x0 = -INSCRIPTION_LARGEUR / 2 + (i - 0.5) * pas - 2 * ux
-			local function point(q) return Vector3.new(x0 + q[1] * ux, y + q[2] * uy + EPAISSEUR / 2, z - 0.3) end
-			for _, t in traits do
-				local couleur = BLEU:Lerp(ROSE, math.clamp((i - 1) / (#INSCRIPTION_TEXTE - 1) * 0.7 + rng:NextNumber(0, 0.3), 0, 1))
-				local a, b = point(t[1]), point(t[2])
-				barre(groupe, a, b, couleur)
-				noeud(groupe, a, couleur)
-				noeud(groupe, b, couleur)
+	-- un modèle « Texte_<langue> » par langue (tag InscriptionLangue, attribut Langue), arrivé en entier chez le joueur
+	local function poserTexte(langue, texte)
+		local modele = O.atomique(O.tag(O.modele(cadre, "Texte_" .. langue), "InscriptionLangue"))
+		modele:SetAttribute("Langue", langue)
+		for i = 1, #texte do
+			local traits = POLICE_CRISTAL[texte:sub(i, i)]
+			if traits then
+				local groupe = O.modele(modele, "Lettre" .. i)
+				local x0 = -INSCRIPTION_LARGEUR / 2 + (i - 0.5) * pas - 2 * ux
+				local function point(q) return Vector3.new(x0 + q[1] * ux, y + q[2] * uy + EPAISSEUR / 2, z - 0.3) end
+				for _, t in traits do
+					local couleur = BLEU:Lerp(ROSE, math.clamp((i - 1) / (#texte - 1) * 0.7 + rng:NextNumber(0, 0.3), 0, 1))
+					local a, b = point(t[1]), point(t[2])
+					barre(groupe, a, b, couleur)
+					noeud(groupe, a, couleur)
+					noeud(groupe, b, couleur)
+				end
 			end
 		end
 	end
+	poserTexte("fr", INSCRIPTION_LANGUES.fr)
 	-- grappes de cristaux sur la roche autour du texte (avec leur lumière)
 	for _, g in {{-93, -1, 0}, {-88, 2, 1}, {-60, 17, 1}, {-14, 16, 0}, {30, 17, 1}, {66, 16, 0}, {-36, -2, 1}, {10, -2, 0}, {48, -2, 1}, {-80, 15, 0}} do
 		local p = Vector3.new(g[1], y + g[2], z - 1)
@@ -593,6 +604,14 @@ local function preparerEnseigne(mine)
 	B.suspension(echafaudage, lampe.Position + Vector3.new(0, 1.1, 0), 0.4, C.Lumiere, 18)
 	B.caisse(echafaudage, plancher * CFrame.new(3, 0.3, 1.2), 2)
 	B.nainPiocheur(cadre, plancher * CFrame.new(-0.6, 0.3, -0.9) * CFrame.Angles(0, math.rad(90), 0), 2.6)
+
+	-- autres langues en dernier, avec leur propre tirage : la version française reste exactement la même
+	for langue, texte in INSCRIPTION_LANGUES do
+		if langue ~= "fr" then
+			rng = Random.new(2025)
+			poserTexte(langue, texte)
+		end
+	end
 end
 
 local preparerPortes, preparerCristal -- définies avec la caverne, plus bas

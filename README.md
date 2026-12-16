@@ -1471,6 +1471,11 @@ son profil, clé `ParamLangue`).
 - Les boutons du rail traduisent leur libellé complet avant de le découper en titre et sous-titre.
 - Pour qu'un texte ne soit jamais traduit (pseudo d'un joueur…) : attribut `PasTraduire = true` sur l'objet.
 - Code qui relit un texte affiché : ne pas comparer `.Text` à une phrase française (elle a pu être traduite).
+- L'**inscription en cristaux** au-dessus du portail de la mine est en 3D, donc pas traduite par le dictionnaire :
+  `monde/Mine.lua` pose une version par langue (`INSCRIPTION_LANGUES` : « LA GRANDE MINE » / « THE GREAT MINE »,
+  modèles `Texte_fr` / `Texte_en`) et `client/InscriptionLangue.client.lua` cache chez chaque joueur celles qui ne
+  sont pas dans sa langue. Une nouvelle version doit garder 14 caractères et finir par E (le nain pioche ce E) ;
+  ses lettres doivent exister dans `POLICE_CRISTAL`.
 
 **Après avoir ajouté des textes au jeu** (depuis la racine du dépôt) :
 1. `python outils/traduction/extraire.py` → liste les textes sans traduction dans `outils/traduction/a_traduire.json` ;
