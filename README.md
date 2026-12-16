@@ -169,6 +169,7 @@ par des scripts Python (`blender/`). Ils sont exportés en FBX dans `assets/` :
 | `assets/ArbresLOD2.fbx` | Niveau « très loin » des mêmes arbres (`LOD_NIVEAU=2` avec `blender/arbres_lod.py`) : une aiguille sur quatre, 2,6 fois plus large, seules les grosses branches, tronc très simplifié. Pin ≈ 12 700 triangles, sapin ≈ 7 000, saule ≈ 24 000 (boules fines gardées : sinon des facettes sombres sur le dessus). À importer dans `ReplicatedStorage › ArbresLOD2`. Sans import : le niveau 1 reste utilisé au loin |
 | `assets/Inscription.fbx` | Ancienne inscription en pierre (`blender/inscription.py`), plus utilisée : l'enseigne « LA GRANDE MINE » est maintenant construite en code (voir Mine plus bas) |
 | `assets/Auberge.fbx` | Auberge à colombages (`blender/auberge.py`) : **style de toutes les maisons du village** |
+| `assets/StatueRoi.fbx` | Statue « Au roi des mineurs » sculptée (`blender/statue_roi.py`) : nain couronné en bronze patiné et or, pioche, tas de pièces d'or autour de lui et du socle. 7 pièces `RoiNain_Corps / Patine / Or / Gemmes / Lampe / Pieces / PiecesSocle`, ~47 000 triangles. Importée (créateur LaFamé) dans `ServerStorage › Modeles3D › StatueRoi`. `StatueMineur.server.lua` la pose sur le socle en pierre (avec une plateforme plus large dessous), ajoute une collision invisible et ses couleurs ; sans import : l'ancien nain en blocs. Monter `VERSION_STATUE` reconstruit la statue. Aperçus `previews/statue_roi_*.png` |
 
 ### Style des maisons : l'auberge
 
