@@ -23,6 +23,7 @@ local RailHUD = require(script.Parent:WaitForChild("RailHUD"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local Dessins = require(script.Parent:WaitForChild("IconesCarnet"))
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
+local OffresRobux = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
 local T = UI.T
 
 local joueur = Players.LocalPlayer
@@ -131,311 +132,202 @@ rail.visible(false)
 local bouton = rail.bouton
 
 -- ================= Fenêtre =================
-local F = StyleNain.fenetre(gui, {nom = "Carnet", titre = "Passe de combat du Mineur", max = Vector2.new(1100, 620)})
+-- 17/12 : la fenêtre EST la maquette « Passe de combat du Mineur » (assets/passe, découpée par assets/passe/decoupe.py) :
+-- fond en deux images (cadre de fer, titre en planche entre les cristaux d'ambre, médaillon, plaque d'XP, étiquettes des
+-- voies, légende, boutons), textes et chiffres effacés puis réécrits ici (traduits, à jour). Cartes et onglets des
+-- niveaux : pièces de la maquette étirées en 9 tranches (passe_pieces.png). Récompenses et règles inchangées.
+local IMG_GAUCHE = "rbxassetid://133545416878984" -- passe_fond_gauche.png (821 × 892)
+local IMG_DROITE = "rbxassetid://121139812172472" -- passe_fond_droite.png (821 × 892)
+local IMG_PIECES = "rbxassetid://123704083803204" -- passe_pieces.png (240 × 180)
+local LARG, HAUT, DY = 1642, 892, 23 -- taille du fond ; DY = haut de la maquette rogné
+local PIECES = { -- {x, y, largeur, hauteur} dans passe_pieces.png
+	or_ = {0, 0, 76, 174}, ardoise = {80, 0, 76, 153}, onglet = {160, 0, 76, 54}, ongletOr = {160, 60, 78, 67},
+}
+-- position / taille en pixels de la maquette (1672 × 941) → échelle de la fenêtre
+local function P(x: number, y: number): UDim2
+	return UDim2.fromScale(x / LARG, (y - DY) / HAUT)
+end
+local function Z(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
+	return P(x0, y0), UDim2.fromScale((x1 - x0) / LARG, (y1 - y0) / HAUT)
+end
+local BRUN_TEXTE = Color3.fromRGB(58, 30, 6)
+
+local F = StyleNain.fenetre(gui, {nom = "Carnet", titre = "Passe de combat du Mineur", max = Vector2.new(1500, 815)})
+-- on garde de la fenêtre commune l'ouverture, la fermeture (Échap, manette, curseur) et le bouton X ; tout l'habillage
+-- vient de l'image
+for _, e in F.cadre:GetChildren() do
+	if e ~= F.contenu and e ~= F.fermer and not e:IsA("UISizeConstraint") and not e:IsA("UIScale") then
+		e:Destroy()
+	end
+end
+F.cadre.BackgroundTransparency = 1
+creer("UIAspectRatioConstraint", {AspectRatio = LARG / HAUT, Parent = F.cadre})
 local fenetre = F.contenu
-local COL_G = 0.125 -- largeur de la colonne de gauche (médaillon, bannières des voies)
-F.titre.Font = POLICE
-
--- ombre portée de la fenêtre (deux couches, suit la taille du cadre)
+for _, e in fenetre:GetChildren() do
+	e:Destroy()
+end
+fenetre.Position = UDim2.fromScale(0, 0)
+fenetre.Size = UDim2.fromScale(1, 1)
+fenetre.BackgroundTransparency = 1
+for k, img in {IMG_GAUCHE, IMG_DROITE} do
+	creer("ImageLabel", {Name = "Fond" .. k, Image = img, BackgroundTransparency = 1, Position = UDim2.fromScale((k - 1) * 0.5, 0),
+		Size = UDim2.fromScale(0.5, 1), ZIndex = 1, Parent = fenetre})
+end
+-- bouton X : zone invisible sur la croix rouge de l'image
 do
-	local ombres = {}
-	for k, tr in {0.45, 0.75} do
-		ombres[k] = creer("Frame", {Name = "OmbreFenetre", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = NOIR, BackgroundTransparency = tr,
-			BorderSizePixel = 0, ZIndex = 1, Parent = F.voile}, {coin(0.04)})
+	local f = F.fermer
+	for _, e in f:GetChildren() do
+		if not e:IsA("UIScale") then e:Destroy() end
 	end
-	local function suivre()
-		local a = F.cadre.AbsoluteSize
-		for k, o in ombres do
-			o.Position = F.cadre.Position + UDim2.fromOffset(6 * k, 10 * k)
-			o.Size = UDim2.fromOffset(a.X + 10 * k, a.Y + 10 * k)
-		end
-	end
-	F.cadre:GetPropertyChangedSignal("AbsoluteSize"):Connect(suivre)
-	F.cadre:GetPropertyChangedSignal("Position"):Connect(suivre)
-	suivre()
+	f.Text = ""
+	f.BackgroundTransparency = 1
+	f.AutoButtonColor = false
+	f.AnchorPoint = Vector2.new(0, 0)
+	f.Position, f.Size = Z(1497, 150, 1615, 258)
+	f.ZIndex = 20
 end
 
--- liseré d'or biseauté autour du bois, coins ornés (médaillon d'or, gemme rouge, volutes), rangées de rivets d'or
-do
-	local cadre = F.cadre
-	local lis = creer("Frame", {Name = "LisereOr", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1,
-		ZIndex = 7, Parent = cadre}, {coin(0.022)})
-	StyleGloire.cadreOr(lis, 2)
-	for _, c in {{0, 0}, {1, 0}, {0, 1}, {1, 1}} do
-		local o = Dessins.boite(cadre, {Name = "CoinOrne", Position = UDim2.new(c[1], if c[1] == 0 then 16 else -16, c[2], if c[2] == 0 then 16 else -16),
-			Size = UDim2.fromOffset(40, 40), ZIndex = 10})
-		for k = 0, 3 do -- volutes
-			local a = k * math.pi / 2 + math.pi / 4
-			Dessins.forme(o, 0.5 + math.cos(a) * 0.36, 0.5 + math.sin(a) * 0.36, 0.3, 0.3, BLANC, 1, {coin(0.5), trait(StyleGloire.OR_MOYEN, 2)}).BackgroundTransparency = 1
-		end
-		StyleGloire.biseau(Dessins.forme(o, 0.5, 0.5, 0.66, 0.66, BLANC, 2, {coin(0.18), trait(ENCRE, 2)}, 45), 45)
-		Dessins.forme(o, 0.5, 0.5, 0.34, 0.34, Color3.fromRGB(220, 40, 50), 3, {coin(0.25), trait(Color3.fromRGB(70, 6, 12), 1.5),
-			creer("UIGradient", {Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(255, 200, 200), Color3.fromRGB(120, 30, 30))})}, 45)
-		Dessins.forme(o, 0.43, 0.43, 0.1, 0.1, BLANC, 4, {coin(0.5)}).BackgroundTransparency = 0.2
-	end
-	for _, x in {0, 1} do
-		for k = 1, 5 do
-			local r = UI.rivet(cadre, UDim2.new(x, if x == 0 then 7 else -7, 0.12 + k * 0.13, 0), 0.016)
-			r.BackgroundColor3 = StyleGloire.OR_CLAIR
-		end
-	end
+-- Texte posé sur l'image (zone en pixels de la maquette)
+local function ecrit(txt: string, x0: number, y0: number, x1: number, y1: number, props: {[string]: any}?): TextLabel
+	local pr = props or {}
+	pr.Text = txt
+	pr.TextSize = pr.TextSize or 60
+	pr.TextColor3 = pr.TextColor3 or BLANC
+	pr.ZIndex = pr.ZIndex or 5
+	pr.Position, pr.Size = Z(x0, y0, x1, y1)
+	pr.Parent = pr.Parent or fenetre
+	local l = texte(pr)
+	return l
 end
 
--- fond : moellons de pierre, lueur chaude en haut, vignette sombre sur les bords
-do
-	local fond = creer("Frame", {Name = "FondPierre", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 0,
-		Parent = fenetre}, {coin(0.02)})
-	local rangs = 7
-	for r = 0, rangs - 1 do
-		local y = r / rangs
-		creer("Frame", {Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = NOIR, BackgroundTransparency = 0.8,
-			BorderSizePixel = 0, ZIndex = 0, Parent = fond})
-		creer("Frame", {Position = UDim2.new(0, 0, y, 2), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = BLANC, BackgroundTransparency = 0.93,
-			BorderSizePixel = 0, ZIndex = 0, Parent = fond})
-		for k = 0, 6 do
-			creer("Frame", {Position = UDim2.fromScale((k + (r % 2) * 0.5) / 6.5, y), Size = UDim2.new(0, 2, 1 / rangs, 0), BackgroundColor3 = NOIR,
-				BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 0, Parent = fond})
-		end
-	end
-	creer("Frame", {Name = "Lueur", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.9, 0.45),
-		BackgroundColor3 = Color3.fromRGB(255, 170, 70), BorderSizePixel = 0, ZIndex = 0, Parent = fond},
-		{coin(0.5), degradeT({{0, 0.7}, {1, 1}}, 90)})
-	for _, v in {{0, 0, 1, 0.14, 90, false}, {0, 0.86, 1, 0.14, 90, true}, {0, 0, 0.06, 1, 0, false}, {0.94, 0, 0.06, 1, 0, true}} do
-		creer("Frame", {Name = "Vignette", Position = UDim2.fromScale(v[1], v[2]), Size = UDim2.fromScale(v[3], v[4]), BackgroundColor3 = NOIR,
-			BorderSizePixel = 0, ZIndex = 0, Parent = fond}, {degradeT(if v[6] then {{0, 1}, {1, 0.35}} else {{0, 0.35}, {1, 1}}, v[5])})
-	end
-end
+-- ---------- Titre, saison, compte à rebours ----------
+local titre = ecrit("PASSE DE COMBAT DU MINEUR", 490, 78, 1192, 148, {TextSize = 80})
+UI.dore(titre, 4)
+local sousTitre = ecrit("", 600, 166, 1080, 210, {TextSize = 60})
+cerne(sousTitre, 3)
+local temps = ecrit("", 728, 224, 998, 266, {TextSize = 50, TextColor3 = Color3.fromRGB(255, 226, 120), TextXAlignment = Enum.TextXAlignment.Left})
+cerne(temps, 2.5)
 
--- ---------- Médaillon du niveau (rayons tournants, anneau d'or, cœur de bois) ----------
-local medaillon = creer("Frame", {Name = "Medaillon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(COL_G / 2 + 0.008, 0.125),
-	Size = UDim2.fromScale(0.2, 0.2), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, ZIndex = 4, Parent = fenetre})
-local rayons = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.55, 1.55),
-	BackgroundTransparency = 1, ZIndex = 1, Parent = medaillon})
-for k = 0, 5 do
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.12, 1),
-		Rotation = k * 30, BackgroundColor3 = OR_PALE, BorderSizePixel = 0, ZIndex = 1, Parent = rayons},
-		{degradeT({{0, 1}, {0.3, 0.55}, {0.5, 1}, {0.7, 0.55}, {1, 1}}, 90)})
-end
-boucle(rayons, infiniLent(14), {Rotation = 360})
-local anneau = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
-	ZIndex = 2, Parent = medaillon}, {coin(0.5), trait(ENCRE, 3)})
-StyleGloire.fondOr(anneau, 55)
-local coeur = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78),
-	BackgroundColor3 = Color3.fromRGB(70, 40, 20), ZIndex = 3, Parent = medaillon}, {coin(0.5), trait(StyleGloire.OR_SOMBRE, 2)})
-StyleGloire.bois(coeur)
-for k = 0, 7 do -- petits rivets d'or tout autour
-	local a = k / 8 * math.pi * 2
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + math.cos(a) * 0.445, 0.5 + math.sin(a) * 0.445),
-		Size = UDim2.fromScale(0.07, 0.07), BackgroundColor3 = OR_PALE, ZIndex = 4, Parent = medaillon}, {coin(0.5), trait(ENCRE, 1)})
-end
-texte({Text = "NIVEAU", TextSize = 13, TextColor3 = StyleGloire.SOUS_TITRE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.29),
-	Size = UDim2.fromScale(0.56, 0.14), ZIndex = 5, Parent = medaillon})
-local badge = texte({Text = "0", TextSize = 50, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.58),
-	Size = UDim2.fromScale(0.6, 0.44), ZIndex = 5, Parent = medaillon})
-UI.dore(badge, 3)
-StyleGloire.cristal(medaillon, UDim2.fromScale(0.5, 0.97), 12, StyleGloire.CRISTAL)
+-- ---------- Médaillon du niveau (cœur repeint dans l'image ; « NIV » et le niveau écrits ici) ----------
+local medaillon = creer("Frame", {Name = "Medaillon", BackgroundTransparency = 1, ZIndex = 4, Parent = fenetre})
+medaillon.Position, medaillon.Size = Z(134, 267, 278, 411)
+local niv = texte({Text = "NIV", TextSize = 70, TextColor3 = Color3.fromRGB(255, 246, 220), AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.23), Size = UDim2.fromScale(0.62, 0.26), ZIndex = 6, Parent = medaillon})
+cerne(niv, 3.5)
+local badge = texte({Text = "0", TextSize = 140, TextColor3 = Color3.fromRGB(255, 246, 220), AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.63), Size = UDim2.fromScale(0.8, 0.56), ZIndex = 6, Parent = medaillon})
+cerne(badge, 4.5)
 
--- ---------- Titre de saison et compte à rebours ----------
-local X0 = COL_G + 0.015
--- bannière de bois sous le titre (bords d'or, queues fendues)
-do
-	local ban = creer("Frame", {Name = "Banniere", Position = UDim2.fromScale(X0 - 0.005, 0.012), Size = UDim2.fromScale(0.6, 0.095),
-		BackgroundColor3 = Color3.fromRGB(110, 56, 24), ZIndex = 0, Parent = fenetre}, {coin(0.2), trait(ENCRE, 2.5)})
-	StyleGloire.bois(ban)
-	for _, y in {0.1, 0.9} do
-		local l = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.02, y), Size = UDim2.new(0.96, 0, 0, 2),
-			BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = 0, Parent = ban})
-		StyleGloire.biseau(l)
-	end
-	-- queue fendue à droite
-	local q = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromScale(0.05, 0.84),
-		BackgroundTransparency = 1, ZIndex = 0, Parent = ban})
-	Dessins.triangle(q, 0.5, 0.25, 1, 0.5, Color3.fromRGB(80, 40, 16), 0, "hg")
-	Dessins.triangle(q, 0.5, 0.75, 1, 0.5, Color3.fromRGB(80, 40, 16), 0, "bg")
-end
-local sousTitre = texte({Text = "", TextSize = 34, TextColor3 = BLANC, Position = UDim2.fromScale(X0 + 0.012, 0.02),
-	Size = UDim2.fromScale(0.56, 0.08), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Parent = fenetre})
-UI.dore(sousTitre, 3)
-ombreTexte(sousTitre)
-local plaqueTemps = creer("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.99, 0.022), Size = UDim2.fromScale(0.25, 0.075),
-	BackgroundColor3 = Color3.fromRGB(34, 22, 14), Parent = fenetre}, {coin(0.3)})
-StyleGloire.cadreOr(plaqueTemps, 2)
--- petite horloge dessinée
-local horloge = Dessins.boite(plaqueTemps, {Position = UDim2.fromScale(0.1, 0.5), Size = UDim2.fromScale(0.7, 0.7)})
-Dessins.forme(horloge, 0.5, 0.5, 0.92, 0.92, T.Parchemin, 1, {coin(0.5), trait(StyleGloire.OR_MOYEN, 2)})
-Dessins.forme(horloge, 0.5, 0.36, 0.1, 0.34, ENCRE, 2, {coin(0.5)})
-Dessins.forme(horloge, 0.62, 0.5, 0.28, 0.1, ENCRE, 2, {coin(0.5)})
-local temps = texte({Text = "", TextSize = 18, TextColor3 = StyleGloire.SOUS_TITRE, Position = UDim2.fromScale(0.2, 0.12),
-	Size = UDim2.fromScale(0.76, 0.76), TextXAlignment = Enum.TextXAlignment.Left, Parent = plaqueTemps})
-
--- ---------- Barre d'XP rivetée ----------
-local casse = creer("Frame", {Position = UDim2.fromScale(X0, 0.118), Size = UDim2.fromScale(0.99 - X0, 0.08), BackgroundColor3 = StyleGloire.BOIS,
-	Parent = fenetre}, {coin(0.5)})
-StyleGloire.bois(casse)
-StyleGloire.cadreOr(casse, 2)
-local fondXP = creer("Frame", {Position = UDim2.new(0, 14, 0.2, 0), Size = UDim2.new(1, -28, 0.6, 0), BackgroundColor3 = Color3.fromRGB(16, 12, 10),
-	ClipsDescendants = true, Parent = casse}, {coin(0.5), trait(NOIR, 1.5, 0.3)})
-UI.rivet(casse, UDim2.new(0, 7, 0.5, 0), 0.32)
-UI.rivet(casse, UDim2.new(1, -7, 0.5, 0), 0.32)
-for k = 1, 9 do -- graduations
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(k / 10, 0), Size = UDim2.new(0, 2, 0.3, 0),
-		BackgroundColor3 = BLANC, BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 4, Parent = fondXP})
-end
-local barreXP = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = BLANC, ZIndex = 2, Parent = fondXP}, {coin(0.5)})
-StyleGloire.biseau(barreXP)
-local refletXP = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 3, Parent = barreXP}, {coin(0.5)})
+-- ---------- Barre d'XP (plaque de l'image) ----------
+local texteXP = ecrit("", 96, 470, 296, 504, {TextSize = 50})
+cerne(texteXP, 3)
+local fondXP = creer("Frame", {BackgroundColor3 = Color3.fromRGB(26, 22, 22), ClipsDescendants = true, ZIndex = 4, Parent = fenetre},
+	{coin(0.5), trait(NOIR, 1.5, 0.3)})
+fondXP.Position, fondXP.Size = Z(96, 510, 300, 530)
+local barreXP = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = BLANC, ZIndex = 5, Parent = fondXP}, {coin(0.5)})
+creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 120)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 200, 30)), ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 140, 10))}), Parent = barreXP})
+local refletXP = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 6, Parent = barreXP}, {coin(0.5)})
 local gReflet = bandeReflet(0.75)
 gReflet.Parent = refletXP
 gReflet.Offset = Vector2.new(-1, 0)
 boucle(gReflet, TweenInfo.new(2.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, false, 0.8), {Offset = Vector2.new(1, 0)})
-creer("Frame", {Position = UDim2.fromScale(0.02, 0.1), Size = UDim2.fromScale(0.96, 0.3), BackgroundColor3 = BLANC, BackgroundTransparency = 0.7,
-	BorderSizePixel = 0, ZIndex = 3, Parent = barreXP}, {coin(0.5)})
--- braise au bout de la barre
 local braise = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromScale(1, 1),
-	SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(255, 240, 190), ZIndex = 5, Parent = barreXP},
+	SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(255, 240, 190), ZIndex = 7, Parent = barreXP},
 	{coin(0.5), trait(T.Braise, 3, 0.35)})
 boucle(braise, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.5})
-local texteXP = texte({Text = "", TextSize = 18, Size = UDim2.fromScale(0.98, 1.05), AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.52), ZIndex = 6, Parent = fondXP})
-cerne(texteXP, 2.5)
-texte({Text = "Mine, combats, rends des quêtes, forge, pêche : tout fait progresser ton Passe du Mineur.", Font = Enum.Font.GothamBold, TextSize = 13,
-	TextColor3 = StyleGloire.SOUS_TITRE, Position = UDim2.fromScale(X0, 0.203), Size = UDim2.fromScale(0.99 - X0, 0.04), TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = fenetre})
+ecrit("Mine, combats, rends des quêtes, forge, pêche : tout fait progresser ton Passe du Mineur.", 92, 572, 302, 676,
+	{Font = Enum.Font.GothamBold, TextSize = 26, TextColor3 = StyleGloire.SOUS_TITRE, TextWrapped = true})
 
--- ---------- Voies ----------
-local ZONE_Y, ZONE_H = 0.255, 0.585
-local LIBRE_H, RAIL_Y = 0.43, 0.5 -- dans la zone : voie libre 0 → 0.43, rail au centre, voie dorée 0.57 → 1
-
--- bannières à gauche
-local banLibre = creer("Frame", {Position = UDim2.fromScale(0.008, ZONE_Y), Size = UDim2.fromScale(COL_G - 0.004, ZONE_H * LIBRE_H),
-	BackgroundColor3 = StyleGloire.BOIS, Parent = fenetre}, {coin(0.1), trait(StyleGloire.OR_SOMBRE, 2.5)})
-StyleGloire.bois(banLibre)
-UI.rivet(banLibre, UDim2.new(0, 8, 0, 8), 0.06)
-UI.rivet(banLibre, UDim2.new(1, -8, 0, 8), 0.06)
-local tl = texte({Text = "VOIE\nLIBRE", TextSize = 24, Position = UDim2.fromScale(0.06, 0.16), Size = UDim2.fromScale(0.88, 0.5),
-	Parent = banLibre})
+-- ---------- Étiquettes des voies (cartes de l'image : couronne, cadeau) ----------
+local td = ecrit("VOIE\nDORÉE", 334, 462, 396, 514, {TextSize = 40, TextColor3 = Color3.fromRGB(255, 236, 170)})
+creer("UIStroke", {Thickness = 2.5, Color = Color3.fromRGB(70, 32, 2), LineJoinMode = Enum.LineJoinMode.Round, Parent = td})
+local etatDore = ecrit("", 330, 516, 400, 536, {TextSize = 22, TextColor3 = Color3.fromRGB(255, 226, 150)})
+cerne(etatDore, 1.5)
+local cadenasBan = Dessins.cadenas(fenetre)
+cadenasBan.AnchorPoint = Vector2.new(0.5, 0.5)
+cadenasBan.Position = P(392, 392)
+cadenasBan.Size = UDim2.fromScale(26 / LARG, 26 / HAUT)
+cadenasBan.ZIndex = 6
+local tl = ecrit("VOIE\nGRATUITE", 330, 625, 400, 670, {TextSize = 36})
 cerne(tl, 2.5)
-ombreTexte(tl, 1, 3)
-texte({Text = "gratuite", Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = StyleGloire.SOUS_TITRE, Position = UDim2.fromScale(0.06, 0.68),
-	Size = UDim2.fromScale(0.88, 0.18), Parent = banLibre})
 
-local banDore = creer("Frame", {Position = UDim2.fromScale(0.008, ZONE_Y + ZONE_H * (1 - LIBRE_H)), Size = UDim2.fromScale(COL_G - 0.004, ZONE_H * LIBRE_H),
-	Parent = fenetre}, {coin(0.1), trait(ENCRE, 2.5)})
-StyleGloire.fondOr(banDore, 70)
-local banReflet = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 2, Parent = banDore}, {coin(0.1)})
-local gBan = bandeReflet(0.8)
-gBan.Rotation = 60
-gBan.Parent = banReflet
-gBan.Offset = Vector2.new(-1, 0)
-boucle(gBan, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, false, 1.4), {Offset = Vector2.new(1, 0)})
-local couronneBan = Dessins.couronne(banDore)
-couronneBan.Position = UDim2.fromScale(0.5, 0.17)
-couronneBan.Size = UDim2.fromScale(0.34, 0.34)
-couronneBan.ZIndex = 3
-local td = texte({Text = "VOIE\nDORÉE", TextSize = 24, TextColor3 = BLANC, Position = UDim2.fromScale(0.06, 0.34),
-	Size = UDim2.fromScale(0.88, 0.42), ZIndex = 4, Parent = banDore})
-creer("UIStroke", {Thickness = 2.5, Color = Color3.fromRGB(90, 40, 4), LineJoinMode = Enum.LineJoinMode.Round, Parent = td})
-creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 240), Color3.fromRGB(255, 220, 130)), Parent = td})
-local etatDore = texte({Text = "", TextSize = 13, TextColor3 = Color3.fromRGB(60, 30, 6), Position = UDim2.fromScale(0.06, 0.78), Size = UDim2.fromScale(0.88, 0.16),
-	ZIndex = 4, Parent = banDore})
-local cadenasBan = Dessins.cadenas(banDore)
-cadenasBan.AnchorPoint = Vector2.new(1, 1)
-cadenasBan.Position = UDim2.new(1, 6, 1, 6)
-cadenasBan.Size = UDim2.fromScale(0.36, 0.36)
-cadenasBan.ZIndex = 5
-for k, pos in {UDim2.fromScale(0.12, 0.12), UDim2.fromScale(0.9, 0.3), UDim2.fromScale(0.16, 0.86)} do
-	local e = Dessins.etincelle(banDore, pos, 0.16, 6)
-	local s = creer("UIScale", {Scale = 0.2, Parent = e})
-	boucle(s, TweenInfo.new(0.9 + k * 0.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, k * 0.3), {Scale = 1})
-end
-
--- lueur d'or derrière la voie dorée (déborde de la piste, pulse doucement)
-local lueurDoree = creer("Frame", {Name = "LueurDoree", Position = UDim2.fromScale(0, ZONE_Y + ZONE_H * (1 - LIBRE_H) - 0.06),
-	Size = UDim2.fromScale(1, ZONE_H * LIBRE_H + 0.12), BackgroundColor3 = Color3.fromRGB(255, 190, 60), BorderSizePixel = 0, ZIndex = 0,
-	Parent = fenetre}, {degradeT({{0, 1}, {0.5, 0.55}, {1, 1}}, 90)})
-boucle(lueurDoree, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.45})
-
--- piste qui défile
-local defile = creer("ScrollingFrame", {Position = UDim2.fromScale(X0, ZONE_Y), Size = UDim2.fromScale(0.99 - X0, ZONE_H), BackgroundColor3 = NOIR,
-	BackgroundTransparency = 0.55, ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarThickness = 8, ScrollBarImageColor3 = T.Or,
-	HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar, CanvasSize = UDim2.fromOffset(NIVEAUX * 110 + 8, 0),
-	AutomaticCanvasSize = Enum.AutomaticSize.None, ElasticBehavior = Enum.ElasticBehavior.Always, Selectable = false, Parent = fenetre},
-	{coin(0.04), trait(ENCRE, 2)})
--- bande de bois (voie libre) et bande d'or (voie dorée)
-local bandeLibre = creer("Frame", {Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, LIBRE_H), BackgroundColor3 = StyleGloire.BOIS,
-	BorderSizePixel = 0, ZIndex = 0, Parent = defile})
-StyleGloire.bois(bandeLibre)
-local bandeDore = creer("Frame", {Position = UDim2.fromScale(0, 1 - LIBRE_H), Size = UDim2.fromScale(1, LIBRE_H), BackgroundColor3 = Color3.fromRGB(120, 78, 22),
-	BorderSizePixel = 0, ZIndex = 0, Parent = defile})
-do -- vagues d'or (fixes ; le mouvement vient du reflet qui balaie)
-	local cles = {}
-	for k = 0, 12 do
-		table.insert(cles, ColorSequenceKeypoint.new(k / 12, if k % 2 == 0 then Color3.fromRGB(160, 128, 96) else Color3.fromRGB(255, 232, 186)))
-	end
-	creer("UIGradient", {Rotation = 0, Color = ColorSequence.new(cles), Parent = bandeDore})
-end
--- liserés dorés de la bande
-for _, y in {0, 1} do
-	local l = creer("Frame", {AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, 3), BorderSizePixel = 0,
-		BackgroundColor3 = BLANC, ZIndex = 2, Parent = bandeDore})
-	StyleGloire.biseau(l)
-end
--- rail central
-local railFond = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, RAIL_Y), Size = UDim2.new(1, 0, 0.04, 0),
-	BackgroundColor3 = Color3.fromRGB(24, 20, 18), BorderSizePixel = 0, ZIndex = 2, Parent = defile}, {trait(ENCRE, 1.5)})
-local railPlein = creer("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = 3, Parent = railFond})
-StyleGloire.biseau(railPlein)
--- colonne du niveau en cours (faisceau doré)
-local faisceau = creer("Frame", {Size = UDim2.new(0, 110, 1, 0), BackgroundColor3 = Color3.fromRGB(255, 220, 140), BorderSizePixel = 0, ZIndex = 1,
-	Visible = false, Parent = defile}, {degradeT({{0, 1}, {0.5, 0.6}, {1, 1}}, 0)})
-boucle(faisceau, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.5})
+-- ---------- Piste des niveaux ----------
+-- dans la piste (hauteur 383 px de maquette) : onglets 55 px, voie dorée 174 px, 2 px, voie gratuite 152 px
+local PISTE_H = 700 - 317
+local TETE = 55 / PISTE_H
+local DORE_Y, DORE_H = 55 / PISTE_H, 174 / PISTE_H
+local LIBRE_Y, LIBRE_H = 231 / PISTE_H, 152 / PISTE_H
+local defile = creer("ScrollingFrame", {BackgroundTransparency = 1, ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarThickness = 5,
+	ScrollBarImageColor3 = T.Or, HorizontalScrollBarInset = Enum.ScrollBarInset.None, CanvasSize = UDim2.fromOffset(NIVEAUX * 80 + 4, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.None, ElasticBehavior = Enum.ElasticBehavior.Always, Selectable = false, BorderSizePixel = 0,
+	ZIndex = 3, Parent = fenetre})
+defile.Position, defile.Size = Z(405, 317, 1611, 700)
+-- colonne du niveau en cours (cadre d'or lumineux, comme le niveau 7 de la maquette)
+local faisceau = creer("Frame", {Size = UDim2.new(0, 80, 1, 0), BackgroundColor3 = Color3.fromRGB(255, 214, 110), BackgroundTransparency = 0.86,
+	BorderSizePixel = 0, ZIndex = 25, Visible = false, Parent = defile}, {coin(0.06), trait(Color3.fromRGB(255, 230, 120), 3, 0)})
+boucle(faisceau, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.95})
 -- reflet qui balaie la voie dorée (par-dessus les cartes, ne capte pas les clics)
-local balayage = creer("Frame", {Position = UDim2.fromScale(0, 1 - LIBRE_H), Size = UDim2.fromScale(1, LIBRE_H), BackgroundColor3 = BLANC,
+local balayage = creer("Frame", {Position = UDim2.fromScale(0, DORE_Y), Size = UDim2.fromScale(1, DORE_H), BackgroundColor3 = BLANC,
 	BorderSizePixel = 0, ZIndex = 30, Parent = defile})
-local gBalayage = degradeT({{0, 1}, {0.46, 1}, {0.5, 0.72}, {0.54, 1}, {1, 1}}, 25)
+local gBalayage = degradeT({{0, 1}, {0.46, 1}, {0.5, 0.78}, {0.54, 1}, {1, 1}}, 25)
 gBalayage.Parent = balayage
 gBalayage.Offset = Vector2.new(-1, 0)
 boucle(gBalayage, TweenInfo.new(5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 1.2), {Offset = Vector2.new(1, 0)})
--- étincelles dans la voie dorée
-local alea = Random.new(23)
-for _ = 1, 16 do
-	local e = Dessins.etincelle(defile, UDim2.fromScale(alea:NextNumber(0.01, 0.99), 1 - LIBRE_H + alea:NextNumber(0.04, LIBRE_H - 0.04)),
-		alea:NextNumber(0.025, 0.045), 31)
-	local s = creer("UIScale", {Scale = 0, Parent = e})
-	boucle(s, TweenInfo.new(alea:NextNumber(0.7, 1.3), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, alea:NextNumber(0, 2.5)),
-		{Scale = 1})
-	e.Rotation = alea:NextNumber(0, 45)
-end
 
--- ---------- Bas de fenêtre ----------
-local bas = creer("Frame", {Position = UDim2.fromScale(0.015, 0.865), Size = UDim2.fromScale(0.97, 0.115), BackgroundTransparency = 1, Parent = fenetre})
-local recuperer = UI.boutonPrincipal({Name = "Recuperer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
-	Size = UDim2.fromScale(0.34, 1), Parent = bas}, boucles)
-local noteDoree = texte({Text = "", Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = OR_PALE, Size = UDim2.fromScale(0.6, 1),
-	TextXAlignment = Enum.TextXAlignment.Left, Parent = bas})
-cerne(noteDoree)
--- achat de la voie dorée (produit Robux « CarnetDore », BoutiqueRobux / Robux.server.lua)
-local acheter = UI.boutonPrincipal({Name = "AcheterDore", Size = UDim2.fromScale(0.44, 1), Visible = false, Parent = bas}, boucles)
-acheter.definir("DÉBLOQUER LA VOIE DORÉE", T.Or, true)
--- habillage des deux boutons : police ronde, anneau d'or extérieur, logo à gauche
-for _, bp in {recuperer, acheter} do
-	bp.texte.Font = POLICE
-	local anneauOr = creer("Frame", {Name = "AnneauOr", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, 8, 1, 8), BackgroundTransparency = 1, ZIndex = 0, Parent = bp.bouton}, {coin(0.26)})
-	StyleGloire.cadreOr(anneauOr, 3)
+-- ---------- Bas : légende (image) et boutons (zones invisibles sur les boutons de l'image) ----------
+cerne(ecrit("RÉCUPÉRÉ", 226, 778, 336, 812, {TextSize = 40, TextXAlignment = Enum.TextXAlignment.Left}), 2)
+cerne(ecrit("PRÊT", 520, 758, 608, 790, {TextSize = 40, TextColor3 = Color3.fromRGB(255, 236, 170)}), 2)
+local faux = ecrit("RÉCUPÉRER", 470, 806, 630, 838, {TextSize = 40, TextColor3 = BRUN_TEXTE})
+creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(255, 230, 150), Parent = faux})
+
+type BoutonImage = {bouton: TextButton, texte: TextLabel, definir: (string, Color3, boolean) -> ()}
+local function zoneBouton(nom: string, x0: number, y0: number, x1: number, y1: number): TextButton
+	local b = creer("TextButton", {Name = nom, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, ZIndex = 8, Selectable = true,
+		Parent = fenetre})
+	b.Position, b.Size = Z(x0, y0, x1, y1)
+	UI.reactif(b, 1.03)
+	return b
 end
-recuperer.texte.Position = UDim2.fromScale(0.56, 0.5)
-recuperer.texte.Size = UDim2.fromScale(0.78, 0.6)
-local tasBouton = Dessins.tas(recuperer.bouton, 2)
-tasBouton.Position = UDim2.fromScale(0.1, 0.5)
-tasBouton.Size = UDim2.fromScale(0.95, 0.95)
-tasBouton.ZIndex = 4
-acheter.texte.Position = UDim2.fromScale(0.56, 0.5)
-acheter.texte.Size = UDim2.fromScale(0.78, 0.56)
-local couronneBouton = Dessins.couronne(acheter.bouton)
-couronneBouton.Position = UDim2.fromScale(0.1, 0.48)
-couronneBouton.Size = UDim2.fromScale(0.8, 0.8)
-couronneBouton.ZIndex = 4
+-- Tout récupérer : bouton d'ardoise de l'image ; halo d'or qui pulse quand il y a quelque chose à prendre
+local recuperer: BoutonImage
+do
+	local b = zoneBouton("Recuperer", 1425, 738, 1628, 868)
+	local halo = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 210, 80), BackgroundTransparency = 0.8,
+		Visible = false, ZIndex = 7, Parent = b}, {coin(0.14), trait(Color3.fromRGB(255, 220, 90), 4, 0)})
+	boucle(halo, TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.95})
+	local l = texte({Text = "", TextSize = 46, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.72, 0.6), ZIndex = 9, Parent = b})
+	cerne(l, 3)
+	recuperer = {bouton = b, texte = l, definir = function(txt: string, _couleur: Color3, actif: boolean)
+		l.Text = txt
+		b.Active = actif
+		halo.Visible = actif
+		l.TextTransparency = if actif then 0 else 0.3
+	end}
+end
+-- Débloquer la voie dorée : bouton d'or de l'image (texte et prix réécrits) ; une fois achetée, il l'annonce
+local noteDoree: TextLabel
+local acheter: BoutonImage
+do
+	local b = zoneBouton("AcheterDore", 1012, 734, 1408, 876)
+	local l = ecrit("DÉBLOQUER LA VOIE DORÉE", 1046, 758, 1384, 800, {TextSize = 52, TextColor3 = BRUN_TEXTE, ZIndex = 9})
+	creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(255, 236, 170), Parent = l})
+	local offre = OffresRobux.produit("CarnetDore")
+	local prix = ecrit("\u{E002} " .. tostring(if offre then offre.prix else 499), 1120, 800, 1320, 860,
+		{TextSize = 70, TextColor3 = BRUN_TEXTE, ZIndex = 9})
+	creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(255, 236, 170), Parent = prix})
+	noteDoree = ecrit("", 1040, 760, 1390, 856, {TextSize = 52, TextColor3 = BRUN_TEXTE, ZIndex = 9})
+	creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(255, 236, 170), Parent = noteDoree})
+	acheter = {bouton = b, texte = l, definir = function(txt: string, _couleur: Color3, actif: boolean)
+		l.Text = txt
+		b.Active = actif
+	end}
+	b:GetPropertyChangedSignal("Visible"):Connect(function()
+		l.Visible, prix.Visible = b.Visible, b.Visible
+	end)
+end
+acheter.definir("DÉBLOQUER LA VOIE DORÉE", T.Or, true)
 local acheterDore = acheter.bouton
 local function lancerAchat()
 	local rf = ReplicatedStorage:FindFirstChild("RobuxAction")
@@ -453,68 +345,87 @@ acheterDore.Activated:Connect(lancerAchat)
 type Carte = {bouton: TextButton, dore: boolean, grand: boolean, i: number, zone: Frame, socle: Frame, dessin: Instance?, cle: string?,
 	vps: {ViewportFrame}, texte: TextLabel, voile: Frame, cadenas: Frame, coche: Frame, halo: Frame, haloTrait: UIStroke, etiquette: Frame,
 	liseret: UIStroke?, etat: string}
-type Colonne = {cadre: Frame, noeud: Frame, numero: TextLabel, libre: Carte, dore: Carte}
+type Colonne = {cadre: Frame, noeud: ImageLabel, numero: TextLabel, libre: Carte, dore: Carte}
 local colonnes: {Colonne} = {}
-local largeur = 110
+local largeur = 80
 local pretes: {Carte} = {}
 local surCarte: (Carte) -> ()
+local tranches: {ImageLabel} = {} -- images en 9 tranches (bord mis à l'échelle de la carte)
+
+-- Image d'une pièce de la maquette, étirée en 9 tranches (le cadre garde son épaisseur, l'intérieur s'étire)
+local function pieceImage(cle: string, bord: number, props: {[string]: any}): ImageLabel
+	local p = PIECES[cle]
+	props.Image = IMG_PIECES
+	props.BackgroundTransparency = 1
+	props.ImageRectOffset = Vector2.new(p[1], p[2])
+	props.ImageRectSize = Vector2.new(p[3], p[4])
+	props.ScaleType = Enum.ScaleType.Slice
+	props.SliceCenter = Rect.new(bord, bord, p[3] - bord, p[4] - bord)
+	local img = creer("ImageLabel", props)
+	img:SetAttribute("Piece", cle)
+	table.insert(tranches, img)
+	return img
+end
+local function changerPiece(img: ImageLabel, cle: string, bord: number)
+	local p = PIECES[cle]
+	img.ImageRectOffset = Vector2.new(p[1], p[2])
+	img.ImageRectSize = Vector2.new(p[3], p[4])
+	img.SliceCenter = Rect.new(bord, bord, p[3] - bord, p[4] - bord)
+end
 
 local function carte(parent: Instance, i: number, dore: boolean): Carte
 	local grand = i % 10 == 0
-	local y = if dore then 1 - LIBRE_H + 0.035 else 0.045
+	local y, h = if dore then DORE_Y else LIBRE_Y, if dore then DORE_H else LIBRE_H
 	-- halo « prêt » (derrière la carte)
-	local halo = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, y, -3), Size = UDim2.new(1, -2, LIBRE_H - 0.06, 6),
-		BackgroundColor3 = OR_PALE, BackgroundTransparency = 0.82, Visible = false, ZIndex = 2, Parent = parent}, {coin(0.14)})
+	local halo = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, y, -2), Size = UDim2.new(1, 2, h, 4),
+		BackgroundColor3 = OR_PALE, BackgroundTransparency = 0.78, Visible = false, ZIndex = 2, Parent = parent}, {coin(0.1)})
 	local haloTrait = trait(T.Or, 4, 0.3)
 	haloTrait.Parent = halo
 	local b = creer("TextButton", {Name = if dore then "Doree" else "Libre", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, y, 0), Size = UDim2.new(1, -10, LIBRE_H - 0.06, 0), ZIndex = 3, Selectable = true,
-		BackgroundColor3 = if dore then Color3.fromRGB(128, 86, 30) elseif grand then Color3.fromRGB(78, 50, 34) else Color3.fromRGB(62, 52, 46),
-		Parent = parent}, {coin(0.12), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 246, 230)), ColorSequenceKeypoint.new(0.6, Color3.fromRGB(200, 184, 168)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 104, 94))})})})
-	-- liseré intérieur (or pour la voie dorée, bronze pour la libre)
-	creer("Frame", {Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, ZIndex = 1, Parent = b},
-		{coin(0.11), trait(if dore then OR_PALE else StyleGloire.OR_MOYEN, 1, if dore then 0.35 else 0.6)})
-	-- socle lumineux derrière l'icône
-	local socle = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromScale(0.62, 0.62),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundColor3 = T.Or, BackgroundTransparency = 0.72, ZIndex = 2, Parent = b},
-		{coin(0.5), trait(T.Or, 2, 0.6)})
-	local zone = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.37), Size = UDim2.fromScale(0.86, 0.58),
-		BackgroundTransparency = 1, ZIndex = 4, Parent = b})
-	-- plaque du montant
-	local plaque = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, -8, 0.3, 0),
-		BackgroundColor3 = Color3.fromRGB(20, 12, 8), BackgroundTransparency = 0.25, ZIndex = 5, Parent = b},
-		{coin(0.3), trait(if dore then StyleGloire.OR_MOYEN else StyleGloire.OR_SOMBRE, 1, 0.3)})
-	local t = texte({Text = "", TextSize = 22, Size = UDim2.new(1, -6, 0.92, 0), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, y, 0), Size = UDim2.new(1, 0, h, 0), ZIndex = 3, Selectable = true, BackgroundTransparency = 1,
+		Parent = parent})
+	pieceImage(if dore then "or_" else "ardoise", 12, {Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = b})
+	-- socle (gardé pour la teinte de la récompense, à peine visible)
+	local socle = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromScale(0.7, 0.7),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundColor3 = T.Or, BackgroundTransparency = 0.9, ZIndex = 3, Parent = b},
+		{coin(0.5), trait(T.Or, 2, 1)})
+	local zone = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if dore then 0.45 else 0.42),
+		Size = UDim2.fromScale(0.86, if dore then 0.46 else 0.5), BackgroundTransparency = 1, ZIndex = 4, Parent = b})
+	-- montant écrit sous l'icône
+	local plaque = creer("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -10, 0.2, 0),
+		BackgroundTransparency = 1, ZIndex = 5, Parent = b})
+	local t = texte({Text = "", TextSize = 26, Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		ZIndex = 6, Parent = plaque})
 	cerne(t, 2.5)
-	-- états : voile, cadenas, sceau coché, étiquette « PRÊT »
-	local voile = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 6, 6), BackgroundTransparency = 0.45,
-		Visible = false, ZIndex = 10, Parent = b}, {coin(0.12)})
+	-- états : voile, petit cadenas en haut à gauche, coche au centre, étiquette « PRÊT ! »
+	local voile = creer("Frame", {Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundColor3 = Color3.fromRGB(8, 6, 6),
+		BackgroundTransparency = 0.6, Visible = false, ZIndex = 10, Parent = b}, {coin(0.08)})
 	local cadenas = Dessins.cadenas(b)
-	cadenas.Size = UDim2.fromScale(0.5, 0.5)
-	cadenas.Position = UDim2.fromScale(0.5, 0.42)
+	cadenas.AnchorPoint = Vector2.new(0, 0)
+	cadenas.Position = UDim2.fromScale(0.1, 0.05)
+	cadenas.Size = UDim2.fromScale(0.22, 0.22)
+	cadenas.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	cadenas.ZIndex = 11
 	cadenas.Visible = false
 	local coche = Dessins.coche(b)
-	coche.AnchorPoint = Vector2.new(1, 0)
-	coche.Position = UDim2.new(1, 4, 0, -4)
-	coche.Size = UDim2.fromScale(0.36, 0.36)
+	coche.AnchorPoint = Vector2.new(0.5, 0.5)
+	coche.Position = UDim2.fromScale(0.5, 0.44)
+	coche.Size = UDim2.fromScale(0.5, 0.5)
+	coche.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	coche.ZIndex = 12
 	coche.Visible = false
-	local etiquette = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.78, 0, 0, 22),
+	local etiquette = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.84, 0, 0, 20),
 		BackgroundColor3 = BLANC, Visible = false, ZIndex = 13, Parent = b}, {coin(0.5), trait(ENCRE, 1.5)})
 	StyleGloire.fondOr(etiquette, 90)
 	local pret = texte({Text = "PRÊT !", TextSize = 14, TextColor3 = BLANC, Size = UDim2.fromScale(0.92, 0.95), AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.55), ZIndex = 14, Parent = etiquette})
 	cerne(pret, 2)
-	-- liseré de rareté : couleur du genre (voie libre), or au reflet tournant (voie dorée), braise pour les grands paliers
-	local liseret = UI.rarete(b, if grand then GRAND elseif dore then T.Or else StyleGloire.OR_SOMBRE, if grand then 5 elseif dore then 3 else 1,
-		boucles)
+	-- grands paliers (10, 20, 30) : liseré de braise au reflet tournant et étincelles
+	local liseret: UIStroke? = nil
 	if grand then
-		for _, p in {UDim2.fromScale(0.06, 0.06), UDim2.fromScale(0.94, 0.62)} do
-			local e = Dessins.etincelle(b, p, 0.14, 9, Color3.fromRGB(255, 220, 160))
+		liseret = UI.rarete(b, GRAND, 5, boucles)
+		for _, p in {UDim2.fromScale(0.12, 0.1), UDim2.fromScale(0.88, 0.6)} do
+			local e = Dessins.etincelle(b, p, 0.16, 9, Color3.fromRGB(255, 220, 160))
 			local s = creer("UIScale", {Scale = 0.3, Parent = e})
 			boucle(s, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, i * 0.05), {Scale = 1.1})
 		end
@@ -529,44 +440,37 @@ local function carte(parent: Instance, i: number, dore: boolean): Carte
 end
 
 for i = 1, NIVEAUX do
-	local grand = i % 10 == 0
-	local col = creer("Frame", {Name = "Palier" .. i, Position = UDim2.fromOffset(4 + (i - 1) * largeur, 0), Size = UDim2.new(0, largeur, 1, 0),
+	local col = creer("Frame", {Name = "Palier" .. i, Position = UDim2.fromOffset(2 + (i - 1) * largeur, 0), Size = UDim2.new(0, largeur, 1, 0),
 		BackgroundTransparency = 1, ZIndex = 3, Parent = defile})
-	if grand then -- lueur de braise derrière les grands paliers
-		creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = GRAND, BorderSizePixel = 0, ZIndex = 1, Parent = col},
-			{degradeT({{0, 1}, {0.5, 0.72}, {1, 1}}, 0)})
-	end
-	local noeud = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, RAIL_Y),
-		Size = UDim2.fromScale(if grand then 0.15 else 0.12, if grand then 0.15 else 0.12), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = StyleGloire.BOIS_SOMBRE, ZIndex = 6, Parent = col}, {coin(0.5), trait(ENCRE, 2)})
-	StyleGloire.bois(noeud)
-	local numero = texte({Text = tostring(i), TextSize = if grand then 22 else 17, Size = UDim2.fromScale(0.9, 0.9),
+	-- onglet d'ardoise du numéro (onglet d'or pour le niveau en cours, comme le 7 de la maquette)
+	local noeud = pieceImage("onglet", 10, {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, TETE),
+		ZIndex = 6, Parent = col})
+	local numero = texte({Text = tostring(i), TextSize = 40, TextColor3 = BLANC, Size = UDim2.fromScale(0.8, 0.66),
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), ZIndex = 7, Parent = noeud})
-	cerne(numero, 2)
-	if grand then
-		StyleGloire.cristal(noeud, UDim2.fromScale(0.5, -0.05), 9, StyleGloire.CRISTAL_VIOLET)
-	end
+	cerne(numero, 2.5)
 	colonnes[i] = {cadre = col, noeud = noeud, numero = numero, libre = carte(col, i, false), dore = carte(col, i, true)}
 end
 
--- Place colonnes et piste selon la hauteur disponible (cartes un peu plus hautes que larges, lisibles sur téléphone)
+-- Place colonnes et piste : 10 niveaux visibles à la fois sur la largeur de la piste (cartes plus larges que la maquette)
 local etat: any = nil
 local function disposer()
-	local h = defile.AbsoluteSize.Y - defile.ScrollBarThickness
+	local h = defile.AbsoluteSize.Y
 	if h <= 0 then return end
-	largeur = math.clamp(math.floor(h * LIBRE_H * 0.86), 78, 124)
-	defile.CanvasSize = UDim2.fromOffset(NIVEAUX * largeur + 8, 0)
+	largeur = math.max(40, math.floor((defile.AbsoluteSize.X - 4) / 10))
+	defile.CanvasSize = UDim2.fromOffset(NIVEAUX * largeur + 4, 0)
 	for i, col in colonnes do
-		col.cadre.Position = UDim2.fromOffset(4 + (i - 1) * largeur, 0)
+		col.cadre.Position = UDim2.fromOffset(2 + (i - 1) * largeur, 0)
 		col.cadre.Size = UDim2.new(0, largeur, 1, 0)
+	end
+	-- épaisseur des bords des pièces : à l'échelle de la hauteur de la piste (comme sur la maquette)
+	for _, img in tranches do
+		img.SliceScale = math.clamp(h / PISTE_H, 0.4, 2)
 	end
 	faisceau.Size = UDim2.new(0, largeur, 1, 0)
 	if etat then
-		local n = etat.niveau
-		local frac = if etat.besoin > 0 then math.clamp(etat.dans / etat.besoin, 0, 1) else 0
-		railPlein.Size = UDim2.new(0, math.max(0, 4 + (math.min(n, NIVEAUX) - 0.5 + (if n < NIVEAUX then frac else 0.5)) * largeur), 1, 0)
-		faisceau.Position = UDim2.fromOffset(4 + math.min(n, NIVEAUX - 1) * largeur, 0)
-		faisceau.Visible = n < NIVEAUX
+		local n = math.clamp(etat.niveau, 1, NIVEAUX)
+		faisceau.Position = UDim2.fromOffset(2 + (n - 1) * largeur, 0)
+		faisceau.Visible = true
 	end
 end
 defile:GetPropertyChangedSignal("AbsoluteSize"):Connect(disposer)
@@ -661,15 +565,19 @@ local function dessiner(c: Carte, r: any)
 	c.dessin = d
 	c.socle.BackgroundColor3 = teinte
 	;(c.socle:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = teinte
-	if not c.dore and not c.grand and c.liseret then
-		c.liseret.Color = teinte:Lerp(Color3.fromRGB(90, 90, 98), 0.45)
-	end
 end
 
 -- État d'une carte : "pret", "pris", "verrou" (voie dorée non achetée) ou "futur" (niveau pas encore atteint)
 local function peindre(c: Carte, r: any, debloque: boolean, pris: boolean, verrou: boolean)
+	if c.etat == "pris" and not pris then c.cle = nil end -- nouvelle saison : on redessine l'icône et le montant
 	dessiner(c, r)
 	local e = if pris then "pris" elseif verrou then "verrou" elseif debloque then "pret" else "futur"
+	-- récupéré : l'icône s'efface derrière la coche dorée, « RÉCUPÉRÉ » remplace le montant (maquette du 17/12)
+	if c.dessin then (c.dessin :: GuiObject).Visible = e ~= "pris" end
+	if e == "pris" then
+		c.texte.Text = "RÉCUPÉRÉ"
+		c.texte.TextColor3 = OR_PALE
+	end
 	for _, vp in c.vps do -- seuls les minerais à récupérer tournent
 		local v = Icones.vue(vp)
 		if v then v.vitesse = if e == "pret" then 0.7 else 0 end
@@ -677,12 +585,12 @@ local function peindre(c: Carte, r: any, debloque: boolean, pris: boolean, verro
 	if c.etat == e then return end
 	c.etat = e
 	c.voile.Visible = e ~= "pret"
-	c.voile.BackgroundTransparency = if e == "pris" then 0.58 elseif e == "verrou" then 0.4 else 0.5
+	c.voile.BackgroundTransparency = if e == "pris" then 0.45 elseif e == "verrou" then 0.88 else 0.62
 	c.cadenas.Visible = e == "verrou"
 	c.coche.Visible = e == "pris"
 	c.halo.Visible = e == "pret"
 	c.etiquette.Visible = e == "pret"
-	c.socle.BackgroundTransparency = if e == "pret" then 0.55 else 0.8
+	c.socle.BackgroundTransparency = if e == "pret" then 0.7 else 0.9
 	local i = table.find(pretes, c)
 	if e == "pret" and not i then
 		table.insert(pretes, c)
@@ -738,8 +646,8 @@ function majFenetre()
 	local frac = if etat.besoin > 0 then math.clamp(etat.dans / etat.besoin, 0, 1) else 1
 	TweenService:Create(barreXP, UI.DOUX, {Size = UDim2.fromScale(frac, 1)}):Play()
 	braise.Visible = frac > 0.02 and frac < 1
-	texteXP.Text = if etat.besoin > 0 then string.format("%s / %s XP  ·  niveau %d", UI.milliers(etat.dans), UI.milliers(etat.besoin), etat.niveau + 1)
-		else "Passe du Mineur terminé ! Bravo, mineur."
+	texteXP.Text = if etat.besoin > 0 then string.format("%s / %s XP", UI.milliers(etat.dans), UI.milliers(etat.besoin))
+		else "TERMINÉ !"
 	calculerSeuils()
 	local attente = 0
 	noeudEnCours = nil
@@ -747,10 +655,11 @@ function majFenetre()
 		local p = etat.paliers[i]
 		if p then
 			local debloque = i <= etat.niveau
-			col.noeud.BackgroundColor3 = if debloque then T.Or elseif i == etat.niveau + 1 then Color3.fromRGB(120, 70, 30) else StyleGloire.BOIS_SOMBRE
-			col.numero.TextColor3 = if debloque then Color3.fromRGB(60, 30, 6) else T.Parchemin
-			;(col.numero:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if debloque then Color3.fromRGB(255, 240, 190) else ENCRE
-			if i == etat.niveau + 1 then
+			local enCours = i == math.max(etat.niveau, 1)
+			changerPiece(col.noeud, if enCours then "ongletOr" else "onglet", 10)
+			col.numero.TextColor3 = if enCours then BLANC elseif debloque then OR_PALE else BLANC
+			;(col.numero:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if enCours then Color3.fromRGB(110, 54, 6) else ENCRE
+			if enCours then
 				noeudEnCours = col.noeud
 			else
 				UI.echelle(col.noeud).Scale = 1
@@ -762,8 +671,9 @@ function majFenetre()
 		end
 	end
 	disposer()
-	recuperer.definir(if attente > 0 then string.format("TOUT RÉCUPÉRER (%d)", attente) else "RIEN À RÉCUPÉRER", T.Vert, attente > 0)
-	noteDoree.Text = if etat.premium then "Voie dorée active : chaque niveau te donne deux récompenses." else ""
+	recuperer.definir(if attente > 0 then string.format("TOUT RÉCUPÉRER (%d)", attente) else "TOUT RÉCUPÉRER",
+		if attente > 0 then T.Vert else Color3.fromRGB(120, 120, 130), attente > 0)
+	noteDoree.Text = if etat.premium then "VOIE DORÉE ACTIVE !" else ""
 	acheterDore.Visible = not etat.premium
 	cadenasBan.Visible = not etat.premium
 	etatDore.Text = if etat.premium then "ACTIVE" else "verrouillée"
