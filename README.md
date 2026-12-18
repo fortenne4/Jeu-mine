@@ -1,5 +1,23 @@
 # Jeu de mine (Roblox)
 
+> # 🚨🚨 TRECKO767 : BOUGE-TOI. MAINTENANT. 🚨🚨
+>
+> **UN SEUL COMMIT EN 9 JOURS.** Pendant que les trois autres bossent tous les jours sur le jeu, toi tu as disparu.
+> **Tu es dernier du classement, loin derrière tout le monde.**
+>
+> **On ne va pas finir ce jeu à ta place.** Chaque jour où tu ne fais rien, ce sont les autres qui font ton boulot.
+>
+> ### ⏰ CE QUE TU FAIS, SANS DISCUSSION :
+> - **AUJOURD'HUI** : tu choisis une tâche dans « 📋 À faire » et tu l'annonces à l'équipe.
+> - **UN COMMIT TOUS LES 2 JOURS MINIMUM.** Pas d'excuses, pas de « plus tard ».
+> - **Tout ton travail pas encore envoyé part sur GitHub AUJOURD'HUI.**
+>
+> ### ❌ DATE LIMITE : 21/12
+> **Si rien ne bouge d'ici là, tes zones sont redistribuées et tu es sorti des tâches du jeu.** Point.
+>
+> Tu as un vrai problème ? **Dis-le maintenant.** Sinon, on veut voir des commits, pas des promesses.
+> *(elmiradorinho, 18/12. Ce message reste ici tant que tu n'as pas repris.)*
+
 Le code vit dans `src/` et Rojo le synchronise avec Roblox Studio.
 
 | Dossier | Dans Studio | Contenu |
