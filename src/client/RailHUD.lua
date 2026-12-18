@@ -1,19 +1,5 @@
--- Rail du HUD · MODULE CLIENT
--- Range au même endroit les boutons ajoutés par la refonte (carnet, boutique, cadeau du jour, vente à distance, boost)
--- pour qu'ils ne s'éparpillent pas sur l'écran :
--- * ordinateur : grille de deux colonnes qui part du sac (14/12) : sac | boutique, passe | coop, inviter | cadeau, puis vendre ;
--- * téléphone ou petit écran : seul le bouton MENU reste affiché ; un clic montre les autres en rangée (plus petits), au-dessus
---   du sac sur téléphone, en dessous sur ordinateur.
--- Les éléments invisibles ne prennent pas de place. Le sac (Sac.client.lua) est centré à 55 % de la hauteur, côté 11 % de la
--- hauteur (entre 56 et 92 px) : il occupe la première case de la grille, le rail se cale dessus.
---
--- RailHUD.bouton({nom, ordre, icone, texte, couleur?, toujours?, sousTitre?}) → {bouton, definir(texte), pastille(n), visible(b)}
---   toujours : reste visible quand le rail est replié (téléphone et petit écran, bouton MENU)
---   Style « Blocs de minerai » (13/12, maquette A choisie) : gros bloc de minerai taillé (image par bouton, cf. BLOCS) et
---   petite pancarte de bois clouée juste en dessous, qui porte un nom court. Au survol, le bloc se soulève et une bulle
---   donne le texte complet (niveau du passe, temps avant le prochain cadeau…).
--- RailHUD.puce({nom, ordre, couleur}) → {cadre, definir(texte), visible(b)} (pastille d'information, ex. « VENTE ×2 · 9:41 »)
-
+-- Boutons du HUD : même largeur pour le sac, les blocs et le menu.
+-- Grille sur ordinateur, rangée repliable avec retour à la ligne sur petit écran.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -21,7 +7,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Langue = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Langue"))
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
-local StyleNain = require(script.Parent:WaitForChild("StyleNain"))
 
 local RailHUD = {}
 
@@ -42,92 +27,71 @@ gui.DisplayOrder = 3
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-local rail = creer("Frame", {Name = "Rail", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.new(), Parent = gui})
-local liste = creer("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail})
-local echelle = creer("UIScale", {Scale = 1, Parent = rail})
-
--- voulu : l'élément veut être affiché (son script) ; toujours : reste visible rail replié ; alerte : pastille en cours
+local rail = creer("Frame", {Name = "Rail", BackgroundTransparency = 1, Size = UDim2.new(), Parent = gui})
+local sac: GuiObject?
 type Element = {cadre: GuiObject, majMode: (boolean) -> (), voulu: boolean, toujours: boolean, alerte: number}
 local elements: {Element} = {}
-local mobile = false -- rail repliable derrière MENU : téléphone, tablette, ou écran trop bas pour le carré (cf. placer)
-local coteSac = 56
-
--- ===== Ordinateur : le rail ne descend jamais sur les puces du bas à gauche =====
--- Les puces « Viser le boss » (VerrouBoss) et « Caméra verrouillée » (VerrouCamera) occupent les 98 derniers pixels.
--- Les boutons forment une grille de deux colonnes (PLACES), dont la première case est le sac lui-même (SacHUD, jamais déplacé).
--- La boutique, à côté de lui, garde exactement sa taille ; les lignes du dessous rétrécissent si la hauteur manque ; sous
--- ECHELLE_MENU, le bouton MENU prend le relais.
-local RESERVE_BAS = 104 -- puces du bas (98 px) + petite marge
-local ECART = 10
-local TUILE, TUILE_MOBILE = Vector2.new(112, 138), Vector2.new(60, 74) -- mêmes proportions que la maquette
-local ECHELLE_MENU, ECHELLE_MIN = 0.5, 0.4
--- case de chaque bouton : X = colonne, Y = ligne (0 = ligne du sac). Donne aussi l'ordre de la rangée sur téléphone
-local PLACES: {[string]: Vector2} = {
-	Boutique = Vector2.new(1, 0),
-	Carnet = Vector2.new(0, 1), Grottes = Vector2.new(1, 1),
-	InviterAmi = Vector2.new(0, 2), Cadeau = Vector2.new(1, 2),
-	VendreDistance = Vector2.new(0, 3),
+local mobile = false
+local PLACES = {
+	Boutique = 1, Carnet = 2, Grottes = 3, InviterAmi = 4, Cadeau = 5, VendreDistance = 6,
 }
--- échelle des lignes sous le sac (en pixels : place = hauteur libre depuis le haut du sac)
-local function echelleLignes(place: number, lignes: number, hauteurPuces: number): number
-	local ligneSac = coteSac * (TUILE.Y + ECART) / TUILE.X
-	return (place - ligneSac) / math.max(lignes * (TUILE.Y + ECART) - ECART + hauteurPuces, 1)
-end
+
+-- Un seul repère en pixels utiles : les deux ScreenGui ont les mêmes marges Roblox.
 local function disposer()
-	if mobile then
-		liste.Parent = rail
-		rail.AutomaticSize = Enum.AutomaticSize.XY
-		echelle.Scale = 1
-		return
-	end
-	liste.Parent = nil -- placement à la main
-	rail.AutomaticSize = Enum.AutomaticSize.None
-	local boutons: {GuiObject} = {}
-	local puces: {GuiObject} = {}
-	local lignes = 0 -- lignes occupées sous celle du sac
+	local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
+	if w <= 0 or h <= 0 then return end
+	local boutons, puces = {}, {}
 	for _, e in elements do
 		local c = e.cadre
 		if c.Visible then
-			local case = PLACES[c.Name]
-			if case then
-				table.insert(boutons, c)
-				lignes = math.max(lignes, case.Y)
-			elseif not c:IsA("GuiButton") then
-				table.insert(puces, c)
-			end
+			if c:IsA("GuiButton") then table.insert(boutons, c) else table.insert(puces, c) end
 		end
 	end
-	table.sort(puces, function(x, y) return x.LayoutOrder < y.LayoutOrder end)
-	local hauteurEcran = gui.AbsoluteSize.Y
-	-- haut réel du rail (haut du sac) ; repli sur le calcul de placer() avant le premier affichage
-	local depart = rail.AbsolutePosition.Y - gui.AbsolutePosition.Y
-	if depart <= 0 then depart = hauteurEcran * 0.55 - coteSac / 2 end
-	local hauteurPuces = 0
-	for _, c in puces do hauteurPuces += c.Size.Y.Offset + ECART end
-	local grande = coteSac / TUILE.X -- échelle qui donne au bloc la taille du sac
-	local e = math.clamp(echelleLignes(hauteurEcran - RESERVE_BAS - depart, lignes, hauteurPuces), math.min(ECHELLE_MIN, grande), grande)
-	echelle.Scale = e
-	-- le UIScale multiplie tout par e : on divise par e ce qui se mesure sur le sac
-	local r = grande / e
-	local pasX = (TUILE.X + ECART) * r
-	local ligneSac = (TUILE.Y + ECART) * r
-	for _, c in boutons do
-		local case = PLACES[c.Name]
-		local k = if case.Y == 0 then r else 1
-		c.Size = UDim2.fromOffset(TUILE.X * k, TUILE.Y * k)
-		-- centre du bouton (ancré au milieu : il gonfle sur place au survol)
-		c.Position = UDim2.fromOffset(TUILE.X * r / 2 + case.X * pasX,
-			if case.Y == 0 then TUILE.Y * r / 2 else ligneSac + (case.Y - 1) * (TUILE.Y + ECART) + TUILE.Y / 2)
+	local function avant(a, b) return a.LayoutOrder < b.LayoutOrder end
+	table.sort(boutons, avant)
+	table.sort(puces, avant)
+	local marge, ecart = 12, 8
+	local n = 1 + #boutons -- le sac occupe la première case
+	local colonnes = 2
+	local cote = math.clamp(math.floor(h * 0.102), 56, 88)
+	local reserve = 104 + #puces * 36
+	if mobile then
+		-- Laisser le joystick et les commandes de déplacement libres.
+		cote = math.clamp(math.floor(h * 0.14), 46, 60)
+		local libre = w - 2 * marge - (if w >= 620 then 185 else 0)
+		if w >= 560 then cote = math.clamp(math.floor((libre + ecart) / 8) - ecart, 46, cote) end
+		colonnes = math.max(2, math.floor((libre + ecart) / (cote + ecart)))
+		reserve = math.min(104, h * 0.29) + #puces * 32
+	else
+		local lignes = math.ceil(n / colonnes)
+		cote = math.min(cote, math.floor(((h - 160 - reserve + ecart) / lignes - ecart) * 112 / 138))
 	end
-	local y = ligneSac + lignes * (TUILE.Y + ECART)
-	for _, c in puces do
-		c.Position = UDim2.fromOffset(0, y)
-		y += c.Size.Y.Offset + ECART
+	-- Même diamètre pour les outils, les bonus et les paramètres.
+	gui.Parent:SetAttribute("CoteIconeHUD", cote)
+	local hauteur = math.round(cote * 138 / 112)
+	local lignes = math.ceil(n / colonnes)
+	local largeur = math.min(n, colonnes) * (cote + ecart) - ecart
+	local total = lignes * (hauteur + ecart) - ecart
+	local haut = math.max(6, math.floor(math.min(h * 0.55 - hauteur / 2, h - reserve - total)))
+	-- Sur une fenêtre Studio très basse, les raccourcis clavier occupent le coin inférieur gauche.
+	local x = if h < 245 and w > 720 and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then 246 else marge
+	rail.Position = UDim2.fromOffset(x, haut)
+	rail.Size = UDim2.fromOffset(largeur, total)
+	if sac then
+		sac.AnchorPoint = Vector2.zero
+		sac.Position = rail.Position
+		sac.Size = UDim2.fromOffset(cote, cote)
+		local bouton = sac:FindFirstChild("Bouton")
+		if bouton and bouton:IsA("GuiButton") then bouton.Size = UDim2.fromOffset(cote, hauteur) end
 	end
-	rail.Size = UDim2.fromOffset(2 * pasX - ECART * r, y)
+	for i, b in boutons do
+		b.Size = UDim2.fromOffset(cote, hauteur)
+		b.Position = UDim2.fromOffset((i % colonnes) * (cote + ecart), math.floor(i / colonnes) * (hauteur + ecart))
+	end
+	for i, p in puces do
+		p.Position = UDim2.fromOffset(0, total + ecart + (i - 1) * (p.Size.Y.Offset + ecart))
+	end
 end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(disposer)
-rail:GetPropertyChangedSignal("AbsolutePosition"):Connect(disposer)
 
 -- ===== Rail repliable (téléphone, tablette et petit écran) =====
 -- Sur écran tactile ou trop bas, le rail est replié par défaut derrière un bouton MENU : seuls les éléments « toujours »
@@ -169,69 +133,30 @@ local function ouvrir(oui: boolean)
 end
 
 local function placer()
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	local h = cam.ViewportSize.Y - 36 -- hauteur sous la barre Roblox (repère du sac)
-	local cote = math.clamp(h * 0.11, 56, 92)
-	coteSac = cote
-	local avant = mobile
-	local telephone = StyleNain.estMobile()
-	-- ordinateur : taille qu'auraient les lignes sous le sac, jusqu'aux puces du bas
-	local lignes = 0
+	local taille = gui.AbsoluteSize
+	local nombre = 1
 	for _, e in elements do
-		local case = PLACES[e.cadre.Name]
-		if case and e.voulu then lignes = math.max(lignes, case.Y) end
+		if e.voulu and e.cadre.Name ~= "MenuRail" and e.cadre:IsA("GuiButton") then nombre += 1 end
 	end
-	mobile = telephone or echelleLignes(h - RESERVE_BAS - (h * 0.55 - cote / 2), math.max(lignes, 2), 0) < ECHELLE_MENU
-	if mobile ~= avant or not mobile then
-		ouvert = not mobile -- changement d'appareil : replié au toucher, déplié à la souris
+	local compact = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		or taille.X < 760 or taille.Y < 264 + math.ceil(nombre / 2) * 76
+	if compact ~= mobile then
+		mobile = compact
+		ouvert = not mobile
+		jetonRepli += 1
 	end
-	if telephone then
-		liste.FillDirection = Enum.FillDirection.Horizontal
-		liste.VerticalAlignment = Enum.VerticalAlignment.Bottom
-		-- téléphone : rangée de médaillons (MENU, pioche…) juste AU-DESSUS du sac (demande du collaborateur, 06/12),
-		-- calée sur la vraie place du sac (SacHUD › Sac, réduit par AdaptationTelephone)
-		rail.AnchorPoint = Vector2.new(0, 1)
-		local hudSac = Players.LocalPlayer.PlayerGui:FindFirstChild("SacHUD")
-		local socle = hudSac and hudSac:FindFirstChild("Sac") :: GuiObject?
-		if socle and socle.AbsoluteSize.Y > 0 then
-			rail.Position = UDim2.fromOffset(socle.AbsolutePosition.X - gui.AbsolutePosition.X,
-				socle.AbsolutePosition.Y - gui.AbsolutePosition.Y - 12)
-		else
-			rail.Position = UDim2.new(0, 16, 0.55, -cote / 2 - 12)
-		end
-	else
-		liste.FillDirection = Enum.FillDirection.Horizontal -- petit écran seulement : sinon disposer() place la grille
-		liste.VerticalAlignment = Enum.VerticalAlignment.Top
-		rail.AnchorPoint = Vector2.new(0, 0)
-		-- petit écran : MENU sous la pancarte « SAC x/y » ; sinon la grille part du coin du sac
-		rail.Position = UDim2.new(0, 16, 0.55, if mobile then cote / 2 + 30 else -cote / 2)
-	end
-	for _, e in elements do
-		e.majMode(mobile)
-	end
+	for _, e in elements do e.majMode(mobile) end
 	appliquer()
 end
 
-local function suivre()
-	local cam = workspace.CurrentCamera
-	if cam then
-		cam:GetPropertyChangedSignal("ViewportSize"):Connect(placer)
-	end
-	placer()
-end
-workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(suivre)
-suivre()
--- téléphone : le rail se cale au-dessus du sac, qui peut être créé (et réduit) après ce module
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placer)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(placer)
 task.spawn(function()
-	local hudSac = Players.LocalPlayer.PlayerGui:WaitForChild("SacHUD", 30)
-	local socle = hudSac and hudSac:WaitForChild("Sac", 30) :: GuiObject?
-	if not socle then return end
-	socle:GetPropertyChangedSignal("AbsolutePosition"):Connect(placer)
-	socle:GetPropertyChangedSignal("AbsoluteSize"):Connect(placer)
+	local hud = Players.LocalPlayer.PlayerGui:WaitForChild("SacHUD")
+	sac = hud:WaitForChild("Sac") :: GuiObject
 	placer()
 end)
-UserInputService.LastInputTypeChanged:Connect(placer)
+placer()
 Langue.change.Event:Connect(function()
 	for _, e in elements do
 		e.majMode(mobile)
@@ -270,7 +195,7 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 	local place = PLACES[o.nom]
 	-- tout est en proportions de la tuile (112 × 138) : seule la taille du bouton change entre ordinateur et téléphone
 	local b = creer("TextButton", {Name = o.nom, Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
-		LayoutOrder = if place then place.Y * 2 + place.X else o.ordre, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(TUILE.X, TUILE.Y), Parent = rail})
+		LayoutOrder = place or o.ordre, AnchorPoint = Vector2.zero, Size = UDim2.fromOffset(56, 69), Parent = rail})
 	local medaillon = creer("ImageLabel", {Name = "Medaillon", Image = IMAGE_RAIL, ImageRectOffset = def.case * 256,
 		ImageRectSize = Vector2.new(256, 256), BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = BLOC_REPOS,
 		Size = UDim2.fromScale(1, 112 / 138), ZIndex = 2, Parent = b})
@@ -297,21 +222,21 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 		creer("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)})})
 	bulle:SetAttribute("PasTraduire", true)
 	bulle.Parent = b
-	-- survol : le bouton gonfle (UI.reactif), le bloc se soulève et penche un peu, la bulle s'affiche par-dessus les voisins
+	-- survol : le médaillon gonfle sans déplacer la zone tactile, le bloc se soulève et penche un peu, la bulle s'affiche par-dessus les voisins
 	local function soulever(oui: boolean)
 		TweenService:Create(medaillon, DOUX, {Position = if oui then BLOC_LEVE else BLOC_REPOS, Rotation = if oui then -5 else 0}):Play()
 		b.ZIndex = if oui then 10 else 1
-		bulle.Visible = oui and not StyleNain.estMobile()
+		bulle.Visible = oui and not mobile
 	end
 	b.MouseEnter:Connect(function() soulever(true) end)
 	b.MouseLeave:Connect(function() soulever(false) end)
+	b:GetPropertyChangedSignal("Visible"):Connect(function() if not b.Visible then soulever(false) end end)
 	b.SelectionGained:Connect(function() soulever(true) end)
 	b.SelectionLost:Connect(function() soulever(false) end)
-	UI.reactif(b, 1.07)
+	UI.reactif(b, 1.07, medaillon)
 
 	local texteLong = o.texte
 	local function majMode(m: boolean)
-		if m then b.Size = UDim2.fromOffset(TUILE_MOBILE.X, TUILE_MOBILE.Y) end -- ordinateur : taille donnée par disposer()
 		contour.Thickness = if m then 1.4 else 2.2
 		libelle.Text = Langue.t(def.nom or texteLong)
 		-- Le dictionnaire traduit la phrase entière, y compris les valeurs après le « · ».
@@ -328,7 +253,7 @@ function RailHUD.bouton(o: {nom: string, ordre: number, icone: string, texte: st
 			if mobile and bascule and b ~= bascule.bouton then ouvrir(false) end
 		end)
 	end
-	appliquer()
+	placer()
 	return {
 		bouton = b,
 		definir = function(t: string)

@@ -236,13 +236,14 @@ function UI.reactif(b: GuiButton, survol: number?, cible: GuiObject?)
 		TweenService:Create(e, FAST, {Scale = 1}):Play()
 	end)
 	b.MouseButton1Down:Connect(function()
-		if b.Active then
+		-- Un clic sur le bord doit rester dans la cible jusqu’au relâchement.
+		if b.Active and cible and cible ~= b and not b:IsDescendantOf(cible) then
 			TweenService:Create(e, TweenInfo.new(0.08), {Scale = 0.93}):Play()
 		end
 	end)
 	b.MouseButton1Up:Connect(function()
 		-- bouton devenu inactif pendant l'appui (achat en cours, quête acceptée) : il ne reste pas grossi
-		TweenService:Create(e, BOUNCY, {Scale = if b.Active then s else 1}):Play()
+		TweenService:Create(e, BOUNCY, {Scale = if b.Active and game:GetService("UserInputService").PreferredInput ~= Enum.PreferredInput.Touch then s else 1}):Play()
 	end)
 end
 

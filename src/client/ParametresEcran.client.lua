@@ -24,27 +24,27 @@ local T = UI.T
 local creer, coin, trait, texte = UI.creer, UI.coin, UI.trait, UI.texte
 
 local LARGEUR, HAUTEUR = 300, 492 -- panneau (14/12 : + ligne AURA), en pixels à l'échelle 1
-local TAILLE_BOUTON = 52
+local tailleBouton = 52
 local Y_HAUT = 64 -- pixels depuis le haut : coin haut droit, sous la barre Roblox (le panneau des quêtes est plus bas à droite)
 local DOUX = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local RESSORT = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 local gui = creer("ScreenGui", {Name = "Parametres", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 7,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = joueur:WaitForChild("PlayerGui")})
-local echelleGui = creer("UIScale", {Parent = gui})
+local facteurPanneau = 1
 
 -- ================= Bouton roue dentée =================
 local bouton = creer("TextButton", {Name = "Bouton", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -12, 0, Y_HAUT), Size = UDim2.fromOffset(TAILLE_BOUTON, TAILLE_BOUTON), BackgroundColor3 = T.Bois, ZIndex = 2,
+	Position = UDim2.new(1, -12, 0, Y_HAUT), Size = UDim2.fromOffset(tailleBouton, tailleBouton), BackgroundColor3 = T.Bois, ZIndex = 2,
 	Parent = gui}, {coin(0.5), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 130, 115))})})
 local cadreBouton = Gloire.cadreOr(bouton, 3)
 local roue = texte({Name = "Roue", Text = "⚙", Font = Enum.Font.GothamBlack, TextColor3 = T.Or, AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromScale(0.78, 0.78), ZIndex = 3, Parent = bouton}, 60)
 UI.dore(roue, 1.5)
-UI.reactif(bouton, 1.08)
+UI.reactif(bouton, 1.08, roue)
 
 -- ================= Panneau =================
-local panneau = creer("Frame", {Name = "Panneau", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(TAILLE_BOUTON + 22), 0, Y_HAUT),
+local panneau = creer("Frame", {Name = "Panneau", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(tailleBouton + 22), 0, Y_HAUT),
 	Size = UDim2.fromOffset(LARGEUR, HAUTEUR), BackgroundColor3 = T.Bois, Visible = false, ZIndex = 10, Parent = gui}, {coin(0.08)})
 Gloire.cadreOr(panneau, 3)
 Gloire.bois(panneau)
@@ -56,7 +56,7 @@ local titre = texte({Name = "Titre", Text = "PARAMÈTRES", Font = Enum.Font.Fant
 	Size = UDim2.new(1, -40, 0, 30), ZIndex = 11, Parent = panneau}, 28)
 UI.dore(titre, 2)
 local fermer = UI.boutonFermer({Name = "Fermer", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, 0),
-	Size = UDim2.fromOffset(30, 30), ZIndex = 12, Parent = panneau})
+	Size = UDim2.fromOffset(38, 38), ZIndex = 12, Parent = panneau})
 creer("Frame", {Name = "Filet", Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Gloire.OR_MOYEN,
 	BorderSizePixel = 0, ZIndex = 11, Parent = panneau}, {creer("UIGradient", {Transparency = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 1)})})})
@@ -73,7 +73,7 @@ end
 
 -- ----- VFX : interrupteur -----
 local carteVFX = ligne("VFX", 50, "VFX", "Particules et traînées")
-local interrupteur = creer("TextButton", {Name = "Interrupteur", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
+local interrupteur = creer("Frame", {Name = "Interrupteur", BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(84, 34), BackgroundColor3 = T.Vert, ZIndex = 12, Parent = carteVFX},
 	{coin(0.5), trait(T.BoisSombre, 2), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170))})})
 local etatVFX = texte({Name = "Etat", Text = "OUI", Font = Enum.Font.GothamBlack, Position = UDim2.fromScale(0.08, 0.2),
@@ -85,7 +85,7 @@ local bille = creer("Frame", {Name = "Bille", AnchorPoint = Vector2.new(0.5, 0.5
 -- zone de clic transparente par-dessus la bille et le texte (sinon la bille garde le clic pour elle)
 local zoneVFX = creer("TextButton", {Name = "Zone", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 15,
 	Parent = interrupteur})
-UI.reactif(zoneVFX, 1.05, interrupteur)
+UI.reactif(zoneVFX, 1.05, bille)
 
 local function majVFX(anime: boolean)
 	local on = Reglages.vfx()
@@ -105,13 +105,15 @@ local carteMusique = ligne("Musique", 128, "MUSIQUE", "")
 local pourcent = texte({Name = "Pourcent", Text = "100 %", Font = Enum.Font.GothamBlack, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right,
 	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(70, 22), ZIndex = 12, Parent = carteMusique}, 20)
 local muet = creer("TextButton", {Name = "Muet", Text = "🔊", Font = Enum.Font.GothamBlack, TextScaled = true, AutoButtonColor = false,
-	BackgroundColor3 = T.BoisSombre, Position = UDim2.fromOffset(10, 36), Size = UDim2.fromOffset(26, 24), ZIndex = 12, Parent = carteMusique},
+	BackgroundColor3 = T.BoisSombre, Position = UDim2.fromOffset(7, 31), Size = UDim2.fromOffset(33, 33), ZIndex = 12, Parent = carteMusique},
 	{coin(0.3), trait(Gloire.OR_SOMBRE, 1.5)})
 UI.reactif(muet, 1.1)
-local rail = creer("TextButton", {Name = "Rail", Text = "", AutoButtonColor = false, Position = UDim2.new(0, 48, 0, 42),
-	Size = UDim2.new(1, -64, 0, 12), BackgroundColor3 = Gloire.ENCRE, ZIndex = 12, Parent = carteMusique}, {coin(0.5), trait(Gloire.OR_SOMBRE, 1.5)})
+local rail = creer("TextButton", {Name = "Rail", Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
+	Position = UDim2.new(0, 48, 0, 28), Size = UDim2.new(1, -64, 0, 40), ZIndex = 12, Parent = carteMusique})
+local piste = creer("Frame", {Name = "Piste", Position = UDim2.fromOffset(0, 14),
+	Size = UDim2.new(1, 0, 0, 12), BackgroundColor3 = Gloire.ENCRE, ZIndex = 12, Parent = rail}, {coin(0.5), trait(Gloire.OR_SOMBRE, 1.5)})
 local rempli = creer("Frame", {Name = "Rempli", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.Or, BorderSizePixel = 0, ZIndex = 13,
-	Parent = rail}, {coin(0.5), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Gloire.OR_CLAIR, Gloire.OR_MOYEN)})})
+	Parent = piste}, {coin(0.5), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Gloire.OR_CLAIR, Gloire.OR_MOYEN)})})
 local poignee = creer("Frame", {Name = "Poignee", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(1, 0.5),
 	Size = UDim2.fromOffset(22, 22), BackgroundColor3 = T.Parchemin, ZIndex = 14, Parent = rail},
 	{coin(0.5), trait(Gloire.OR_SOMBRE, 2), creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 180, 140))})})
@@ -298,15 +300,15 @@ local function basculer(etat: boolean)
 		end)
 		UI.jouer("page")
 		panneau.Visible = true
-		echellePanneau.Scale = 0.85
-		panneau.Position = UDim2.new(1, -(TAILLE_BOUTON + 6), 0, Y_HAUT)
-		TweenService:Create(echellePanneau, RESSORT, {Scale = 1}):Play()
-		TweenService:Create(panneau, RESSORT, {Position = UDim2.new(1, -(TAILLE_BOUTON + 22), 0, Y_HAUT)}):Play()
+		echellePanneau.Scale = facteurPanneau * 0.85
+		panneau.Position = UDim2.new(1, -(tailleBouton + 6), 0, Y_HAUT)
+		TweenService:Create(echellePanneau, RESSORT, {Scale = facteurPanneau}):Play()
+		TweenService:Create(panneau, RESSORT, {Position = UDim2.new(1, -(tailleBouton + 22), 0, Y_HAUT)}):Play()
 	else
 		Manette.fermee("Parametres")
 		UI.jouer("clic")
-		local t = TweenService:Create(echellePanneau, DOUX, {Scale = 0.85})
-		TweenService:Create(panneau, DOUX, {Position = UDim2.new(1, -(TAILLE_BOUTON + 6), 0, Y_HAUT)}):Play()
+		local t = TweenService:Create(echellePanneau, DOUX, {Scale = facteurPanneau * 0.85})
+		TweenService:Create(panneau, DOUX, {Position = UDim2.new(1, -(tailleBouton + 6), 0, Y_HAUT)}):Play()
 		t:Play()
 		t.Completed:Connect(function()
 			if not ouvert then
@@ -329,17 +331,17 @@ UserInputService.InputBegan:Connect(function(input, traite)
 end)
 
 -- ================= Petits écrans =================
+local interface = joueur:WaitForChild("PlayerGui")
 local function ajuster()
-	local cam = workspace.CurrentCamera
-	if not cam then
-		return
-	end
-	local vp = cam.ViewportSize
-	-- téléphone : tout un peu plus petit pour ne pas cacher le jeu
-	echelleGui.Scale = if math.min(vp.X, vp.Y) < 500 then 0.75 else 1
+	tailleBouton = interface:GetAttribute("CoteIconeHUD") or 52
+	bouton.Size = UDim2.fromOffset(tailleBouton, tailleBouton)
+	panneau.Position = UDim2.new(1, -(tailleBouton + 22), 0, Y_HAUT)
+	local vp = gui.AbsoluteSize
+	if vp.X <= 0 or vp.Y <= 0 then return end
+	facteurPanneau = math.clamp(math.min((vp.Y - Y_HAUT - 10) / HAUTEUR,
+		(vp.X - tailleBouton - 32) / LARGEUR), 0.15, 1)
+	echellePanneau.Scale = facteurPanneau
 end
+interface:GetAttributeChangedSignal("CoteIconeHUD"):Connect(ajuster)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajuster)
 ajuster()
-workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(ajuster)
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
-end

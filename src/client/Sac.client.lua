@@ -231,19 +231,22 @@ local CREME, ENCRE = Color3.fromRGB(255, 246, 224), Color3.fromRGB(18, 10, 6)
 local hud = creer("ScreenGui", {Name = "SacHUD", ResetOnSpawn = false, DisplayOrder = 2, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = playerGui})
 local socle = creer("Frame", {Name = "Sac", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.55, 0),
-	Size = UDim2.fromScale(0.11, 0.11), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, Parent = hud},
-	{creer("UIAspectRatioConstraint", {AspectRatio = 1}), creer("UISizeConstraint", {MinSize = Vector2.new(56, 56), MaxSize = Vector2.new(92, 92)})})
-local boutonSac = creer("ImageButton", {Name = "Bouton", Image = IMAGE_SAC, ImageRectSize = Vector2.new(512, 512), AutoButtonColor = false,
-	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = socle})
+	Size = UDim2.fromScale(0.11, 0.11), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, Parent = hud})
+-- Le clic couvre le bloc et la pancarte. Le dessin seul réagit au survol.
+local boutonSac = creer("ImageButton", {Name = "Bouton", Image = "", AutoButtonColor = false,
+	Size = UDim2.fromScale(1, 138 / 112), BackgroundTransparency = 1, ZIndex = 2, Parent = socle})
+local dessinSac = creer("ImageLabel", {Name = "Bloc", Image = IMAGE_SAC, ImageRectSize = Vector2.new(512, 512),
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 56 / 138),
+	Size = UDim2.fromScale(1, 112 / 138), BackgroundTransparency = 1, ZIndex = 2, Parent = boutonSac})
 -- Pivot en haut du sac (la rotation d'un GuiObject se fait autour de son centre : le sac occupe la moitié basse)
 local pivotBourse = creer("Frame", {Name = "Pivot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.1),
-	Size = UDim2.fromScale(0.78, 1.56), BackgroundTransparency = 1, ZIndex = 3, Parent = boutonSac})
+	Size = UDim2.fromScale(0.78, 1.56), BackgroundTransparency = 1, ZIndex = 3, Parent = dessinSac})
 creer("ImageLabel", {Name = "Image", Image = IMAGE_SAC, ImageRectOffset = Vector2.new(512, 0), ImageRectSize = Vector2.new(512, 512),
 	BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), ZIndex = 3, Parent = pivotBourse})
 -- pancarte clouée sous le bloc : remplissage du sac
 local pancarteSac = creer("ImageLabel", {Name = "Pancarte", Image = IMAGE_RAIL, ImageRectOffset = Vector2.new(768, 256),
-	ImageRectSize = Vector2.new(256, 92), BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 1.06),
-	Size = UDim2.fromScale(0.98, 0.353), Rotation = -1.5, ZIndex = 4, Parent = socle})
+	ImageRectSize = Vector2.new(256, 92), BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.86),
+	Size = UDim2.fromScale(110 / 112, 39.5 / 138), Rotation = -1.5, ZIndex = 4, Parent = boutonSac})
 local etiquetteSac = texte({Text = "SAC", Font = Enum.Font.LuckiestGuy, TextColor3 = CREME, AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.78, 0.52), ZIndex = 5, Parent = pancarteSac}, 17)
 creer("UIStroke", {Thickness = 1.8, Color = ENCRE, Parent = etiquetteSac})
@@ -289,7 +292,7 @@ local function balancer(actif: boolean)
 	balancement = t
 	t:Play()
 end
-UI.reactif(boutonSac, 1.08, socle)
+UI.reactif(boutonSac, 1.07, dessinSac)
 boutonSac.MouseEnter:Connect(function()
 	balancer(true)
 end)

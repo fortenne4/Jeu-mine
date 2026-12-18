@@ -40,6 +40,14 @@ pile.AnchorPoint = Vector2.new(1, 1)
 pile.Size = UDim2.fromOffset(TAILLE + 12, 420)
 pile.BackgroundTransparency = 1
 pile.Parent = gui
+local echellePile = Instance.new("UIScale")
+echellePile.Parent = pile
+local interface = joueur:WaitForChild("PlayerGui")
+local function ajusterBonus()
+	echellePile.Scale = (interface:GetAttribute("CoteIconeHUD") or TAILLE) / TAILLE
+end
+interface:GetAttributeChangedSignal("CoteIconeHUD"):Connect(ajusterBonus)
+ajusterBonus()
 local liste = Instance.new("UIListLayout")
 liste.FillDirection = Enum.FillDirection.Vertical
 liste.VerticalAlignment = Enum.VerticalAlignment.Bottom -- le premier en bas, les suivants au-dessus

@@ -76,6 +76,21 @@ local planche = creer("Frame", {Name = "Planche", AnchorPoint = Vector2.new(0.5,
 })
 Gloire.cadreOr(planche, 3)
 local TAILLE = 74
+local echelleOutils = creer("UIScale", {Parent = planche})
+local interface = joueur:WaitForChild("PlayerGui")
+local function ajusterOutils()
+	local largeur = ecran.AbsoluteSize.X
+	if largeur <= 0 then return end
+	local contenu = 8
+	for _, o in planche:GetChildren() do
+		if o:IsA("GuiObject") and o.Visible then contenu += o.Size.X.Offset + 8 end
+	end
+	local cote = interface:GetAttribute("CoteIconeHUD") or TAILLE
+	local marge = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 104 else 236
+	echelleOutils.Scale = math.min(cote / TAILLE, math.max(largeur * 0.4, largeur - 2 * marge) / contenu)
+end
+interface:GetAttributeChangedSignal("CoteIconeHUD"):Connect(ajusterOutils)
+ecran:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajusterOutils)
 
 type Slot = {cadre: TextButton, vue: ViewportFrame, nom: TextLabel, touche: TextLabel, lisere: UIStroke, outil: Tool?}
 local slots: {Slot} = {}
@@ -286,6 +301,7 @@ local function majSlots()
 	ordre = nouvelOrdre
 
 	local enMain = outilEnMain()
+	task.defer(ajusterOutils)
 	for i, s in slots do
 		local o = ordre[i]
 		if o and o:GetAttribute("PiocheId") and joueur:GetAttribute("TouchePioche") ~= i then
@@ -306,7 +322,6 @@ local function majSlots()
 			Thickness = actif and 3.5 or 2,
 		}):Play()
 		TweenService:Create(s.cadre, TweenInfo.new(0.15, Enum.EasingStyle.Back), {
-			Size = UDim2.fromOffset(actif and TAILLE + 8 or TAILLE, actif and TAILLE + 8 or TAILLE),
 			BackgroundColor3 = actif and Color3.fromRGB(96, 68, 44) or T.BoisClair,
 		}):Play()
 		s.touche.BackgroundColor3 = actif and Color3.new(1, 1, 1) or T.Laiton
@@ -347,6 +362,7 @@ local function majReperes()
 	local t = UserInputService:GetLastInputType()
 	local manette = string.sub(t.Name, 1, 7) == "Gamepad"
 	repereGauche.Visible, repereDroite.Visible = manette, manette
+	ajusterOutils()
 	for _, s in slots do
 		s.touche.Visible = not manette and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
 	end

@@ -23,7 +23,7 @@ local ECHELLE_MIN, ECHELLE_MAX = 0.6, 0.85
 local NOM = "EchelleTelephone"
 
 local EXCLUES: {[string]: boolean} = {
-	RailHUD = true, -- rangée de médaillons tactiles déjà prévue pour le téléphone
+	SacHUD = true, RailHUD = true, Parametres = true, BonusActifs = true, Emplacements = true, -- taille commune du HUD
 	DialoguePNJ = true, Ombre = true, GuideDecouverte = true, -- dialogues déjà adaptés
 	ChargementGrotte = true, CinematiqueCasque = true, CinematiqueMineraiEcran = true, CinematiqueForge = true,
 	CinematiqueWagon = true, BossVillageCinema = true, RenduOffre = true, ApercuCoupsEpee = true, FlouSac = true,
