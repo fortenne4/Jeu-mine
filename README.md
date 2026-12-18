@@ -105,14 +105,25 @@ personnage apparu avec le sol chargé sous ses pieds, sauvegarde chargée (attri
 textures et sons en attente (`ContentProvider.RequestQueueSize`). Minimum 3 s, maximum 60 s (`DUREE_MIN`, `DUREE_MAX`).
 Pendant le chargement, le chat et la liste des joueurs sont masqués et les contrôles coupés ; l'écran s'efface en fondu.
 
-Décor épuré (refait le 18/12, maquette validée par Owen) : **écran noir**, sans titre ni texte. Le wagon d'Owen
-(`Wagon.blend`) traverse l'écran de gauche à droite en boucle (6 s sur un écran 16:9, roues qui tournent, léger cahot).
+Décor épuré (refait le 18/12, maquette validée par Owen) : **écran noir**. Le wagon d'Owen
+(`Wagon.blend`) traverse l'écran de gauche à droite **une seule fois, au rythme du chargement** (roues qui tournent,
+léger cahot qui suit l'allure). Chaque étape a son repère sur le trajet (`REPERES` : jeu, carte, personnage, tenue,
+sauvegarde, textures) : pendant une étape le wagon ralentit en approchant de son repère sans jamais s'arrêter ; une
+étape finie, il roule jusqu'au repère. Chargement fini : le wagon sort de l'écran, le titre complet reste un instant,
+puis le fondu. Joueur rapide : traversée d'environ 4 s ; joueur lent : le wagon prend tout le temps du chargement.
 Un mât est fixé à l'arrière du wagon ; une petite lanterne y pend et se balance comme le balancier d'une horloge
 (±10°, 1,9 s). Sa lumière est forte près d'elle et s'éteint doucement : grand halo orange derrière le wagon, lueur
 douce par-dessus, éclat sur la vitre, flaque au sol, flamme qui vacille. Le wagon est éclairé par la vraie lumière de
 la lanterne dans le rendu Blender ; les roues tournent sous un reflet fixe. Tout suit la hauteur de l'écran (maquette
-en 1280×720). Seul texte possible : « Récupération de ta sauvegarde… » si la sauvegarde est encore occupée sur un
+en 1280×720). Seul autre texte possible : « Récupération de ta sauvegarde… » si la sauvegarde est encore occupée sur un
 autre serveur.
+
+**Titre « MINE FOR GLORY »** (18/12) : grandes capitales blanc cassé (police LuckiestGuy, celle du jeu), à hauteur de
+la caisse, derrière le wagon. Chaque lettre se dévoile quand la lanterne passe dessus (bord doux) puis reste affichée :
+à la fin de la traversée, le titre est complet ; le wagon ne revient pas, le titre reste seul. Les lettres proches de la lanterne s'éclairent d'une lumière chaude
+qui vacille avec la flamme, les autres restent dans la pénombre. Réglages en haut du script (`TITRE`, `TITRE_TAILLE`,
+`BLANC_CASSE`, `PORTEE_LUMIERE`…) ; sur un écran étroit, le titre rapetisse pour tenir dans 90 % de la largeur.
+Même titre en français et en anglais. Le titre est toujours complet avant le fondu, même pour un joueur rapide.
 
 Tout vient d'**une seule image** importée sous LaFamé, `assets/chargement/chargement_wagon.png` (id dans `IMAGE_WAGON`
 en haut du script ; vide = écran noir sans wagon, le chargement marche pareil). Pour la refaire :

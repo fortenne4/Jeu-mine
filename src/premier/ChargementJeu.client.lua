@@ -7,16 +7,21 @@
 --   4. la sauvegarde du joueur est chargée (attribut joueur « DonneesChargees », Donnees.lua)
 --   5. les textures et sons en attente sont téléchargés (ContentProvider.RequestQueueSize)
 -- Un joueur rapide le voit DUREE_MIN secondes, un joueur lent le voit plus longtemps (DUREE_MAX au plus).
--- Décor (18/12, épuré) : écran noir ; le wagon d'Owen (Wagon.blend) traverse de gauche à droite en boucle, une petite
+-- Décor (18/12, épuré) : écran noir ; le wagon d'Owen (Wagon.blend) traverse de gauche à droite UNE fois, au rythme du chargement (REPERES) ; une petite
 -- lanterne pendue à un mât à l'arrière du wagon se balance et l'éclaire (lumière forte près d'elle, qui s'éteint
 -- doucement). Tout vient d'UNE image importée sous LaFamé (IMAGE_WAGON) : assets/chargement/chargement_wagon.png,
 -- faite par blender/chargement/wagon_lanterne.py puis assets/chargement/atlas.py (zones dans ATLAS ci-dessous).
+-- Titre (18/12) : « MINE FOR GLORY » en grandes capitales blanc cassé (LuckiestGuy, la police du jeu), derrière le
+-- wagon. Chaque lettre se dévoile quand la lanterne passe dessus (bord doux) et reste affichée : à la fin de la
+-- traversée, le titre est complet et le wagon ne revient pas. Les lettres proches de la lanterne s'éclairent (chaud, vacille avec la flamme), les
+-- autres retombent dans la pénombre.
 
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local ContentProvider = game:GetService("ContentProvider")
+local TextService = game:GetService("TextService")
 local StarterGui = game:GetService("StarterGui")
 
 -- l'image du wagon (importée sous le groupe LaFamé) ; vide : l'écran reste noir, le chargement marche pareil
@@ -42,6 +47,16 @@ local ENTREE, SORTIE = 260, 220 -- le wagon part hors de l'écran à gauche, s'e
 local VITESSE = 1760 / 6 -- px/s (traversée d'un écran 16:9 en 6 s)
 local BALANCIER, PERIODE = 10, 1.9 -- degrés de chaque côté, secondes pour un aller-retour
 local ORANGE = Color3.fromRGB(255, 138, 42)
+-- le titre (mêmes unités : px d'un écran de 720 px de haut)
+local TITRE = "MINE FOR GLORY"
+local TITRE_TAILLE = 112 -- hauteur des lettres, à peu près celle de la caisse du wagon
+local TITRE_CENTRE = 381 / 720 -- milieu des lettres = milieu de la caisse : le wagon passe devant
+local TITRE_ESPACE = 6 -- espace entre deux lettres
+local TITRE_LARGEUR_MAX = 0.9 -- part de la largeur de l'écran au plus (écrans étroits : le titre rapetisse)
+local BLANC_CASSE = Color3.fromRGB(238, 229, 212)
+local BLANC_CHAUD = Color3.fromRGB(255, 222, 176) -- lettre en pleine lumière de la lanterne
+local TITRE_PENOMBRE = 0.64 -- luminosité d'une lettre loin de la lanterne
+local PORTEE_LUMIERE = 240 -- rayon de la lumière de la lanterne sur les lettres
 
 local DUREE_MIN, DUREE_MAX = 3, 60
 local joueur = Players.LocalPlayer
@@ -108,10 +123,52 @@ local function remettreInterfaces()
 	end
 end
 
+-- ================= Le titre, derrière le wagon =================
+-- une étiquette par lettre (posée à la main avec la largeur de chaque lettre) : chacune a son UIGradient, qui la
+-- dévoile (transparence, bord doux qui suit la lanterne) et l'éclaire (couleur, gauche → droite)
+local HAUTEUR_LETTRE = math.ceil(TITRE_TAILLE * 1.15)
+local titre = creer("Frame", {Name = "Titre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, TITRE_CENTRE),
+	BackgroundTransparency = 1, ZIndex = 1, Parent = ecran})
+local echelleTitre = creer("UIScale", {Parent = titre})
+local DEVOILE = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.42, 0),
+	NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1)})
+local lettres = {} -- {gauche, largeur (px maquette), degrade, devoile (−1 : cachée, ≥ 1,2 : entière)}
+local largeurTitre = 0
+for i = 1, #TITRE do
+	local c = string.sub(TITRE, i, i)
+	if c == " " then
+		largeurTitre += TITRE_TAILLE * 0.32
+	else
+		local l = TextService:GetTextSize(c, TITRE_TAILLE, Enum.Font.LuckiestGuy, Vector2.new(1000, 1000)).X
+		local degrade = creer("UIGradient", {Transparency = DEVOILE, Offset = Vector2.new(-0.7, 0)})
+		creer("TextLabel", {Name = "Lettre" .. i, Position = UDim2.fromOffset(largeurTitre, 0), Size = UDim2.fromOffset(l, HAUTEUR_LETTRE),
+			BackgroundTransparency = 1, Text = c, Font = Enum.Font.LuckiestGuy, TextSize = TITRE_TAILLE, TextColor3 = Color3.new(1, 1, 1),
+			AutoLocalize = false, ZIndex = 1, Parent = titre}, {degrade})
+		table.insert(lettres, {gauche = largeurTitre, largeur = l, degrade = degrade, devoile = -1})
+		largeurTitre += l + TITRE_ESPACE
+	end
+end
+largeurTitre -= TITRE_ESPACE
+titre.Size = UDim2.fromOffset(largeurTitre, HAUTEUR_LETTRE)
+
+-- couleur d'un point d'une lettre selon la lumière reçue (0 : pénombre, 1 : en plein sous la lanterne)
+local function teinteLettre(lumiere: number): Color3
+	local base = BLANC_CASSE:Lerp(Color3.new(0, 0, 0), 1 - (TITRE_PENOMBRE + (1 - TITRE_PENOMBRE) * math.min(lumiere * 1.4, 1)))
+	return base:Lerp(BLANC_CHAUD, math.min(lumiere, 1) * 0.75)
+end
+-- pas d'image de wagon (IMAGE_WAGON vide) : pas de lanterne pour dévoiler le titre, il s'affiche tout de suite
+if IMAGE_WAGON == "" then
+	for _, lettre in lettres do
+		lettre.devoile = 1.2
+		lettre.degrade.Offset = Vector2.new(0.7, 0)
+		lettre.degrade.Color = ColorSequence.new(teinteLettre(0))
+	end
+end
+
 -- ================= Le wagon et sa lanterne =================
 -- tout est dessiné à la taille de la maquette (écran de 720 px de haut) puis agrandi/réduit par l'UIScale
 local wagon = creer("Frame", {Name = "Wagon", Size = UDim2.fromOffset(LARGEUR, HAUTEUR), BackgroundTransparency = 1,
-	Visible = false, Parent = ecran})
+	Visible = false, ZIndex = 2, Parent = ecran})
 local echelle = creer("UIScale", {Parent = wagon})
 -- 1. la lueur de la lanterne dans l'air, derrière le wagon (elle suit le balancement)
 local pivotArriere = pivot(wagon, "LueurArriere", 1)
@@ -170,6 +227,22 @@ end
 -- reprend là où elle s'était arrêtée au lieu de sauter d'un coup.
 local PAS_MAX = 1 / 30
 local tAnim, x, angleRoue = 0, nil, 0
+local wagonParti = false -- le wagon a fini son unique traversée
+
+-- Une seule traversée (18/12), qui dure le temps du chargement : « avance » va de 0 (hors de l'écran à gauche) à 1
+-- (hors de l'écran à droite). Chaque étape du chargement a son repère (REPERES) : pendant une étape, la cible du
+-- wagon s'approche doucement de son repère sans jamais l'atteindre (le wagon ralentit mais ne s'arrête pas) ; une
+-- étape finie, le wagon peut rouler jusqu'au repère. Chargement fini : cible 1, le wagon sort, puis le fondu.
+local REPERES = {jeu = 0.15, carte = 0.45, personnage = 0.62, tenue = 0.72, sauvegarde = 0.84, textures = 0.92}
+local APPROCHE = 4 -- s : pendant une étape, la cible fait 63 % du chemin vers le repère en ce temps
+local VITESSE_MAX = VITESSE * 1.5 -- px/s de la maquette : le wagon rattrape sa cible sans jamais foncer
+local avance, cibleDepart, cibleRepere, tEtape = 0, 0, REPERES.jeu, 0
+local function etapeSuivante(repere: number)
+	cibleDepart, cibleRepere, tEtape = cibleRepere, repere, tAnim
+end
+local function chargementTermine()
+	cibleDepart, cibleRepere = 1, 1
+end
 local connexion = RunService.RenderStepped:Connect(function(dtReel)
 	local dt = math.min(dtReel, PAS_MAX)
 	tAnim += dt
@@ -178,12 +251,31 @@ local connexion = RunService.RenderStepped:Connect(function(dtReel)
 	if taille.Y < 1 then return end
 	local k = taille.Y / 720
 	echelle.Scale = k
-	-- traversée en boucle, de hors de l'écran à gauche à hors de l'écran à droite
-	if x == nil or x > taille.X + SORTIE * k then x = -ENTREE * k end
-	x += VITESSE * k * dt
+	-- une seule traversée, au rythme du chargement (voir REPERES) : elle dévoile le titre, puis le wagon ne revient
+	-- plus et le titre reste seul, au repos
+	if wagonParti then return end
+	local cible = cibleDepart + (cibleRepere - cibleDepart) * (1 - math.exp(-(tAnim - tEtape) / APPROCHE))
+	local longueur = taille.X + (ENTREE + SORTIE) * k
+	local ecart = math.max(cible - avance, 0) * longueur
+	local pas = math.min(ecart * (1 - math.exp(-dt * 3)) + 6 * k * dt, ecart, VITESSE_MAX * k * dt)
+	avance += pas / longueur
+	local xAvant = x
+	x = -ENTREE * k + avance * longueur
+	local vitesse = if xAvant then math.max(x - xAvant, 0) / k else 0 -- px de la maquette, pour les roues
+	if avance >= 0.999 then
+		wagonParti = true
+		wagon.Visible = false
+		for _, lettre in lettres do
+			lettre.devoile = 1.2
+			lettre.degrade.Offset = Vector2.new(0.7, 0)
+			lettre.degrade.Color = ColorSequence.new(teinteLettre(0))
+		end
+		return
+	end
 	wagon.Visible = true
-	wagon.Position = UDim2.new(0, math.floor(x + 0.5), HAUT_WAGON, cahot(tAnim) * k)
-	angleRoue = (angleRoue + VITESSE * dt / (math.pi * ROUE) * 360) % 360
+	local allure = math.clamp(vitesse / (VITESSE * dt + 1e-6), 0, 1) -- 1 : vitesse normale ; le cahot suit l'allure
+	wagon.Position = UDim2.new(0, math.floor(x + 0.5), HAUT_WAGON, cahot(tAnim) * k * allure)
+	angleRoue = (angleRoue + vitesse / (math.pi * ROUE) * 360) % 360
 	for _, r in roues do r.Rotation = angleRoue end
 	-- balancier de la lanterne (comme une horloge : lent aux extrémités, rapide au milieu)
 	local u = (tAnim % PERIODE) / PERIODE
@@ -198,6 +290,30 @@ local connexion = RunService.RenderStepped:Connect(function(dtReel)
 	lueur.ImageTransparency = 1 - 0.2 * f1
 	eclat.ImageTransparency = 1 - 0.42 * (0.88 + 0.26 * v3)
 	sol.ImageTransparency = 1 - 0.3 * (0.88 + 0.26 * v2)
+	-- le titre : position de la vitre de la lanterne à l'écran (elle suit le balancier et le cahot)
+	local a = math.rad(angle)
+	local lx = x + (PIVOT.X - math.sin(a) * VERRE) * k
+	local ly = taille.Y * HAUT_WAGON + cahot(tAnim) * k * allure + (PIVOT.Y + math.cos(a) * VERRE) * k
+	local s = math.min(k, taille.X * TITRE_LARGEUR_MAX / largeurTitre)
+	echelleTitre.Scale = s
+	local gaucheTitre = taille.X / 2 - largeurTitre * s / 2
+	local dy = (taille.Y * TITRE_CENTRE - ly) * 1.25 -- la lumière tombe d'en haut : un peu moins forte sur les lettres
+	local rayon2 = (PORTEE_LUMIERE * k) ^ 2
+	local function lumiere(px: number): number
+		return f1 * math.exp(-((px - lx) ^ 2 + dy * dy) / rayon2)
+	end
+	for _, lettre in lettres do
+		local g, l = gaucheTitre + lettre.gauche * s, lettre.largeur * s
+		-- dévoilement : le bord doux suit la lanterne, et une lettre dévoilée le reste
+		if lettre.devoile < 1.2 then
+			lettre.devoile = math.max(lettre.devoile, (lx - g) / l)
+			lettre.degrade.Offset = Vector2.new(math.clamp(lettre.devoile, -0.2, 1.2) - 0.5, 0)
+		end
+		if lettre.devoile > -0.2 then
+			lettre.degrade.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, teinteLettre(lumiere(g))),
+				ColorSequenceKeypoint.new(0.5, teinteLettre(lumiere(g + l / 2))), ColorSequenceKeypoint.new(1, teinteLettre(lumiere(g + l)))})
+		end
+	end
 end)
 
 -- ================= Progression =================
@@ -230,12 +346,14 @@ end
 while not game:IsLoaded() and not tard() do
 	task.wait(0.1)
 end
+etapeSuivante(REPERES.carte)
 
 -- 2. la carte construite par le serveur
 local debutPas = os.clock()
 while not workspace:GetAttribute("MondeConstruit") and not tard() and os.clock() - debutPas < 40 do
 	task.wait(0.1)
 end
+etapeSuivante(REPERES.personnage)
 
 -- 3. le personnage et le sol sous ses pieds
 debutPas = os.clock()
@@ -264,11 +382,13 @@ if racinePerso then
 		task.wait(0.1)
 	end
 end
+etapeSuivante(REPERES.tenue)
 
 -- 3 bis. sa tenue (11/12) : le corps de base est transparent sous la tenue 3D, le joueur restait invisible tant qu'elle
--- n'était pas téléchargée. 12 s au plus.
-if racinePerso then
-	local perso = racinePerso.Parent
+-- n'était pas téléchargée. 12 s au plus. Personnage déjà disparu (mort, tombé dans le vide) : étape sautée (18/12 :
+-- avant, le script plantait et l'écran de chargement restait affiché pour toujours).
+local perso = racinePerso and racinePerso.Parent
+if perso then
 	debutPas = os.clock()
 	while perso.Parent and not perso:GetAttribute("TenueMineur") and not tard() and os.clock() - debutPas < 6 do
 		task.wait(0.1)
@@ -282,6 +402,7 @@ if racinePerso then
 		task.wait(0.1)
 	end
 end
+etapeSuivante(REPERES.sauvegarde)
 
 -- 4. la sauvegarde du joueur
 debutPas = os.clock()
@@ -298,6 +419,7 @@ if joueur:GetAttribute("AttenteSauvegarde") and not joueur:GetAttribute("Donnees
 		task.wait(0.2)
 	end
 end
+etapeSuivante(REPERES.textures)
 
 -- 5. textures et sons en attente
 debutPas = os.clock()
@@ -306,14 +428,23 @@ while not tard() and os.clock() - debutPas < 10 do
 	task.wait(0.1)
 end
 
--- fin : durée minimale, puis fondu au noir vers le jeu
+-- fin : durée minimale, le wagon finit sa traversée (titre complet), puis fondu au noir vers le jeu
 while os.clock() - debut < DUREE_MIN do task.wait(0.05) end
+chargementTermine()
+debutPas = os.clock()
+while not wagonParti and IMAGE_WAGON ~= "" and os.clock() - debutPas < 6 do
+	task.wait(0.05)
+end
+task.wait(0.35) -- le titre complet, seul, un court instant
 couperControles(true)
 remettreInterfaces()
 -- fondu : l'écran passe dans un CanvasGroup seulement maintenant (un CanvasGroup permanent rend l'image floue)
 local fondu = creer("CanvasGroup", {Name = "Fondu", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = gui})
 ecran.Parent = fondu
-TweenService:Create(fondu, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {GroupTransparency = 1}).Completed:Wait()
+-- 18/12 : sans Play(), le fondu ne partait jamais et l'écran restait affiché pour toujours
+local tweenFondu = TweenService:Create(fondu, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {GroupTransparency = 1})
+tweenFondu:Play()
+tweenFondu.Completed:Wait()
 connexion:Disconnect()
 gui:Destroy()
 -- étape « Chargement fini » de l'entonnoir Analytics (Mesures.server)
