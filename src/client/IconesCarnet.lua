@@ -153,7 +153,7 @@ local function piece(b: Instance, cx: number, cy: number, t: number, z: number)
 	forme(b, cx + 0.25 * t, cy + 0.25 * t, 0.16 * t, 0.06 * t, BLANC, z + 10, {coin(0.5)}, -40).BackgroundTransparency = 0.6
 end
 
-function IconesCarnet.piece(parent: Instance): Frame
+function IconesCarnet.pieceDessinee(parent: Instance): Frame
 	local b = IconesCarnet.boite(parent)
 	piece(b, 0.5, 0.45, 0.98, 2)
 	IconesCarnet.etincelle(b, UDim2.fromScale(0.84, 0.14), 0.3, 20)
@@ -176,7 +176,7 @@ local function pile(b: Instance, cx: number, basY: number, n: number, l: number,
 end
 
 -- Tas de pièces : 1 = pile + pièce debout, 2 = deux piles, 3 = trésor (monticule, trois piles, deux pièces, étincelles)
-function IconesCarnet.tas(parent: Instance, taille: number): Frame
+function IconesCarnet.tasDessine(parent: Instance, taille: number): Frame
 	local b = IconesCarnet.boite(parent)
 	if taille <= 1 then
 		ombreSol(b, 0.5, 0.92, 0.9, 1)
@@ -379,6 +379,32 @@ function IconesCarnet.couronne(parent: Instance): Frame
 	forme(b, 0.5, 0.75, 0.17, 0.17, Color3.fromRGB(235, 40, 60), 6, {coin(0.2), trait(Color3.fromRGB(80, 6, 14), 1.5), bombe()}, 45)
 	for _, x in {0.24, 0.76} do
 		forme(b, x, 0.75, 0.11, 0.11, Color3.fromRGB(110, 200, 255), 6, {coin(0.2), trait(Color3.fromRGB(14, 40, 80), 1.2), bombe()}, 45)
+	end
+	return b
+end
+
+-- 18/12 : piece() = la pièce seule du jeu (UI.IMAGE_PIECE) ; tas() = les images de la boutique : 1 poignée, 2 bourse,
+-- 3 coffre (repli sans planche : tas à la couronne). Remplacent les dessins en Frames ci-dessus (gardés pour mémoire).
+IconesCarnet.IMAGE_PIECE = UI.IMAGE_PIECE
+IconesCarnet.IMAGE_BOOST = "rbxassetid://95395439760647" -- médaillon violet « vente ×2 » de la même maquette
+local ImagesBoutique = require(script.Parent:WaitForChild("ImagesBoutique"))
+local function imagePiece(parent: Instance, image: string, echelle: number): Frame
+	local b = IconesCarnet.boite(parent)
+	creer("ImageLabel", {Name = "Piece", Image = image, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(echelle, echelle), ZIndex = 2, Parent = b})
+	return b
+end
+function IconesCarnet.piece(parent: Instance): Frame
+	return imagePiece(parent, UI.IMAGE_PIECE, 0.9)
+end
+IconesCarnet.TAS = {"poignee", "bourse", "coffre"}
+function IconesCarnet.tas(parent: Instance, taille: number): Frame
+	local b = IconesCarnet.boite(parent)
+	local img = ImagesBoutique.icone(b, IconesCarnet.TAS[math.clamp(taille, 1, 3)], {AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.1, 1.1), ZIndex = 2})
+	if not img then
+		b:Destroy()
+		return imagePiece(parent, UI.IMAGE_TAS, 1)
 	end
 	return b
 end

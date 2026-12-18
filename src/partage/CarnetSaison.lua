@@ -88,6 +88,20 @@ CarnetSaison.DORE = {
 	P(35), M(0.5), B(40), R, P(90), M(0.6), P(40), B(45), M(0.6), P(150),
 } :: {Recompense}
 
+-- 18/12 : montants de pièces linéaires. Les P(x) des listes ne servent plus qu'à placer les paliers de pièces : chaque
+-- palier donne `minutesPieces(n)` minutes de gains (10 au niveau 1, +2 par niveau ; ×2 aux grands paliers 10/20/30 ;
+-- ×1,5 sur la voie dorée). Les minerais ont la même valeur en repli (pas de prochaine pioche à acheter).
+function CarnetSaison.minutesPieces(n: number, dore: boolean?): number
+	local m = 10 + 2 * (n - 1)
+	if n % 10 == 0 then m *= 2 end
+	if dore then m *= 1.5 end
+	return math.floor(m + 0.5)
+end
+for n = 1, CarnetSaison.NIVEAUX do
+	CarnetSaison.LIBRE[n].min = if CarnetSaison.LIBRE[n].genre == "boost" then nil else CarnetSaison.minutesPieces(n, false)
+	CarnetSaison.DORE[n].min = if CarnetSaison.DORE[n].genre == "boost" then nil else CarnetSaison.minutesPieces(n, true)
+end
+
 function CarnetSaison.grandPalier(n: number): boolean
 	return n % 10 == 0
 end

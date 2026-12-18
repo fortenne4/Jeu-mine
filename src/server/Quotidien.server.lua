@@ -24,7 +24,7 @@ local Boosts = require(script.Parent:WaitForChild("Boosts"))
 local Carnet = require(script.Parent:WaitForChild("Carnet")) -- XP du carnet saisonnier
 local CarnetSaison = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("CarnetSaison"))
 
-local MINUTES = {8, 12, 16, 20, 25, 30, 45}
+local MINUTES = {12, 25, 40, 55, 80, 110, 200} -- 18/12 : beaucoup plus qu'avant (8 … 45), petit 1er jour puis ça grimpe
 local BOOST = {[3] = 10 * 60, [7] = 30 * 60} -- secondes de boost « vente » ×2
 
 local evEtat = Instance.new("RemoteEvent")

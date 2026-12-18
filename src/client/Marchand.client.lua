@@ -548,15 +548,13 @@ local function volerPieces(depuis: GuiObject, montant: number)
 	end)
 	Debris:AddItem(gain, 1.2)
 	for i = 1, n do
-		local piece = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(depart.X, depart.Y),
-			Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = T.Or, ZIndex = 80, Parent = gui},
-			{coin(0.5), trait(T.OrFonce, 2), UI.degrade(Color3.fromRGB(255, 250, 210), Color3.fromRGB(200, 130, 30), 45)})
-		texte({Text = "◉", TextColor3 = T.OrFonce, Size = UDim2.fromScale(1, 1), ZIndex = 81, Parent = piece}, 30)
+		local piece = UI.imagePiece({AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(depart.X, depart.Y),
+			Size = UDim2.fromOffset(taille * 1.4, taille * 1.4), ZIndex = 80, Parent = gui}) -- 18/12 : la pièce unique du jeu
 		local a = math.random() * math.pi * 2
 		local r = taille * (1.5 + math.random() * 2.5)
 		local eclate = depart + Vector2.new(math.cos(a) * r, math.sin(a) * r - taille)
 		local t1 = TweenService:Create(piece, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{Position = UDim2.fromOffset(eclate.X, eclate.Y), Rotation = math.random(-90, 90)})
+			{Position = UDim2.fromOffset(eclate.X, eclate.Y), Rotation = math.random(-25, 25)})
 		t1:Play()
 		task.delay(0.22 + i * 0.045, function()
 			local t2 = TweenService:Create(piece, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In),

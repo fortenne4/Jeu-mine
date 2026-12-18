@@ -486,21 +486,10 @@ local function construire(): Elements
 		sous = sous, plaque = plaque, rangee = rangee, bouton = bouton, barre = barre, barreFond = barreFond, boucles = boucles}
 end
 
--- ================= Icône de pièces dessinée (pile de deux pièces) =================
+-- ================= Icône de pièces (18/12 : la pièce unique du jeu, image) =================
 local function iconePieces(parent: Instance)
-	for k, v in {{0.62, 0.42, 0.62}, {0.4, 0.56, 0.72}} do
-		local p = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(v[1], v[2]), Size = UDim2.fromScale(v[3], v[3]),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = BLANC, BorderSizePixel = 0, ZIndex = k, Parent = parent},
-			{coin(0.5), trait(OR_FONCE, 2), creer("UIGradient", {Rotation = 45, Color = ColorSequence.new(OR_CLAIR, OR_MOY:Lerp(OR_FONCE, 0.3))})})
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.68, 0.68),
-			BackgroundColor3 = BLANC, BorderSizePixel = 0, Parent = p}, {coin(0.5), trait(OR_FONCE, 1, 0.3),
-			creer("UIGradient", {Rotation = 225, Color = ColorSequence.new(OR_CLAIR, OR_MOY)})})
-		-- losange gravé + reflet
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.26, 0.26),
-			Rotation = 45, BackgroundColor3 = OR_FONCE, BorderSizePixel = 0, Parent = p}, {coin(0.15)})
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.32, 0.28), Size = UDim2.fromScale(0.22, 0.12),
-			Rotation = -35, BackgroundColor3 = BLANC, BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = p}, {coin(0.5)})
-	end
+	UI.imagePiece({AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 2, Parent = parent})
 end
 
 -- ================= État =================

@@ -901,8 +901,8 @@ do
 			SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 7})
 		lettres({Text = t.nom, Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.84, 0.3),
 			ZIndex = 8, Parent = plaque}, 32, 2.5)
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.2, 0.7), Size = UDim2.fromScale(0.2, 0.2), SizeConstraint = Enum.SizeConstraint.RelativeXX,
-			BackgroundColor3 = T.Or, ZIndex = 8, Parent = plaque}, {coin(0.5), trait(ENCRE_C, 1.5), UI.degrade(Color3.fromRGB(255, 240, 160), Color3.fromRGB(220, 150, 30))})
+		UI.imagePiece({AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.2, 0.7), Size = UDim2.fromScale(0.24, 0.24), -- 18/12 : la pièce du jeu
+			SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 8, Parent = plaque})
 		lettres({Text = UI.milliers(t.prix), Font = Enum.Font.LuckiestGuy, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.33, 0.7), Size = UDim2.fromScale(0.6, 0.26),
 			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 8, Parent = plaque}, 28, 2)
 	end
@@ -943,7 +943,7 @@ end
 local P = StyleNain.fenetre(gui, {nom = "TiragesRunes", titre = "Choisis ton tirage", couleur = T.Or, taille = Vector2.new(0.92, 0.88), max = Vector2.new(1300, 740)})
 local lancer: (number) -> ()
 local dernier = 1 -- dernier tirage choisi : c'est lui qui est mis en avant
-local offres: {{bouton: TextButton, contour: UIStroke, prix: TextLabel, piece: Frame}} = {}
+local offres: {{bouton: TextButton, contour: UIStroke, prix: TextLabel, piece: ImageLabel}} = {}
 local pMessage = texte({Position = UDim2.fromScale(0.03, 0.915), Size = UDim2.fromScale(0.94, 0.06), TextColor3 = T.Parchemin, ZIndex = 5, Parent = P.contenu}, 30)
 local VERT_PRIX = Color3.fromRGB(64, 150, 72)
 
@@ -1002,12 +1002,8 @@ for i, t in Runes.TIRAGES do
 		end
 	end
 	local b = StyleNain.bouton({Name = "Payer", Text = "", Position = UDim2.fromScale(0.05, 0.84), Size = UDim2.fromScale(0.9, 0.135), ZIndex = 6, Parent = c}, VERT_PRIX, 24)
-	local piece = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.07, 0.5), Size = UDim2.fromScale(0.72, 0.72), SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = T.Or, ZIndex = 8, Parent = b}, {coin(0.5), trait(T.OrFonce, 2), UI.degrade(Color3.fromRGB(255, 240, 160), Color3.fromRGB(220, 150, 30)),
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.42, 0.5), Size = UDim2.fromScale(0.12, 0.5), Rotation = 30,
-			BackgroundColor3 = T.OrFonce, BorderSizePixel = 0, ZIndex = 9}, {coin(0.5)}),
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.6, 0.5), Size = UDim2.fromScale(0.12, 0.5), Rotation = 30,
-			BackgroundColor3 = T.OrFonce, BorderSizePixel = 0, ZIndex = 9}, {coin(0.5)})})
+	local piece = UI.imagePiece({AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.fromScale(0.85, 0.85), -- 18/12 : la pièce du jeu
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 8, Parent = b})
 	local montant = texte({Name = "Prix", Position = UDim2.fromScale(0.3, 0.14), Size = UDim2.fromScale(0.64, 0.72), Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.fromRGB(255, 246, 220),
 		ZIndex = 8, Parent = b}, 50)
 	creer("UIStroke", {Color = Color3.fromRGB(24, 14, 8), Thickness = 2.5, Parent = montant})

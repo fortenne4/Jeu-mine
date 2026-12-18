@@ -1378,19 +1378,27 @@ function UI.fenetre(gui: ScreenGui, o: Opts): Fenetre
 		end, surFermeture = surFermeture}
 end
 
+-- 18/12 : image de LA pièce du jeu : une seule pièce d'or à la couronne (assets/jour/piece_seule.png, découpée de la
+-- maquette « Récompense du jour », importée sous LaFamé). Bourse sous la Force, IconesCarnet.piece, pluie de pièces,
+-- pièces qui volent l'utilisent. Les montants (tas) utilisent la poignée / bourse / coffre de la boutique (IconesCarnet.tas).
+UI.IMAGE_PIECE = "rbxassetid://107989225153858" -- assets/jour/piece_seule.png
+UI.IMAGE_TAS = "rbxassetid://96046890076531" -- tas de pièces à la couronne (assets/jour/icone_piece.png)
+function UI.imagePiece(props: {[string]: any}): ImageLabel
+	props.Image = UI.IMAGE_PIECE
+	props.BackgroundTransparency = 1
+	props.ScaleType = Enum.ScaleType.Fit
+	return creer("ImageLabel", props)
+end
+
 -- Bourse : pièce dorée + montant animé
 function UI.bourse(parent: Instance): (number, boolean?) -> ()
 	local b = creer("Frame", {Name = "Bourse", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromScale(1, 0.85),
 		BackgroundColor3 = T.Fond3D, ZIndex = 4, Parent = parent}, {coin(0.5), trait(T.OrFonce, 2.5),
 		UI.degrade(Color3.fromRGB(255, 230, 200), Color3.fromRGB(120, 100, 90))})
-	local piece = creer("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.04, 0.5), Size = UDim2.fromScale(0.78, 0.78),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = T.Or, ZIndex = 5, Parent = b}, {coin(0.5), trait(T.OrFonce, 2),
-		UI.degrade(Color3.fromRGB(255, 250, 210), Color3.fromRGB(200, 130, 30), 45)})
-	-- frappe de la pièce dessinée (anneau + barre) : le glyphe « ◉ » s'affichait en carré vide chez certains joueurs
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62),
-		BackgroundTransparency = 1, ZIndex = 6, Parent = piece}, {coin(0.5), trait(T.OrFonce, 1.5, 0.15)})
-	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.13, 0.36),
-		BackgroundColor3 = T.OrFonce, BorderSizePixel = 0, ZIndex = 6, Parent = piece}, {coin(0.5)})
+	-- 18/12 : la pièce unique du jeu (image de la maquette « Récompense du jour »), comme partout ailleurs
+	local piece = creer("ImageLabel", {Name = "Piece", Image = UI.IMAGE_PIECE, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit,
+		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.01, 0.5), Size = UDim2.fromScale(1.05, 1.05),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 5, Parent = b})
 	local montant = texte({Font = Enum.Font.GothamBlack, TextColor3 = T.Or, TextXAlignment = Enum.TextXAlignment.Right,
 		Position = UDim2.fromScale(0.3, 0.16), Size = UDim2.fromScale(0.62, 0.68), ZIndex = 5, Parent = b}, 30)
 	local maj = UI.compteur(montant, UI.milliers)

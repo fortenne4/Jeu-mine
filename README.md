@@ -712,10 +712,12 @@ bois et or :
 - **Début de partie plus rapide** : Pioche de Silex 150 → **80** (les 2 premières quêtes de la Guilde la paient, ≈ 5 min),
   Cuivre 600 → **450**, sac de départ **50** places. La grotte −50 m garde ses mobs d'origine (grotte d'apprentissage) :
   le renfort ×1,6 PV / ×1,4 dégâts commence à −100 m.
+- **Pièce unique du jeu (18/12)** : `UI.IMAGE_PIECE` / `UI.imagePiece` (InterfaceMine), une seule pièce d'or à la couronne découpée de la maquette du cadeau du jour (`assets/jour/piece_seule.png`). Bourse sous la Force et des boutiques, `IconesCarnet.piece`, pluie de pièces, pièces du marchand et des coffres l'utilisent. Les montants (`IconesCarnet.tas`) utilisent la poignée, la bourse et le coffre de la boutique.
 - **Récompense quotidienne** (`Quotidien.server.lua` + `Retention.client.lua`) : série de 7 jours (un jour manqué = retour au
-  jour 1), fenêtre à la connexion avec calendrier, bouton « Cadeau du jour » tant qu'elle n'est pas prise. Montant = 8 / 12 / 16 /
-  20 / 25 / 30 / 45 min de gains du palier de la meilleure pioche possédée (utile du début à la fin) ; jours 3 et 7 : vente ×2
+  jour 1), fenêtre à la connexion avec calendrier, bouton « Cadeau du jour » tant qu'elle n'est pas prise. Montant (18/12) = 12 / 25 / 40 /
+  55 / 80 / 110 / 200 min de gains du palier de la meilleure pioche possédée (utile du début à la fin) ; jours 3 et 7 : vente ×2
   pendant 10 / 30 min. Données : `profil.quotidien`.
+  Fenêtre (18/12) : c'est l'image de la maquette (`assets/jour`, découpée par `decoupe_jour.py`, importée sous LaFamé), textes, icônes et montants réécrits par-dessus ; bouton « Récupérer » qui grossit au survol, s'enfonce au clic et pulse quand le cadeau attend. Icônes des jours : poignée, poignée, bourse, bourse, coffre, trésor, montagne de pièces (images de la boutique).
   Depuis le 04/12 : le bouton « Cadeau du jour » reste toujours dans le rail (« PRÊT ! » + pastille rouge, sinon le compte
   à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
   bouton « PROCHAIN DANS 5:12:03 »).
@@ -762,6 +764,7 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
   avis et célébration au passage de niveau. Échap ferme.
 - Habillage (30/11, client seul) : médaillon du niveau à rayons tournants, barre d'XP rivetée à reflet, voie dorée qui brille (bande d'or, reflet qui balaie, étincelles, liseré tournant), rail des niveaux et colonne du niveau en cours éclairée. Logos dessinés en Frames dans `IconesCarnet.lua` (pièce gravée, tas de pièces selon le montant, vente ×2, enclume, cadenas, sceau), minerais en 3D (`IconesObjets`). États prêt (halo qui pulse), verrouillé (voile + cadenas), récupéré (sceau) ; pièces qui volent vers le médaillon à la récupération. Cliquer une carte prête récupère tout, une carte dorée verrouillée propose l'achat.
 - Refonte du 17/12 (client seul) : la fenêtre **est l'image de la maquette**, découpée par `assets/passe/decoupe.py` (fond en deux moitiés de 821 px + feuille de cases/onglets en 9 tranches, importés sous LaFamé ; ids en haut du bloc Fenêtre de `Carnet.client.lua`). Textes et chiffres réécrits par-dessus (traduits), zones cliquables invisibles sur les boutons de l'image. 10 niveaux visibles à la fois, voie dorée en haut, gratuite en bas, légende « Récupéré / Prêt ». Récompenses et règles inchangées. Pour changer l'habillage : modifier l'image, relancer le script, réimporter et remplacer les ids.
+- Montants du 18/12 : les paliers de pièces suivent `CarnetSaison.minutesPieces(n)` = 10 min de gains au niveau 1, +2 min par niveau, ×2 aux grands paliers 10/20/30, ×1,5 sur la voie dorée (les minerais valent pareil en repli). Plus de montants qui montent et descendent d'un niveau à l'autre.
 - Tests Studio : `game.ServerStorage.CarnetAPI:Invoke("xp", game.Players.TonNom, 500)`, aussi `"premium"` et `"reset"`.
 
 ### Refonte de l'économie (phase 3c : renaissance)

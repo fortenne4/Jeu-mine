@@ -234,9 +234,12 @@ function Module.monter(ctx: Contexte)
 			BackgroundColor3 = Color3.fromRGB(60, 34, 18), ZIndex = 22, Parent = cadre}, {coin(0.5), creer("UIGradient", {Rotation = 90,
 			Color = ColorSequence.new(BLANC, Color3.fromRGB(150, 150, 150))})})
 		StyleGloire.cadreOr(f, 3)
-		local chevron = texte({Text = if s < 0 then "‹" else "›", TextSize = 46, TextColor3 = Color3.fromRGB(255, 210, 80), AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(if s < 0 then 0.46 else 0.54, 0.42), Size = UDim2.fromScale(0.9, 1.1), Font = Enum.Font.GothamBlack, ZIndex = 23, Parent = f})
-		contour(chevron, 2)
+		-- chevron dessiné (deux barres) : le glyphe « › » de la police n'était jamais centré dans le rond (18/12)
+		for _, b in {{0.4, 45}, {0.6, -45}} do
+			creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, b[1]), Size = UDim2.fromScale(0.36, 0.12),
+				Rotation = b[2] * s, BackgroundColor3 = Color3.fromRGB(255, 210, 80), BorderSizePixel = 0, ZIndex = 23, Parent = f},
+				{coin(0.5), creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(70, 34, 6)})})
+		end
 		UI.reactif(f, 1.15)
 		f.Activated:Connect(function()
 			derniereAction = os.clock()

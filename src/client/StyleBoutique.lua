@@ -268,20 +268,17 @@ function StyleBoutique.pluiePieces(parent: Instance, centre: Vector2, n: number?
 	local zz = z or 30
 	for _ = 1, n or 18 do
 		local t = 0.03 + math.random() * 0.03
-		local p = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(centre.X, centre.Y), Size = UDim2.fromScale(t, t),
-			SizeConstraint = Enum.SizeConstraint.RelativeXX, BackgroundColor3 = BLANC, Rotation = math.random(0, 360), ZIndex = zz, Parent = parent},
-			{coin(0.5), trait(BRUN, 1.5), orDegrade(50)})
-		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62),
-			BackgroundTransparency = 1, ZIndex = zz, Parent = p}, {coin(0.5), trait(Color3.fromRGB(176, 96, 14), 1.2, 0.1)})
-		forme(p, 0.34, 0.3, 0.3, 0.14, BLANC, zz, {coin(0.5)}, -40).BackgroundTransparency = 0.2
+		t *= 1.6 -- 18/12 : la pièce unique du jeu (image) au lieu d'un disque dessiné
+		local p = UI.imagePiece({AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(centre.X, centre.Y), Size = UDim2.fromScale(t, t),
+			SizeConstraint = Enum.SizeConstraint.RelativeXX, Rotation = math.random(-30, 30), ZIndex = zz, Parent = parent})
 		local dx = (math.random() - 0.5) * 0.7
 		local haut = 0.18 + math.random() * 0.28
 		local montee = TweenService:Create(p, TweenInfo.new(0.3 + math.random() * 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{Position = UDim2.fromScale(centre.X + dx * 0.5, centre.Y - haut), Rotation = p.Rotation + math.random(-180, 180)})
+			{Position = UDim2.fromScale(centre.X + dx * 0.5, centre.Y - haut), Rotation = p.Rotation + math.random(-40, 40)})
 		montee.Completed:Connect(function()
 			TweenService:Create(p, TweenInfo.new(0.55 + math.random() * 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 				Position = UDim2.fromScale(centre.X + dx, centre.Y + 0.3 + math.random() * 0.2), Size = UDim2.fromScale(t * 0.25, t * 0.25),
-				Rotation = p.Rotation + math.random(-240, 240)}):Play()
+				Rotation = p.Rotation + math.random(-60, 60)}):Play()
 		end)
 		montee:Play()
 		Debris:AddItem(p, 1.4)

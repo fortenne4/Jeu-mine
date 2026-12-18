@@ -456,7 +456,7 @@ local etat: any = nil
 local function disposer()
 	local h = defile.AbsoluteSize.Y
 	if h <= 0 then return end
-	largeur = math.max(40, math.floor((defile.AbsoluteSize.X - 4) / 10))
+	largeur = math.max(40, (defile.AbsoluteSize.X - 4) / 10) -- exactement 10 colonnes (pas de bout de la 11e qui dépasse)
 	defile.CanvasSize = UDim2.fromOffset(NIVEAUX * largeur + 4, 0)
 	for i, col in colonnes do
 		col.cadre.Position = UDim2.fromOffset(2 + (i - 1) * largeur, 0)

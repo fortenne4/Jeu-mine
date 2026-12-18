@@ -67,7 +67,7 @@ local function concret(joueur: Player, p: any, r: Rec): {[string]: any}
 			table.sort(morceaux)
 			return {texte = table.concat(morceaux, " + "), icone = "minerais", minerais = mats, pour = def.nom or def.id}
 		end
-		r = {genre = "pieces", min = 10}
+		r = {genre = "pieces", min = r.min or 10} -- repli : autant de pièces qu'un palier de pièces du même niveau
 	end
 	if r.genre == "pieces" then
 		local n = Pioches.gainsMinutes(p.pioches, equipee(joueur), r.min or 10)
