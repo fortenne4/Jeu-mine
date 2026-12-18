@@ -118,11 +118,11 @@ la lanterne dans le rendu Blender ; les roues tournent sous un reflet fixe. Tout
 en 1280×720). Seul autre texte possible : « Récupération de ta sauvegarde… » si la sauvegarde est encore occupée sur un
 autre serveur.
 
-**Titre « MINE FOR THE THRONE »** (18/12) : grandes capitales blanc cassé (police LuckiestGuy, celle du jeu), à hauteur de
+**Titre « KING OF THE MINE »** (18/12) : grandes capitales style « Or royal » (police LuckiestGuy, dégradé or clair → or → bronze, contour brun foncé), à hauteur de
 la caisse, derrière le wagon. Chaque lettre se dévoile quand la lanterne passe dessus (bord doux) puis reste affichée :
 à la fin de la traversée, le titre est complet ; le wagon ne revient pas, le titre reste seul. Les lettres proches de la lanterne s'éclairent d'une lumière chaude
 qui vacille avec la flamme, les autres restent dans la pénombre. Réglages en haut du script (`TITRE`, `TITRE_TAILLE`,
-`BLANC_CASSE`, `PORTEE_LUMIERE`…) ; sur un écran étroit, le titre rapetisse pour tenir dans 90 % de la largeur.
+`OR_HAUT`, `CONTOUR`, `PORTEE_LUMIERE`…) ; sur un écran étroit, le titre rapetisse pour tenir dans 90 % de la largeur.
 Même titre en français et en anglais. Le titre est toujours complet avant le fondu, même pour un joueur rapide.
 
 Tout vient d'**une seule image** importée sous LaFamé, `assets/chargement/chargement_wagon.png` (id dans `IMAGE_WAGON`

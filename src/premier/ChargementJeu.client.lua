@@ -11,7 +11,7 @@
 -- lanterne pendue à un mât à l'arrière du wagon se balance et l'éclaire (lumière forte près d'elle, qui s'éteint
 -- doucement). Tout vient d'UNE image importée sous LaFamé (IMAGE_WAGON) : assets/chargement/chargement_wagon.png,
 -- faite par blender/chargement/wagon_lanterne.py puis assets/chargement/atlas.py (zones dans ATLAS ci-dessous).
--- Titre (18/12) : « MINE FOR THE THRONE » en grandes capitales blanc cassé (LuckiestGuy, la police du jeu), derrière le
+-- Titre (18/12) : « KING OF THE MINE » en grandes capitales or (LuckiestGuy, contour brun), derrière le
 -- wagon. Chaque lettre se dévoile quand la lanterne passe dessus (bord doux) et reste affichée : à la fin de la
 -- traversée, le titre est complet et le wagon ne revient pas. Les lettres proches de la lanterne s'éclairent (chaud, vacille avec la flamme), les
 -- autres retombent dans la pénombre.
@@ -48,14 +48,17 @@ local VITESSE = 1760 / 6 -- px/s (traversée d'un écran 16:9 en 6 s)
 local BALANCIER, PERIODE = 10, 1.9 -- degrés de chaque côté, secondes pour un aller-retour
 local ORANGE = Color3.fromRGB(255, 138, 42)
 -- le titre (mêmes unités : px d'un écran de 720 px de haut)
-local TITRE = "MINE FOR THE THRONE"
+local TITRE = "KING OF THE MINE"
 local TITRE_TAILLE = 112 -- hauteur des lettres, à peu près celle de la caisse du wagon
 local TITRE_CENTRE = 381 / 720 -- milieu des lettres = milieu de la caisse : le wagon passe devant
 local TITRE_ESPACE = 6 -- espace entre deux lettres
 local TITRE_LARGEUR_MAX = 0.9 -- part de la largeur de l'écran au plus (écrans étroits : le titre rapetisse)
-local BLANC_CASSE = Color3.fromRGB(238, 229, 212)
+-- style « Or royal » (choisi le 18/12 parmi previews/titre-chargement-10-styles.html) : or clair en haut → or → bronze
+-- en bas, contour brun foncé
+local OR_HAUT, OR_MILIEU, OR_BAS = Color3.fromRGB(255, 243, 176), Color3.fromRGB(242, 182, 50), Color3.fromRGB(168, 100, 26)
+local CONTOUR, CONTOUR_EPAISSEUR = Color3.fromRGB(58, 29, 8), 4
 local BLANC_CHAUD = Color3.fromRGB(255, 222, 176) -- lettre en pleine lumière de la lanterne
-local TITRE_PENOMBRE = 0.64 -- luminosité d'une lettre loin de la lanterne
+local TITRE_PENOMBRE = 0.82 -- luminosité d'une lettre loin de la lanterne
 local PORTEE_LUMIERE = 240 -- rayon de la lumière de la lanterne sur les lettres
 
 local DUREE_MIN, DUREE_MAX = 3, 60
@@ -124,15 +127,14 @@ local function remettreInterfaces()
 end
 
 -- ================= Le titre, derrière le wagon =================
--- une étiquette par lettre (posée à la main avec la largeur de chaque lettre) : chacune a son UIGradient, qui la
--- dévoile (transparence, bord doux qui suit la lanterne) et l'éclaire (couleur, gauche → droite)
+-- une étiquette par lettre (posée à la main avec la largeur de chaque lettre), avec un contour (UIStroke) et un
+-- UIGradient vertical (l'or). La lettre apparaît en fondu pendant que la lanterne passe dessus ; l'or s'éclaircit
+-- près de la lanterne et s'assombrit loin d'elle.
 local HAUTEUR_LETTRE = math.ceil(TITRE_TAILLE * 1.15)
 local titre = creer("Frame", {Name = "Titre", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, TITRE_CENTRE),
 	BackgroundTransparency = 1, ZIndex = 1, Parent = ecran})
 local echelleTitre = creer("UIScale", {Parent = titre})
-local DEVOILE = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.42, 0),
-	NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1)})
-local lettres = {} -- {gauche, largeur (px maquette), degrade, devoile (−1 : cachée, ≥ 1,2 : entière)}
+local lettres = {} -- {gauche, largeur (px maquette), etiquette, contour, degrade, devoile (−1 : cachée, ≥ 1,2 : entière)}
 local largeurTitre = 0
 for i = 1, #TITRE do
 	local c = string.sub(TITRE, i, i)
@@ -140,28 +142,38 @@ for i = 1, #TITRE do
 		largeurTitre += TITRE_TAILLE * 0.32
 	else
 		local l = TextService:GetTextSize(c, TITRE_TAILLE, Enum.Font.LuckiestGuy, Vector2.new(1000, 1000)).X
-		local degrade = creer("UIGradient", {Transparency = DEVOILE, Offset = Vector2.new(-0.7, 0)})
-		creer("TextLabel", {Name = "Lettre" .. i, Position = UDim2.fromOffset(largeurTitre, 0), Size = UDim2.fromOffset(l, HAUTEUR_LETTRE),
-			BackgroundTransparency = 1, Text = c, Font = Enum.Font.LuckiestGuy, TextSize = TITRE_TAILLE, TextColor3 = Color3.new(1, 1, 1),
-			AutoLocalize = false, ZIndex = 1, Parent = titre}, {degrade})
-		table.insert(lettres, {gauche = largeurTitre, largeur = l, degrade = degrade, devoile = -1})
+		local degrade = creer("UIGradient", {Rotation = 90})
+		local contour = creer("UIStroke", {Color = CONTOUR, Thickness = CONTOUR_EPAISSEUR, LineJoinMode = Enum.LineJoinMode.Round,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Transparency = 1})
+		local etiquette = creer("TextLabel", {Name = "Lettre" .. i, Position = UDim2.fromOffset(largeurTitre, 0),
+			Size = UDim2.fromOffset(l, HAUTEUR_LETTRE), BackgroundTransparency = 1, Text = c, Font = Enum.Font.LuckiestGuy,
+			TextSize = TITRE_TAILLE, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 1, AutoLocalize = false, ZIndex = 1,
+			Parent = titre}, {degrade, contour})
+		table.insert(lettres, {gauche = largeurTitre, largeur = l, etiquette = etiquette, contour = contour, degrade = degrade, devoile = -1})
 		largeurTitre += l + TITRE_ESPACE
 	end
 end
 largeurTitre -= TITRE_ESPACE
 titre.Size = UDim2.fromOffset(largeurTitre, HAUTEUR_LETTRE)
 
--- couleur d'un point d'une lettre selon la lumière reçue (0 : pénombre, 1 : en plein sous la lanterne)
-local function teinteLettre(lumiere: number): Color3
-	local base = BLANC_CASSE:Lerp(Color3.new(0, 0, 0), 1 - (TITRE_PENOMBRE + (1 - TITRE_PENOMBRE) * math.min(lumiere * 1.4, 1)))
-	return base:Lerp(BLANC_CHAUD, math.min(lumiere, 1) * 0.75)
+-- un ton d'or selon la lumière reçue (0 : pénombre, 1 : en plein sous la lanterne)
+local function teinteOr(couleur: Color3, lumiere: number): Color3
+	local base = couleur:Lerp(Color3.new(0, 0, 0), 1 - (TITRE_PENOMBRE + (1 - TITRE_PENOMBRE) * math.min(lumiere * 1.4, 1)))
+	return base:Lerp(BLANC_CHAUD, math.min(lumiere, 1) * 0.35)
+end
+-- pose une lettre : dévoilement (fondu pendant que la lanterne la traverse) et lumière reçue
+local function poserLettre(lettre, lumiere: number)
+	local transparence = 1 - math.clamp((lettre.devoile + 0.2) / 1.4, 0, 1)
+	lettre.etiquette.TextTransparency = transparence
+	lettre.contour.Transparency = transparence
+	lettre.degrade.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, teinteOr(OR_HAUT, lumiere)),
+		ColorSequenceKeypoint.new(0.55, teinteOr(OR_MILIEU, lumiere)), ColorSequenceKeypoint.new(1, teinteOr(OR_BAS, lumiere))})
 end
 -- pas d'image de wagon (IMAGE_WAGON vide) : pas de lanterne pour dévoiler le titre, il s'affiche tout de suite
 if IMAGE_WAGON == "" then
 	for _, lettre in lettres do
 		lettre.devoile = 1.2
-		lettre.degrade.Offset = Vector2.new(0.7, 0)
-		lettre.degrade.Color = ColorSequence.new(teinteLettre(0))
+		poserLettre(lettre, 0)
 	end
 end
 
@@ -267,8 +279,7 @@ local connexion = RunService.RenderStepped:Connect(function(dtReel)
 		wagon.Visible = false
 		for _, lettre in lettres do
 			lettre.devoile = 1.2
-			lettre.degrade.Offset = Vector2.new(0.7, 0)
-			lettre.degrade.Color = ColorSequence.new(teinteLettre(0))
+			poserLettre(lettre, 0)
 		end
 		return
 	end
@@ -304,14 +315,12 @@ local connexion = RunService.RenderStepped:Connect(function(dtReel)
 	end
 	for _, lettre in lettres do
 		local g, l = gaucheTitre + lettre.gauche * s, lettre.largeur * s
-		-- dévoilement : le bord doux suit la lanterne, et une lettre dévoilée le reste
+		-- dévoilement : suit la lanterne, et une lettre dévoilée le reste
 		if lettre.devoile < 1.2 then
 			lettre.devoile = math.max(lettre.devoile, (lx - g) / l)
-			lettre.degrade.Offset = Vector2.new(math.clamp(lettre.devoile, -0.2, 1.2) - 0.5, 0)
 		end
 		if lettre.devoile > -0.2 then
-			lettre.degrade.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, teinteLettre(lumiere(g))),
-				ColorSequenceKeypoint.new(0.5, teinteLettre(lumiere(g + l / 2))), ColorSequenceKeypoint.new(1, teinteLettre(lumiere(g + l)))})
+			poserLettre(lettre, lumiere(g + l / 2))
 		end
 	end
 end)
