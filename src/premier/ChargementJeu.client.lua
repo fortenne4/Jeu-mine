@@ -11,7 +11,7 @@
 -- lanterne pendue à un mât à l'arrière du wagon se balance et l'éclaire (lumière forte près d'elle, qui s'éteint
 -- doucement). Tout vient d'UNE image importée sous LaFamé (IMAGE_WAGON) : assets/chargement/chargement_wagon.png,
 -- faite par blender/chargement/wagon_lanterne.py puis assets/chargement/atlas.py (zones dans ATLAS ci-dessous).
--- Titre (18/12) : « MINE FOR GLORY » en grandes capitales blanc cassé (LuckiestGuy, la police du jeu), derrière le
+-- Titre (18/12) : « MINE FOR THE THRONE » en grandes capitales blanc cassé (LuckiestGuy, la police du jeu), derrière le
 -- wagon. Chaque lettre se dévoile quand la lanterne passe dessus (bord doux) et reste affichée : à la fin de la
 -- traversée, le titre est complet et le wagon ne revient pas. Les lettres proches de la lanterne s'éclairent (chaud, vacille avec la flamme), les
 -- autres retombent dans la pénombre.
@@ -48,7 +48,7 @@ local VITESSE = 1760 / 6 -- px/s (traversée d'un écran 16:9 en 6 s)
 local BALANCIER, PERIODE = 10, 1.9 -- degrés de chaque côté, secondes pour un aller-retour
 local ORANGE = Color3.fromRGB(255, 138, 42)
 -- le titre (mêmes unités : px d'un écran de 720 px de haut)
-local TITRE = "MINE FOR GLORY"
+local TITRE = "MINE FOR THE THRONE"
 local TITRE_TAILLE = 112 -- hauteur des lettres, à peu près celle de la caisse du wagon
 local TITRE_CENTRE = 381 / 720 -- milieu des lettres = milieu de la caisse : le wagon passe devant
 local TITRE_ESPACE = 6 -- espace entre deux lettres

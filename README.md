@@ -118,7 +118,7 @@ la lanterne dans le rendu Blender ; les roues tournent sous un reflet fixe. Tout
 en 1280×720). Seul autre texte possible : « Récupération de ta sauvegarde… » si la sauvegarde est encore occupée sur un
 autre serveur.
 
-**Titre « MINE FOR GLORY »** (18/12) : grandes capitales blanc cassé (police LuckiestGuy, celle du jeu), à hauteur de
+**Titre « MINE FOR THE THRONE »** (18/12) : grandes capitales blanc cassé (police LuckiestGuy, celle du jeu), à hauteur de
 la caisse, derrière le wagon. Chaque lettre se dévoile quand la lanterne passe dessus (bord doux) puis reste affichée :
 à la fin de la traversée, le titre est complet ; le wagon ne revient pas, le titre reste seul. Les lettres proches de la lanterne s'éclairent d'une lumière chaude
 qui vacille avec la flamme, les autres restent dans la pénombre. Réglages en haut du script (`TITRE`, `TITRE_TAILLE`,
