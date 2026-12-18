@@ -26,7 +26,7 @@ local AurasPioches: {[string]: Reglage} = {
 	Demon = {style = "Flammes", couleur = hex("ff2a1a"), couleur2 = hex("ffb070"), intensite = 0.42}, -- 01/12 : 0.85 → 0.42
 	Neant = {style = "Ombre", couleur = hex("a23bff"), couleur2 = hex("ff8af2"), intensite = 0.85},
 	Legende = {style = "Arcane", couleur = hex("ffb52a"), couleur2 = hex("86ecff"), intensite = 0.35}, -- 01/12 : 0.7 → 0.35
-	Dragon = {style = "Flammes", couleur = hex("1ed860"), couleur2 = hex("b8ffd8"), intensite = 0.55}, -- exclusive du Passe (18/12)
+	Dragon = {style = "Eclat", couleur = hex("1ed860"), couleur2 = hex("b8ffd8"), intensite = 0.3}, -- exclusive du Passe (18/12) ; Flammes 0.55 → Eclat 0.3, très léger (Owen)
 	-- Entrée de gamme (pas encore vendues par Liesel) : Bois et Pierre n'ont pas d'aura
 	Cuivre = {style = "Eclat", couleur = hex("ff8a3a"), couleur2 = hex("ffd2a0"), intensite = 0.3},
 	Fer = {style = "Eclat", couleur = hex("9fc4ff"), couleur2 = hex("ffffff"), intensite = 0.45},

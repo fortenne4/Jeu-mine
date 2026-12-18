@@ -321,7 +321,7 @@ Ancienne note — régénérer `assets/Pioches.fbx` contient les 11 pioches Blen
 
 La **Pioche du Dragon de Jade** ne s'achète pas et ne se forge pas : c'est la récompense du **niveau 10 de la voie dorée**
 du Passe du Mineur (payante). Aile de jade aux veines lumineuses d'un côté, croc d'ivoire runique de l'autre (c'est lui qui
-frappe), visage de dragon aux yeux fendus, cornes d'or, souffle de flammes vertes ; aura « Flammes » verte.
+frappe), visage de dragon aux yeux fendus, cornes d'or, souffle de flammes vertes ; aura très légère « Éclat » verte.
 
 - **Stats** : Force ×160 (2 × la Légende), dégâts et cadence de la Légende (12, 0,32 s). Rareté « Exclusive » (vert jade).
 - `src/partage/Pioches.lua` : `Pioches.EXCLUSIVES` (hors `Pioches.LISTE` : pas de rang, pas de prix, n'entre pas dans la
