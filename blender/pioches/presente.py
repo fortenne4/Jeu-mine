@@ -17,6 +17,7 @@ INFOS = {
     'PiocheCeleste': ('Pioche céleste', 'Or · ailes de plumes · lames de cristal blanc · soleil divin · auréole'),
     'PiocheNeant': ('Pioche du Néant', 'Métal violet-noir · faux fracturée · portail du vide · cristaux en orbite'),
     'PiocheLegende': ('Pioche légendaire', 'Mithril et or · grand diamant serti · rubis, saphir, émeraude · filigrane'),
+    'PiocheDragon': ('Pioche du Dragon de Jade', 'Exclusive du Passe du Mineur · aile de jade · croc d\'ivoire · yeux fendus · souffle de flammes vertes'),
     'PiocheBois': ('Pioche du bûcheron', 'Branche de chêne · pointes durcies au feu · ligature de corde croisée · jeune pousse'),
     'PiochePierre': ('Pioche de silex', 'Silex taillé à éclats · mâchoire de bois · lanières de cuir · coin en os · dent porte-bonheur'),
     'PiocheCuivre': ('Pioche de cuivre', 'Cuivre coulé · nervures et rivets · vert-de-gris · poinçon du fondeur'),

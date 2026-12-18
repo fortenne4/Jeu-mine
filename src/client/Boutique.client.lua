@@ -37,7 +37,10 @@ local FAST, BOUNCY = UI.FAST, UI.BOUNCY
 local DISTANCE_FERMETURE = 16
 -- 08/12 : une seule stat, la PUISSANCE = Force gagnée par coup (Partage › Force : ×1 … ×40). Barre en racine carrée
 -- pour que les premières pioches ne soient pas des traits invisibles.
-local PUISSANCE_MAX = math.sqrt(Force.multPioche(Pioches.LISTE[#Pioches.LISTE].id))
+local PUISSANCE_MAX = 1
+for _, def in Pioches.TOUTES do -- exclusives comprises (Dragon de Jade ×160)
+	PUISSANCE_MAX = math.max(PUISSANCE_MAX, math.sqrt(Force.multPioche(def.id)))
+end
 local function multTexte(n: number): string
 	local r = math.floor(n * 10 + 0.5) / 10
 	local t = if r == math.floor(r) then tostring(math.floor(r)) else string.format("%.1f", r)
@@ -332,6 +335,10 @@ local function revelee(id: string): boolean
 	if etat.possedees[id] then
 		return true
 	end
+	local def = Pioches.get(id)
+	if def and def.exclusive then
+		return true -- les exclusives sont toujours montrées : elles donnent envie du Passe du Mineur
+	end
 	local r = rangSuivant()
 	return r ~= nil and Pioches.LISTE[r].id == id
 end
@@ -343,6 +350,8 @@ local function etatBouton(def: Pioches.Pioche): EtatBouton
 		return {texte = "ÉQUIPÉE", couleur = T.Gris, actif = false, icone = "coche"}
 	elseif etat.possedees[def.id] then
 		return {texte = "ÉQUIPER", couleur = Color3.fromRGB(70, 140, 220), actif = true, action = "equiper"}
+	elseif def.exclusive then
+		return {texte = "VOIE DORÉE DU PASSE", couleur = Color3.fromRGB(150, 100, 20), actif = false, icone = "cadenas"}
 	end
 	local avant = Pioches.precedente(def.id)
 	if not revelee(def.id) then
@@ -436,7 +445,9 @@ local function rafraichirFiche()
 		badge.BackgroundColor3 = couleurRarete
 		description.Text = ""
 		local mats = materiauxDe(def)
-		if #mats > 0 and not etat.possedees[def.id] then
+		if def.exclusive and not etat.possedees[def.id] then
+			description.Text = "Exclusive : récompense du niveau 30 de la voie dorée du Passe du Mineur. Introuvable en boutique."
+		elseif #mats > 0 and not etat.possedees[def.id] then
 			local morceaux = {}
 			for _, e in mats do
 				table.insert(morceaux, string.format("%s %d/%d", nomMinerai(e[1]), math.min(e[3], e[2]), e[2]))
@@ -455,7 +466,7 @@ local function rafraichirFiche()
 end
 
 local function rafraichirListe()
-	for _, def in Pioches.LISTE do
+	for _, def in Pioches.TOUTES do
 		local c = cartes[def.id]
 		if not c then
 			continue
@@ -496,6 +507,10 @@ local function rafraichirListe()
 			c.statut.Text = "POSSÉDÉE"
 			c.statut.TextColor3 = T.Parchemin
 			fondPastille, transpPastille = Color3.fromRGB(60, 90, 140), 0.1
+		elseif def.exclusive then
+			c.statut.Text = "PASSE"
+			c.statut.TextColor3 = T.Or
+			fondPastille, ic = Color3.fromRGB(40, 30, 14), "cadenas"
 		else
 			local assez = pieces() >= def.prix
 			c.statut.Text = milliers(def.prix)
@@ -635,8 +650,8 @@ local function rebondir(c: Carte, depart: number)
 	demanderDisposition()
 end
 
--- Cartes de la liste (dans l'ordre de progression), numérotées comme un carnet de collection
-for i, def in Pioches.LISTE do
+-- Cartes de la liste (dans l'ordre de progression, puis les exclusives), numérotées comme un carnet de collection
+for i, def in Pioches.TOUTES do
 	local carte = creer("TextButton", {Name = def.id, LayoutOrder = i, Text = "", AutoButtonColor = false,
 		AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(240, 60), BackgroundColor3 = T.Carte, ZIndex = 3, Parent = liste},
 		{coin(0.2), UI.degrade(Color3.new(1, 1, 1), Color3.fromRGB(215, 205, 200))})

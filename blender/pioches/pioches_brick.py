@@ -1,6 +1,7 @@
 """Pioches fantasy en voxels à studs (pipeline « brick » du skill LihFolk Stud Voxel), une par lancement :
     blender -b --factory-startup --python blender/pioches/pioches_brick.py -- <Nom> [render]
 Noms : Demon Volcan Givre Celeste Neant Legende  (haut de gamme)
+       Dragon                                     (exclusive : voie dorée du Passe du Mineur)
        Bois Pierre Cuivre Fer Quartz              (entrée de gamme)
 
 Repère des briques : x = envergure de la tête, y = haut (manche vertical), z = épaisseur ; devant = -z.
@@ -636,6 +637,92 @@ def legende(w):
     w.gem((0, 7.5, 0), (4, 5, 4), 9, RUBY)
 
 
+# ================================================================== 7. DRAGON DE JADE (exclusive : voie dorée du Passe du Mineur)
+def dragon(w):
+    JD = ['072a1c', '0d4a30', '15703f', '23995a', '4fd08a', 'a6f5cc']
+    GO = ['6e430c', 'a8741a', 'dca52e', 'ffd25a', 'fff0b0']
+    IV = ['b8a888', 'd6c8a6', 'ece2c8', 'fbf6e8']
+    GL, FEU = '3dff8a', ['0a9a40', '1ed860', '7dffb0']
+    w.cur = 1
+    scales = lambda X, Y, Z: np.where((((np.floor(Y / 3.2) % 2) * 1.6 + X) % 3.2 < 1.1)[:, None], rgb(JD[2]), rgb(JD[3]))   # écailles
+    w.sup((0, 176, 0), (15, 22, 11.5), 4, scales, p=4)
+    for ya, yb in ((153, 158), (194, 199)):                                # bagues d'or
+        w.put((-18, 18, ya, yb, -14, 14), lambda X, Y, Z: (Y >= ya) & (Y < yb) & ((np.abs(X) / 17) ** 5 + (np.abs(Z) / 12.6) ** 5 < 1), 3, GO[3])
+    # ---- aile de dragon (droite) : membrane de jade tendue entre des os d'or
+    root = (14, 186)
+    tips = [(38, 214), (62, 210), (84, 192), (98, 162), (100, 132)]
+    mem = [root, tips[0]]
+    for a, b in zip(tips[:-1], tips[1:]):                                  # bord festonné entre les doigts
+        m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        mem += [(root[0] + (m[0] - root[0]) * .8, root[1] + (m[1] - root[1]) * .8), b]
+    mem += [(60, 158), (30, 168), (14, 168)]
+    w.blade(mem, 4, lambda X, Y, Z, D: np.where((D <= 2)[:, None], rgb(JD[4]), pal(JD[1:4])[np.clip((np.hypot(X - 14, Y - 186) / 30).astype(int), 0, 2)]),
+            th0=1.2, slope=.5, thmax=3.2)
+    for t in tips:
+        w.tube([(root[0], root[1], 0), (t[0] * .55 + root[0] * .45, t[1] * .55 + root[1] * .45 + 4, 0), (t[0], t[1], 0)], [3.2, 2.2, .8], 3,
+               tcol=lambda tt: np.where(((tt * 7) % 1 < .18)[:, None], rgb(GO[1]), rgb(GO[3])))
+        w.tube([(t[0], t[1], 0), (t[0] + 3, t[1] - 5, 0)], [1.3, .3], 10, IV[3])          # griffe au bout de chaque doigt
+    w.tube([(38, 214, 0), (34, 221, 0)], [1.8, .3], 10, IV[3])
+    for v in ([(22, 182), (48, 196), (70, 192)], [(24, 176), (56, 180), (86, 160)], [(26, 172), (60, 166), (94, 140)]):
+        w.stroke(v, .9, 4, 20, GL, inl=True, only=(4,))                    # veines lumineuses
+    # ---- croc de dragon (gauche) : grand croc d'ivoire dans une gaine d'or
+    fang = [(-12, 192), (-30, 196), (-50, 194), (-68, 186), (-82, 172), (-92, 154), (-97, 132), (-96, 112), (-88, 128), (-78, 144),
+            (-64, 158), (-48, 166), (-30, 170), (-12, 168)]
+    w.blade(fang, 10, lambda X, Y, Z, D: pal(IV)[np.clip((3 - D / 3).astype(int) + (np.abs(X) > 70), 0, 3)], slope=.6, thmax=7)
+    for g in ([(-34, 186), (-52, 184), (-67, 176), (-79, 162), (-88, 144), (-93, 126)], [(-36, 177), (-54, 173), (-68, 164), (-80, 148)]):
+        w.stroke(g, .8, 9, 10, IV[0], inl=True, only=(10,))               # cannelures
+    for rn in ([(-44, 181), (-47, 186), (-50, 180)], [(-62, 176), (-64, 170), (-68, 174)], [(-80, 158), (-83, 153), (-86, 158)]):
+        w.stroke(rn, .7, 9, 20, GL, inl=True, only=(10,))                 # runes de jade
+    w.sup((-23, 181, 0), (8.5, 16, 12.5), 3, vgrad(GO[1:4], 165, 197), p=4)  # gaine d'or
+    for xg in (-30.5, -16):
+        w.put((xg - 2, xg + 2, 163, 199, -14, 14), lambda X, Y, Z, xg=xg: (np.abs(X - xg) < 1.4) & ((np.abs(Y - 181) / 17) ** 4 + (np.abs(Z) / 13.4) ** 4 < 1), 3, GO[4])
+    for zs in (-1, 1):
+        w.torus((-23, 181, zs * 12.3), 4.2, 1.2, (0, 0, 1), 3, GO[4])
+        w.gem((-23, 181, zs * 12.3), (3.2, 3.2, 2), 9, JD[2:], rot=(0, 0, 45))
+    for (x, y, a) in ((-38, 196, 100), (-54, 194, 112), (-68, 187, 128), (-80, 175, 142), (-89, 160, 156)):
+        ra = math.radians(a)                                               # épines dorsales
+        w.tube([(x, y - 2, 0), (x + 9 * math.cos(ra), y + 9 * math.sin(ra), 0)], [2.6, .4], 3,
+               tcol=lambda tt: np.where((tt > .55)[:, None], rgb(GO[4]), rgb(JD[2])))
+    # ---- visage du dragon (devant et derrière) : museau, yeux fendus, arcades en V, crocs
+    for zs in (-1, 1):
+        w.sup((0, 166, zs * 10.5), (9.5, 6.5, 4), 4, scales, p=3)                       # museau en relief
+        for sx in (-1, 1):
+            ex = sx * 7
+            def eye(X, Y, rx, ry, ex=ex, sx=sx):
+                a = math.radians(-18 * sx); u = (X - ex) * math.cos(a) + (Y - 183) * math.sin(a); v = -(X - ex) * math.sin(a) + (Y - 183) * math.cos(a)
+                return np.abs(v) < ry * np.clip(1 - (u / rx) ** 2, 0, 1)
+            w.carve((ex - 7, ex + 7, 176, 190, -14, 14), lambda X, Y, Z, eye=eye: eye(X, Y, 5.4, 3) & (Z * zs > 9.5))
+            w.put((ex - 7, ex + 7, 176, 190, -14, 14), lambda X, Y, Z, eye=eye: eye(X, Y, 5.4, 3) & (Z * zs > 8.5) & (Z * zs <= 10.6), 20, GL)
+            w.put((ex - 2, ex + 2, 178, 188, -14, 14), lambda X, Y, Z: (np.abs(X - ex) < .8) & (np.abs(Y - 183) < 2.4) & (Z * zs > 8.5) & (Z * zs <= 10.8), 14, '021208')
+            w.stroke([(sx * 13, 191), (sx * 7, 189), (sx * 1.5, 185.5)], 1.7, 1.6, 3, GO[3], zc=zs * 11.4)   # arcade froncée
+            w.carve((sx * 3.5 - 2, sx * 3.5 + 2, 167, 172, -16, 16), lambda X, Y, Z, sx=sx: ((X - sx * 3.5) ** 2 / 2.4 + (Y - 169.5) ** 2 / 1.2 < 1) & (Z * zs > 13.2))
+            w.put((sx * 3.5 - 2, sx * 3.5 + 2, 167, 172, -16, 16), lambda X, Y, Z, sx=sx: ((X - sx * 3.5) ** 2 / 2.4 + (Y - 169.5) ** 2 / 1.2 < 1) & (Z * zs > 12.2) & (Z * zs <= 13.2), 20, FEU[1])
+            for (x, L, r) in ((3, 4, 1.2), (6.5, 7, 1.7)):                  # crocs
+                w.tube([(sx * x, 161, zs * 12.4), (sx * x * .95, 161 - L, zs * 12.9)], [r, .3], 10, IV[3])
+        w.light((0, 183, zs * 22), GL, 40)
+    for sx in (1, -1):                                                     # cornes dorées annelées
+        hp = [(sx * 8, 196, 0), (sx * 10, 206, -2), (sx * 15, 215, -4), (sx * 22, 222, -4), (sx * 28, 224, -2)]
+        w.tube(hp, [4.2, 3.6, 2.8, 1.8, .5], 11, tcol=lambda t: np.where(((t * 10) % 1 < .25)[:, None], .75, 1.) *
+               np.where((t < .6)[:, None], rgb(GO[2]), rgb(GO[4])))
+    w.flame((0, 199, 0), 26, 6.5, FEU, seed=1.3)                           # souffle de flammes vertes
+    for sx in (1, -1):
+        w.flame((sx * 5, 199, 0), 17, 4, FEU, seed=2 + sx)
+    w.light((0, 210, -12), GL, 60)
+    handle(w, 4, scales, wrap=(18, 90, 5, ('0d4a30', '072a1c'), 7), gold_wire=(3, GO[3]),
+           rings=[(14, 4, 6.4, 3, GO[3]), (90, 4, 6.4, 3, GO[3]), (122, 3, 6, 3, GO[2]), (148, 6, 7, 3, GO[3])])
+    w.cur = 0
+    for k in range(4):
+        a = np.radians(45 + 90 * k)
+        w.gem((6.7 * math.cos(a), 92, 6.7 * math.sin(a)), (1.8, 1.8, 1.8), 9, JD[3:])
+    for k in range(3):                                                     # griffe d'or qui tient l'orbe de jade
+        a = np.radians(k * 120 + 90); c, s_ = math.cos(a), math.sin(a)
+        w.tube([(3 * c, 14, 3 * s_), (8 * c, 9, 8 * s_), (5.5 * c, 1, 5.5 * s_)], [2.4, 1.6, .5], 3, GO[3])
+    w.gem((0, 7.5, 0), (5, 5.5, 5), 9, JD[2:], shape='ell')
+    # miroir gauche-droite : le croc passe du côté +x, celui qui frappe en jeu (exporte_blocs.py y place la pointe)
+    w.mat, w.col, w.part = w.mat[::-1].copy(), w.col[::-1].copy(), w.part[::-1].copy()
+    w.lights = [((-p[0], p[1], p[2]), c, pw) for p, c, pw in w.lights]
+
+
 # ================================================================== ENTRÉE DE GAMME
 # Outils de mineur débutant : matériaux simples (bois, silex, cuivre, fer, quartz), pas de lueur intégrée
 # (sauf une petite améthyste sur le Quartz), mais le même soin du détail que les pioches légendaires.
@@ -1030,6 +1117,7 @@ def studio(objs, w, ID, out):
 
 DESIGNS = {'Demon': ('PiocheDemon', demon), 'Volcan': ('PiocheVolcan', volcan), 'Givre': ('PiocheGivre', givre),
            'Celeste': ('PiocheCeleste', celeste), 'Neant': ('PiocheNeant', neant), 'Legende': ('PiocheLegende', legende),
+           'Dragon': ('PiocheDragon', dragon),
            'Bois': ('PiocheBois', bois), 'Pierre': ('PiochePierre', pierre), 'Cuivre': ('PiocheCuivre', cuivre),
            'Fer': ('PiocheFer', fer), 'Quartz': ('PiocheQuartz', quartz)}
 

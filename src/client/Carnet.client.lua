@@ -22,6 +22,7 @@ local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local RailHUD = require(script.Parent:WaitForChild("RailHUD"))
 local Icones = require(script.Parent:WaitForChild("IconesObjets"))
 local Dessins = require(script.Parent:WaitForChild("IconesCarnet"))
+local CelebrationPioche = require(script.Parent:WaitForChild("CelebrationPioche"))
 local Forge = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Forge"))
 local OffresRobux = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("OffresRobux"))
 local T = UI.T
@@ -46,6 +47,7 @@ local TEINTES = {
 	minerais = Color3.fromRGB(120, 205, 255),
 	boost = Color3.fromRGB(196, 130, 255),
 	reparation = Color3.fromRGB(130, 226, 140),
+	pioche = Color3.fromRGB(61, 255, 138), -- pioche exclusive (niveau 30 de la voie dorée : Dragon de Jade)
 }
 local GRAND = Color3.fromRGB(255, 140, 40)
 
@@ -553,6 +555,24 @@ local function dessiner(c: Carte, r: any)
 		Dessins.etincelle(d, UDim2.fromScale(0.1, 0.7), 0.16, 20)
 		c.texte.Text = r.texte or ""
 		c.texte.TextColor3 = Color3.fromRGB(200, 236, 255)
+	elseif r.icone == "pioche" and type(r.pioche) == "string" then
+		-- pioche exclusive en 3D (modèle en blocs de Partage › PiochesVoxels), qui tourne quand elle est à récupérer
+		d = Dessins.boite(c.zone)
+		local vp = Icones.creer(d)
+		vp.ZIndex = 2
+		vp.Size = UDim2.fromScale(1.15, 1.15)
+		vp.AnchorPoint, vp.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		if Icones.definir(vp, "pioche", r.pioche, {vitesse = 0, marge = 0.9, hauteur = 0.2}) then
+			table.insert(c.vps, vp)
+		else
+			vp:Destroy()
+			Dessins.gemme(d, teinte)
+		end
+		Dessins.etincelle(d, UDim2.fromScale(0.86, 0.12), 0.26, 20)
+		Dessins.etincelle(d, UDim2.fromScale(0.1, 0.7), 0.16, 20)
+		Dessins.etincelle(d, UDim2.fromScale(0.8, 0.82), 0.14, 20)
+		c.texte.Text = "EXCLUSIVE"
+		c.texte.TextColor3 = Color3.fromRGB(170, 255, 205)
 	elseif r.icone == "boost" then
 		d = Dessins.eclair(c.zone)
 		c.texte.Text = if type(r.boost) == "number" then string.format("×2 · %d min", r.boost // 60) else (r.texte or "")
@@ -814,6 +834,13 @@ local function toutRecuperer()
 	end
 	enCours = true
 	local avantLibre, avantDore = etat.libre, etat.dore
+	-- pioches exclusives en attente sur la voie dorée (l'état suivant les remplace par des pièces une fois possédées)
+	local pioches: {[number]: string} = {}
+	for i = avantDore + 1, math.min(etat.niveau, NIVEAUX) do
+		local rd = etat.paliers[i] and etat.paliers[i].dore
+		if rd and rd.icone == "pioche" and type(rd.pioche) == "string" then pioches[i] = rd.pioche end
+	end
+	local piocheAvant = joueur:GetAttribute("Pioche")
 	local r = action({action = "reclamer"})
 	enCours = false
 	if not r then return end
@@ -823,6 +850,12 @@ local function toutRecuperer()
 		UI.jouer("recuperer")
 		UI.tampon(fenetre, if (r.nombre or 0) > 1 then "RÉCOMPENSES !" else "RÉCOMPENSE !", 0.5)
 		animerRecuperation(avantLibre, avantDore)
+		for i, id in pioches do
+			if type(r.etat) == "table" and (r.etat.dore or 0) >= i then -- moment fort : la célébration des nouvelles pioches
+				task.delay(1.2, CelebrationPioche.jouer, id, if type(piocheAvant) == "string" then piocheAvant else nil)
+				break
+			end
+		end
 	end
 end
 recuperer.bouton.Activated:Connect(toutRecuperer)

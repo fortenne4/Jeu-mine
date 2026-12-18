@@ -89,8 +89,15 @@ local function renaitre(joueur: Player): (boolean, string)
 	p.pieces = 0
 	-- on vide les tables au lieu de les remplacer : d'autres scripts gardent une référence (Boutique.server :
 	-- possedees[joueur] = profil.pioches). Une nouvelle table laissait la boutique croire aux anciennes pioches (05/12).
+	local exclusives = {} -- les pioches exclusives (voie dorée du Passe du Mineur) sont gardées : elles ont été payées
+	for _, def in Pioches.EXCLUSIVES do
+		if p.pioches[def.id] then table.insert(exclusives, def.id) end
+	end
 	table.clear(p.pioches)
 	p.pioches[Pioches.DEPART] = true
+	for _, id in exclusives do
+		p.pioches[id] = true
+	end
 	p.equipee = Pioches.DEPART
 	table.clear(p.minerais)
 	p.sacNiveau = 1

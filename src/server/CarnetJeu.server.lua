@@ -101,10 +101,19 @@ action.OnServerInvoke = function(joueur: Player, demande: any)
 end
 
 -- ===== Joueurs =====
+-- Test Studio (18/12) : passe complet et voie dorée achetée, pour voir et récupérer les récompenses (Dragon de Jade au
+-- niveau 30). Seulement en Studio et sur une partie qui n'est pas sauvegardée : la vraie sauvegarde n'est jamais touchée.
+local PASSE_COMPLET_STUDIO = true
+
 local function surJoueur(joueur: Player)
 	local p = Donnees.attendre(joueur)
 	if p and joueur.Parent then
 		Carnet.publier(joueur)
+		if PASSE_COMPLET_STUDIO and RunService:IsStudio() and not Donnees.estSauvegarde(joueur) then
+			while joueur.Parent and not joueur:GetAttribute("DonneesChargees") do task.wait(0.2) end
+			Carnet.activerPremium(joueur)
+			Carnet.gagner(joueur, CarnetSaison.xpTotal())
+		end
 	end
 end
 Players.PlayerAdded:Connect(surJoueur)

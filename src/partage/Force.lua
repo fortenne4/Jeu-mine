@@ -13,6 +13,7 @@ Force.MULTIPLICATEURS = {
 	-- 10/12 : tout décalé d'un cran (Silex ×2, Cuivre ×3, Fer ×4…) pour que chaque achat se sente
 	Bois = 1, Pierre = 2, Cuivre = 3, Fer = 4, Quartz = 7, Givre = 10, Volcan = 15,
 	Celeste = 22, Demon = 30, Neant = 60, Legende = 80, -- 14/12 : Quartz à Légende montées (avant 6, 8, 12, 18, 25, 40, 60)
+	Dragon = 160, -- 18/12 : exclusive de la voie dorée du Passe du Mineur (2 × la Légende)
 } :: {[string]: number}
 
 -- Paliers (effet doré dans le HUD quand on en franchit un)

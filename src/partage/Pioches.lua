@@ -16,6 +16,7 @@ export type Pioche = {
 	lueur2: Color3, -- couleur chaude des flammes
 	metal: Color3, -- tête de la pioche (aperçu)
 	manche: Color3,
+	exclusive: string?, -- d'où vient une pioche hors boutique (ex. « Passe du Mineur ») : jamais achetable
 }
 
 local Pioches = {}
@@ -28,6 +29,7 @@ Pioches.RARETES = {
 	["Légendaire"] = Color3.fromRGB(255, 154, 60),
 	Mythique = Color3.fromRGB(255, 72, 96),
 	Divin = Color3.fromRGB(255, 206, 72),
+	Exclusive = Color3.fromRGB(46, 230, 130), -- pioches hors boutique (voie dorée du Passe du Mineur)
 }
 
 -- Dans l'ordre de progression : il faut posséder la précédente pour acheter la suivante.
@@ -103,6 +105,26 @@ Pioches.LISTE = {
 	},
 } :: {Pioche}
 
+-- 18/12 : pioches exclusives, hors progression de la boutique (pas de rang, pas de prix). Elles ne s'obtiennent qu'ailleurs :
+-- la Dragon de Jade est la récompense du niveau 30 de la voie dorée du Passe du Mineur (CarnetSaison.DORE, donnée par
+-- Carnet.lua). Boutique.server refuse de les vendre ; Liesel les montre et permet seulement de les équiper si on les possède.
+-- Force ×160 (Partage › Force) = 2 × la Légende ; dégâts et cadence de la Légende (choix d'Owen : pas de bonus de dégâts).
+Pioches.EXCLUSIVES = {
+	{
+		id = "Dragon", nom = "Pioche du Dragon de Jade", rarete = "Exclusive", prix = 0, puissance = 12, recharge = 0.32,
+		exclusive = "Passe du Mineur",
+		description = "Une aile de jade, un croc d'ivoire et deux yeux qui brûlent de flammes vertes. Elle ne se forge pas : elle se mérite.",
+		lueur = Color3.fromRGB(61, 255, 138), lueur2 = Color3.fromRGB(10, 154, 64),
+		metal = Color3.fromRGB(35, 153, 90), manche = Color3.fromRGB(13, 74, 48),
+	},
+} :: {Pioche}
+
+-- Boutique (vitrine de Liesel) : la progression, puis les exclusives
+Pioches.TOUTES = table.clone(Pioches.LISTE)
+for _, p in Pioches.EXCLUSIVES do
+	table.insert(Pioches.TOUTES, p)
+end
+
 Pioches.DEPART = "Bois"
 
 local parId: {[string]: Pioche} = {}
@@ -110,6 +132,15 @@ local rang: {[string]: number} = {}
 for i, p in Pioches.LISTE do
 	parId[p.id] = p
 	rang[p.id] = i
+end
+for _, p in Pioches.EXCLUSIVES do
+	parId[p.id] = p -- pas de rang : hors progression (precedente = nil, meilleurRang l'ignore)
+end
+
+-- Vrai si la pioche peut être achetée chez Liesel (faux pour les exclusives et les ids inconnus)
+function Pioches.achetable(id: any): boolean
+	local p = if type(id) == "string" then parId[id] else nil
+	return p ~= nil and p.exclusive == nil and rang[p.id] ~= nil
 end
 
 function Pioches.get(id: any): Pioche?

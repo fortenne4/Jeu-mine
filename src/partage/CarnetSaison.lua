@@ -68,9 +68,10 @@ end
 --   pieces     : `min` minutes de gains au palier de la meilleure pioche possédée (comme le cadeau du jour) ;
 --   minerais   : `part` des minerais demandés par la prochaine pioche à acheter (repli : 10 min de pièces) ;
 --   boost      : vente ×2 pendant `s` secondes ;
+--   pioche     : la pioche exclusive `id` (Partage › Pioches.EXCLUSIVES) ; déjà possédée : `min` minutes de pièces à la place ;
 -- (08/12 : l'ancienne récompense « outils remis à neuf » est devenue un boost de vente de 15 min : plus d'usure.)
 -- Les paliers 10, 20 et 30 sont des « grands » paliers (mis en avant à l'écran).
-type Recompense = {genre: string, min: number?, part: number?, s: number?}
+type Recompense = {genre: string, min: number?, part: number?, s: number?, id: string?}
 local function P(min: number): Recompense return {genre = "pieces", min = min} end
 local function M(part: number): Recompense return {genre = "minerais", part = part} end
 local function B(min: number): Recompense return {genre = "boost", s = min * 60} end
@@ -85,8 +86,9 @@ CarnetSaison.LIBRE = {
 CarnetSaison.DORE = {
 	P(15), B(15), M(0.3), P(20), B(20), R, P(25), M(0.35), B(25), P(60),
 	M(0.4), P(25), B(30), R, P(60), M(0.45), P(30), B(30), M(0.5), P(90),
-	P(35), M(0.5), B(40), R, P(90), M(0.6), P(40), B(45), M(0.6), P(150),
+	P(35), M(0.5), B(40), R, P(90), M(0.6), P(40), B(45), M(0.6), {genre = "pioche", id = "Dragon"},
 } :: {Recompense}
+-- 18/12 : niveau 30 de la voie dorée = la Pioche du Dragon de Jade, exclusive (introuvable en boutique et à la forge)
 
 -- 18/12 : montants de pièces linéaires. Les P(x) des listes ne servent plus qu'à placer les paliers de pièces : chaque
 -- palier donne `minutesPieces(n)` minutes de gains (10 au niveau 1, +2 par niveau ; ×2 aux grands paliers 10/20/30 ;

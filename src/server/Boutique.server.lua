@@ -100,6 +100,9 @@ action.OnServerInvoke = function(joueur: Player, demande: any): Reponse
 		equiper(joueur, def.id)
 		return reponse(joueur, true, def.nom .. " équipée !")
 	elseif demande.action == "acheter" then
+		if not Pioches.achetable(def.id) then -- exclusives (voie dorée du Passe du Mineur) : jamais vendues, quel que soit le prix
+			return reponse(joueur, false, "Exclusive : " .. (def.exclusive or "pas à vendre"))
+		end
 		if not procheDeLiesel(joueur) then
 			return reponse(joueur, false, "Approche-toi de Liesel")
 		end

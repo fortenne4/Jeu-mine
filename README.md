@@ -316,6 +316,29 @@ Ancienne note — régénérer `assets/Pioches.fbx` contient les 11 pioches Blen
 | `src/server/Boutique.server.lua` | Bouton « Voir les pioches » sur Liesel (ouvre le dialogue de Liesel, puis « Acheter une pioche »), achats validés par le serveur (distance, argent, ordre). |
 | `src/client/Boutique.client.lua` | Le HUD : liste, aperçu 3D qui tourne, stats, bouton Acheter / Équiper. |
 
+### Pioche exclusive du Passe : Dragon de Jade (18/12)
+
+La **Pioche du Dragon de Jade** ne s'achète pas et ne se forge pas : c'est la récompense du **niveau 30 de la voie dorée**
+du Passe du Mineur (payante). Aile de jade aux veines lumineuses d'un côté, croc d'ivoire runique de l'autre (c'est lui qui
+frappe), visage de dragon aux yeux fendus, cornes d'or, souffle de flammes vertes ; aura « Flammes » verte.
+
+- **Stats** : Force ×160 (2 × la Légende), dégâts et cadence de la Légende (12, 0,32 s). Rareté « Exclusive » (vert jade).
+- `src/partage/Pioches.lua` : `Pioches.EXCLUSIVES` (hors `Pioches.LISTE` : pas de rang, pas de prix, n'entre pas dans la
+  progression ni dans le palier des gains) ; `Pioches.TOUTES` = vitrine de Liesel ; `Pioches.achetable(id)`.
+  `Force.lua` : multiplicateur ; `AurasPioches.lua` : aura.
+- **Jamais achetable** : `Boutique.server.lua` refuse l'achat (« Exclusive : Passe du Mineur ») avant tout autre contrôle.
+  Liesel la montre toujours en fin de liste (pastille « PASSE », bouton « VOIE DORÉE DU PASSE » verrouillé) et permet
+  seulement de la rééquiper quand on la possède.
+- **Passe** : `CarnetSaison.DORE[30] = {genre = "pioche", id = "Dragon"}`. `Carnet.lua` la donne (profil + équipée tout de
+  suite) ; déjà possédée (saisons suivantes) : le palier donne ses pièces à la place. Carte du passe : la pioche en 3D,
+  « EXCLUSIVE » ; à la récupération, la célébration des nouvelles pioches se lance.
+- **Gardée à la renaissance** (`Renaissance.server.lua`) : elle a été payée.
+- Modèle : `dragon()` dans `blender/pioches/pioches_brick.py` (49 000 triangles, < 20 000 par pièce), blocs générés dans
+  `src/partage/PiochesVoxels/Dragon.lua` par `exporte_blocs.py -- Dragon`. Planche : `blender/apercus/pioches/PiocheDragon.png`.
+- Test Studio : `PASSE_COMPLET_STUDIO = true` (haut de `CarnetJeu.server.lua`) donne en Play le passe complet et la voie
+  dorée (partie de test jamais sauvegardée) : ouvrir le passe, défiler jusqu'au niveau 30, « Tout récupérer ». Le mettre à
+  `false` pour retrouver un passe normal en test.
+
 ### Auras des pioches
 
 Chaque pioche reçoit l'aura réglée dans l'Atelier 3D : style, deux couleurs et intensité.

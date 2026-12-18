@@ -24,7 +24,7 @@ local evMaj = Instance.new("RemoteEvent")
 evMaj.Name = "CarnetMaj" -- serveur → client : état complet (ouverture, récupération) ou {monte = niveau} au passage de niveau
 evMaj.Parent = ReplicatedStorage
 
-type Rec = {genre: string, min: number?, part: number?, s: number?}
+type Rec = {genre: string, min: number?, part: number?, s: number?, id: string?}
 
 -- Carnet du joueur, remis à zéro si la saison a changé
 local function carnet(joueur: Player): any
@@ -52,8 +52,16 @@ local function prochainePioche(p: any): any
 	return nil
 end
 
--- Contenu concret d'une récompense pour ce joueur : {texte, icone, pieces?, minerais?, boost?, reparation?}
+-- Contenu concret d'une récompense pour ce joueur : {texte, icone, pieces?, minerais?, boost?, pioche?}
 local function concret(joueur: Player, p: any, r: Rec): {[string]: any}
+	if r.genre == "pioche" then
+		-- seulement une pioche exclusive (jamais une pioche de la boutique) ; déjà possédée : les pièces du palier
+		local def = Pioches.get(r.id)
+		if def and def.exclusive and not p.pioches[def.id] then
+			return {texte = def.nom, icone = "pioche", pioche = def.id}
+		end
+		r = {genre = "pieces", min = r.min or 10}
+	end
 	if r.genre == "minerais" then
 		local def = prochainePioche(p)
 		if def then
@@ -137,6 +145,10 @@ local function donner(joueur: Player, p: any, r: Rec, pieces: IntValue): string
 		end
 	elseif k.boost then
 		Boosts.ajouter(joueur, "vente", k.boost)
+	elseif k.pioche then
+		p.pioches[k.pioche] = true -- même table que la boutique de Liesel (Boutique.server) : équipable depuis chez elle
+		joueur:SetAttribute("Pioche", k.pioche) -- équipée tout de suite (PiocheBraise remplace l'outil, Donnees la sauvegarde)
+		Donnees.publierSac(joueur)
 	end
 	return k.texte
 end
