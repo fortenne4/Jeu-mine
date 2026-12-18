@@ -106,7 +106,7 @@ Pioches.LISTE = {
 } :: {Pioche}
 
 -- 18/12 : pioches exclusives, hors progression de la boutique (pas de rang, pas de prix). Elles ne s'obtiennent qu'ailleurs :
--- la Dragon de Jade est la récompense du niveau 30 de la voie dorée du Passe du Mineur (CarnetSaison.DORE, donnée par
+-- la Dragon de Jade est la récompense du niveau 10 de la voie dorée du Passe du Mineur (CarnetSaison.DORE, donnée par
 -- Carnet.lua). Boutique.server refuse de les vendre ; Liesel les montre et permet seulement de les équiper si on les possède.
 -- Force ×160 (Partage › Force) = 2 × la Légende ; dégâts et cadence de la Légende (choix d'Owen : pas de bonus de dégâts).
 Pioches.EXCLUSIVES = {

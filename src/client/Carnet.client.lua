@@ -47,7 +47,7 @@ local TEINTES = {
 	minerais = Color3.fromRGB(120, 205, 255),
 	boost = Color3.fromRGB(196, 130, 255),
 	reparation = Color3.fromRGB(130, 226, 140),
-	pioche = Color3.fromRGB(61, 255, 138), -- pioche exclusive (niveau 30 de la voie dorée : Dragon de Jade)
+	pioche = Color3.fromRGB(61, 255, 138), -- pioche exclusive (niveau 10 de la voie dorée : Dragon de Jade)
 }
 local GRAND = Color3.fromRGB(255, 140, 40)
 

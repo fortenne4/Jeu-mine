@@ -102,7 +102,7 @@ end
 
 -- ===== Joueurs =====
 -- Test Studio (18/12) : passe complet et voie dorée achetée, pour voir et récupérer les récompenses (Dragon de Jade au
--- niveau 30). Seulement en Studio et sur une partie qui n'est pas sauvegardée : la vraie sauvegarde n'est jamais touchée.
+-- niveau 10). Seulement en Studio et sur une partie qui n'est pas sauvegardée : la vraie sauvegarde n'est jamais touchée.
 local PASSE_COMPLET_STUDIO = true
 
 local function surJoueur(joueur: Player)

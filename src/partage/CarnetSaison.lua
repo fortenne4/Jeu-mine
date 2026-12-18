@@ -84,11 +84,11 @@ CarnetSaison.LIBRE = {
 } :: {Recompense}
 
 CarnetSaison.DORE = {
-	P(15), B(15), M(0.3), P(20), B(20), R, P(25), M(0.35), B(25), P(60),
+	P(15), B(15), M(0.3), P(20), B(20), R, P(25), M(0.35), B(25), {genre = "pioche", id = "Dragon"},
 	M(0.4), P(25), B(30), R, P(60), M(0.45), P(30), B(30), M(0.5), P(90),
-	P(35), M(0.5), B(40), R, P(90), M(0.6), P(40), B(45), M(0.6), {genre = "pioche", id = "Dragon"},
+	P(35), M(0.5), B(40), R, P(90), M(0.6), P(40), B(45), M(0.6), P(150),
 } :: {Recompense}
--- 18/12 : niveau 30 de la voie dorée = la Pioche du Dragon de Jade, exclusive (introuvable en boutique et à la forge)
+-- 18/12 : niveau 10 de la voie dorée = la Pioche du Dragon de Jade, exclusive (introuvable en boutique et à la forge)
 
 -- 18/12 : montants de pièces linéaires. Les P(x) des listes ne servent plus qu'à placer les paliers de pièces : chaque
 -- palier donne `minutesPieces(n)` minutes de gains (10 au niveau 1, +2 par niveau ; ×2 aux grands paliers 10/20/30 ;

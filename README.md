@@ -319,7 +319,7 @@ Ancienne note — régénérer `assets/Pioches.fbx` contient les 11 pioches Blen
 
 ### Pioche exclusive du Passe : Dragon de Jade (18/12)
 
-La **Pioche du Dragon de Jade** ne s'achète pas et ne se forge pas : c'est la récompense du **niveau 30 de la voie dorée**
+La **Pioche du Dragon de Jade** ne s'achète pas et ne se forge pas : c'est la récompense du **niveau 10 de la voie dorée**
 du Passe du Mineur (payante). Aile de jade aux veines lumineuses d'un côté, croc d'ivoire runique de l'autre (c'est lui qui
 frappe), visage de dragon aux yeux fendus, cornes d'or, souffle de flammes vertes ; aura « Flammes » verte.
 
@@ -330,14 +330,14 @@ frappe), visage de dragon aux yeux fendus, cornes d'or, souffle de flammes verte
 - **Jamais achetable** : `Boutique.server.lua` refuse l'achat (« Exclusive : Passe du Mineur ») avant tout autre contrôle.
   Liesel la montre toujours en fin de liste (pastille « PASSE », bouton « VOIE DORÉE DU PASSE » verrouillé) et permet
   seulement de la rééquiper quand on la possède.
-- **Passe** : `CarnetSaison.DORE[30] = {genre = "pioche", id = "Dragon"}`. `Carnet.lua` la donne (profil + équipée tout de
+- **Passe** : `CarnetSaison.DORE[10] = {genre = "pioche", id = "Dragon"}`. `Carnet.lua` la donne (profil + équipée tout de
   suite) ; déjà possédée (saisons suivantes) : le palier donne ses pièces à la place. Carte du passe : la pioche en 3D,
   « EXCLUSIVE » ; à la récupération, la célébration des nouvelles pioches se lance.
 - **Gardée à la renaissance** (`Renaissance.server.lua`) : elle a été payée.
 - Modèle : `dragon()` dans `blender/pioches/pioches_brick.py` (49 000 triangles, < 20 000 par pièce), blocs générés dans
   `src/partage/PiochesVoxels/Dragon.lua` par `exporte_blocs.py -- Dragon`. Planche : `blender/apercus/pioches/PiocheDragon.png`.
 - Test Studio : `PASSE_COMPLET_STUDIO = true` (haut de `CarnetJeu.server.lua`) donne en Play le passe complet et la voie
-  dorée (partie de test jamais sauvegardée) : ouvrir le passe, défiler jusqu'au niveau 30, « Tout récupérer ». Le mettre à
+  dorée (partie de test jamais sauvegardée) : ouvrir le passe, défiler jusqu'au niveau 10, « Tout récupérer ». Le mettre à
   `false` pour retrouver un passe normal en test.
 
 ### Auras des pioches

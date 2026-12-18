@@ -446,7 +446,7 @@ local function rafraichirFiche()
 		description.Text = ""
 		local mats = materiauxDe(def)
 		if def.exclusive and not etat.possedees[def.id] then
-			description.Text = "Exclusive : récompense du niveau 30 de la voie dorée du Passe du Mineur. Introuvable en boutique."
+			description.Text = "Exclusive : récompense du niveau 10 de la voie dorée du Passe du Mineur. Introuvable en boutique."
 		elseif #mats > 0 and not etat.possedees[def.id] then
 			local morceaux = {}
 			for _, e in mats do
