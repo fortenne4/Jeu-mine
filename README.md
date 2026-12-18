@@ -717,7 +717,7 @@ bois et or :
   jour 1), fenêtre à la connexion avec calendrier, bouton « Cadeau du jour » tant qu'elle n'est pas prise. Montant (18/12) = 12 / 25 / 40 /
   55 / 80 / 110 / 200 min de gains du palier de la meilleure pioche possédée (utile du début à la fin) ; jours 3 et 7 : vente ×2
   pendant 10 / 30 min. Données : `profil.quotidien`.
-  Fenêtre (18/12) : c'est l'image de la maquette (`assets/jour`, découpée par `decoupe_jour.py`, importée sous LaFamé), textes, icônes et montants réécrits par-dessus ; bouton « Récupérer » qui grossit au survol, s'enfonce au clic et pulse quand le cadeau attend. Icônes des jours : poignée, poignée, bourse, bourse, coffre, trésor, montagne de pièces (images de la boutique).
+  Fenêtre (18/12) : c'est l'image de la maquette (`assets/jour`, découpée par `decoupe_jour.py`, importée sous LaFamé), textes, icônes et montants réécrits par-dessus ; bouton « Récupérer » qui grossit au survol, s'enfonce au clic et pulse quand le cadeau attend. Icônes des jours : poignée, poignée, bourse, bourse, coffre, coffre, montagne de pièces (images de la boutique).
   Depuis le 04/12 : le bouton « Cadeau du jour » reste toujours dans le rail (« PRÊT ! » + pastille rouge, sinon le compte
   à rebours jusqu'à 0 h UTC) ; la fenêtre s'ouvre à tout moment pour voir les jours à venir (carte « DEMAIN » en or,
   bouton « PROCHAIN DANS 5:12:03 »).
@@ -726,8 +726,10 @@ bois et or :
   la souris, même en 1re personne dans sa mine (filet `CameraViseeCurseur` en fin d'image). « RÉCUPÉRER MES
   PIÈCES » crédite 400 pièces une fois par profil (200 avant le 17/12). Fenêtre refaite le 08/12 : rayons dorés qui tournent, pile de
   pièces qui flotte (la grosse pièce tourne), étiquette « GRATUIT », étincelles, gros « +400 » doré, bouton vert qui bat,
-  pluie de pièces à la réclamation. Le panneau affiche ensuite la confirmation et les boutons de
-  soutien. « Ajouter aux favoris » ouvre la boîte de dialogue Roblox et « Aimer le jeu » indique où voter.
+  pluie de pièces à la réclamation. Depuis le 18/12, le bouton reste fermé (« 🔒 FAIS LES 2 ÉTAPES ») tant que les deux
+  étapes ne sont pas cochées : « Aimer le jeu » (indique où voter ; un jeu Roblox ne peut pas vérifier un J'aime, l'étape se
+  coche après le clic) et « Rejoindre le groupe » (fenêtre Roblox `GroupService:PromptJoinAsync`, groupe LaFamé
+  `Recompenses.GROUPE`). Le serveur refuse (« groupe ») tant que le joueur n'est pas dans le groupe.
   Si « Cadeau du jour » est ouvert ou attend la fin du guide
   de découverte, le bonus de connexion attend la fermeture de cette fenêtre.
   Habillage du 17/12 d'après la maquette ChatGPT : cadre en bois doré, ruban « RÉCOMPENSE », croix rouge, pile de

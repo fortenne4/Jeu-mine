@@ -2,11 +2,12 @@
 -- Cadre doré à gemmes violettes et bois, ruban violet « RÉCOMPENSE », croix rouge ronde, étiquette « GRATUIT », pile de
 -- pièces qui flotte devant des rayons dorés qui tournent, étincelles, gros « +400 » doré, bouton vert qui bat. Après
 -- réclamation : pluie de pièces, bouton « ✔ RÉCUPÉRÉ », puis « Aimer le jeu » (bleu) et « Ajouter aux favoris » (violet).
--- La récompense ne dépend PAS d'un J'aime ou d'un favori : elle est donnée à tous, les boutons ne viennent qu'après.
+-- 18/12 : il faut D'ABORD « Aimer le jeu » puis « Rejoindre le groupe » (étapes cochées), sinon le bouton reste fermé.
+-- Le serveur vérifie le groupe (Recompenses.GROUPE) ; le J'aime n'est pas vérifiable par un jeu Roblox.
 -- Images : planche assets/recompense/planche_recompense.png (outils/recompense/planche_recompense.py), importée au nom du
 -- groupe (IMAGE ; rectangles dans PLANCHE). Serveur : Partage › Recompenses (REMOTE, ATTRIBUT, OUVERTURE, PIECES, PLACE_ACCUEIL).
 
-local AvatarEditorService = game:GetService("AvatarEditorService")
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -190,7 +191,7 @@ function principal.definir(t: string, _couleur: Color3?, actif: boolean)
 end
 
 -- ================= Après réclamation : soutien (J'aime / favori) =================
-local conseil = texte({Name = "Conseil", Text = "Un J’aime ou un favori sur Roblox aide Mine Kingdom à grandir.", Font = Enum.Font.FredokaOne,
+local conseil = texte({Name = "Conseil", Text = "Un J’aime et le groupe : ton cadeau est à toi !", Font = Enum.Font.FredokaOne,
 	TextColor3 = CREME, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.955), Size = UDim2.fromScale(0.98, 0.034),
 	ZIndex = 7, Parent = scene}, 18, 1)
 local function boutonSoutien(nom: string, libelle: string, icone: string, haut: Color3, bas: Color3, x: number, l: number): TextButton
@@ -200,13 +201,25 @@ local function boutonSoutien(nom: string, libelle: string, icone: string, haut: 
 		creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(haut, bas)})})
 	image(icone, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4, 0.45, 0), Size = UDim2.fromScale(1.2, 1.2), SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		ZIndex = 9, Parent = b})
-	texte({Text = libelle, Font = Enum.Font.FredokaOne, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.95, 0.5), Size = UDim2.fromScale(0.78, 0.58),
+	texte({Name = "Libelle", Text = libelle, Font = Enum.Font.FredokaOne, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.95, 0.5), Size = UDim2.fromScale(0.78, 0.58),
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 9, Parent = b}, 26, 2)
 	UI.reactif(b, 1.05)
 	return b
 end
 local aimer = boutonSoutien("Aimer", "Aimer le jeu", "pouce", Color3.fromRGB(80, 160, 255), Color3.fromRGB(26, 78, 200), 0.245, 0.43)
-local favori = boutonSoutien("Favori", "Ajouter aux favoris", "etoile", Color3.fromRGB(196, 100, 255), Color3.fromRGB(110, 34, 170), 0.735, 0.5)
+local groupe = boutonSoutien("Groupe", "Rejoindre le groupe", "etoile", Color3.fromRGB(196, 100, 255), Color3.fromRGB(110, 34, 170), 0.735, 0.5)
+-- étapes à faire avant de récupérer
+local aime, dansGroupe = false, false
+local function cocher(b: TextButton, fait: boolean, libelle: string)
+	local l = b:FindFirstChild("Libelle") :: TextLabel
+	l.Text = if fait then "✔ " .. libelle else libelle
+	local g = b:FindFirstChildOfClass("UIGradient")
+	if g then
+		g.Color = if fait then ColorSequence.new(Color3.fromRGB(110, 220, 90), Color3.fromRGB(30, 130, 40))
+			elseif b == aimer then ColorSequence.new(Color3.fromRGB(80, 160, 255), Color3.fromRGB(26, 78, 200))
+			else ColorSequence.new(Color3.fromRGB(196, 100, 255), Color3.fromRGB(110, 34, 170))
+	end
+end
 
 -- ================= Animation =================
 local t0 = os.clock()
@@ -266,26 +279,34 @@ local function afficher(erreur: string?)
 		then "Tes pièces sont dans ta bourse. Merci d'être là !"
 		elseif reclamee then "Tu as déjà reçu ce cadeau."
 		elseif erreur then erreur
-		elseif pret then "Un cadeau de bienvenue, rien qu'à toi !"
-		else "Ton profil est en cours de chargement."
-	local actif = pret and not reclamee and not enCours
-	principal.definir(if reclamee then "RÉCUPÉRÉ" elseif enCours then "RÉCUPÉRATION…" else "RÉCUPÉRER MES PIÈCES", nil, actif)
+		elseif not pret then "Ton profil est en cours de chargement."
+		elseif not (aime and dansGroupe) then "Aime le jeu et rejoins le groupe pour débloquer ton cadeau !"
+		else "C'est tout bon, récupère tes pièces !"
+	local etapes = aime and dansGroupe
+	local actif = pret and not reclamee and not enCours and etapes
+	principal.definir(if reclamee then "RÉCUPÉRÉ" elseif enCours then "RÉCUPÉRATION…" elseif not etapes then "🔒 FAIS LES 2 ÉTAPES" else "RÉCUPÉRER MES PIÈCES", nil, actif)
 	recuperer.Selectable = actif
 	if not actif then
 		echelleBouton.Scale = 1
 	end
-	-- état B (déjà pris) : phrase plus haute, « ✔ RÉCUPÉRÉ » plus étroit, puis les deux boutons de soutien
-	local afficherSoutien = reclamee and not enCours
-	aimer.Visible = afficherSoutien
-	favori.Visible = afficherSoutien
-	statut.Position = UDim2.fromScale(0.5, if afficherSoutien then 0.69 else 0.715)
-	recuperer.Position = UDim2.fromScale(0.5, if afficherSoutien then 0.775 else 0.835)
-	recuperer.Size = UDim2.fromScale(if afficherSoutien then 0.76 else 0.96, (if afficherSoutien then 0.76 else 0.96) * 118 / 455)
+	-- avant d'avoir récupéré : les 2 étapes (J'aime, groupe) au-dessus du bouton ; après : le bouton seul
+	cocher(aimer, aime, "Aimer le jeu")
+	cocher(groupe, dansGroupe, "Rejoindre le groupe")
+	local afficherEtapes = not reclamee
+	aimer.Visible = afficherEtapes
+	groupe.Visible = afficherEtapes
+	conseil.Visible = afficherEtapes
+	for _, b in {aimer, groupe} do
+		b.Position = UDim2.fromScale(b.Position.X.Scale, 0.765)
+	end
+	statut.Position = UDim2.fromScale(0.5, if afficherEtapes then 0.69 else 0.715)
+	recuperer.Position = UDim2.fromScale(0.5, if afficherEtapes then 0.87 else 0.835)
+	recuperer.Size = UDim2.fromScale(if afficherEtapes then 0.84 else 0.96, (if afficherEtapes then 0.84 else 0.96) * 118 / 455)
 	montant.TextTransparency = if reclamee and not creditee then 0.3 else 0
 end
 
 local function reclamer()
-	if enCours or reclamee or joueur:GetAttribute("DonneesChargees") ~= true then
+	if enCours or reclamee or not (aime and dansGroupe) or joueur:GetAttribute("DonneesChargees") ~= true then
 		return
 	end
 	enCours = true
@@ -294,6 +315,12 @@ local function reclamer()
 		return remote:InvokeServer()
 	end)
 	enCours = false
+	if ok and resultat == "groupe" then
+		dansGroupe = false
+		afficher("Rejoins d'abord le groupe LaFamé, puis réessaie.")
+		UI.secouer(groupe :: any, 8)
+		return
+	end
 	if not ok or resultat == "attente" then
 		afficher("Impossible de récupérer le cadeau. Réessaie dans un instant.")
 		UI.secouer(recuperer :: any, 8)
@@ -316,19 +343,39 @@ end
 
 recuperer.Activated:Connect(reclamer)
 aimer.Activated:Connect(function()
-	conseil.Text = "Sur la page Roblox de Mine Kingdom, clique sur le pouce levé."
-end)
-favori.Activated:Connect(function()
-	local ok = pcall(function()
-		AvatarEditorService:PromptSetFavorite(Recompenses.PLACE_ACCUEIL, Enum.AvatarItemType.Asset, true)
-	end)
-	if not ok then
-		conseil.Text = "Tu peux ajouter Mine Kingdom aux favoris depuis la page Roblox du jeu."
+	-- un jeu Roblox ne peut pas savoir si on a aimé : on indique où cliquer, l'étape se coche après quelques secondes
+	conseil.Text = "Sur la page Roblox du jeu, clique sur le pouce levé 👍"
+	if aime then
+		return
 	end
+	task.delay(3, function()
+		aime = true
+		afficher()
+	end)
 end)
-AvatarEditorService.PromptSetFavoriteCompleted:Connect(function(resultat)
-	if fenetre.estOuverte() and favori.Visible and resultat == Enum.AvatarPromptResult.Failed then
-		conseil.Text = "Tu peux ajouter Mine Kingdom aux favoris depuis la page Roblox du jeu."
+groupe.Activated:Connect(function()
+	if dansGroupe then
+		return
+	end
+	conseil.Text = "Rejoins le groupe LaFamé pour débloquer ton cadeau."
+	local ok, res = pcall(function()
+		return GroupService:PromptJoinAsync(Recompenses.GROUPE)
+	end)
+	local nom = if ok and typeof(res) == "EnumItem" then res.Name else ""
+	if nom == "Joined" or nom == "AlreadyMember" then
+		dansGroupe = true
+	elseif not ok then
+		-- pas de fenêtre possible : on laisse réessayer, le serveur vérifiera le groupe
+		conseil.Text = "Rejoins le groupe LaFamé sur Roblox, puis reviens récupérer."
+		dansGroupe = true
+	end
+	afficher()
+end)
+task.spawn(function() -- déjà dans le groupe ? l'étape est cochée d'office
+	local ok, oui = pcall(joueur.IsInGroup, joueur, Recompenses.GROUPE)
+	if ok and oui then
+		dansGroupe = true
+		afficher()
 	end
 end)
 joueur:GetAttributeChangedSignal(Recompenses.ATTRIBUT):Connect(function()

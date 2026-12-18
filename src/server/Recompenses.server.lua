@@ -1,3 +1,4 @@
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -6,6 +7,21 @@ local Recompenses = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChi
 
 -- Conserve la clé de la version qui attachait le bonus au favori.
 local CLE_RECOMPENSE = "RecompenseFavori"
+
+-- 18/12 : il faut être dans le groupe (communauté) pour récupérer. Liste fraîche (GetGroupsAsync), IsInGroup en repli.
+-- Le J'aime ne peut pas être vérifié par un jeu Roblox : seul le client l'exige (bouton à cliquer d'abord).
+local function estDansGroupe(joueur: Player): boolean
+	local ok, groupes = pcall(GroupService.GetGroupsAsync, GroupService, joueur.UserId)
+	if ok and type(groupes) == "table" then
+		for _, g in groupes do
+			if g.Id == Recompenses.GROUPE then
+				return true
+			end
+		end
+	end
+	local ok2, oui = pcall(joueur.IsInGroup, joueur, Recompenses.GROUPE)
+	return ok2 and oui == true
+end
 
 local reclamer = Instance.new("RemoteFunction")
 reclamer.Name = Recompenses.REMOTE
@@ -20,6 +36,9 @@ reclamer.OnServerInvoke = function(joueur: Player)
 	end
 	if Donnees.fait(joueur, CLE_RECOMPENSE) then
 		return "reclamee"
+	end
+	if not estDansGroupe(joueur) then
+		return "groupe"
 	end
 	local stats = joueur:FindFirstChild("leaderstats")
 	local pieces = stats and stats:FindFirstChild("Pièces")

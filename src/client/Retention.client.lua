@@ -131,14 +131,14 @@ cerneBrun(ecrit("SÉRIE DE 7 JOURS", 650, 220, 1035, 266, {TextSize = 52, TextCo
 
 -- ================= Cartes des 7 jours (cases de l'image) =================
 local CARTES = {{89, 287}, {331, 504}, {546, 718}, {753, 930}, {964, 1144}, {1177, 1352}, {1387, 1581}}
-local ICONES_JOURS = {"poignee", "poignee", "bourse", "bourse", "coffre", "tresor", "montagne"}
+local ICONES_JOURS = {"poignee", "poignee", "bourse", "bourse", "coffre", "coffre", "montagne"} -- 18/12 : jour 6 = même coffre que le jour 5
 type Case = {cadre: Frame, voileSombre: Frame, sceau: Frame, texteEtiquette: TextLabel, imagePieces: ImageLabel, imageBoost: ImageLabel, montant: TextLabel, unite: TextLabel,
 	tag: Frame, texteTag: TextLabel, lueur: UIStroke, echelle: UIScale, pulse: Tween}
 local cases: {Case} = {}
 for jour, cx in CARTES do
 	local x0, x1 = cx[1], cx[2]
 	-- zone de la carte entière (étiquette comprise) : voile, sceau, lueur du jour actuel
-	local c = creer("Frame", {Name = "Jour" .. jour, BackgroundTransparency = 1, ZIndex = 4, Parent = fenetre})
+	local c = creer("Frame", {Name = "Jour" .. jour, BackgroundTransparency = 1, ZIndex = 7, Parent = fenetre}) -- au-dessus des icônes (coche visible)
 	c.Position, c.Size = Z(x0 - 10, 293, x1 + 10, 686)
 	local lueur = creer("UIStroke", {Thickness = 4, Color = Color3.fromRGB(255, 236, 120), Transparency = 1, Parent = creer("Frame", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4, Parent = c}, {coin(0.06)})})
@@ -189,14 +189,15 @@ local anneau = creer("Frame", {Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5
 	{coin(0.2), creer("UIStroke", {Thickness = 4, Color = Color3.fromRGB(255, 240, 150)})})
 table.insert(boucles, TweenService:Create(anneau, TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 	{BackgroundTransparency = 0.97, Size = UDim2.fromScale(1.0, 0.92)}))
-local grise = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.92, 0.78),
-	BackgroundColor3 = Color3.fromRGB(20, 14, 10), BackgroundTransparency = 0.45, Visible = false, ZIndex = 8, Parent = bouton}, {coin(0.2)})
+local grise = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.74),
+	BackgroundColor3 = Color3.fromRGB(46, 30, 18), BackgroundTransparency = 0.12, Visible = false, ZIndex = 8, Parent = bouton}, {coin(0.18),
+	creer("UIStroke", {Thickness = 2, Color = Color3.fromRGB(150, 100, 40), Transparency = 0.3})})
 local survolB = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.92, 0.78),
 	BackgroundColor3 = BLANC, BackgroundTransparency = 1, ZIndex = 8, Parent = bouton}, {coin(0.2)})
 local refletBouton = Style.reflet(survolB, boucles, {z = 8, arrondi = 0.2, force = 0.5, duree = 0.9, pause = 1.6})
 local texteBouton = texte({Name = "Texte", Text = "RÉCUPÉRER", TextSize = 84, TextColor3 = BRUN, AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.58), ZIndex = 9, Parent = bouton})
-creer("UIStroke", {Thickness = 2, Color = Color3.fromRGB(255, 236, 160), Parent = texteBouton})
+local traitBouton = creer("UIStroke", {Thickness = 2, Color = Color3.fromRGB(255, 236, 160), LineJoinMode = Enum.LineJoinMode.Round, Parent = texteBouton})
 local echelleBouton = creer("UIScale", {Parent = bouton})
 local function pousser(s: number)
 	TweenService:Create(echelleBouton, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = s}):Play()
@@ -266,7 +267,11 @@ local function majFenetre()
 	end
 	bouton.Active = etat.disponible
 	texteBouton.Text = if etat.disponible then "RÉCUPÉRER" else "PROCHAIN DANS " .. chrono(reste)
+	-- grisé : texte crème cerné de brun sur fond sombre (avant : crème cerné de crème, illisible)
 	texteBouton.TextColor3 = if etat.disponible then BRUN else CREME
+	traitBouton.Color = if etat.disponible then Color3.fromRGB(255, 236, 160) else BRUN
+	traitBouton.Thickness = if etat.disponible then 2 else 3
+	texteBouton.Size = if etat.disponible then UDim2.fromScale(0.72, 0.58) else UDim2.fromScale(0.8, 0.42)
 	grise.Visible = not etat.disponible
 	refletBouton.Visible = etat.disponible
 	anneau.Visible = etat.disponible
