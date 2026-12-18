@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Classements · 10 modèles d'estrades</title>
+<style>
+  body { margin: 0; background: #1a100a; color: #fbe9c8; font-family: "Trebuchet MS", sans-serif; }
+  h1 { text-align: center; font-size: 26px; margin: 18px 0 4px; letter-spacing: 1px; color: #ffcf5a; text-shadow: 0 2px 0 #3a1d08; }
+  p.sous { text-align: center; margin: 0 0 16px; color: #d9b98a; font-size: 14px; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; padding: 0 18px 24px; }
+  .carte { background: linear-gradient(#3a2214, #24150c); border: 2px solid #8a5a2a; border-radius: 14px; padding: 10px; box-shadow: 0 4px 0 #0c0704; }
+  .carte h2 { margin: 2px 4px 6px; font-size: 17px; color: #ffd98a; }
+  .carte h2 span { display: inline-block; min-width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%;
+    background: #ffcf5a; color: #3a1d08; margin-right: 6px; font-size: 14px; }
+  .carte p { margin: 6px 4px 2px; font-size: 13px; color: #d9b98a; }
+  svg { width: 100%; height: auto; display: block; border-radius: 10px; }
+</style>
+</head>
+<body>
+<h1>10 modèles d'estrades pour le podium</h1>
+<p class="sous">Aperçus pour choisir. Le modèle retenu sera dessiné en code dans le jeu, visible par tous, sans image importée.</p>
+<div class="grille" id="grille"></div>
+<script>
+// Trois marches : 2e à gauche, 1re au centre (la plus haute), 3e à droite. Sol à y = 182.
+const SOL = 182;
+const MARCHES = [
+  { r: 2, x: 28, w: 84, h: 78 },
+  { r: 1, x: 108, w: 84, h: 112 },
+  { r: 3, x: 188, w: 84, h: 58 },
+];
+const MET = {
+  1: { c: "#fff0a0", m: "#f2b630", s: "#965a12", g: "#e8283c", nom: "or" },
+  2: { c: "#ffffff", m: "#c2ccdc", s: "#687286", g: "#3c8cff", nom: "argent" },
+  3: { c: "#fac892", m: "#cc7a3e", s: "#6c3818", g: "#2fbf6a", nom: "bronze" },
+};
+const O = 'stroke="#140a05" stroke-width="3" stroke-linejoin="round"';
+let uid = 0;
+function grad(id, stops, vertical = true) {
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="${vertical ? 0 : 1}" y2="${vertical ? 1 : 0}">` +
+    stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("") + `</linearGradient>`;
+}
+function fond(defs, contenu, ciel = ["#2a1520", "#5a2e22"]) {
+  const id = "f" + (++uid);
+  return `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"><defs>${grad(id, [[0, ciel[0]], [1, ciel[1]]])}${defs}</defs>
+    <rect width="300" height="200" fill="url(#${id})"/>
+    <ellipse cx="150" cy="70" rx="70" ry="90" fill="#ffe7a0" opacity="0.10"/>
+    <rect y="${SOL}" width="300" height="18" fill="#5a3416"/><rect y="${SOL}" width="300" height="2" fill="#c98a4a" opacity="0.7"/>
+    ${contenu}</svg>`;
+}
+function chiffre(r, x, y, taille, remplissage, contour = "#140a05") {
+  return `<text x="${x}" y="${y}" font-family="Arial Black, Impact, sans-serif" font-size="${taille}" text-anchor="middle"
+    fill="${remplissage}" stroke="${contour}" stroke-width="3" paint-order="stroke">${r}</text>`;
+}
+function gemme(x, y, t, c) {
+  return `<path d="M${x} ${y - t} L${x + t * 0.8} ${y} L${x} ${y + t} L${x - t * 0.8} ${y} Z" fill="${c}" ${O.replace("3", "2")}/>
+    <path d="M${x - t * 0.25} ${y - t * 0.45} L${x + t * 0.1} ${y - t * 0.2}" stroke="#fff" stroke-width="2" opacity="0.8"/>`;
+}
+function metalGrad(r, id, horizontal) {
+  const m = MET[r];
+  return horizontal
+    ? grad(id, [[0, m.s], [0.15, m.m], [0.35, m.c], [0.6, m.m], [1, m.s]], false)
+    : grad(id, [[0, m.c], [0.45, m.m], [1, m.s]]);
+}
+
+const MODELES = [
+  {
+    titre: "Métal poli (version actuelle)",
+    texte: "Blocs lisses or, argent, bronze ; cadre gravé à clous, gemme, chiffre en relief, reflet brossé.",
+    svg() {
+      let d = "", c = "";
+      for (const k of MARCHES) {
+        const id = "a" + (++uid); d += metalGrad(k.r, id, true);
+        const y = SOL - k.h;
+        c += `<rect x="${k.x}" y="${y}" width="${k.w}" height="${k.h}" rx="9" fill="url(#${id})" ${O}/>
+          <rect x="${k.x - 3}" y="${y - 6}" width="${k.w + 6}" height="10" rx="5" fill="${MET[k.r].c}" ${O}/>
+          <rect x="${k.x + 10}" y="${y + 16}" width="${k.w - 20}" height="${k.h - 28}" rx="7" fill="${MET[k.r].s}" opacity="0.25" stroke="${MET[k.r].s}" stroke-width="2"/>
+          ${gemme(k.x + k.w / 2, y + 16, 6, MET[k.r].g)}
+          ${chiffre(k.r, k.x + k.w / 2, y + 16 + (k.h - 28) / 2 + 14, 34, MET[k.r].c)}`;
+      }
+      return fond(d, c);
+    },
+  },
+  {
+    titre: "Pierre runique",
+    texte: "Blocs de pierre taillée, chapeau de métal, runes qui brillent de la couleur du rang.",
+    svg() {
+      let d = grad("pierre" + (++uid), [[0, "#9a948c"], [1, "#4e4944"]]), c = "";
+      const pid = "pierre" + uid;
+      for (const k of MARCHES) {
+        const y = SOL - k.h, m = MET[k.r];
+        c += `<rect x="${k.x}" y="${y}" width="${k.w}" height="${k.h}" rx="4" fill="url(#${pid})" ${O}/>
+          <path d="M${k.x + 6} ${y + 30} h${k.w - 12} M${k.x + 30} ${y + 30} v${k.h - 30} M${k.x + 58} ${y + 8} v22" stroke="#3a3632" stroke-width="2" opacity="0.6"/>
+          <rect x="${k.x - 4}" y="${y - 8}" width="${k.w + 8}" height="12" rx="3" fill="${m.m}" ${O}/>
+          <text x="${k.x + 12}" y="${y + 24}" font-size="13" fill="${m.g}" style="filter:drop-shadow(0 0 3px ${m.g})">ᚠᚱ</text>
+          <text x="${k.x + k.w - 26}" y="${y + 24}" font-size="13" fill="${m.g}" style="filter:drop-shadow(0 0 3px ${m.g})">ᛟᚾ</text>
+          ${chiffre(k.r, k.x + k.w / 2, y + Math.min(k.h - 8, 66), 34, m.c)}`;
+      }
+      return fond(d, c);
+    },
+  },
+  {
+    titre: "Coffres au trésor",
+    texte: "Trois coffres empilés (or, argent, bronze), pièces qui débordent, serrure en gemme.",
+    svg() {
+      let d = grad("bois" + (++uid), [[0, "#a8642c"], [1, "#5a2e12"]]), c = "";
+      const bid = "bois" + uid;
+      for (const k of MARCHES) {
+        const y = SOL - k.h, m = MET[k.r];
+        c += `<rect x="${k.x}" y="${y}" width="${k.w}" height="${k.h}" rx="6" fill="url(#${bid})" ${O}/>
+          <rect x="${k.x}" y="${y}" width="${k.w}" height="${k.h}" rx="6" fill="none" stroke="${m.m}" stroke-width="6"/>
+          <rect x="${k.x + k.w / 2 - 6}" y="${y}" width="12" height="${k.h}" fill="${m.m}" ${O.replace("3", "2")}/>
+          <rect x="${k.x + k.w / 2 - 9}" y="${y + 14}" width="18" height="20" rx="4" fill="${m.c}" ${O.replace("3", "2")}/>
+          ${gemme(k.x + k.w / 2, y + 24, 5, m.g)}
+          <ellipse cx="${k.x + 18}" cy="${y - 3}" rx="9" ry="5" fill="#ffd24a" ${O.replace("3", "2")}/><ellipse cx="${k.x + k.w - 20}" cy="${y - 2}" rx="8" ry="4" fill="#ffd24a" ${O.replace("3", "2")}/>
+          ${chiffre(k.r, k.x + 20, y + k.h - 10, 26, m.c)}`;
+      }
+      return fond(d, c);
+    },
+  },
+  {
+    titre: "Wagonnets de mine",
+    texte: "Trois wagonnets sur rails, chargés de minerai d'or, d'argent et de cuivre ; la hauteur du tas fait le rang.",
+    svg() {
+      let d = grad("fer" + (++uid), [[0, "#7c7a82"], [1, "#3a3840"]]), c = `<rect y="${SOL - 4}" width="300" height="4" fill="#8a8a92"/>`;
+      const fid = "fer" + uid;
+      for (const k of MARCHES) {
+        const m = MET[k.r], hw = 46, y = SOL - 14 - hw, tas = k.h - 50;
+        c += `<path d="M${k.x + k.w / 2} ${y - tas} Q${k.x + 6} ${y} ${k.x + 4} ${y + 2} L${k.x + k.w - 4} ${y + 2} Q${k.x + k.w - 6} ${y} ${k.x + k.w / 2} ${y - tas} Z" fill="${m.m}" ${O}/>
+          <circle cx="${k.x + k.w / 2 - 10}" cy="${y - tas / 3}" r="5" fill="${m.c}"/><circle cx="${k.x + k.w / 2 + 12}" cy="${y - tas / 4}" r="4" fill="${m.c}"/>
+          <path d="M${k.x} ${y} h${k.w} l-8 ${hw} h-${k.w - 16} Z" fill="url(#${fid})" ${O}/>
+          <rect x="${k.x + 4}" y="${y + 8}" width="${k.w - 8}" height="6" fill="#55535a"/>
+          <circle cx="${k.x + 20}" cy="${SOL - 8}" r="9" fill="#2a2830" ${O}/><circle cx="${k.x + k.w - 20}" cy="${SOL - 8}" r="9" fill="#2a2830" ${O}/>
+          ${chiffre(k.r, k.x + k.w / 2, y + 38, 26, m.c)}`;
+      }
+      return fond(d, c, ["#140c08", "#3a2214"]);
+    },
+  },
+  {
+    titre: "Marbre et colonnes",
+    texte: "Socles de marbre blanc veiné, colonnettes et frise au métal du rang, guirlande de lauriers.",
+    svg() {
+      let d = grad("marbre" + (++uid), [[0, "#fbf6ee"], [1, "#c9c0b4"]]), c = "";
+      const mid = "marbre" + uid;
+      for (const k of MARCHES) {
+        const y = SOL - k.h, m = MET[k.r];
+        c += `<rect x="${k.x}" y="${y}" width="${k.w}" height="${k.h}" fill="url(#${mid})" ${O}/>
+          <path d="M${k.x + 10} ${y + 20} q20 10 30 30 t20 ${Math.max(10, k.h - 60)}" stroke="#b8aea2" stroke-width="1.5" fill="none"/>
+          <rect x="${k.x + 4}" y="${y + 10}" width="8" height="${k.h - 14}" fill="${m.m}" ${O.replace("3", "2")}/>
+          <rect x="${k.x + k.w - 12}" y="${y + 10}" width="8" height="${k.h - 14}" fill="${m.m}" ${O.replace("3", "2")}/>
+          <rect x="${k.x - 4}" y="${y - 8}" width="${k.w + 8}" height="12" fill="${m.m}" ${O}/>
+          <path d="M${k.x + 22} ${y + 44} q20 14 40 0" stroke="#3a8a3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+          ${chiffre(k.r, k.x + k.w / 2, y + 40, 30, m.m)}`;
+      }
+      return fond(d, c);
+    },
+  },
+  {
+    titre: "Enclumes de forge",
+    texte: "Chaque place est une enclume sur une souche ; celle du 1er rougeoie comme sortie de la forge.",
+    svg() {
+      let d = grad("souche" + (++uid), [[0, "#8a5228"], [1, "#4a2a12"]]), c = "";
+      const sid = "souche" + uid;
+      for (const k of MARCHES) {
+        const m = MET[k.r], ys = SOL - k.h + 26;
+        c += `<rect x="${k.x + 12}" y="${ys}" width="${k.w - 24}" height="${SOL - ys}" rx="4" fill="url(#${sid})" ${O}/>
+          <path d="M${k.x - 2} ${ys - 26} h${k.w + 4} q-4 12 -18 14 h-10 v12 h-${k.w - 52} v-12 h-10 q-14 -2 -16 -14 Z" fill="${k.r === 1 ? "#ff8a3a" : m.m}" ${O}/>
+          ${k.r === 1 ? `<ellipse cx="${k.x + k.w / 2}" cy="${ys - 20}" rx="40" ry="10" fill="#ffd06a" opacity="0.5"/>` : ""}
+          ${chiffre(k.r, k.x + k.w / 2, ys + 40, 28, m.c)}`;
+      }
+      return fond(d, c, ["#1a0c06", "#4a1a0a"]);
+    },
+  },
+  {
+    titre: "Cristaux géants",
+    texte: "Les marches sont des amas de cristaux lumineux (rubis, saphir, émeraude) qui éclairent le joueur.",
+    svg() {
+      let c = "";
+      for (const k of MARCHES) {
+        const y = SOL - k.h, m = MET[k.r], g = m.g;
+        c += `<ellipse cx="${k.x + k.w / 2}" cy="${y + k.h / 2}" rx="${k.w / 1.4}" ry="${k.h / 1.4}" fill="${g}" opacity="0.18"/>
+          <path d="M${k.x} ${SOL} L${k.x + 6} ${y + 18} L${k.x + 22} ${y + 4} L${k.x + 30} ${SOL} Z" fill="${g}" ${O}/>
+          <path d="M${k.x + 24} ${SOL} L${k.x + 30} ${y - 6} L${k.x + 50} ${y - 14} L${k.x + 60} ${y + 4} L${k.x + 62} ${SOL} Z" fill="${g}" ${O}/>
+          <path d="M${k.x + 56} ${SOL} L${k.x + 64} ${y + 14} L${k.x + 80} ${y + 26} L${k.x + k.w} ${SOL} Z" fill="${g}" ${O}/>
+          <path d="M${k.x + 34} ${y} L${k.x + 40} ${y + k.h - 10}" stroke="#fff" stroke-width="3" opacity="0.55"/>
+          <rect x="${k.x - 2}" y="${y - 20}" width="${k.w + 4}" height="10" rx="5" fill="${m.m}" ${O}/>
+          ${chiffre(k.r, k.x + k.w / 2, y + Math.min(k.h - 6, 48), 30, "#fff")}`;
+      }
+      return fond("", c, ["#0c0a1a", "#24183a"]);
+    },
+  },
+  {
+    titre: "Caisses de bois cerclées",
+    texte: "Caisses de mineur en planches, cerclées de fer, bannière au métal du rang avec le chiffre.",
+    svg() {
+      let d = grad("pl" + (++uid), [[0, "#b8783c"], [1, "#6a3c18"]]), c = "";
+      const pid = "pl" + uid;
+      for (const k of MARCHES) {
+        const y = SOL - k.h, m = MET[k.r];
+        let planches = "";
+        for (let yy = y + 16; yy < SOL - 4; yy += 16) planches += `<line x1="${k.x + 2}" y1="${yy}" x2="${k.x + k.w - 2}" y2="${yy}" stroke="#4a2a10" stroke-width="2"/>`;
+        c += `<rect x="${k.x}" y="${y}" width="${k.w}" height="${k.h}" fill="url(#${pid})" ${O}/>${planches}
+          <rect x="${k.x}" y="${y + 4}" width="${k.w}" height="6" fill="#5a5a62"/><rect x="${k.x}" y="${SOL - 12}" width="${k.w}" height="6" fill="#5a5a62"/>
+          <path d="M${k.x + 20} ${y + 12} h${k.w - 40} v${Math.min(48, k.h - 18)} l-${(k.w - 40) / 2} -10 l-${(k.w - 40) / 2} 10 Z" fill="${m.m}" ${O}/>
+          ${chiffre(k.r, k.x + k.w / 2, y + Math.min(44, k.h - 14), 26, m.c)}`;
+      }
+      return fond(d, c);
+    },
+  },
+  {
+    titre: "Lingots empilés",
+    texte: "Chaque marche est une pile de lingots (or, argent, bronze) : plus la pile est haute, meilleur est le rang.",
+    svg() {
+      let c = "";
+      for (const k of MARCHES) {
+        const m = MET[k.r];
+        let y = SOL, ligne = 0;
+        while (SOL - y < k.h - 4) {
+          const n = ligne % 2 === 0 ? 3 : 2, lw = 26, decal = ligne % 2 === 0 ? 2 : 15;
+          for (let i = 0; i < n; i++) {
+            const x = k.x + decal + i * (lw + 2);
+            c += `<path d="M${x} ${y} l4 -14 h${lw - 8} l4 14 Z" fill="${m.m}" ${O.replace("3", "2")}/><path d="M${x + 6} ${y - 11} h${lw - 12}" stroke="${m.c}" stroke-width="2"/>`;
+          }
+          y -= 14; ligne++;
+        }
+        c += `<circle cx="${k.x + k.w / 2}" cy="${y - 14}" r="13" fill="${m.c}" ${O}/>${chiffre(k.r, k.x + k.w / 2, y - 6, 20, m.s, "#fff")}`;
+      }
+      return fond("", c);
+    },
+  },
+  {
+    titre: "Estrade royale au tapis rouge",
+    texte: "Marches de pierre dorée couvertes d'un tapis rouge qui descend, médaillon de laurier au chiffre.",
+    svg() {
+      let d = grad("tp" + (++uid), [[0, "#d8283c"], [1, "#7a0c1c"]]), c = "";
+      const tid = "tp" + uid;
+      for (const k of MARCHES) {
+        const y = SOL - k.h, m = MET[k.r], id = "r" + (++uid);
+        d += metalGrad(k.r, id, false);
+        c += `<rect x="${k.x}" y="${y}" width="${k.w}" height="${k.h}" rx="3" fill="url(#${id})" ${O}/>
+          <path d="M${k.x + 18} ${y - 2} h${k.w - 36} v${k.h + 2} h-${k.w - 36} Z" fill="url(#${tid})" ${O.replace("3", "2")}/>
+          <path d="M${k.x + 18} ${y + 6} h${k.w - 36}" stroke="#ffcf5a" stroke-width="2"/>
+          <circle cx="${k.x + k.w / 2}" cy="${y + 28}" r="17" fill="${m.c}" ${O}/>
+          <path d="M${k.x + k.w / 2 - 22} ${y + 34} q-4 -18 8 -26 M${k.x + k.w / 2 + 22} ${y + 34} q4 -18 -8 -26" stroke="#3a8a3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+          ${chiffre(k.r, k.x + k.w / 2, y + 37, 24, m.s, "#fff")}`;
+      }
+      return fond(d, c);
+    },
+  },
+];
+
+const grille = document.getElementById("grille");
+MODELES.forEach((m, i) => {
+  const carte = document.createElement("div");
+  carte.className = "carte";
+  carte.innerHTML = `<h2><span>${i + 1}</span>${m.titre}</h2>${m.svg()}<p>${m.texte}</p>`;
+  grille.appendChild(carte);
+});
+</script>
+</body>
+</html>
