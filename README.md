@@ -105,20 +105,20 @@ personnage apparu avec le sol chargé sous ses pieds, sauvegarde chargée (attri
 textures et sons en attente (`ContentProvider.RequestQueueSize`). Minimum 3 s, maximum 60 s (`DUREE_MIN`, `DUREE_MAX`).
 Pendant le chargement, le chat et la liste des joueurs sont masqués et les contrôles coupés ; l'écran s'efface en fondu.
 
-Titre « ROYAUME DES MINES » en français, « MINE KINGDOM » en anglais (`TITRES`) : réglage ParamLangue du joueur, sinon langue du compte Roblox ; le titre change sur place si le réglage sauvegardé arrive pendant le chargement. Décor « la paroi », tout en Frames (aucune image importée) :
-galerie étayée (poutres veinées avec nœuds, entailles et clous, ferrures rouillées à 4 boulons, jambes de force, corde
-enroulée, stalactites), lanternes détaillées (chaîne, dôme, verre, flamme qui vacille) qui se balancent avec leur cône de
-lumière, mur de roche en blocs voxel en relief avec fissures, filons de gemmes en cristaux à facettes et pépites de métal
-d'où montent des particules, pioche (fer courbé, poignée en cuir), caisse (planches, croix clouée, équerres) avec sa
-lanterne, tonneau (douelles, cercles rivetés, robinet) coiffé d'un casque de mineur à lampe frontale allumée, sac de
-toile noué plein de minerais, toiles d'araignée dans les angles avec une araignée au bout de son fil, gouttes d'eau qui
-tombent des stalactites et éclaboussent, flaque qui reflète les lanternes, brume au ras du sol, paillettes d'or autour
-du titre, veinules colorées dans la roche, pioche plantée dans le wagon et reflet qui court sur le rail,
-gros rochers sombres au premier plan, chauves-souris,
-cailloux qui tombent, braises et poussière. Le titre doré en relief tombe lettre par lettre (poussière, secousse du mur),
-puis ondule avec un reflet qui court de lettre en lettre. Deux jauges : une veine d'or qui s'illumine dans la roche, et un
-wagonnet chargé de minerais, pourcentage peint sur le flanc, qui avance sur le rail (étincelles, cahots) puis file hors
-de l'écran ; éclair doré et fondu à la fin.
+Décor épuré (refait le 18/12, maquette validée par Owen) : **écran noir**, sans titre ni texte. Le wagon d'Owen
+(`Wagon.blend`) traverse l'écran de gauche à droite en boucle (6 s sur un écran 16:9, roues qui tournent, léger cahot).
+Un mât est fixé à l'arrière du wagon ; une petite lanterne y pend et se balance comme le balancier d'une horloge
+(±10°, 1,9 s). Sa lumière est forte près d'elle et s'éteint doucement : grand halo orange derrière le wagon, lueur
+douce par-dessus, éclat sur la vitre, flaque au sol, flamme qui vacille. Le wagon est éclairé par la vraie lumière de
+la lanterne dans le rendu Blender ; les roues tournent sous un reflet fixe. Tout suit la hauteur de l'écran (maquette
+en 1280×720). Seul texte possible : « Récupération de ta sauvegarde… » si la sauvegarde est encore occupée sur un
+autre serveur.
+
+Tout vient d'**une seule image** importée sous LaFamé, `assets/chargement/chargement_wagon.png` (id dans `IMAGE_WAGON`
+en haut du script ; vide = écran noir sans wagon, le chargement marche pareil). Pour la refaire :
+`blender/chargement/wagon_lanterne.py` (part de `blender/chargement/Wagon.blend`, ajoute mât et lanterne, rend la caisse,
+les roues et la lanterne dans `blender/chargement/out/`), puis `python assets/chargement/atlas.py` (assemble l'image et
+écrit les zones dans `atlas.json`, à recopier dans la table `ATLAS` du script), puis réimporter et remplacer l'id.
 
 En Studio l'écran dure ~10 s, car le serveur retente 4 fois la sauvegarde (DataStore non accessible en Studio).
 

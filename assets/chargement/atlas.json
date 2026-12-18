@@ -1,0 +1,100 @@
+{
+ "caisse": {
+  "offset": [
+   4,
+   4
+  ],
+  "taille": [
+   492,
+   398
+  ]
+ },
+ "roue": {
+  "offset": [
+   506,
+   4
+  ],
+  "taille": [
+   104,
+   104
+  ]
+ },
+ "reflet_ar": {
+  "offset": [
+   618,
+   4
+  ],
+  "taille": [
+   104,
+   104
+  ]
+ },
+ "reflet_av": {
+  "offset": [
+   730,
+   4
+  ],
+  "taille": [
+   104,
+   104
+  ]
+ },
+ "lanterne": {
+  "offset": [
+   842,
+   4
+  ],
+  "taille": [
+   40,
+   85
+  ]
+ },
+ "halo_large": {
+  "offset": [
+   506,
+   120
+  ],
+  "taille": [
+   256,
+   256
+  ]
+ },
+ "halo_doux": {
+  "offset": [
+   772,
+   120
+  ],
+  "taille": [
+   128,
+   128
+  ]
+ },
+ "affichage": {
+  "caisse": [
+   246.0,
+   199.0
+  ],
+  "roue": 52.0,
+  "roue_ar": [
+   91.67,
+   172.01
+  ],
+  "roue_av": [
+   196.75,
+   172.01
+  ],
+  "pivot": [
+   10.66,
+   19.33
+  ],
+  "lanterne": [
+   20.0,
+   42.5
+  ],
+  "lanterne_pivot": [
+   10.03,
+   0.73
+  ],
+  "verre_sous_pivot": 26.33
+ }
+}
