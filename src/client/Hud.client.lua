@@ -62,6 +62,8 @@ local gui = creer("ScreenGui", {Name = "HudVie", ResetOnSpawn = false, DisplayOr
 local L_HUD, H_HUD = 1860, 270 -- anneau (240) sur la hauteur ; barres alignées à sa droite
 local X_BARRES, Y_PORTRAIT, Y_PV, Y_OR = 270, 135, 45, 225
 local X_FIN_STAMINA = X_BARRES + 997
+local LARGEUR_COMPTEUR, HAUTEUR_COMPTEUR = 648, 100
+
 local function zone(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
 	return UDim2.fromScale(x0 / L_HUD, y0 / H_HUD), UDim2.fromScale((x1 - x0) / L_HUD, (y1 - y0) / H_HUD)
 end
@@ -330,7 +332,7 @@ losange(barreSta.cadre, UDim2.fromScale(0.006, 1.12), 0.18, 3)
 
 -- Même bourse que dans les boutiques, sous la Force (💪, qui a pris sa place sous la stamina).
 do
-	local position, taille = zone(X_BARRES, Y_OR + 78, X_BARRES + 648, Y_OR + 178)
+	local position, taille = zone(X_BARRES, Y_OR + 70, X_BARRES + LARGEUR_COMPTEUR, Y_OR + 70 + HAUTEUR_COMPTEUR)
 	local solde = creer("Frame", {
 		Name = "SoldeOr",
 		Position = position,
@@ -399,11 +401,11 @@ do
 	local ROUGE_VIF = Color3.fromRGB(235, 38, 38)
 	local ROUGE_FONCE = Color3.fromRGB(110, 8, 12)
 	local ENCRE_ROUGE = Color3.fromRGB(45, 4, 6)
-	local position, taille = zone(X_BARRES, Y_OR - 52, X_BARRES + 820, Y_OR + 68)
+	local position, taille = zone(X_BARRES, Y_OR - 40, X_BARRES + LARGEUR_COMPTEUR, Y_OR - 40 + HAUTEUR_COMPTEUR)
 	local cadre = creer("Frame", {Name = "Force", Position = position, Size = taille, BackgroundTransparency = 1, Visible = false,
 		Parent = plaque})
 	local fond = creer("Frame", {Name = "Fond", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.fromScale(1, 0.9), BackgroundColor3 = BLANC, ZIndex = 4, Parent = cadre}, {coin(0.5), trait(ENCRE_ROUGE, 2.5),
+		Size = UDim2.fromScale(1, 0.85), BackgroundColor3 = BLANC, ZIndex = 4, Parent = cadre}, {coin(0.5), trait(ENCRE_ROUGE, 2.5),
 		UI.degrade(Color3.fromRGB(255, 90, 80), ROUGE_FONCE)})
 	-- reflet clair en haut de la plaque
 	creer("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08), Size = UDim2.fromScale(0.94, 0.3),
@@ -417,7 +419,7 @@ do
 	texte({Text = "💪", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.78, 0.78),
 		ZIndex = 7, Parent = medaille}, 48)
 	local montant = texte({Font = Enum.Font.GothamBlack, TextColor3 = BLANC, TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromScale(0.15, 0.14), Size = UDim2.fromScale(0.52, 0.72), ZIndex = 6, Parent = fond}, 40)
+		Position = UDim2.fromScale(0.15, 0.16), Size = UDim2.fromScale(0.51, 0.68), ZIndex = 6, Parent = fond}, 30)
 	creer("UIStroke", {Thickness = 2, Color = ENCRE_ROUGE, Parent = montant})
 	-- multiplicateur de la pioche équipée
 	local pastille = creer("Frame", {Name = "Pioche", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.975, 0.5),
@@ -480,7 +482,7 @@ do
 				TweenService:Create(eclair, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 1}):Play()
 				battre(echelleBiceps, 1.7)
 				for _ = 1, 10 do
-					etincelle((X_BARRES + math.random() * 820) / L_HUD, (Y_OR - 45) / H_HUD, if math.random() < 0.5 then BLANC else ROUGE_VIF,
+					etincelle((X_BARRES + math.random() * LARGEUR_COMPTEUR) / L_HUD, (Y_OR - 40) / H_HUD, if math.random() < 0.5 then BLANC else ROUGE_VIF,
 						0.2 + math.random() * 0.25, 0.8 + math.random() * 0.6)
 				end
 			end

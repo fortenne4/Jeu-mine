@@ -48,6 +48,49 @@ boutonModal.Modal = true
 boutonModal.Visible = false
 boutonModal.Parent = guiModal
 
+-- Les annonces cliquables ne sont pas des fenêtres bloquantes : libérer seulement
+-- la souris, sans suspendre la pioche, le tutoriel ou les dialogues via Curseur.
+local playerGui = joueur:WaitForChild("PlayerGui")
+local annonces = {
+	BossVillage = true, BossVillageCinema = true, GrottesNotifs = true,
+	AnnoncesCollectives = true, CelebrationPioche = true, CinematiqueMineraiEcran = true,
+	Recompenses = true, Retention = true, ChoixTutoAvance = true,
+}
+local candidats = {}
+local function suivreBouton(o)
+	if not o:IsA("GuiButton") or o == boutonModal then return end
+	local ecran = o:FindFirstAncestorOfClass("ScreenGui")
+	if not ecran then return end
+	local parent = o
+	while parent and parent ~= playerGui do
+		local nom = string.lower(parent.Name)
+		if annonces[ecran.Name] or nom:match("^popup") or nom:match("^voile") or parent:GetAttribute("Popup") then
+			candidats[o] = ecran
+			return
+		end
+		parent = parent.Parent
+	end
+end
+playerGui.DescendantAdded:Connect(suivreBouton)
+playerGui.DescendantRemoving:Connect(function(o) candidats[o] = nil end)
+for _, o in playerGui:GetDescendants() do suivreBouton(o) end
+
+local function popupVisible()
+	for bouton, ecran in candidats do
+		if not ecran.Enabled or not bouton.Active or not bouton.Interactable then continue end
+		if bouton.AbsoluteSize.X <= 0 or bouton.AbsoluteSize.Y <= 0 then continue end
+		local o = bouton
+		while o and o ~= ecran do
+			if o:IsA("GuiObject") and (not o.Visible or not o.Interactable) then break end
+			if o:IsA("CanvasGroup") and o.GroupTransparency >= 1 then break end
+			o = o.Parent
+		end
+		if o == ecran then return true end
+	end
+	return false
+end
+
+local sourisPopup = false
 local altTenu = false
 local clicDroitTenu = false
 UserInputService.InputBegan:Connect(function(input)
@@ -95,7 +138,8 @@ local function miseAJour(dt: number)
 	end
 	local perso = joueur.Character
 	local humain = perso and perso:FindFirstChildOfClass("Humanoid")
-	local libre = Curseur.estLibre()
+	sourisPopup = UserInputService.MouseEnabled and popupVisible()
+	local libre = Curseur.estLibre() or sourisPopup
 
 	local custom = camera.CameraType == Enum.CameraType.Custom
 	local zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude
@@ -190,7 +234,7 @@ RunService:BindToRenderStep("CameraVisee", Enum.RenderPriority.Camera.Value + 1,
 -- 12/12 : filet en toute fin d'image : une fenêtre ouverte (récompenses…) libère toujours la souris, même en
 -- 1re personne forcée dans sa mine où la caméra de Roblox la rebloquait parfois au centre
 RunService:BindToRenderStep("CameraViseeCurseur", Enum.RenderPriority.Last.Value, function()
-	if Curseur.estLibre() then
+	if sourisPopup or Curseur.estLibre() then
 		if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
 			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		end

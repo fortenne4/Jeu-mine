@@ -1,8 +1,8 @@
 -- Verrouiller / déverrouiller la caméra · SCRIPT CLIENT
 -- Bouton en bas à gauche, juste en dessous du logo « Viser le boss » (VerrouBoss.client), même style.
 -- C (PC), croix gauche (manette) ou un appui sur le bouton (téléphone) bascule :
---  • Caméra verrouillée : souris au centre, personnage dans l'axe de la caméra, décalage d'épaule.
---  • Caméra libre (par défaut à la souris) : caméra Roblox classique (souris libre, clic droit pour tourner).
+--  • Caméra verrouillée (par défaut) : souris au centre, personnage dans l'axe de la caméra, décalage d'épaule.
+--  • Caméra libre : caméra Roblox classique (souris libre, clic droit pour tourner).
 -- L'état est partagé par l'attribut CameraVerrouillee du LocalPlayer, lu par CameraVisee.client à chaque image.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -26,7 +26,7 @@ local ECART = 8
 local POS_DESSOUS = UDim2.new(0, X_LOGO_BOSS, 1, Y_BAS + HAUTEUR + ECART)
 
 if joueur:GetAttribute("CameraVerrouillee") == nil then
-	joueur:SetAttribute("CameraVerrouillee", UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse)
+	joueur:SetAttribute("CameraVerrouillee", true)
 end
 
 -- ================= Bouton =================
