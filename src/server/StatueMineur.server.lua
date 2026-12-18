@@ -1,7 +1,8 @@
 -- Statue du roi des mineurs : un nain en bronze couronné qui lève sa pioche dorée, sur un socle de pierre posé
 -- sur une plateforme, dans l'herbe à l'ouest de l'avenue de la gare (entre ses deux lampadaires). Quatre lanternes
 -- sur des bornes de pierre l'éclairent la nuit (lueur + projecteur tourné vers la statue).
--- Le nain sculpté et les pièces d'or viennent de blender/statue_roi.py (assets/StatueRoi.fbx, MeshParts « RoiNain_… »
+-- Le nain sculpté et les pièces d'or viennent de blender/statue_roi.py (assets/StatueRoi.fbx), ou de sa v2 modelée et allégée
+-- blender/statue_roi_v2_jeu.py (assets/StatueRoiV2.fbx, avec les grappes de cristaux) : MeshParts « RoiNain_… »
 -- importées dans ServerStorage › Modeles3D). Sans cet import, l'ancien nain en blocs est construit à la place.
 local POSITION = Vector3.new(-22, 0, -66)   -- x, z au sol (la hauteur est lue sur le terrain)
 local PLATEFORME = 0.5                       -- épaisseur de la plateforme sous le socle (le socle monte d'autant)
@@ -10,7 +11,7 @@ local LARGEUR_PLATEFORME = 9                 -- la marche du socle fait 8 de lar
 -- de y = -4,712 (pièces sur la plateforme) à y = 12,989 (pointe de la pioche). Sert à le recaler et à le mettre à l'échelle.
 local HAUTEUR_MODELE = 12.989 + 4.712
 local PIEDS_AU_DESSUS_DU_BAS = 4.712
-local VERSION_STATUE = 2                     -- 2 : plateforme + nain sculpté (16/12)
+local VERSION_STATUE = 3                     -- 2 : plateforme + nain sculpté (16/12) ; 3 : nain modelé v2 + grappes de cristaux (18/12)
 local REGARD = Vector3.new(0, 0, -66)       -- la statue regarde l'avenue
 local COULEUR_BRONZE = Color3.fromRGB(150, 108, 62)
 local COULEUR_BRONZE_FONCE = Color3.fromRGB(104, 74, 44)
@@ -85,7 +86,42 @@ local TEINTES_3D = {
 	PiecesSocle = {C.Or, Enum.Material.Metal},
 	Gemmes = {Color3.fromRGB(196, 38, 52), Enum.Material.Glass},
 	Lampe = {Color3.fromRGB(255, 226, 150), Enum.Material.Neon},
+	-- grappes de cristaux de la v2 (statue_roi_v2.py) : verre teinté, cœur néon visible au travers
+	Cristaux = {Color3.fromRGB(120, 215, 255), Enum.Material.Glass},
+	CoeurCristal = {Color3.fromRGB(120, 90, 255), Enum.Material.Neon},
 }
+local COULEUR_LUEUR_CRISTAL = Color3.fromRGB(140, 170, 255)
+local COINS_CRISTAUX = 2.82 -- grappes aux coins de la corniche (comme COINS_CRISTAUX de statue_roi_v2.py)
+
+-- Lueur et quelques étincelles au-dessus de chaque grappe sculptée (peu de particules : léger pour les joueurs)
+local function lueursCristaux(parent: Instance, pied: CFrame)
+	for _, sx in {-1, 1} do
+		for _, sz in {-1, 1} do
+			local porteur = O.bloc(parent, Vector3.new(0.2, 0.2, 0.2), pied * CFrame.new(sx * COINS_CRISTAUX, 0.9, sz * COINS_CRISTAUX),
+				COULEUR_LUEUR_CRISTAL, M.Lisse, "LueurCristaux")
+			porteur.Transparency = 1
+			O.decor(porteur)
+			porteur.CanQuery, porteur.CanTouch = false, false
+			local lumiere = Instance.new("PointLight")
+			lumiere.Color, lumiere.Brightness, lumiere.Range, lumiere.Shadows = COULEUR_LUEUR_CRISTAL, 0.9, 7, false
+			lumiere.Parent = porteur
+			local etincelles = Instance.new("ParticleEmitter")
+			etincelles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			etincelles.Color = ColorSequence.new(Color3.fromRGB(170, 230, 255), Color3.fromRGB(170, 130, 255))
+			etincelles.LightEmission = 1
+			etincelles.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.22),
+				NumberSequenceKeypoint.new(1, 0)})
+			etincelles.Transparency = NumberSequence.new(0.15)
+			etincelles.Lifetime = NumberRange.new(1, 1.8)
+			etincelles.Rate = 3
+			etincelles.Speed = NumberRange.new(0.2, 0.6)
+			etincelles.SpreadAngle = Vector2.new(180, 180)
+			etincelles.Acceleration = Vector3.new(0, 0.4, 0)
+			etincelles.Parent = porteur
+		end
+	end
+end
+
 local function poserStatue3D(parent: Instance, pied: CFrame): boolean
 	local pieces = Modeles3D.pieces("RoiNain")
 	if not pieces or #pieces == 0 then return false end
@@ -108,6 +144,7 @@ local function poserStatue3D(parent: Instance, pied: CFrame): boolean
 	Modeles3D.poser(pieces, S, pied, 1 / unites, parent, function(c, teinte)
 		local reglage = TEINTES_3D[teinte] or TEINTES_3D.Corps
 		c.Color, c.Material = reglage[1], reglage[2]
+		if teinte == "Cristaux" then c.Transparency, c.Reflectance = 0.25, 0.15 end
 		c.CanCollide, c.CanTouch, c.CanQuery = false, false, false
 		-- les pièces d'or, gemmes et lampe sont petites : pas d'ombre (moins de calcul pour les joueurs)
 		c.CastShadow = teinte == "Corps" or teinte == "Patine" or teinte == "Or"
@@ -158,14 +195,17 @@ O.bloc(socle, Vector3.new(5.6, 3, 5.6), base * CFrame.new(0, 2.6, 0), C.PierreCl
 O.bloc(socle, Vector3.new(6.4, 0.6, 6.4), base * CFrame.new(0, 4.4, 0), C.Pierre, M.Ardoise, "Corniche")
 local plaque = O.bloc(socle, Vector3.new(5, 1.5, 0.2), base * CFrame.new(0, 2.7, -2.85), COULEUR_BRONZE_FONCE, M.Metal, "Plaque")
 O.texte(plaque, Enum.NormalId.Front, "AU ROI DES MINEURS")
--- Cristaux de référence aux quatre coins de la corniche.
-for _, sx in {-1, 1} do
-	for _, sz in {-1, 1} do
-		O.decor(O.bloc(socle, Vector3.new(0.6, 0.9, 0.6),
-			base * CFrame.new(sx * 2.9, 5.1, sz * 2.9), C.Cristal, M.Neon, "Cristal"))
+-- Cristaux aux quatre coins de la corniche : grappes sculptées si le modèle 3D v2 les contient (plus bas),
+-- sinon cristaux en blocs.
+local function cristauxEnBlocs()
+	for _, sx in {-1, 1} do
+		for _, sz in {-1, 1} do
+			O.decor(O.bloc(socle, Vector3.new(0.6, 0.9, 0.6),
+				base * CFrame.new(sx * 2.9, 5.1, sz * 2.9), C.Cristal, M.Neon, "Cristal"))
+		end
 	end
+	actualiserCristaux(statue)
 end
-actualiserCristaux(statue)
 
 -- ===== Le roi des mineurs : un nain en bronze dans le style des PNJ nains (formes rondes),
 -- debout sur la corniche (y = 4.7), la pioche dorée brandie au-dessus de la tête =====
@@ -247,11 +287,16 @@ local function nainEnBlocs()
 		piece(Vector3.new(1, 0.42, 0.42), fer * CFrame.new(sens * 2.4, -0.4, 0) * CFrame.Angles(0, 0, math.rad(-22 * sens)), "FerPointe", OR)
 	end
 end
+local grappesSculptees = false
 if poserStatue3D(mineur, pied) then
 	statue:SetAttribute("Statue3D", true)
+	for _, p in Modeles3D.pieces("RoiNain") do
+		if Modeles3D.teinte(p) == "Cristaux" then grappesSculptees = true end
+	end
 else
 	nainEnBlocs()
 end
+if grappesSculptees then lueursCristaux(socle, pied) else cristauxEnBlocs() end
 for _, p in mineur:GetDescendants() do
 	if p:IsA("BasePart") then p.CanQuery, p.CanTouch = false, false end
 end
