@@ -663,7 +663,8 @@ local function creerPioche(def: Pioches.Pioche): Tool
 					melangeIci(bloc.Position, SonsMinage.recette(SonsMinage.GRONDEMENT, hauteur, math.min(1.4, 0.6 + nombre / 30)), sauf)
 					impact(bloc.Position, math.min(1.4, nombre / 12), COULEUR, sauf)
 				end
-				eclats(bloc, COULEUR, sauf)
+				-- 18/12 : roche = juste le choc, sans morceaux ni gravats (les minerais gardent leurs éclats)
+				impact(bloc.Position, 1.5, COULEUR, sauf)
 				trouvaille(joueur, bloc)
 				coupSpecial(joueur, bloc, def.id)
 				bloc:Destroy()

@@ -447,8 +447,7 @@ local function special(centre: Vector3, genre: any, visibles: any)
 			-- quelques éclats seulement par anneau (perf) : les blocs choisis au hasard
 			for n = 1, math.min(ECLATS_PAR_ANNEAU, #liste) do
 				local v = table.remove(liste, math.random(1, #liste))
-				eclats(v.position, Vector3.new(2, 2, 2), if typeof(v.couleur) == "Color3" then v.couleur else POUSSIERE,
-					if typeof(v.materiau) == "EnumItem" then v.materiau else Enum.Material.Slate, s.couleur)
+				impact(v.position, 1.5, s.couleur) -- 18/12 : roche = juste le choc, plus de morceaux ni de gravats
 			end
 		end)
 	end

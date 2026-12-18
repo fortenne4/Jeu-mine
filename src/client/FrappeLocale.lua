@@ -544,7 +544,9 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 				fx("melange", premier.Position, SonsMinage.recette(SonsMinage.GRONDEMENT, SonsMinage.hauteurSerie(serie), math.min(1.4, 0.6 + n / 30)))
 				fx("impact", premier.Position, math.min(1.4, n / 12), couleur)
 			end
-			fx("eclats", premier.Position, premier.Size, premier.Color, premier.Material, couleur)
+			-- 18/12 : plus de morceaux qui volent ni de gravats pour la roche (gênaient le joueur, chargeaient l'écran) :
+			-- juste le choc. Les minerais gardent leurs éclats (PiocheBraise.server).
+			fx("impact", premier.Position, 1.5, couleur)
 			if rafale >= 2 then fx("forage", premier.Position, rafale, couleur) end -- 13/12 : étincelles et secousse
 			-- le bloc avait déjà été fendu : dernier craquement, le plus aigu, puis il cède
 			if avant > 0 then
@@ -562,7 +564,7 @@ function FrappeLocale.frapper(outil: Tool, parfait: boolean?): string?
 			local position = if cible then cible else f.part.Position
 			fx("melange", position, SonsMinage.recette(SonsMinage.FISSURE, SonsMinage.hauteurFissure(f.recus)))
 			fx("impact", position, 0.5, couleur)
-			fx("eclats", position, f.part.Size * 0.4, f.part.Color, f.part.Material, couleur)
+			-- 18/12 : plus de morceaux de roche qui volent quand elle se fend (le choc juste au-dessus suffit)
 			fx("recul", 0.55 + 0.15 * f.recus)
 		elseif (issue == "dur" or issue == "bloque") and bloc then
 			rafale = 0
