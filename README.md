@@ -1194,6 +1194,8 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
 - **Gains pendant l'absence** (`server/Absence.server.lua`, `client/Absence.client.lua`) : dès 1 h d'absence, 1 min de
   gains par tranche de 40 min, plafond 8 h (= 12 min de minage). Sauvegarde : `faits.vuLe`, `faits.absGain`. Pas pendant
   le tuto.
+  Fenêtre (19/12) : image de la maquette (`assets/absence`, faite par `decoupe_absence.py`, importée sous LaFamé ; ids
+  `IMAGE_FR` / `IMAGE_VIDE`), durée et montant réécrits par-dessus ; la croix et « RÉCUPÉRER » prennent les pièces et ferment.
 
 Diagnostic : ce n'est pas l'argent (≈ 400 à 580 pièces à la fin du tuto), mais l'absence de but après « TUTORIEL TERMINÉ ! »
 et une Cuivre trop proche du Silex. Quatre réponses, à tester ensemble :
