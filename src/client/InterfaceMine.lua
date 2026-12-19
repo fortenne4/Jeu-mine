@@ -150,7 +150,8 @@ end
 -- Titre courbé (arc vers le bas aux deux bouts, comme une planche bombée). À appeler après la couleur et le contour de l.
 -- larg, haut : taille de l en pixels de la maquette ; fleche : descente des bouts, mêmes pixels. l reste caché et sert
 -- de source : s'il est traduit ou changé, les lettres suivent. Capitales centrées dans la hauteur (LuckiestGuy).
-function UI.courber(l: TextLabel, larg: number, haut: number, fleche: number)
+-- tailleFr : taille du titre français (celui qui remplit larg) ; un texte plus court reste un peu plus petit que lui.
+function UI.courber(l: TextLabel, larg: number, haut: number, fleche: number, tailleFr: number)
 	local cadre = creer("Frame", {Name = "TitreCourbe", BackgroundTransparency = 1, Position = l.Position, Size = l.Size,
 		AnchorPoint = l.AnchorPoint, ZIndex = l.ZIndex, Parent = l.Parent})
 	l.Visible = false
@@ -161,7 +162,8 @@ function UI.courber(l: TextLabel, larg: number, haut: number, fleche: number)
 		cadre:ClearAllChildren()
 		local total = largeur(l.Text)
 		if total <= 0 then return end
-		local taille = math.min(larg * 100 / total, haut)
+		local taille = larg * 100 / total
+		if taille > 1.05 * tailleFr then taille = 0.92 * tailleFr end -- texte plus court que le français (traduction)
 		local debut = ""
 		for _, code in utf8.codes(l.Text) do
 			local c = utf8.char(code)

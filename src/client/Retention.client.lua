@@ -127,7 +127,7 @@ end
 local titre = ecrit("RÉCOMPENSE DU JOUR", 500, 78, 1190, 174, {TextSize = 90})
 StyleGloire.biseau(titre)
 cerneBrun(titre, 4)
-UI.courber(titre, 690, 96, 22) -- suit l'arrondi de la planche
+UI.courber(titre, 690, 96, 22, 70) -- suit l'arrondi de la planche
 cerneBrun(ecrit("SÉRIE DE 7 JOURS", 650, 220, 1035, 266, {TextSize = 52, TextColor3 = CREME}), 3)
 
 -- ================= Cartes des 7 jours (cases de l'image) =================
