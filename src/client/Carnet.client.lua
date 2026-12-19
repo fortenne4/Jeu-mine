@@ -138,8 +138,8 @@ local bouton = rail.bouton
 -- fond en deux images (cadre de fer, titre en planche entre les cristaux d'ambre, médaillon, plaque d'XP, étiquettes des
 -- voies, légende, boutons), textes et chiffres effacés puis réécrits ici (traduits, à jour). Cartes et onglets des
 -- niveaux : pièces de la maquette étirées en 9 tranches (passe_pieces.png). Récompenses et règles inchangées.
-local IMG_GAUCHE = "rbxassetid://133545416878984" -- passe_fond_gauche.png (821 × 892)
-local IMG_DROITE = "rbxassetid://121139812172472" -- passe_fond_droite.png (821 × 892)
+local IMG_GAUCHE = "rbxassetid://139473328935975" -- passe_fond_gauche_v2.png (821 × 892)
+local IMG_DROITE = "rbxassetid://92991699014350" -- passe_fond_droite_v2.png (821 × 892)
 local IMG_PIECES = "rbxassetid://123704083803204" -- passe_pieces.png (240 × 180)
 local LARG, HAUT, DY = 1642, 892, 23 -- taille du fond ; DY = haut de la maquette rogné
 local PIECES = { -- {x, y, largeur, hauteur} dans passe_pieces.png
@@ -203,7 +203,7 @@ local function ecrit(txt: string, x0: number, y0: number, x1: number, y1: number
 end
 
 -- ---------- Titre, saison, compte à rebours ----------
-local titre = ecrit("PASSE DE COMBAT DU MINEUR", 490, 78, 1192, 148, {TextSize = 80})
+local titre = ecrit("PASSE DE COMBAT DU MINEUR", 490, 84, 1192, 154, {TextSize = 80})
 UI.dore(titre, 4)
 local sousTitre = ecrit("", 600, 166, 1080, 210, {TextSize = 60})
 cerne(sousTitre, 3)
@@ -277,11 +277,8 @@ gBalayage.Parent = balayage
 gBalayage.Offset = Vector2.new(-1, 0)
 boucle(gBalayage, TweenInfo.new(5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 1.2), {Offset = Vector2.new(1, 0)})
 
--- ---------- Bas : légende (image) et boutons (zones invisibles sur les boutons de l'image) ----------
+-- ---------- Bas : « RÉCUPÉRÉ » (image) et boutons (zones invisibles sur les boutons de l'image) ----------
 cerne(ecrit("RÉCUPÉRÉ", 226, 778, 336, 812, {TextSize = 40, TextXAlignment = Enum.TextXAlignment.Left}), 2)
-cerne(ecrit("PRÊT", 520, 758, 608, 790, {TextSize = 40, TextColor3 = Color3.fromRGB(255, 236, 170)}), 2)
-local faux = ecrit("RÉCUPÉRER", 470, 806, 630, 838, {TextSize = 40, TextColor3 = BRUN_TEXTE})
-creer("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(255, 230, 150), Parent = faux})
 
 type BoutonImage = {bouton: TextButton, texte: TextLabel, definir: (string, Color3, boolean) -> ()}
 local function zoneBouton(nom: string, x0: number, y0: number, x1: number, y1: number): TextButton

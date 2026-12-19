@@ -74,8 +74,8 @@ end
 -- 18/12 : la fenêtre EST la maquette « Récompense du jour » (assets/jour, découpée par assets/jour/decoupe_jour.py) :
 -- cadre de fer, planche de titre entre les cristaux, 7 cartes dorées, bouton « Récupérer » ; titres, étiquettes, icônes
 -- et montants effacés de l'image puis réécrits ici (traduits, à jour). Icônes : pièce et éclair détourés de la maquette.
-local IMG_GAUCHE = "rbxassetid://78342537738654" -- jour_fond_gauche.png (802 × 877)
-local IMG_DROITE = "rbxassetid://88503788938083" -- jour_fond_droite.png (803 × 877)
+local IMG_GAUCHE = "rbxassetid://134579430298743" -- jour_fond_gauche_v2.png (802 × 877)
+local IMG_DROITE = "rbxassetid://74402739331375" -- jour_fond_droite_v2.png (803 × 877)
 local LARG, HAUT, DX, DY = 1605, 877, 34, 13 -- taille du fond, et décalage du rognage dans la maquette (1672 × 941)
 local function Z(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
 	return UDim2.fromScale((x0 - DX) / LARG, (y0 - DY) / HAUT), UDim2.fromScale((x1 - x0) / LARG, (y1 - y0) / HAUT)
@@ -124,7 +124,7 @@ local function cerneBrun(l: TextLabel, e: number)
 end
 
 -- titre et ruban
-local titre = ecrit("RÉCOMPENSE DU JOUR", 470, 84, 1220, 180, {TextSize = 90})
+local titre = ecrit("RÉCOMPENSE DU JOUR", 515, 96, 1175, 192, {TextSize = 90})
 StyleGloire.biseau(titre)
 cerneBrun(titre, 4)
 cerneBrun(ecrit("SÉRIE DE 7 JOURS", 650, 220, 1035, 266, {TextSize = 52, TextColor3 = CREME}), 3)
