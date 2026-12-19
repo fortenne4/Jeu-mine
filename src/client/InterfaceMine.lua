@@ -4,6 +4,7 @@
 -- boutons à effets, compteurs animés, sons, célébrations. Utilisé par Boutique.client et Forge.client.
 
 local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local UserInputService = game:GetService("UserInputService")
@@ -144,6 +145,45 @@ function UI.dore(l: TextLabel, epaisseur: number?)
 	creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 244, 200)),
 		ColorSequenceKeypoint.new(0.5, T.Or), ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 120, 36))}), Parent = l})
 	creer("UIStroke", {Thickness = epaisseur or 2, Color = Color3.fromRGB(36, 18, 8), Parent = l})
+end
+
+-- Titre courbé (arc vers le bas aux deux bouts, comme une planche bombée). À appeler après la couleur et le contour de l.
+-- larg, haut : taille de l en pixels de la maquette ; fleche : descente des bouts, mêmes pixels. l reste caché et sert
+-- de source : s'il est traduit ou changé, les lettres suivent. Capitales centrées dans la hauteur (LuckiestGuy).
+function UI.courber(l: TextLabel, larg: number, haut: number, fleche: number)
+	local cadre = creer("Frame", {Name = "TitreCourbe", BackgroundTransparency = 1, Position = l.Position, Size = l.Size,
+		AnchorPoint = l.AnchorPoint, ZIndex = l.ZIndex, Parent = l.Parent})
+	l.Visible = false
+	local function largeur(t: string): number
+		return TextService:GetTextSize(t, 100, l.Font, Vector2.new(1e5, 1e5)).X
+	end
+	local function poser()
+		cadre:ClearAllChildren()
+		local total = largeur(l.Text)
+		if total <= 0 then return end
+		local taille = math.min(larg * 100 / total, haut)
+		local debut = ""
+		for _, code in utf8.codes(l.Text) do
+			local c = utf8.char(code)
+			debut ..= c
+			if c == " " then continue end
+			local x = (largeur(debut) - largeur(c) / 2 - total / 2) * taille / 100
+			local u = x / (larg / 2)
+			for couche = 0, 1 do -- 0 : contour, 1 : lettre (au-dessus de tous les contours)
+				local lettre = creer("TextLabel", {Text = c, Font = l.Font, TextScaled = true, BackgroundTransparency = 1,
+					TextColor3 = l.TextColor3, AnchorPoint = Vector2.new(0.5, 0.5), Rotation = math.deg(math.atan(4 * fleche * u / larg)),
+					Position = UDim2.fromScale(0.5 + x / larg, 0.5 + (fleche * u * u + 0.145 * taille) / haut),
+					Size = UDim2.fromScale(2 * taille / larg, taille / haut), ZIndex = l.ZIndex + couche})
+				lettre:SetAttribute("PasTraduire", true)
+				for _, e in l:GetChildren() do
+					if e:IsA(if couche == 0 then "UIStroke" else "UIGradient") then e:Clone().Parent = lettre end
+				end
+				lettre.Parent = cadre
+			end
+		end
+	end
+	l:GetPropertyChangedSignal("Text"):Connect(poser)
+	poser()
 end
 
 function UI.milliers(n: number): string

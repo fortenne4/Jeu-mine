@@ -203,8 +203,9 @@ local function ecrit(txt: string, x0: number, y0: number, x1: number, y1: number
 end
 
 -- ---------- Titre, saison, compte à rebours ----------
-local titre = ecrit("PASSE DE COMBAT DU MINEUR", 490, 84, 1192, 154, {TextSize = 80})
+local titre = ecrit("PASSE DE COMBAT DU MINEUR", 490, 76, 1192, 146, {TextSize = 80})
 UI.dore(titre, 4)
+UI.courber(titre, 702, 70, 15) -- suit l'arrondi de la planche
 local sousTitre = ecrit("", 600, 166, 1080, 210, {TextSize = 60})
 cerne(sousTitre, 3)
 local temps = ecrit("", 728, 224, 998, 266, {TextSize = 50, TextColor3 = Color3.fromRGB(255, 226, 120), TextXAlignment = Enum.TextXAlignment.Left})
