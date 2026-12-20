@@ -1,0 +1,40 @@
+<!doctype html><meta charset=utf-8>
+<!-- Motif des titres de rubrique : améthyste sertie d'or et volutes. Haut : côté droit du titre ; bas : miroir pour le côté gauche.
+     Rendu 800 x 400 (2 bandes de 800 x 200), fond transparent → assets/boutique/motif_titre.png -->
+<style>body{margin:0;overflow:hidden}svg{display:block}</style>
+<svg width="800" height="400" viewBox="0 0 400 200">
+<defs>
+<linearGradient id="or" x1="0" y1="10" x2="0" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe994"/><stop offset=".45" stop-color="#ffc23a"/><stop offset="1" stop-color="#b86a12"/></linearGradient>
+<g id="vol">
+ <path d="M60 50 C104 50 118 13 160 15 C194 17 197 42 173 42 C157 42 157 28 169 27"/>
+ <path d="M196 50 C226 50 236 27 262 29 C285 31 284 45 268 45 C257 45 257 36 265 36"/>
+</g>
+<g id="feu">
+ <path d="M112 27 C112 12 124 5 139 4 C135 14 127 23 112 27Z"/>
+ <path d="M226 37 C226 26 234 20 246 19 C243 27 237 34 226 37Z"/>
+</g>
+<g id="traits"><use href="#vol"/><use href="#vol" transform="matrix(1 0 0 -1 0 100)"/></g>
+<g id="feuilles"><use href="#feu"/><use href="#feu" transform="matrix(1 0 0 -1 0 100)"/></g>
+<g id="gemme">
+ <path d="M0 -36 L25 0 L0 36 L-25 0Z" fill="#1c0a04" stroke="#1c0a04" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M0 -35 L24 0 L0 35 L-24 0Z" fill="#e79a22" stroke="#ffd667" stroke-width="1.5" stroke-linejoin="round"/>
+ <path d="M0 -35 L24 0 L0 35Z" fill="#a85c0e" opacity=".45"/>
+ <path d="M0 -26 L17 0 L0 26 L-17 0Z" fill="#8a35e0" stroke="#3a0f6b" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M0 -25 L-16 0 L0 -5Z" fill="#e3c1ff"/><path d="M0 -25 L16 0 L0 -5Z" fill="#b873ff"/>
+ <path d="M-16 0 L0 25 L0 -5Z" fill="#9b45ee"/><path d="M16 0 L0 25 L0 -5Z" fill="#6a1fc0"/>
+ <circle cx="-5" cy="-12" r="2" fill="#fff"/>
+</g>
+<g id="m">
+ <g fill="none" stroke-linecap="round" stroke="#1c0a04"><use href="#traits" stroke-width="13"/><path d="M60 50H312" stroke-width="12"/></g>
+ <use href="#feuilles" fill="#1c0a04" stroke="#1c0a04" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M60 46 L312 48.5 V51.5 L60 54Z" fill="url(#or)"/>
+ <use href="#feuilles" fill="url(#or)"/>
+ <g fill="none" stroke-linecap="round"><use href="#traits" stroke="url(#or)" stroke-width="6.5"/></g>
+ <g fill="none" stroke-linecap="round" stroke="#fff3bd" stroke-width="1.6" opacity=".85" transform="translate(0 -1.6)"><use href="#vol"/></g>
+ <use href="#gemme" transform="translate(40 50)"/>
+ <use href="#gemme" transform="translate(196 50) scale(.5)"/>
+ <use href="#gemme" transform="translate(318 50) scale(.62)"/>
+ <g stroke="#1c0a04" stroke-width="5" fill="#ffc23a" paint-order="stroke"><circle cx="348" cy="50" r="5.5"/><circle cx="367" cy="50" r="4"/><circle cx="382" cy="50" r="2.7"/></g>
+</g></defs>
+<use href="#m"/><use href="#m" transform="translate(400 100) scale(-1 1)"/>
+</svg>

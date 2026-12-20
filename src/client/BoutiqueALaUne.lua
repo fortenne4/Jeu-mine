@@ -155,6 +155,15 @@ function Module.monter(ctx: Contexte)
 			contour(g, 3)
 			gain = g
 		end
+		-- téléphone : textes un peu moins larges, la flèche de droite ne les recouvre plus
+		local largeTitre = titre.Size
+		local function ajusterTextes()
+			local l = if slide.AbsoluteSize.X < 560 then 0.38 else largeTitre.X.Scale
+			titre.Size = UDim2.fromScale(l, largeTitre.Y.Scale)
+			if gain then gain.Size = UDim2.fromScale(l, 0.13) end
+		end
+		slide:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajusterTextes)
+		ajusterTextes()
 		local vert = not d.aller
 		local b = creer("TextButton", {Name = "Bouton", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.69, if gain then 0.79 else 0.75),
 			Size = UDim2.fromScale(0.3, if gain then 0.23 else 0.26), BackgroundColor3 = if vert then VERT_ROBUX else ORANGE, ZIndex = 8, Parent = slide},

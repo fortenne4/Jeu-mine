@@ -229,8 +229,10 @@ local rail = creer("Frame", {Name = "Onglets", Position = UDim2.fromScale(0.012,
 	BackgroundColor3 = Color3.fromRGB(30, 18, 10), ZIndex = 4, Parent = fenetre}, {coin(0.04), trait(ENCRE, 3)})
 StyleGloire.cadreOr(creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -6, 1, -6),
 	BackgroundTransparency = 1, ZIndex = 4, Parent = rail}, {coin(0.035)}), 1.5)
--- liste des onglets dans son propre cadre (sinon le UIListLayout range aussi le liseré doré)
-local listeOnglets = creer("Frame", {Name = "Liste", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4, Parent = rail}, {
+-- liste des onglets dans son propre cadre (sinon le UIListLayout range aussi le liseré doré) ; ne défile que sur téléphone
+local listeOnglets = creer("ScrollingFrame", {Name = "Liste", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
+	CanvasSize = UDim2.new(), ScrollingEnabled = false, ScrollBarThickness = 0, ScrollBarImageColor3 = Color3.fromRGB(255, 196, 60),
+	ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = false, ZIndex = 4, Parent = rail}, {
 	creer("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center}),
 	creer("UIPadding", {PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)})})
 
@@ -628,6 +630,13 @@ local function marquer(cle: string)
 		local on = o.cle == cle
 		TweenService:Create(o.bouton, FAST, {BackgroundColor3 = if on then Color3.fromRGB(255, 196, 46) else VIOLET}):Play()
 		o.lis.Color = if on then Color3.fromRGB(255, 244, 200) else Color3.fromRGB(230, 170, 60)
+		if on and listeOnglets.ScrollingEnabled then -- téléphone : garde l'onglet actif au milieu de la colonne
+			local s = echelleListe()
+			local y = (o.bouton.AbsolutePosition.Y + o.bouton.AbsoluteSize.Y / 2 - listeOnglets.AbsolutePosition.Y) / s + listeOnglets.CanvasPosition.Y
+			local vue = listeOnglets.AbsoluteWindowSize.Y / s
+			TweenService:Create(listeOnglets, FAST, {CanvasPosition = Vector2.new(0,
+				math.clamp(y - vue / 2, 0, math.max(0, listeOnglets.CanvasSize.Y.Offset - vue)))}):Play()
+		end
 	end
 end
 local defilement: Tween? = nil
@@ -694,15 +703,27 @@ defile:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 	end
 	marquer(choix)
 end)
--- rail étroit (téléphone) : icônes seules, centrées
-rail:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-	local etroit = rail.AbsoluteSize.X / echelleListe() < 150
+-- téléphone (fenêtre étroite) : colonne un peu plus large, cases de hauteur fixe avec icône et nom, qui défile au doigt
+local function ajusterOnglets()
+	local l = fenetre.AbsoluteSize.X / echelleListe()
+	if l < 60 then return end
+	local etroit = l < 730
+	local part = if etroit then math.clamp(172 / l, 0.25, 0.3) else 0.205
+	rail.Size = UDim2.fromScale(part, 0.9)
+	defile.Position = UDim2.fromScale(part + 0.023, 0.085)
+	defile.Size = UDim2.fromScale(0.967 - part, 0.9)
+	listeOnglets.ScrollingEnabled, listeOnglets.ClipsDescendants = etroit, etroit
+	listeOnglets.ScrollBarThickness = if etroit then 4 else 0
+	listeOnglets.CanvasSize = UDim2.fromOffset(0, if etroit then #onglets * 42 + 24 else 0)
 	for _, o in onglets do
-		o.nom.Visible = not etroit
-		o.icone.AnchorPoint = Vector2.new(if etroit then 0.5 else 0, 0.5)
-		o.icone.Position = UDim2.fromScale(if etroit then 0.5 else 0.03, 0.5)
+		o.bouton.Size = if etroit then UDim2.new(1, 0, 0, 36) else UDim2.new(1, 0, 1 / #ONGLETS, -6)
+		o.icone.Size = if etroit then UDim2.fromScale(1, 1) else UDim2.fromScale(1.15, 1.15)
+		o.nom.Position = UDim2.fromScale(if etroit then 0.3 else 0.36, o.nom.Position.Y.Scale)
+		o.nom.Size = UDim2.fromScale(if etroit then 0.67 else 0.6, 0.56)
 	end
-end)
+end
+fenetre:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajusterOnglets)
+ajusterOnglets()
 marquer("une")
 
 -- Grilles : autant de colonnes que la largeur le permet (au plus `cols`), hauteur proportionnelle à la largeur

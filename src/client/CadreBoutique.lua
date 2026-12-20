@@ -10,6 +10,7 @@ local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local CadreBoutique = {}
 
 CadreBoutique.IMAGE = "rbxassetid://103291472908789" -- assets/boutique/cadre_boutique.png, groupe LaFamé
+local MOTIF = "rbxassetid://102015747437285" -- assets/boutique/motif_titre.png (outils/boutique/cadre/motif.html), groupe LaFamé
 
 local L, H = 1166, 666 -- fenêtre de la maquette
 
@@ -71,6 +72,49 @@ function CadreBoutique.poser(cadre: Frame): ImageLabel
 	return planche
 end
 
+-- Motif or et améthyste de chaque côté d'un titre de rubrique : entier si la place le permet, sinon la première volute,
+-- sinon la seule améthyste (titres longs sur téléphone). {place minimale en pixels, largeur dans l'image, largeur affichée}
+local MOTIFS = {{120, 800, 200}, {44, 420, 84}, {18, 140, 24}}
+
+local function motifs(tete: Frame, planche: ImageLabel)
+	local vues: {ImageLabel} = {}
+	for c = 1, 2 do -- 1 = à droite du titre, 2 = à gauche (bande du bas, en miroir)
+		local m = Instance.new("ImageLabel")
+		m.Name = "Motif"
+		m.Image = MOTIF
+		m.BackgroundTransparency = 1
+		m.AnchorPoint = Vector2.new(c - 1, 0.5)
+		m.ZIndex = 4
+		m.Parent = tete
+		vues[c] = m
+	end
+	local function ajuster()
+		local echelle = planche.AbsoluteSize.X / math.max(planche.Size.X.Offset, 1)
+		if echelle <= 0 then return end
+		local place = (tete.AbsoluteSize.X - planche.AbsoluteSize.X) / 2 / echelle - 14
+		local choix = nil
+		for _, m in MOTIFS do
+			if place >= m[1] then
+				choix = m
+				break
+			end
+		end
+		for c, v in vues do
+			v.Visible = choix ~= nil
+			if choix then
+				local l = math.min(choix[3], place)
+				v.ImageRectOffset = Vector2.new(if c == 1 then 0 else 800 - choix[2], (c - 1) * 200)
+				v.ImageRectSize = Vector2.new(choix[2], 200)
+				v.Size = UDim2.fromOffset(l, l * 200 / choix[2])
+				v.Position = UDim2.new(0.5, (planche.Size.X.Offset / 2 + 8) * (if c == 1 then 1 else -1), 0.5, 0)
+			end
+		end
+	end
+	tete:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajuster)
+	planche:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajuster)
+	ajuster()
+end
+
 -- Petite planche violette derrière un titre de rubrique ; sa largeur suit le texte affiché (français ou anglais)
 function CadreBoutique.rubrique(tete: Frame, titre: TextLabel)
 	local HAUTEUR = 54
@@ -91,6 +135,7 @@ function CadreBoutique.rubrique(tete: Frame, titre: TextLabel)
 	end
 	titre:GetPropertyChangedSignal("TextBounds"):Connect(ajuster)
 	ajuster()
+	motifs(tete, p)
 end
 
 return CadreBoutique
