@@ -2236,7 +2236,7 @@ serveur, visant seulement les joueurs à moins de 60 studs du boss (pendant l'at
 | `src/server/MecaniquesMines.lua` | Barils de poudre, coulées de sable, foreuse, rails électrifiés et trésors (niveaux 9 et 10). |
 | `src/server/DangersGrotte.server.lua` + `src/client/MachinesGrotte.client.lua` | Gouffres, lave, geysers ; rouages qui tournent. |
 | `src/server/MecaniquesGrotte.server.lua` + `src/client/MecaniquesGrotte.client.lua` | Mécaniques signature : wagonnet, ascenseur, creuset, rouages et coffre de l'Abîme, lave montante, phases du Cœur maudit. |
-| `src/client/PopupCoffre.lua` | Pop-up d'ouverture de coffre (coffre dessiné qui tremble et s'ouvre, rayons, étincelles, récompenses en cartes avec minerais 3D) : coffres du sanctuaire et de l'Abîme, lingot royal. |
+| `src/client/PopupCoffre.lua` | Pop-up d'ouverture de coffre : coffres du sanctuaire et de l'Abîme, lingot royal, butins de boss. Refait le 20/12 : même lumière que la découverte d'un minerai (`RevelationMinerai.puits`), panneau habillé comme la boutique (cadre doré, gemmes, ruban du titre, cartes à ruban de rareté), coffre 3D détaillé (bois veiné, ferrures usées, poignées, trésor) avec des traces propres à chaque thème (`HABILLAGE`). |
 | `src/client/GrotteReactive.client.lua` | Veines qui s'allument au passage, spores des champignons, onde des coups de pioche (palier 1). |
 | `src/client/BoussoleFeux.client.lua` | Boussole des feux follets (touche F) vers la cachette de fragment la plus proche (palier 1). |
 | `src/server/MobsGrotte.lua` + `src/client/MobsGrotte.client.lua` | IA des mobs, coups d'épée, renforts, boss ; animations et barres de vie. |

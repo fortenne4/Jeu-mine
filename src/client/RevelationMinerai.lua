@@ -167,14 +167,15 @@ local BANDES = { -- {décalage au sol, largeur, force}
 	{-46, 46, 0.32}, {-24, 70, 0.46}, {-2, 96, 0.52}, {20, 58, 0.42}, {30, 84, 0.38}, {48, 40, 0.28},
 }
 local HAUT_RAI = -30
-local function rai(scene: Instance, z: number)
+local function rai(scene: Instance, z: number, ampleur: number?) -- ampleur : élargit le rai (objet plus large qu'un minerai)
+	local amp = ampleur or 1
 	local bandes = {}
 	for _, b in BANDES do
 		table.insert(bandes, {def = b, im = bande(scene, z, transparences(0.1, 0.18, 0.3, 0.55, 1))})
 	end
 	return function(t: number, ouverture: number, force: number, claire: Color3, soutenue: Color3)
 		for i, b in bandes do
-			local dx, largeur, f = b.def[1], b.def[2], b.def[3]
+			local dx, largeur, f = b.def[1] * amp, b.def[2] * amp, b.def[3]
 			local x0, x1 = CX + 70 + dx * 0.4, CX + dx * ouverture
 			local y0, y1 = HAUT_RAI, SOL + 14
 			local long = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
@@ -462,6 +463,71 @@ local function animer(id: string, racine: Frame)
 
 		RunService.RenderStepped:Wait()
 	end
+end
+
+-- ================= Puits de lumière pour un autre écran (PopupCoffre, 20/12) =================
+-- Exactement la lumière de la découverte à roche : rai neutre venu du plafond, qui prend la couleur quand « ça cède ».
+--   local puits = Revelation.puits(fond, avant, claire, soutenue)   (fond / avant : cadres plein écran, derrière / devant l'objet)
+--   puits.maj(t, sol, coups, ap, vis) à chaque image : t = temps écoulé, sol = hauteur du sol à l'écran (0 à 1),
+--   coups = secousses déjà données (0 à 3), ap = temps depuis la rupture (négatif : pas encore), vis = visibilité (0 à 1)
+Revelation.LUEUR = LUEUR
+Revelation.VOILE = VOILE
+Revelation.majuscules = majuscules
+
+export type Puits = {maj: (number, number, number, number, number) -> (), detruire: () -> ()}
+function Revelation.puits(fond: Instance, avant: Instance, claire: Color3, soutenue: Color3): Puits
+	local function repere(parent: Instance): Frame
+		return creer("Frame", {Name = "Puits", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromScale(1, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundTransparency = 1, Parent = parent})
+	end
+	local derriere, devant = repere(fond), repere(avant)
+	local lueurSol = lueur(derriere, 2)
+	local majRai = rai(derriere, 3, 1.7)
+	local ombre = lueur(derriere, 4)
+	local lueurLarge, lueurVive = lueur(derriere, 5), lueur(derriere, 5)
+	local gravats = grains(devant, 24, 8)
+	local poussieres = grains(devant, 30, 9)
+
+	local function maj(t: number, sol: number, coups: number, ap: number, vis: number)
+		local place = UDim2.fromScale(0.5, sol - SOL / H)
+		derriere.Position, devant.Position = place, place
+		local ouverture = doux(part(t, 0.05, 0.75))
+		local choc = if ap >= 0 then math.exp(-ap * 2.6) else 0
+		local coloration = if ap >= 0 then 0.35 + 0.65 * doux(part(ap, 0, 0.4)) else coups * 0.11
+		local rClaire, rSoutenue = JOUR_CLAIR:Lerp(claire, coloration), JOUR_SOMBRE:Lerp(soutenue, coloration)
+		local force = (1 + 0.66 * choc) * vis
+		local cy = CY + 8
+		majRai(t, ouverture, force, rClaire, rSoutenue)
+		lueurSol(CX, SOL + 4, 170 * ouverture, 44 * ouverture, rSoutenue, 0.42 * ouverture * force)
+		ombre(CX, SOL + 3, 84, 13, VOILE, 0.75 * ouverture * vis)
+		if ap < 0 then
+			local r = 64 + coups * 24
+			lueurLarge(CX, cy, r, r, soutenue, 0.17 * coups * vis)
+			lueurVive(CX, cy, 1, 1, claire, 0)
+		else
+			local r, rv = 120 + 90 * doux(part(ap, 0, 0.45)), 60 + 80 * choc
+			lueurLarge(CX, cy, r, r, soutenue, (0.3 + 0.5 * choc) * vis)
+			lueurVive(CX, cy, rv, rv, claire, 0.62 * choc * vis)
+		end
+		for k, g in gravats do -- poussière soulevée quand le couvercle bascule
+			local a = hasard(k + 70) * math.pi * 2
+			local d = 34 + (50 + hasard(k + 90) * 130) * (1 - math.exp(-math.max(ap, 0) * 2.2)) / 1.3
+			poserGrain(g, CX + math.cos(a) * d, cy + math.sin(a) * d * 0.7 + ap * ap * 9, 1 + hasard(k + 11) * 1.8,
+				if k % 3 == 0 then claire else POUSSIERE, if ap > 0 then 0.75 * part(ap, 0, 0.1) * (1 - part(ap, 0.5 + hasard(k), 1)) * vis else 0)
+		end
+		local pousse = if ap > 0 then 1 - math.exp(-ap * 3) else 0
+		for k, g in poussieres do
+			local h = (hasard(k + 40) + t * (0.016 + 0.022 * hasard(k))) % 1
+			local cote = hasard(k + 9) * 2 - 1
+			local f = lisse(part(h, 0, 0.15)) * (1 - part(h, 0.85, 0.15)) * ouverture * (0.5 + 0.5 * math.sin(t * 0.9 + k * 3))
+			poserGrain(g, CX + 70 * (1 - h) + cote * (20 + h * 48) + math.sin(t * 0.6 + k) * 5 + cote * pousse * 34 * h, h * SOL - pousse * 12 * h,
+				0.7 + hasard(k + 5) * 1.3, rClaire, 0.62 * f * vis)
+		end
+	end
+	return {maj = maj, detruire = function()
+		derriere:Destroy()
+		devant:Destroy()
+	end}
 end
 
 function Revelation.jouer(id: string, gui: ScreenGui)
