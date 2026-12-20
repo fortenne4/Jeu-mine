@@ -292,12 +292,12 @@ end
 -- Tout récupérer : bouton d'ardoise de l'image ; halo d'or qui pulse quand il y a quelque chose à prendre
 local recuperer: BoutonImage
 do
-	local b = zoneBouton("Recuperer", 1425, 738, 1628, 868)
+	local b = zoneBouton("Recuperer", 1418, 726, 1638, 879)
 	local halo = creer("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 210, 80), BackgroundTransparency = 0.8,
 		Visible = false, ZIndex = 7, Parent = b}, {coin(0.14), trait(Color3.fromRGB(255, 220, 90), 4, 0)})
 	boucle(halo, TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.95})
 	local l = texte({Text = "", TextSize = 46, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.72, 0.6), ZIndex = 9, Parent = b})
+		Size = UDim2.fromScale(0.78, 0.63), ZIndex = 9, Parent = b})
 	cerne(l, 3)
 	recuperer = {bouton = b, texte = l, definir = function(txt: string, _couleur: Color3, actif: boolean)
 		l.Text = txt

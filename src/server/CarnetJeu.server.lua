@@ -78,13 +78,16 @@ local action = Instance.new("RemoteFunction")
 action.Name = "CarnetAction"
 action.Parent = ReplicatedStorage
 
+-- Ouvrir puis réclamer immédiatement est permis. Deux réclamations restent limitées.
 local derniere: {[Player]: number} = {}
+local derniereReclamation: {[Player]: number} = {}
 action.OnServerInvoke = function(joueur: Player, demande: any)
 	local t = os.clock()
-	if t - (derniere[joueur] or 0) < 0.5 then
+	local delais = if type(demande) == "table" and demande.action == "reclamer" then derniereReclamation else derniere
+	if delais[joueur] and t - delais[joueur] < 0.5 then
 		return {ok = false, message = "Doucement !"}
 	end
-	derniere[joueur] = t
+	delais[joueur] = t
 	if type(demande) ~= "table" or not joueur:GetAttribute("DonneesChargees") then
 		return {ok = false, message = "Patiente un instant…"}
 	end
@@ -122,6 +125,7 @@ for _, j in Players:GetPlayers() do
 end
 Players.PlayerRemoving:Connect(function(j)
 	derniere[j] = nil
+	derniereReclamation[j] = nil
 end)
 
 -- Changement de saison pendant la partie : le carnet repart de zéro

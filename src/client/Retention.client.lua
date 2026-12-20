@@ -148,22 +148,22 @@ for jour, cx in CARTES do
 	cerneBrun(texteEtiquette, 3)
 	-- icône du jour : poignée, bourse, coffre, trésor, montagne de pièces de la boutique (ça grossit au fil de la série)
 	local icone = creer("Frame", {BackgroundTransparency = 1, ZIndex = 6, Parent = fenetre})
-	icone.Position, icone.Size = Z(x0 + 6, 384, x1 - 6, 556)
+	icone.Position, icone.Size = Z(x0 + 6, 370, x1 - 6, 516)
 	local imagePieces = ImagesBoutique.icone(icone, ICONES_JOURS[jour], {Size = UDim2.fromScale(1, 1), ZIndex = 6})
 		or creer("ImageLabel", {Image = UI.IMAGE_TAS, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromScale(1, 1),
 		ZIndex = 6, Parent = icone})
 	local imageBoost = creer("ImageLabel", {Image = IconesCarnet.IMAGE_BOOST, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit,
 		Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6, Parent = icone})
 	local echelle = creer("UIScale", {Parent = icone})
-	local montant = ecrit("", x0 + 6, 560, x1 - 6, 612, {TextSize = 56, TextColor3 = CREME, ZIndex = 6})
+	local montant = ecrit("", x0 + 6, 525, x1 - 6, 575, {TextSize = 56, TextColor3 = CREME, ZIndex = 6})
 	cerneBrun(montant, 3)
-	local unite = ecrit("pièces", x0 + 6, 610, x1 - 6, 646, {TextSize = 36, TextColor3 = CREME, ZIndex = 6})
+	local unite = ecrit("pièces", x0 + 6, 579, x1 - 6, 615, {TextSize = 36, TextColor3 = CREME, ZIndex = 6})
 	cerneBrun(unite, 2.5)
 	-- étiquette violette du boost (comme le jour 7 de la maquette)
-	local tag = creer("Frame", {BackgroundColor3 = Color3.fromRGB(120, 20, 200), ZIndex = 6, Visible = false, Parent = fenetre},
+	local tag = creer("Frame", {Name = "BonusVente", BackgroundColor3 = Color3.fromRGB(120, 20, 200), ZIndex = 6, Visible = false, Parent = fenetre},
 		{coin(0.25), creer("UIStroke", {Thickness = 2, Color = Color3.fromRGB(200, 150, 255)}), creer("UIGradient", {Rotation = 90,
 		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 170))})})
-	tag.Position, tag.Size = Z(x0 + 8, 630, x1 - 8, 672)
+	tag.Position, tag.Size = Z(x0 + 8, 630, x1 - 8, 670)
 	local texteTag = texte({Text = "", TextSize = 30, TextColor3 = BLANC, Size = UDim2.fromScale(0.94, 0.8), AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), ZIndex = 7, Parent = tag})
 	contour(texteTag, 1.5)
@@ -171,7 +171,7 @@ for jour, cx in CARTES do
 	local voileSombre = creer("Frame", {BackgroundColor3 = NOIR, BackgroundTransparency = 0.45, Visible = false, ZIndex = 8, Parent = c}, {coin(0.06)})
 	voileSombre.Position, voileSombre.Size = UDim2.fromScale(0.04, 0.02), UDim2.fromScale(0.92, 0.96)
 	local sceau = IconesCarnet.coche(c)
-	sceau.AnchorPoint, sceau.Position, sceau.Size, sceau.ZIndex, sceau.Visible = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.45), UDim2.fromScale(0.55, 0.55), 9, false
+	sceau.AnchorPoint, sceau.Position, sceau.Size, sceau.ZIndex, sceau.Visible = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.38), UDim2.fromScale(0.55, 0.55), 9, false
 	sceau.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	local pulse = TweenService:Create(echelle, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Scale = 1.1})
 	cases[jour] = {cadre = c, voileSombre = voileSombre, sceau = sceau, texteEtiquette = texteEtiquette, imagePieces = imagePieces,

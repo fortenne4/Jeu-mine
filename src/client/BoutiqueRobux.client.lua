@@ -245,17 +245,26 @@ local function entete(ordre: number, titre: string): Frame
 	local tete = creer("Frame", {Name = "Section", Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, LayoutOrder = ordre, ZIndex = 4, Parent = defile})
 	tetes[ordre] = tete
 	for _, s in {0, 1} do
-		creer("Frame", {AnchorPoint = Vector2.new(s, 0.5), Position = UDim2.fromScale(if s == 0 then 0.03 else 0.97, 0.52), Size = UDim2.new(0.22, 0, 0, 3),
+		creer("Frame", {AnchorPoint = Vector2.new(s, 0.5), Position = UDim2.fromScale(if s == 0 then 0.03 else 0.97, 0.52), Size = UDim2.new(0.15, 0, 0, 3),
 			BackgroundColor3 = Color3.fromRGB(255, 200, 70), BorderSizePixel = 0, ZIndex = 4, Parent = tete}, {creer("UIGradient", {
 			Transparency = NumberSequence.new(if s == 0 then 1 else 0, if s == 0 then 0 else 1)})})
-		local x = if s == 0 then 0.255 else 0.745
+		local x = if s == 0 then 0.185 else 0.815
 		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.52), Size = UDim2.fromOffset(14, 14), Rotation = 45,
 			BackgroundColor3 = Color3.fromRGB(255, 214, 90), ZIndex = 5, Parent = tete}, {trait(ENCRE, 2), degrade(170)})
 	end
-	local t = texte({Text = titre, TextSize = 36, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromScale(0.46, 0.86), ZIndex = 6, Parent = tete})
+	local t = texte({Name = "TitreCategorie", Text = titre, Font = Enum.Font.FredokaOne, TextSize = 38, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromScale(0.58, 0.86), ZIndex = 6, Parent = tete})
+	local relief = t:Clone()
+	relief.Name = "Relief"
+	relief:SetAttribute("PasTraduire", true)
+	relief.Position = t.Position + UDim2.fromOffset(0, 2)
+	relief.TextColor3 = Color3.fromRGB(135, 62, 16)
+	relief.ZIndex = 5
+	relief.Parent = tete
+	t:GetPropertyChangedSignal("Text"):Connect(function() relief.Text = t.Text end)
+	contour(relief, 3)
 	StyleGloire.biseau(t)
-	contour(t, 3)
+	contour(t, 1.5)
 	return tete
 end
 
@@ -637,9 +646,9 @@ for k, info in ONGLETS do
 		SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 7}
 	local icone: GuiObject = Images.onglet(b, info[2], proprietes) or texte({Text = EMOJIS[info[1]], Font = Enum.Font.GothamBold, TextSize = 30,
 		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.05, 0.5), Size = UDim2.fromScale(0.3, 0.75), ZIndex = 7, Parent = b})
-	local nom = texte({Text = info[3], TextSize = 24, TextColor3 = CREME, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.36, 0.53),
+	local nom = texte({Text = info[3], Font = Enum.Font.FredokaOne, TextSize = 26, TextColor3 = CREME, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.36, if info[5] then 0.59 else 0.5),
 		Size = UDim2.fromScale(0.6, 0.56), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 8, Parent = b})
-	contour(nom, 2.5)
+	contour(nom, 2)
 	if info[5] then -- ruban « NOUVEAU » violet en haut à droite
 		local new = creer("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 6, 0, 2), Size = UDim2.new(0.5, 0, 0.36, 0), Rotation = 6,
 			BackgroundColor3 = Color3.fromRGB(170, 60, 220), ZIndex = 9, Parent = b}, {coin(0.3), trait(ENCRE, 2), degrade(170),
