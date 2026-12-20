@@ -1,0 +1,55 @@
+<style>@font-face{font-family:LG;src:url(lg.ttf)}body{margin:0;background:transparent}</style><span style="font-family:LG;position:absolute;opacity:0">B</span><canvas id=c width=1024 height=1024 style="display:block"></canvas><script>
+const V=location.hash.slice(1)||'A',g=c.getContext('2d'),H=40;
+const L=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s});
+const mk=(w,h)=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k};
+const ramp=(R,t)=>{t=Math.max(0,Math.min(.999,t))*(R.length-1);const i=t|0,f=t-i;return R[i].map((v,j)=>v+(R[i+1][j]-v)*f)};
+const OR=[[34,14,4],[120,58,8],[214,130,22],[255,196,60],[255,236,150],[255,252,225]];
+const VIO=[[20,4,34],[70,20,112],[128,44,188],[176,88,236],[222,160,255],[255,240,255]];
+const AME=[[40,6,70],[92,22,160],[150,50,226],[196,110,255],[232,180,255],[255,245,255]];
+function teinte(src,o){const k=mk(src.width,src.height),q=k.getContext('2d',{willReadFrequently:true});q.drawImage(src,0,0);const d=q.getImageData(0,0,k.width,k.height),p=d.data;
+for(let i=0;i<p.length;i+=4){if(p[i+3]<60){p[i+3]=0;continue}const r=p[i],G=p[i+1],b=p[i+2],mx=Math.max(r,G,b),mn=Math.min(r,G,b),l=(r*.35+G*.5+b*.15)/255,s=mx?(mx-mn)/mx:0;let n=null;
+ const jaune=G/r>.58&&s>.5&&mx>120;
+ const X=(i/4)%k.width,bout=X<392||X>1213;if(o.tout)n=mx<30?null:ramp(VIO,l*(o.force||1.75)+.05);else if(o.cristal)n=ramp(AME,Math.pow(l,1.15)*1.02);
+ else if(o.cadre&&mx>=46)n=ramp(OR,l*1.16);
+ else if(jaune)n=null;
+ else if(o.cadre)n=ramp(OR,l*1.16);
+ else if(o.bois&&bout&&s<.62&&mx>30){if(o.metal)n=ramp(OR,l*1.22)}
+ else if(s<.42&&mx>45){if(o.metal)n=ramp(OR,l*1.22)}
+ else if(mx<46)n=null;
+ else if(o.bois){const rim=s<.68&&l>.3;n=rim?ramp(OR,l*1.25):ramp(VIO,l*1.75+.04)}
+ if(n){p[i]=n[0];p[i+1]=n[1];p[i+2]=n[2]}}
+ q.putImageData(d,0,0);return k}
+function decoupe(src,poly){const k=mk(src.width,src.height),q=k.getContext('2d');q.beginPath();poly.forEach((a,i)=>i?q.lineTo(...a):q.moveTo(...a));q.clip();q.drawImage(src,0,0);return k}
+(async()=>{await document.fonts.load('60px LG');
+const ga=await L('jour_fond_gauche_v2.png'),dr=await L('jour_fond_droite_v2.png'),cap=await L('cap.webp');
+const J=mk(1605,877);J.getContext('2d').drawImage(ga,0,0);J.getContext('2d').drawImage(dr,802,0);
+const metal=V!='B';
+const cadre=teinte(J,{cadre:true}),fer=teinte(J,{metal:false}),plan=teinte(J,{metal,bois:true}),vio=teinte(J,{cristal:true});
+const X0=56,X1=1234,Y0=62,Y1=744,k=.86;
+const cris=decoupe(V=='B'?J:vio,[[160,140],[225,35],[290,-5],[330,-5],[412,30],[424,74],[412,77],[384,78],[372,73],[345,78],[318,106],[318,172],[290,174],[160,178]]);
+const coinP=decoupe(V=='B'?fer:cadre,[[28,204],[72,154],[108,154],[126,178],[126,190],[100,220],[70,248],[61,242],[61,262],[46,282],[8,282],[1,264],[1,226],[24,204]]);
+// planche du titre
+const pl=decoupe(plan,[[318,108],[343,80],[376,73],[388,80],[415,71],[520,52],[640,42],[802,40],[970,42],[1085,52],[1190,71],[1217,80],[1229,73],[1262,80],[1287,108],[1287,196],[1262,224],[1225,222],[1215,212],[1100,193],[1000,183],[900,178],[802,176],[700,178],[610,183],[500,194],[392,213],[380,222],[345,224],[318,196]]);
+
+const put=(img,sx,sy,w,h,x,y,fx,fy)=>{g.save();g.translate(x+(fx?w:0),y+(fy?h:0));g.scale(fx?-1:1,fy?-1:1);g.drawImage(img,sx,sy,w,h,0,0,w,h);g.restore()};
+const B=[[318,108],[343,80],[376,73],[388,80],[415,71],[520,52],[640,42],[802,40],[970,42],[1085,52],[1190,71],[1217,80],[1229,73],[1262,80],[1287,108],[1287,196],[1262,224],[1228,220],[1212,206],[1100,188],[985,179],[900,174],[802,172],[700,174],[620,179],[500,190],[393,208],[378,222],[345,224],[318,196]];
+const demi=[[353,122],[386,101],[410,99],[440,93],[520,80],[590,73],[680,68],[802,66]],bas2=[[802,158],[700,160],[610,164],[500,173],[384,189],[353,160]];
+const mir=a=>a.map(p=>[1605-p[0],p[1]]).reverse();
+const bois=[...demi,...mir(demi),...mir(bas2),...bas2];
+put(decoupe(cadre,B),315,36,975,192,2,2);put(decoupe(teinte(J,{tout:true}),bois),315,36,975,192,2,2);
+for(let i=0;i<10;i++){g.save();g.beginPath();g.rect(2+i*100,200,100,110);g.clip();put(cadre,126,176,104,47,2+i*100-(i%2?4:0),200,i%2,0);put(cadre,126,176,104,47,2+i*100-(i%2?4:0),254,i%2,1);g.restore()}
+for(let i=0;i<7;i++){g.save();g.beginPath();g.rect(2,310+i*90,100,90);g.clip();put(cadre,3,342,41,90,2,310+i*90,0,i%2);put(cadre,3,342,41,90,52,310+i*90,1,i%2);g.restore()}
+let n=0;for(const fy of [0,1])for(const fx of [0,1]){put(coinP,-2,150,134,134,110+n*140,310,fx,fy);n++}
+// cristaux du haut : même calage que dans l'image d'origine, la planche du titre recouvre la coupe
+const ch=decoupe(vio,[[160,140],[225,35],[290,-5],[330,-5],[412,30],[424,74],[420,84],[350,88],[318,114],[318,164],[165,164]]);
+put(ch,156,-4,274,168,110,460,0,0);put(ch,156,-4,274,168,400,460,1,0);
+// cristaux du bas, tenus par leur ferrure rivetée (moitié gauche + miroir)
+const cb=decoupe(vio,[[231,782],[235,766],[250,761],[265,765],[262,728],[272,717],[290,719],[318,731],[325,742],[338,710],[352,696],[366,700],[396,724],[403,735],[399,762],[384,777],[372,794],[300,804],[268,838],[256,830],[240,802]]);
+const fr=decoupe(cadre,[[264,838],[264,822],[297,782],[336.5,782],[336.5,832],[320,833],[303,852],[280,852]]);
+for(const m of [0,1]){const X=110+m*200;g.save();g.translate(X+(m?184:0),650);g.scale(m?-1:1,1);g.translate(-228,-694);g.drawImage(cb,0,0);g.drawImage(fr,0,0);g.translate(672,0);g.scale(-1,1);g.drawImage(fr,0,0);g.restore()}
+// petite planche des titres de rubrique (9 tranches : bouts fixes de 64)
+const S1=[[531,212],[551,186],[584,183],[590,189],[700,184],[802,183]],S2=[[802,274],[700,274],[592,275],[586,280],[551,280],[531,258]];
+const I1=[[565,222],[590,204],[592,198],[700,194],[802,193]],I2=[[802,257],[700,258],[592,260],[590,262],[565,240]];
+const sp=decoupe(cadre,[...S1,...S2]),si=decoupe(teinte(J,{tout:true,force:1.3}),[...I1,...I2]);
+for(const m of [0,1]){g.save();g.beginPath();g.rect(110+m*272,830,272,100);g.clip();g.translate(m?110+544:110,830);g.scale(m?-1:1,1);g.translate(-530,-182);g.drawImage(sp,0,0);g.drawImage(si,0,0);g.restore()}
+})()</script>

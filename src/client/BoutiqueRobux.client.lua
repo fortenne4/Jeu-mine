@@ -23,6 +23,7 @@ local IconesOffres = require(script.Parent:WaitForChild("IconesOffres"))
 local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 local Style = require(script.Parent:WaitForChild("StyleBoutique"))
 local Images = require(script.Parent:WaitForChild("ImagesBoutique"))
+local CadreBoutique = require(script.Parent:WaitForChild("CadreBoutique"))
 local RunesModeles = require(script.Parent:WaitForChild("RunesModeles"))
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Offres = require(Partage:WaitForChild("OffresRobux"))
@@ -172,20 +173,24 @@ end
 for _, d in fenetre:GetChildren() do
 	if d:IsA("UIGradient") or d:IsA("UIStroke") then d:Destroy() end
 end
+-- 20/12 : cadre en images (poutres et ferrures dorées, planche violette, cristaux) ; sans la planche d'images, ancien cadre dessiné
+local cadreImage = CadreBoutique.disponible()
 F.cadre.BackgroundColor3 = Color3.fromRGB(255, 196, 60)
+F.cadre.BackgroundTransparency = if cadreImage then 1 else 0
 creer("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, BLANC), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 200, 150)),
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 110, 50))}), Parent = F.cadre})
-trait(ENCRE, 4).Parent = F.cadre
+if not cadreImage then trait(ENCRE, 4).Parent = F.cadre end
 -- rainure du cadre : bande sombre puis filet clair
-creer("Frame", {Name = "Rainure", Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14), BackgroundTransparency = 1, ZIndex = 2, Parent = F.cadre},
+creer("Frame", {Name = "Rainure", Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14), BackgroundTransparency = 1, ZIndex = 2, Visible = not cadreImage, Parent = F.cadre},
 	{coin(0.022), trait(Color3.fromRGB(150, 84, 16), 2.5)})
 fenetre.Position, fenetre.Size = UDim2.fromOffset(15, 15), UDim2.new(1, -30, 1, -30)
 fenetre.BackgroundColor3 = Color3.fromRGB(48, 29, 16)
 creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(BLANC, Color3.fromRGB(165, 165, 165)), Parent = fenetre})
 trait(ENCRE, 3).Parent = fenetre
-creer("Frame", {Name = "FiletOr", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 3, Parent = fenetre},
+creer("Frame", {Name = "FiletOr", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 3, Visible = not cadreImage, Parent = fenetre},
 	{coin(0.016), trait(Color3.fromRGB(214, 150, 50), 1.5, 0.35)})
 for _, c in {{0, 0, Color3.fromRGB(60, 140, 255)}, {1, 0, Color3.fromRGB(170, 70, 230)}, {0, 1, Color3.fromRGB(170, 70, 230)}, {1, 1, Color3.fromRGB(170, 70, 230)}} do
+	if cadreImage then break end
 	gemme(F.cadre, UDim2.new(c[1], if c[1] == 0 then 8 else -8, c[2], if c[2] == 0 then 8 else -8), 40, c[3], 14)
 	bille(F.cadre, UDim2.new(c[1], if c[1] == 0 then 40 else -40, c[2], if c[2] == 0 then 30 else -30), 13, 13)
 end
@@ -206,10 +211,12 @@ for _, r in {45, -45} do
 		BackgroundColor3 = BLANC, ZIndex = 32, Parent = F.fermer}, {coin(0.5), trait(ENCRE, 2)})
 end
 
--- Bannière violette « BOUTIQUE » à cheval sur le haut du cadre
-local banniere, bandeBanniere = Style.ruban(F.cadre, {Name = "Banniere", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 10),
-	Size = UDim2.new(0.44, 0, 0, 78), ZIndex = 22}, "BOUTIQUE", Color3.fromRGB(150, 54, 206), 54)
-creer("UISizeConstraint", {MinSize = Vector2.new(250, 50), MaxSize = Vector2.new(560, 84), Parent = banniere})
+-- Titre « BOUTIQUE » à cheval sur le haut du cadre : planche en bois violette, sinon l'ancien ruban
+local planche: GuiObject? = if cadreImage then CadreBoutique.poser(F.cadre) else nil
+local ruban, bandeBanniere = Style.ruban(F.cadre, {Name = "Banniere", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 10),
+	Size = UDim2.new(0.44, 0, 0, 78), ZIndex = 22, Visible = not cadreImage}, "BOUTIQUE", Color3.fromRGB(150, 54, 206), 54)
+creer("UISizeConstraint", {MinSize = Vector2.new(250, 50), MaxSize = Vector2.new(560, 84), Parent = ruban})
+local banniere: GuiObject = planche or ruban
 StyleGloire.cadreOr(creer("Frame", {Name = "BordOr", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 4, 1, 4),
 	BackgroundTransparency = 1, ZIndex = 27, Parent = bandeBanniere}, {coin(0.24)}), 3)
 for _, x in {0.05, 0.95} do
@@ -240,11 +247,12 @@ type Grille = {layout: UIGridLayout, cols: number, ratio: number, mini: number}
 local grilles: {Grille} = {}
 local tetes: {[number]: Frame} = {} -- en-têtes de section par LayoutOrder (ancres des onglets)
 
--- En-tête de section : titre doré entre deux filets terminés par des losanges (« ◆ PIÈCES D'OR ◆ »)
+-- En-tête de section : titre doré sur une petite planche violette (20/12) ; sans la planche d'images, entre deux filets à losange
 local function entete(ordre: number, titre: string): Frame
-	local tete = creer("Frame", {Name = "Section", Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, LayoutOrder = ordre, ZIndex = 4, Parent = defile})
+	local tete = creer("Frame", {Name = "Section", Size = UDim2.new(1, 0, 0, if cadreImage then 58 else 46), BackgroundTransparency = 1, LayoutOrder = ordre, ZIndex = 4, Parent = defile})
 	tetes[ordre] = tete
 	for _, s in {0, 1} do
+		if cadreImage then break end
 		creer("Frame", {AnchorPoint = Vector2.new(s, 0.5), Position = UDim2.fromScale(if s == 0 then 0.03 else 0.97, 0.52), Size = UDim2.new(0.15, 0, 0, 3),
 			BackgroundColor3 = Color3.fromRGB(255, 200, 70), BorderSizePixel = 0, ZIndex = 4, Parent = tete}, {creer("UIGradient", {
 			Transparency = NumberSequence.new(if s == 0 then 1 else 0, if s == 0 then 0 else 1)})})
@@ -252,19 +260,21 @@ local function entete(ordre: number, titre: string): Frame
 		creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.52), Size = UDim2.fromOffset(14, 14), Rotation = 45,
 			BackgroundColor3 = Color3.fromRGB(255, 214, 90), ZIndex = 5, Parent = tete}, {trait(ENCRE, 2), degrade(170)})
 	end
-	local t = texte({Name = "TitreCategorie", Text = titre, Font = Enum.Font.FredokaOne, TextSize = 38, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromScale(0.58, 0.86), ZIndex = 6, Parent = tete})
+	local t = texte({Name = "TitreCategorie", Text = titre, Font = if cadreImage then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne, TextSize = 38, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if cadreImage then 0.525 else 0.52),
+		Size = if cadreImage then UDim2.fromScale(0.8, 0.45) else UDim2.fromScale(0.58, 0.86), ZIndex = 6, Parent = tete})
 	local relief = t:Clone()
 	relief.Name = "Relief"
 	relief:SetAttribute("PasTraduire", true)
 	relief.Position = t.Position + UDim2.fromOffset(0, 2)
 	relief.TextColor3 = Color3.fromRGB(135, 62, 16)
 	relief.ZIndex = 5
+	relief.Visible = not cadreImage
 	relief.Parent = tete
 	t:GetPropertyChangedSignal("Text"):Connect(function() relief.Text = t.Text end)
 	contour(relief, 3)
 	StyleGloire.biseau(t)
-	contour(t, 1.5)
+	contour(t, if cadreImage then 2.5 else 1.5)
+	if cadreImage then CadreBoutique.rubrique(tete, t) end
 	return tete
 end
 

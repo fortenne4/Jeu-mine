@@ -891,9 +891,12 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
 ### Boutique : nouvel habillage (16/12)
 
 D'après la maquette d'Owen (`assets/boutique/maquette_boutique.webp`), sans le fond étoilé et sans le mot « Robux » :
-- **Fenêtre** : cadre doré, gemmes aux coins (bleue en haut à gauche, violettes ailleurs), intérieur brun, croix rouge ronde
-  cerclée d'or, bannière violette « BOUTIQUE ». Onglets violets à liseré doré (l'actif est doré) avec les icônes de la maquette :
-  À la une, Pièces d'or, Runes (pastilles « NOUVEAU »), Skins, Code, Avantages, Offres, Serveur, Mécènes. Titres « ◆ … ◆ ».
+- **Fenêtre** (`CadreBoutique.lua`, 20/12) : cadre et planche du titre « BOUTIQUE » dans le style du cadeau du jour, en violet et
+  or, cristaux d'améthyste tenus au cadre, intérieur brun, croix rouge ronde cerclée d'or. Planche d'images
+  `assets/boutique/cadre_boutique.png` (faite par `outils/boutique/cadre/planche.html`), importée sous LaFamé ; si `IMAGE` est vide,
+  l'ancien cadre doré à gemmes revient. Onglets violets à liseré doré (l'actif est doré) avec les icônes de la maquette :
+  À la une, Pièces d'or, Runes (pastilles « NOUVEAU »), Skins, Code, Avantages, Offres, Serveur, Mécènes.
+  Titres de rubrique dans la police du logo, sur une petite planche violette qui s'allonge avec le texte.
 - **Cartes** brunes à liseré doré : icône de la planche qui flotte sur une lueur, nom, lignes, bouton prix vert cerclé d'or,
   ruban d'accroche (MEILLEURE VALEUR, POPULAIRE…). Le Grand sac a l'icône de la bourse.
 - **À la une** (`BoutiqueALaUne.lua`) : 3 diapos (Trésor de pièces, Rune Divine, Skins exclusifs). Les flèches et les points font
