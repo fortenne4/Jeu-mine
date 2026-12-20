@@ -11,6 +11,7 @@ local CadreBoutique = {}
 
 CadreBoutique.IMAGE = "rbxassetid://103291472908789" -- assets/boutique/cadre_boutique.png, groupe LaFamé
 local MOTIF = "rbxassetid://102015747437285" -- assets/boutique/motif_titre.png (outils/boutique/cadre/motif.html), groupe LaFamé
+local BOIS = "rbxassetid://80688482572074" -- assets/boutique/fond_bois.png (outils/boutique/cadre/bois.py), groupe LaFamé
 
 local L, H = 1166, 666 -- fenêtre de la maquette
 
@@ -70,6 +71,22 @@ function CadreBoutique.poser(cadre: Frame): ImageLabel
 	cerne.Parent = titre
 	UI.courber(titre, 345, 96, 7, 76)
 	return planche
+end
+
+-- Fond en planches de bois sombre, derrière tout le contenu de la fenêtre (recadré selon sa forme, jamais étiré)
+function CadreBoutique.fond(fenetre: GuiObject)
+	local b = Instance.new("ImageLabel")
+	b.Name = "FondBois"
+	b.Image = BOIS
+	b.BackgroundTransparency = 1
+	b.ScaleType = Enum.ScaleType.Crop
+	b.Size = UDim2.fromScale(1, 1)
+	b.ZIndex = fenetre.ZIndex
+	b.Parent = fenetre
+	local arrondi = fenetre:FindFirstChildOfClass("UICorner")
+	if arrondi then
+		arrondi:Clone().Parent = b
+	end
 end
 
 -- Motif or et améthyste de chaque côté d'un titre de rubrique : entier si la place le permet, sinon la première volute,

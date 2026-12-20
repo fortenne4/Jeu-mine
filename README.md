@@ -892,7 +892,8 @@ fenêtre, avis, guide, offre Robux « Voie dorée du Passe du Mineur »). Les no
 
 D'après la maquette d'Owen (`assets/boutique/maquette_boutique.webp`), sans le fond étoilé et sans le mot « Robux » :
 - **Fenêtre** (`CadreBoutique.lua`, 20/12) : cadre et planche du titre « BOUTIQUE » dans le style du cadeau du jour, en violet et
-  or, cristaux d'améthyste tenus au cadre, intérieur brun, croix rouge ronde cerclée d'or. Planche d'images
+  or, cristaux d'améthyste tenus au cadre, fond en planches de bois (`assets/boutique/fond_bois.png`, fait par
+  `outils/boutique/cadre/bois.py`), croix rouge ronde cerclée d'or. Planche d'images
   `assets/boutique/cadre_boutique.png` (faite par `outils/boutique/cadre/planche.html`), importée sous LaFamé ; si `IMAGE` est vide,
   l'ancien cadre doré à gemmes revient. Onglets violets à liseré doré (l'actif est doré) avec les icônes de la maquette :
   À la une, Pièces d'or, Runes (pastilles « NOUVEAU »), Skins, Code, Avantages, Offres, Serveur, Mécènes.

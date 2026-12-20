@@ -187,6 +187,7 @@ fenetre.Position, fenetre.Size = UDim2.fromOffset(15, 15), UDim2.new(1, -30, 1, 
 fenetre.BackgroundColor3 = Color3.fromRGB(48, 29, 16)
 creer("UIGradient", {Rotation = 90, Color = ColorSequence.new(BLANC, Color3.fromRGB(165, 165, 165)), Parent = fenetre})
 trait(ENCRE, 3).Parent = fenetre
+if cadreImage then CadreBoutique.fond(fenetre) end
 creer("Frame", {Name = "FiletOr", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundTransparency = 1, ZIndex = 3, Visible = not cadreImage, Parent = fenetre},
 	{coin(0.016), trait(Color3.fromRGB(214, 150, 50), 1.5, 0.35)})
 for _, c in {{0, 0, Color3.fromRGB(60, 140, 255)}, {1, 0, Color3.fromRGB(170, 70, 230)}, {0, 1, Color3.fromRGB(170, 70, 230)}, {1, 1, Color3.fromRGB(170, 70, 230)}} do
