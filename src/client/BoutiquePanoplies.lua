@@ -151,7 +151,7 @@ function Module.monter(ctx: Contexte)
 		end
 	end
 
-	ctx.section(ctx.ordre, "SKINS EXCLUSIFS", Color3.fromRGB(150, 22, 34)):Destroy()
+	ctx.section(ctx.ordre, "Skins exclusifs", Color3.fromRGB(150, 22, 34)):Destroy()
 	local liste = creer("Frame", {Name = "Panoplies", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1, LayoutOrder = ctx.ordre + 1, ZIndex = 4, Parent = ctx.defile},
 		{creer("UIListLayout", {Padding = UDim.new(0, 18), SortOrder = Enum.SortOrder.LayoutOrder})})
@@ -325,7 +325,7 @@ function Module.monter(ctx: Contexte)
 	end
 
 	-- ================= Code secret =================
-	ctx.section(ctx.ordre + 2, "CODE SECRET", Color3.fromRGB(70, 40, 130)):Destroy()
+	ctx.section(ctx.ordre + 2, "Code secret", Color3.fromRGB(70, 40, 130)):Destroy()
 	local panneau = creer("Frame", {Name = "Code", LayoutOrder = ctx.ordre + 3, Size = UDim2.new(1, -8, 0, 130), BackgroundColor3 = Color3.fromRGB(34, 26, 46),
 		ZIndex = 4, Parent = ctx.defile}, {coin(0.12), trait(ENCRE, 4),
 		creer("UIGradient", {Rotation = 15, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 70, 170)),

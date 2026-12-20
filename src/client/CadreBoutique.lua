@@ -5,7 +5,6 @@
 -- Sans planche (IMAGE = ""), la boutique garde son ancien cadre.
 
 local UI = require(script.Parent:WaitForChild("InterfaceMine"))
-local StyleGloire = require(script.Parent:WaitForChild("StyleGloire"))
 
 local CadreBoutique = {}
 
@@ -17,6 +16,15 @@ local L, H = 1166, 666 -- fenêtre de la maquette
 
 function CadreBoutique.disponible(): boolean
 	return CadreBoutique.IMAGE ~= ""
+end
+
+-- Or vif du logo et des titres de rubrique (aussi lumineux que les titres des diapos, même en petit)
+function CadreBoutique.dorer(l: TextLabel)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 236, 160)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(242, 188, 78)), ColorSequenceKeypoint.new(1, Color3.fromRGB(184, 120, 38))})
+	g.Parent = l
 end
 
 -- Habille la fenêtre ; renvoie la planche du titre (rebond à l'ouverture)
@@ -61,15 +69,15 @@ function CadreBoutique.poser(cadre: Frame): ImageLabel
 	end
 	-- planche violette et titre courbé (case de 975 x 192)
 	local planche = piece("Planche", {2, 2, 975, 192}, 0.5, 0, L / 2, -52, large(624, 123), 22)
-	local titre = UI.texte({Name = "Titre", Text = "BOUTIQUE", Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1),
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(345 / 975, 96 / 192),
+	local titre = UI.texte({Name = "Titre", Text = "Boutique", Font = Enum.Font.LuckiestGuy, TextColor3 = Color3.new(1, 1, 1),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromScale(322 / 975, 96 / 192),
 		ZIndex = 24, Parent = planche}, 60)
-	StyleGloire.biseau(titre)
+	CadreBoutique.dorer(titre)
 	local cerne = Instance.new("UIStroke")
 	cerne.Thickness = 3.5
 	cerne.Color = Color3.fromRGB(38, 14, 6)
 	cerne.Parent = titre
-	UI.courber(titre, 345, 96, 7, 76)
+	UI.courber(titre, 322, 96, 6, 71)
 	return planche
 end
 

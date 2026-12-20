@@ -264,7 +264,7 @@ local function entete(ordre: number, titre: string): Frame
 			BackgroundColor3 = Color3.fromRGB(255, 214, 90), ZIndex = 5, Parent = tete}, {trait(ENCRE, 2), degrade(170)})
 	end
 	local t = texte({Name = "TitreCategorie", Text = titre, Font = if cadreImage then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne, TextSize = 38, TextColor3 = BLANC, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if cadreImage then 0.525 else 0.52),
-		Size = if cadreImage then UDim2.fromScale(0.8, 0.45) else UDim2.fromScale(0.58, 0.86), ZIndex = 6, Parent = tete})
+		Size = if cadreImage then UDim2.fromScale(0.8, 0.42) else UDim2.fromScale(0.58, 0.86), ZIndex = 6, Parent = tete})
 	local relief = t:Clone()
 	relief.Name = "Relief"
 	relief:SetAttribute("PasTraduire", true)
@@ -275,8 +275,8 @@ local function entete(ordre: number, titre: string): Frame
 	relief.Parent = tete
 	t:GetPropertyChangedSignal("Text"):Connect(function() relief.Text = t.Text end)
 	contour(relief, 3)
-	StyleGloire.biseau(t)
-	contour(t, if cadreImage then 2.5 else 1.5)
+	if cadreImage then CadreBoutique.dorer(t) else StyleGloire.biseau(t) end
+	contour(t, if cadreImage then 2 else 1.5)
 	if cadreImage then CadreBoutique.rubrique(tete, t) end
 	return tete
 end
@@ -392,12 +392,12 @@ end
 
 -- ================= À la une (carrousel, BoutiqueALaUne.lua) =================
 local allerA: (ancre: string) -> () = function() end
-local teteUne = entete(0, "À LA UNE")
+local teteUne = entete(0, "À la une")
 local alaune = require(script.Parent:WaitForChild("BoutiqueALaUne")).monter({defile = defile, ordre = 1, boucles = boucles, acheter = acheter,
 	allerA = function(a) allerA(a) end})
 
 -- ================= Pièces d'or =================
-local grillePieces = section(10, "PIÈCES D'OR")
+local grillePieces = section(10, "Pièces d'or")
 local n = 0
 for _, def in Offres.PRODUITS do
 	if def.genre == "pieces" and not def.cache then
@@ -407,7 +407,7 @@ for _, def in Offres.PRODUITS do
 end
 
 -- ================= Runes : rune Divine au choix, tours gratuits chez Balthazar =================
-entete(12, "RUNE DIVINE")
+entete(12, "Rune Divine")
 local defDivine = Offres.produit("RuneDivine")
 local pouvoirChoisi = Runes.POUVOIRS[1].id
 local carteDivine = creer("Frame", {Name = "RuneDivine", LayoutOrder = 13, Size = UDim2.new(1, -8, 0, 250), BackgroundColor3 = Color3.fromRGB(92, 40, 150),
@@ -484,7 +484,7 @@ local noteDivine = texte({Text = "Choisis son pouvoir, elle arrive dans ton sac.
 contour(noteDivine, 1.5)
 
 -- Tours gratuits : une carte par tirage, deux boutons (1 tour, 5 tours)
-local teteTours = entete(14, "TOURS GRATUITS CHEZ BALTHAZAR")
+local teteTours = entete(14, "Tours gratuits chez Balthazar")
 local grilleTours = creer("Frame", {Name = "Tours", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
 	LayoutOrder = 15, ZIndex = 4, Parent = defile})
 local grilleToursLayout = creer("UIGridLayout", {CellSize = UDim2.new(0.25, -12, 0, 300), CellPadding = UDim2.fromOffset(12, 16),
@@ -534,11 +534,11 @@ local panoplies = require(script.Parent:WaitForChild("BoutiquePanoplies")).monte
 	scene = fenetre, action = action, toast = toast, rafraichir = function() rafraichirPlusTard() end, section = section})
 
 -- ================= Avantages, offres, serveur =================
-local grillePasses = section(30, "AVANTAGES À VIE")
+local grillePasses = section(30, "Avantages à vie")
 for i, pass in Offres.PASSES do
 	carte(grillePasses, i, pass, true)
 end
-local grilleProduits = section(32, "OFFRES")
+local grilleProduits = section(32, "Offres")
 local CACHES_OFFRES = {serveur = true, pluie = true, pieces = true, rune = true, tours = true}
 n = 0
 for _, def in Offres.PRODUITS do
@@ -548,7 +548,7 @@ for _, def in Offres.PRODUITS do
 	end
 end
 -- 05/12 · offres collectives (Collectif.lua) : l'acheteur est annoncé, tout le serveur en profite
-local grilleServeur = section(34, "POUR TOUT LE SERVEUR")
+local grilleServeur = section(34, "Pour tout le serveur")
 n = 0
 for _, def in Offres.PRODUITS do
 	if not def.cache and (def.genre == "serveur" or def.genre == "pluie") then
@@ -558,7 +558,7 @@ for _, def in Offres.PRODUITS do
 end
 
 -- ================= Mécènes (05/12) : 10 premiers de la semaine et de toujours (Mecenes.lua) =================
-entete(40, "MÉCÈNES DU ROYAUME")
+entete(40, "Mécènes du royaume")
 local tableauMecenes = creer("Frame", {Name = "Mecenes", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
 	BackgroundTransparency = 1, LayoutOrder = 41, ZIndex = 4, Parent = defile})
 creer("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
