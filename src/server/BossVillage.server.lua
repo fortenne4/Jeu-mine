@@ -1623,6 +1623,38 @@ cor.OnInvoke = function(_joueur: Player, mode: string?): (boolean, number?)
 end
 cor.Parent = ServerStorage
 
+-- ================= Mode tournage (22/12, appelé par Tournage.server.lua qui vérifie l'attribut ModeTournage) =================
+-- Invoke(joueur, "lancer", idBoss) : départ immédiat de ce boss (chargement, entrée en scène, combat) pour le joueur
+--   et ceux qui sont dans le cercle, sans attendre le compte à rebours.
+-- Invoke(joueur, "arreter") : met fin au combat en cours (échec, sans récompense) pour refaire une prise.
+local tournage = Instance.new("BindableFunction")
+tournage.Name = "BossTournage"
+tournage.OnInvoke = function(joueur: Player, mode: string, idBoss: string?): (boolean, string)
+	if mode == "arreter" then
+		local c = combat
+		if not c or c.fini then return false, "Aucun combat en cours." end
+		terminer(c, false, "(fin du tournage)")
+		return true, "Combat arrêté : retour au village dans quelques secondes."
+	end
+	if combat or depart then return false, "Un combat est déjà en cours : arrête-le d'abord." end
+	local nouvel = nil
+	for i, def in Config.BOSS do
+		if def.id == idBoss then nouvel = i end
+	end
+	if not nouvel then return false, "Boss inconnu." end
+	if not vivant(joueur) then return false, "Ton personnage doit être en vie." end
+	index = nouvel
+	local partants = table.clone(majFile())
+	if not table.find(partants, joueur) then table.insert(partants, 1, joueur) end
+	while #partants > Config.MAX_JOUEURS do table.remove(partants) end
+	dossier:SetAttribute("Prochain", index)
+	Cercle.activer(cercle)
+	depart = true
+	task.spawn(demarrer, partants)
+	return true, Config.BOSS[index].nom .. " arrive !"
+end
+tournage.Parent = ServerStorage
+
 while true do
 	local maintenant = os.clock()
 	if not cercle.Parent then pcall(construireCercle) end

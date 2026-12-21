@@ -7,6 +7,9 @@
 --       clic droit maintenu pour tourner, molette = vitesse, Maj = lent
 --   T : ajouter la position de la caméra comme point de passage · Y : jouer le travelling entre les points
 --   Retour arrière : effacer les points. Les points sont aussi écrits dans la console (F9), pour les garder dans PLANS.
+-- Panneau › BOSS : lance tout de suite un boss du village (chargement, entrée en scène caméra figée, combat), pour soi et
+--   ceux qui sont dans le cercle ; « Arrêter le combat » pour refaire une prise. L'interface cachée (V) masque aussi les
+--   bandes noires et le nom du boss : rappuyer sur V pour les filmer.
 -- Rien n'est sauvegardé ; aucun avantage de jeu (les téléports sont vérifiés par le serveur).
 
 local Players = game:GetService("Players")
@@ -361,6 +364,17 @@ end)
 bouton("⏹ Arrêter la caméra", function()
 	drone(false)
 end)
+titre("BOSS (entrée + combat)")
+local ConfigBoss = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("BossVillage"))
+for _, def in ConfigBoss.BOSS do
+	bouton("⚔ " .. def.nom, function()
+		drone(false) -- rend la caméra à l'entrée en scène du boss
+		remote:FireServer({action = "boss", boss = def.id})
+	end)
+end
+bouton("⏹ Arrêter le combat", function()
+	remote:FireServer({action = "finBoss"})
+end)
 titre("TÉLÉPORTS")
 for _, lieu in LIEUX do
 	bouton("➜ " .. lieu, function()
@@ -373,6 +387,22 @@ function majInfo()
 		#points, vitesse)
 end
 majInfo()
+
+-- réponse du serveur (boss lancé, combat déjà en cours…) affichée quelques secondes dans le panneau
+local numMessage = 0
+remote.OnClientEvent:Connect(function(message: any)
+	if type(message) ~= "string" then
+		return
+	end
+	numMessage += 1
+	local n = numMessage
+	infoTexte.Text = message
+	task.delay(5, function()
+		if numMessage == n then
+			majInfo()
+		end
+	end)
+end)
 
 local function definirActif(oui: boolean)
 	actif = oui

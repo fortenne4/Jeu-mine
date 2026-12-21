@@ -937,6 +937,10 @@ le code « n'existe pas ». Attribut joueur `ModeTournage`, jamais sauvegardé, 
   points de passage (**T**) et travelling fluide entre eux (**Y**, Retour arrière efface). Chaque point est écrit dans la
   console (F9) pour pouvoir le recopier dans `PLANS`.
 - `src/server/Tournage.server.lua` : téléports vers la place, les PNJ, la gare et la porte des boss (vérifiés côté serveur).
+- Panneau › **BOSS** (22/12) : un bouton par boss du village lance tout de suite son départ (chargement, entrée en scène
+  caméra figée, combat) pour soi et les joueurs déjà dans le cercle, sans attendre le compte à rebours ; « Arrêter le
+  combat » le termine (échec, sans récompense) pour refaire une prise. Côté serveur : `BindableFunction`
+  `ServerStorage.BossTournage` de `BossVillage.server.lua`, appelée seulement par `Tournage.server.lua`.
 
 ### Offres collectives (05/12, phase 1 du plan de monétisation)
 

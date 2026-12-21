@@ -1,11 +1,14 @@
 -- Mode tournage · SCRIPT SERVEUR (21/12 ; client : Tournage.client.lua)
 -- Activé par le code secret « TOURNAGE » (Robux.server.lua), seulement pour l'équipe du jeu (propriétaire / admins du
 -- groupe, rang ≥ 254) ou en Studio : attribut joueur « ModeTournage » (jamais sauvegardé).
--- Ici : téléports vers les lieux du trajet de la vidéo, refusés sans l'attribut. Rien d'autre (ni pièces, ni objets).
--- Remote : « TournageAction » (RemoteEvent client → serveur) {action = "teleport", lieu = <clé de LIEUX>}.
+-- Ici : téléports vers les lieux du trajet de la vidéo, et lancement immédiat d'un boss du village (pour filmer son
+-- entrée en scène sans attendre le compte à rebours), refusés sans l'attribut. Ni pièces, ni objets.
+-- Remote : « TournageAction » (RemoteEvent) : client → serveur {action = "teleport", lieu = <clé de LIEUX>},
+-- {action = "boss", boss = <id de Partage › BossVillage.BOSS>} ou {action = "finBoss"} ; serveur → client : message à afficher.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 -- Lieux : un PNJ (on se place devant lui, tourné vers lui) ou un point fixe de la carte (Disposition.lua)
 local LIEUX: {[string]: {pnj: string?, point: Vector3?, regard: Vector3?}} = {
@@ -42,13 +45,28 @@ end
 
 local dernier: {[Player]: number} = {}
 remote.OnServerEvent:Connect(function(joueur: Player, demande: any)
-	if joueur:GetAttribute("ModeTournage") ~= true or type(demande) ~= "table" or demande.action ~= "teleport" then
+	if joueur:GetAttribute("ModeTournage") ~= true or type(demande) ~= "table" then
 		return
 	end
 	if os.clock() - (dernier[joueur] or 0) < 1 then
 		return
 	end
 	dernier[joueur] = os.clock()
+	-- boss du village : lancer tout de suite un boss choisi, ou arrêter le combat (BossVillage.server.lua)
+	if demande.action == "boss" or demande.action == "finBoss" then
+		local bossTournage = ServerStorage:FindFirstChild("BossTournage") :: BindableFunction?
+		if not bossTournage then
+			return
+		end
+		local mode = if demande.action == "boss" then "lancer" else "arreter"
+		local idBoss = if type(demande.boss) == "string" then demande.boss else nil
+		local ok, ok2, message = pcall(bossTournage.Invoke, bossTournage, joueur, mode, idBoss)
+		remote:FireClient(joueur, if ok then message else "Erreur : " .. tostring(ok2))
+		return
+	end
+	if demande.action ~= "teleport" then
+		return
+	end
 	local lieu = type(demande.lieu) == "string" and LIEUX[demande.lieu]
 	local perso = joueur.Character
 	local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
