@@ -74,9 +74,9 @@ end
 -- 18/12 : la fenêtre EST la maquette « Récompense du jour » (assets/jour, découpée par assets/jour/decoupe_jour.py) :
 -- cadre de fer, planche de titre entre les cristaux, 7 cartes dorées, bouton « Récupérer » ; titres, étiquettes, icônes
 -- et montants effacés de l'image puis réécrits ici (traduits, à jour). Icônes : pièce et éclair détourés de la maquette.
-local IMG_GAUCHE = "rbxassetid://134579430298743" -- jour_fond_gauche_v2.png (802 × 877)
-local IMG_DROITE = "rbxassetid://74402739331375" -- jour_fond_droite_v2.png (803 × 877)
-local IMG_BOUTON = "rbxassetid://0" -- jour_bouton.png (706 × 164), le bouton d'or seul
+local IMG_GAUCHE = "rbxassetid://109719749848809" -- jour_fond_gauche_v2.png, avec le creux du bouton (802 × 877)
+local IMG_DROITE = "rbxassetid://101122991502860" -- jour_fond_droite_v2.png, avec le creux du bouton (803 × 877)
+local IMG_BOUTON = "rbxassetid://92360070681997" -- jour_bouton.png (706 × 164), le bouton d'or seul
 local LARG, HAUT, DX, DY = 1605, 877, 34, 13 -- taille du fond, et décalage du rognage dans la maquette (1672 × 941)
 local function Z(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
 	return UDim2.fromScale((x0 - DX) / LARG, (y0 - DY) / HAUT), UDim2.fromScale((x1 - x0) / LARG, (y1 - y0) / HAUT)
