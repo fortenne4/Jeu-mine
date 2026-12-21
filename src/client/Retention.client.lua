@@ -76,6 +76,7 @@ end
 -- et montants effacés de l'image puis réécrits ici (traduits, à jour). Icônes : pièce et éclair détourés de la maquette.
 local IMG_GAUCHE = "rbxassetid://134579430298743" -- jour_fond_gauche_v2.png (802 × 877)
 local IMG_DROITE = "rbxassetid://74402739331375" -- jour_fond_droite_v2.png (803 × 877)
+local IMG_BOUTON = "rbxassetid://0" -- jour_bouton.png (706 × 164), le bouton d'or seul
 local LARG, HAUT, DX, DY = 1605, 877, 34, 13 -- taille du fond, et décalage du rognage dans la maquette (1672 × 941)
 local function Z(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
 	return UDim2.fromScale((x0 - DX) / LARG, (y0 - DY) / HAUT), UDim2.fromScale((x1 - x0) / LARG, (y1 - y0) / HAUT)
@@ -180,22 +181,15 @@ for jour, cx in CARTES do
 end
 
 -- ================= Bouton « Récupérer » (bouton d'or de l'image) =================
--- Zone cliquable posée sur le bouton de l'image : il grossit au survol, s'enfonce au clic, un halo d'or pulse quand le
--- cadeau attend ; grisé avec le compte à rebours sinon.
-local bouton = creer("TextButton", {Name = "Recuperer", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, ZIndex = 8,
-	Selectable = true, Parent = fenetre})
-bouton.Position, bouton.Size = Z(500, 724, 1186, 868)
-local anneau = creer("Frame", {Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.97, 0.86),
-	BackgroundColor3 = Color3.fromRGB(255, 236, 140), BackgroundTransparency = 0.85, ZIndex = 7, Parent = bouton},
-	{coin(0.2), creer("UIStroke", {Thickness = 4, Color = Color3.fromRGB(255, 240, 150)})})
-table.insert(boucles, TweenService:Create(anneau, TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-	{BackgroundTransparency = 0.97, Size = UDim2.fromScale(1.0, 0.92)}))
-local grise = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.74),
-	BackgroundColor3 = Color3.fromRGB(46, 30, 18), BackgroundTransparency = 0.12, Visible = false, ZIndex = 8, Parent = bouton}, {coin(0.18),
-	creer("UIStroke", {Thickness = 2, Color = Color3.fromRGB(150, 100, 40), Transparency = 0.3})})
-local survolB = creer("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.92, 0.78),
-	BackgroundColor3 = BLANC, BackgroundTransparency = 1, ZIndex = 8, Parent = bouton}, {coin(0.2)})
-local refletBouton = Style.reflet(survolB, boucles, {z = 8, arrondi = 0.2, force = 0.5, duree = 0.9, pause = 1.6})
+-- 18/12 : le bouton d'or est une image à part (assets/jour/jour_bouton.png, découpée par decoupe_bouton.py ; le fond a
+-- un creux sombre à sa place) : c'est LUI qui grossit au survol, s'enfonce au clic et bat quand le cadeau attend.
+-- Grisé (assombri) avec le compte à rebours sinon. Pas de cadre ni de halo ajouté.
+local cadreBouton = creer("Frame", {Name = "CadreRecuperer", BackgroundTransparency = 1, ZIndex = 8, Parent = fenetre})
+cadreBouton.Position, cadreBouton.Size = Z(486, 710, 1192, 874)
+local battement = creer("UIScale", {Parent = cadreBouton})
+local pulseBouton = TweenService:Create(battement, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Scale = 1.04})
+local bouton = creer("ImageButton", {Name = "Recuperer", Image = IMG_BOUTON, AutoButtonColor = false, BackgroundTransparency = 1,
+	ScaleType = Enum.ScaleType.Stretch, Size = UDim2.fromScale(1, 1), ZIndex = 8, Selectable = true, Parent = cadreBouton})
 local texteBouton = texte({Name = "Texte", Text = "RÉCUPÉRER", TextSize = 84, TextColor3 = BRUN, AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.58), ZIndex = 9, Parent = bouton})
 local traitBouton = creer("UIStroke", {Thickness = 2, Color = Color3.fromRGB(255, 236, 160), LineJoinMode = Enum.LineJoinMode.Round, Parent = texteBouton})
@@ -205,19 +199,17 @@ local function pousser(s: number)
 end
 bouton.MouseEnter:Connect(function()
 	if bouton.Active then
-		pousser(1.05)
-		survolB.BackgroundTransparency = 0.88
+		pousser(1.06)
 	end
 end)
 bouton.MouseLeave:Connect(function()
 	pousser(1)
-	survolB.BackgroundTransparency = 1
 end)
 bouton.MouseButton1Down:Connect(function()
-	if bouton.Active then pousser(0.95) end
+	if bouton.Active then pousser(0.93) end
 end)
 bouton.MouseButton1Up:Connect(function()
-	pousser(if bouton.Active then 1.05 else 1)
+	pousser(if bouton.Active then 1.06 else 1)
 end)
 
 -- ================= Bouton « Cadeau du jour » et pastille de boost =================
@@ -273,9 +265,13 @@ local function majFenetre()
 	traitBouton.Color = if etat.disponible then Color3.fromRGB(255, 236, 160) else BRUN
 	traitBouton.Thickness = if etat.disponible then 2 else 3
 	texteBouton.Size = if etat.disponible then UDim2.fromScale(0.72, 0.58) else UDim2.fromScale(0.8, 0.42)
-	grise.Visible = not etat.disponible
-	refletBouton.Visible = etat.disponible
-	anneau.Visible = etat.disponible
+	bouton.ImageColor3 = if etat.disponible then BLANC else Color3.fromRGB(120, 104, 92) -- éteint : bouton d'or assombri
+	if etat.disponible then
+		pulseBouton:Play()
+	else
+		pulseBouton:Pause()
+		battement.Scale = 1
+	end
 	railCadeau.definir(if etat.disponible then "CADEAU DU JOUR · PRÊT !" else "CADEAU DU JOUR · DANS " .. chrono(reste))
 	railCadeau.pastille(if etat.disponible then 1 else 0)
 	railCadeau.visible(not voile.Visible)

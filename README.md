@@ -926,6 +926,18 @@ Catalogue : `src/partage/Panoplies.lua` ; modèles : `ArmuresVoxels/<Type><Cle>`
   Codes de pièces (08/12, table `CODES_PIECES`) : même règle d'une fois par compte, les pièces sont ajoutées directement.
 - Tests Studio : `game.ServerStorage.RobuxAPI:Invoke("panoplie", joueur, "Samourai")`.
 
+### Mode tournage pour la vidéo (21/12)
+
+Code secret **`TOURNAGE`** (champ « Code secret » de la boutique) : active ou coupe le mode tournage, **seulement pour
+l'équipe du jeu** (rang ≥ 254 dans le groupe, comme `equipeDuJeu` de `Robux.server.lua`) ou en Studio. Pour les autres,
+le code « n'existe pas ». Attribut joueur `ModeTournage`, jamais sauvegardé, aucun avantage de jeu.
+- `src/client/Tournage.client.lua` : panneau (**M**), cacher toute l'interface (**V**), **Plans du village** (**N** : survol,
+  orbites autour de Margot, Gaspard, Liesel, Brom, Balthazar, porte des boss, grue finale, fondus au noir ; table `PLANS`),
+  caméra libre / drone (**L** : Z/W S Q/A D, Espace/E, Ctrl/C, clic droit pour tourner, molette = vitesse, Maj = lent),
+  points de passage (**T**) et travelling fluide entre eux (**Y**, Retour arrière efface). Chaque point est écrit dans la
+  console (F9) pour pouvoir le recopier dans `PLANS`.
+- `src/server/Tournage.server.lua` : téléports vers la place, les PNJ, la gare et la porte des boss (vérifiés côté serveur).
+
 ### Offres collectives (05/12, phase 1 du plan de monétisation)
 
 Un joueur paie, tout le serveur (ou son groupe) en profite, et l'acheteur est annoncé à tous. Plan complet : note

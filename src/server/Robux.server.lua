@@ -245,6 +245,14 @@ local function utiliserCode(joueur: Player, brut: any): (boolean, string)
 	essai.n += 1
 	if essai.n > 6 then return false, "Trop d'essais, réessaie dans une minute" end
 	local code = string.upper((string.gsub(brut, "%s", "")))
+	-- 21/12 : « TOURNAGE » active / coupe le mode tournage (Tournage.server.lua), seulement pour l'équipe du jeu (ou en
+	-- Studio). Pour les autres joueurs, le code n'existe pas.
+	if code == "TOURNAGE" and (equipeDuJeu(joueur) or RunService:IsStudio()) then
+		local actif = joueur:GetAttribute("ModeTournage") ~= true
+		joueur:SetAttribute("ModeTournage", actif)
+		print(string.format("[Tournage] %s %s le mode tournage", joueur.Name, if actif then "active" else "coupe"))
+		return true, if actif then "Mode tournage activé (touche M pour le panneau)" else "Mode tournage coupé"
+	end
 	local montant = CODES_PIECES[code]
 	if montant then
 		local p = Donnees.profil(joueur)
