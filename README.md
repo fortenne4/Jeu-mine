@@ -1,23 +1,5 @@
 # Jeu de mine (Roblox)
 
-> # 🚨🚨 TRECKO767 : BOUGE-TOI. MAINTENANT. 🚨🚨
->
-> **UN SEUL COMMIT EN 9 JOURS.** Pendant que les trois autres bossent tous les jours sur le jeu, toi tu as disparu.
-> **Tu es dernier du classement, loin derrière tout le monde.**
->
-> **On ne va pas finir ce jeu à ta place.** Chaque jour où tu ne fais rien, ce sont les autres qui font ton boulot.
->
-> ### ⏰ CE QUE TU FAIS, SANS DISCUSSION :
-> - **AUJOURD'HUI** : tu choisis une tâche dans « 📋 À faire » et tu l'annonces à l'équipe.
-> - **UN COMMIT TOUS LES 2 JOURS MINIMUM.** Pas d'excuses, pas de « plus tard ».
-> - **Tout ton travail pas encore envoyé part sur GitHub AUJOURD'HUI.**
->
-> ### ❌ DATE LIMITE : 21/12
-> **Si rien ne bouge d'ici là, tes zones sont redistribuées et tu es sorti des tâches du jeu.** Point.
->
-> Tu as un vrai problème ? **Dis-le maintenant.** Sinon, on veut voir des commits, pas des promesses.
-> *(elmiradorinho, 18/12. Ce message reste ici tant que tu n'as pas repris.)*
-
 Le code vit dans `src/` et Rojo le synchronise avec Roblox Studio.
 
 | Dossier | Dans Studio | Contenu |
@@ -1192,7 +1174,9 @@ Test en Studio : la partie de test donne 50 de chaque minerai (`TEST_STUDIO` dan
   panneau d'affichage en parchemin : nombre de grottes et de boss (lus dans `Partage/Grottes`), mineurs en expédition
   en direct (attribut du workspace `MineursEnGrotte`, tenu par `Grottes.server` toutes les 5 s). Invite « Aller aux
   grottes » devant la bouche : même voyage que le bouton (BindableEvent `ServerStorage › AllerAuxGrottes`), cachée par
-  `BoutonGrottes.client` pendant le tuto et en grotte. Une cinquantaine de pièces, deux lumières.
+  `BoutonGrottes.client` pendant le tuto et en grotte. Passage dégagé entre les poteaux (aucun rocher devant la bouche) ;
+  cristaux à six pans en grappes (arêtes lumineuses, gangue de roche) ; wagonnet détaillé (roues à rayons, ferrures,
+  lingots). Environ 640 pièces fixes, les petites sans ombre ; deux lumières. Testé dans une copie locale (21/12).
 - **Détection du téléphone** : partout `UserInputService.PreferredInput == Enum.PreferredInput.Touch` (avant : « tactile sans
   clavier », faux dans le Device Simulator de Studio, qui montrait l'interface PC).
 - **Trajets directs pendant le tuto** (`server/VoyageTuto.lua`) : le wagon de la gare dépose dans la mine privée ;
