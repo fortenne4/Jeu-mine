@@ -262,7 +262,7 @@ Le modèle actuel est importé dans `ServerStorage › Nains`.
 |---|---|
 | `blender/nains.py` | Modèles + poses clés (`POSES`). Les poses qui touchent un point précis (chope aux lèvres, livre sous les yeux, marteau sur l'épée) sont calculées en évitant que les bras traversent le corps. L'enclume de Brom est placée sous son marteau au moment de la frappe. |
 | `src/partage/PosesNains.lua` | Poses exportées par `nains.py` (**généré, ne pas modifier à la main**). |
-| `src/client/AnimationsNains.client.lua` | Joue les animations chez chaque joueur : respiration, regard vers le joueur proche, et l'action de chaque nain à intervalle irrégulier (Brom forge avec étincelles, Margot boit, Gaspard lit son registre, Liesel examine sa pioche). Durées et rythmes en tête du fichier. |
+| `src/client/AnimationsNains.client.lua` | Joue les animations chez chaque joueur : respiration, regard vers le joueur proche, et l'action de chaque nain à intervalle irrégulier (Brom forge avec étincelles, Margot boit, Gaspard lit son registre, Liesel examine sa pioche). Durées et rythmes en tête du fichier. 22/12 : un nain n'est suivi qu'une fois tous ses repères d'articulation arrivés (60 s au plus, sinon il reste immobile) et les copies des portraits ne sont plus animées ; avant, un repère absent faisait planter la boucle à chaque image. |
 
 Brom frappe l'épée chauffée sur la grande enclume avec des coups sonores. La petite enclume, intégrée au maillage du personnage, est masquée et les protections de ses bottes sont recréées séparément.
 

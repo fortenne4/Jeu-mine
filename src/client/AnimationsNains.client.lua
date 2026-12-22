@@ -204,6 +204,25 @@ local function jouerImpact(info)
 	son:Play()
 end
 
+-- Repères d'articulation d'un nain, ou nil + le premier manquant. 22/12 : liste explicite des groupes, car un repère
+-- absent (nil) n'existe pas dans une table : « for _, v in pivots » ne le voyait jamais, le nain était suivi quand même
+-- et la boucle plantait à chaque image (66 000 erreurs en un jour, les nains suivants restaient figés).
+local REPERES = {
+	hanches = "Buste", cou = "Tete",
+	epauleD = "BrasD", coudeD = "AvBrasD", poignetD = "MainD",
+	epauleG = "BrasG", coudeG = "AvBrasG", poignetG = "MainG",
+}
+local ATTENTE_REPERES = 60 -- s : avec le chargement progressif de la carte, les pièces peuvent arriver après le modèle
+local function reperesDe(modele: Model): ({[string]: Vector3}?, string?)
+	local pivots = {}
+	for cle, groupe in REPERES do
+		local v = pivotDe(modele, groupe)
+		if not v then return nil, groupe end
+		pivots[cle] = v
+	end
+	return pivots, nil
+end
+
 local function suivre(modele: Model)
 	if nains[modele] or not modele:IsA("Model") or not modele:GetAttribute("Squelette") then
 		return
@@ -218,12 +237,25 @@ local function suivre(modele: Model)
 				return
 			end
 		end
+		local debut = os.clock()
+		local pivots, manquant = reperesDe(modele)
+		while not pivots and modele:IsDescendantOf(workspace) and os.clock() - debut < ATTENTE_REPERES do
+			task.wait(0.5)
+			pivots, manquant = reperesDe(modele)
+		end
+		if not pivots then
+			if modele:IsDescendantOf(workspace) then
+				warn("[AnimationsNains] Repère d'articulation manquant pour " .. modele.Name .. " : " .. tostring(manquant))
+			end
+			return -- ce nain reste immobile, les autres continuent
+		end
 		task.wait(0.5) -- laisse arriver toutes les pièces
+		if nains[modele] or not modele:IsDescendantOf(workspace) then return end
 		local info = {
 			modele = modele,
 			R = modele:GetPivot().Rotation,
 			groupes = {},
-			pivots = {},
+			pivots = pivots,
 			rng = Random.new(),
 			pose = lirePose(nomDe(modele), "repos"),
 			suite = nil,
@@ -248,17 +280,6 @@ local function suivre(modele: Model)
 				end
 			end
 			info.groupes[g] = pieces
-		end
-		info.pivots = {
-			hanches = pivotDe(modele, "Buste"), cou = pivotDe(modele, "Tete"),
-			epauleD = pivotDe(modele, "BrasD"), coudeD = pivotDe(modele, "AvBrasD"), poignetD = pivotDe(modele, "MainD"),
-			epauleG = pivotDe(modele, "BrasG"), coudeG = pivotDe(modele, "AvBrasG"), poignetG = pivotDe(modele, "MainG"),
-		}
-		for _, v in info.pivots do
-			if not v then
-				warn("[AnimationsNains] Repères d'articulation incomplets pour " .. modele.Name)
-				return
-			end
 		end
 		if modele.Name == "Brom" then
 			info.etincelles = etincelles(modele)
